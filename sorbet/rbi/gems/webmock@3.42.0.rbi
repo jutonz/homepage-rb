@@ -311,16 +311,19 @@ class WebMock::BodyPattern
 
   private
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:476
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:538
   def assert_non_multipart_body(content_type); end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:458
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:520
   def body_as_hash(body, content_type); end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:535
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:597
   def empty_string?(string); end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:515
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:491
+  def legacy_json(body); end
+
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:577
   def matching_body_array?(query_parameters, pattern, content_type); end
 
   # Compare two hashes for equality
@@ -347,14 +350,30 @@ class WebMock::BodyPattern
   # @return [Boolean] true if the paramaters match the comparison
   #   hash, false if not.
   #
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:505
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:567
   def matching_body_hashes?(query_parameters, pattern, content_type); end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:527
+  # WebMock 3.40.0 and earlier read JSON bodies with a YAML based parser,
+  # which reads some bodies that aren't valid JSON and some values
+  # differently from the json gem. When the pattern doesn't match the json
+  # gem's reading and the old parser reads the body differently, the old
+  # reading decides, as in 3.40.0, with a warning once for each pattern
+  # when it matches.
+  #
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:467
+  def matching_parsed_body?(body, content_type); end
+
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:589
   def matching_values(actual, expected, content_type); end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:539
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:601
   def normalize_hash(hash); end
+
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:516
+  def shorten(text); end
+
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:497
+  def warn_legacy_json(body, parsed); end
 
   class << self
     # A String body that isn't valid UTF-8, such as an uploaded file, can't
@@ -369,6 +388,9 @@ end
 #
 # pkg:gem/webmock#lib/webmock/request_pattern.rb:418
 WebMock::BodyPattern::BODY_FORMATS = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/webmock#lib/webmock/request_pattern.rb:458
+WebMock::BodyPattern::WARNED_LEGACY_JSON = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/webmock#lib/webmock/callback_registry.rb:4
 class WebMock::CallbackRegistry
@@ -486,23 +508,23 @@ class WebMock::HashValidator
   def validate_keys(*valid_keys); end
 end
 
-# pkg:gem/webmock#lib/webmock/request_pattern.rb:544
+# pkg:gem/webmock#lib/webmock/request_pattern.rb:606
 class WebMock::HeadersPattern
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:545
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:607
   def initialize(pattern); end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:549
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:611
   def matches?(headers); end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:565
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:627
   def pp_to_s; end
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:561
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:623
   def to_s; end
 
   private
 
-  # pkg:gem/webmock#lib/webmock/request_pattern.rb:571
+  # pkg:gem/webmock#lib/webmock/request_pattern.rb:633
   def empty_headers?(headers); end
 end
 
@@ -608,11 +630,11 @@ module WebMock::JsonBodyHint
     # pkg:gem/webmock#lib/webmock/json_body_hint.rb:51
     def body_differs_only_in_formatting?(body_pattern, request_signature); end
 
-    # pkg:gem/webmock#lib/webmock/json_body_hint.rb:64
+    # pkg:gem/webmock#lib/webmock/json_body_hint.rb:67
     def matches_except_body?(request_pattern, request_signature); end
 
-    # pkg:gem/webmock#lib/webmock/json_body_hint.rb:70
-    def parse_json(string); end
+    # pkg:gem/webmock#lib/webmock/json_body_hint.rb:73
+    def parse_json; end
 
     # A pattern made of parts that must all match, such as an RSpec expectation
     # with conditions, responds to #patterns. A stub stands for its pattern.
@@ -804,12 +826,12 @@ class WebMock::RackResponse < ::WebMock::Response
   def header_value(name, value); end
 end
 
-# pkg:gem/webmock#lib/webmock/request_body_diff.rb:7
+# pkg:gem/webmock#lib/webmock/request_body_diff.rb:6
 class WebMock::RequestBodyDiff
-  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:9
+  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:8
   def initialize(request_signature, request_stub); end
 
-  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:14
+  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:13
   def body_diff; end
 
   private
@@ -817,19 +839,21 @@ class WebMock::RequestBodyDiff
   # pkg:gem/webmock#lib/webmock/request_body_diff.rb:67
   def parseable_json?(body_pattern); end
 
-  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:30
+  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:29
   def request_signature; end
 
+  # Bodies are read as WebMock reads them for matching.
+  #
   # pkg:gem/webmock#lib/webmock/request_body_diff.rb:43
   def request_signature_body_hash; end
 
-  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:35
+  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:34
   def request_signature_diffable?; end
 
   # pkg:gem/webmock#lib/webmock/request_body_diff.rb:59
   def request_signature_parseable_json?; end
 
-  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:30
+  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:29
   def request_stub; end
 
   # pkg:gem/webmock#lib/webmock/request_body_diff.rb:53
@@ -838,7 +862,7 @@ class WebMock::RequestBodyDiff
   # pkg:gem/webmock#lib/webmock/request_body_diff.rb:47
   def request_stub_body_hash; end
 
-  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:39
+  # pkg:gem/webmock#lib/webmock/request_body_diff.rb:38
   def request_stub_diffable?; end
 
   # pkg:gem/webmock#lib/webmock/request_body_diff.rb:63
@@ -1739,21 +1763,45 @@ end
 # pkg:gem/webmock#lib/webmock/util/parsers/parse_error.rb:3
 module WebMock::Util::Parsers; end
 
-# pkg:gem/webmock#lib/webmock/util/parsers/json.rb:15
+# pkg:gem/webmock#lib/webmock/util/parsers/json.rb:16
 class WebMock::Util::Parsers::JSON
   class << self
     # Ensure that ":" and "," are always followed by a space
     #
-    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:30
+    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:61
     def convert_json_to_yaml(json); end
 
-    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:16
+    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:21
     def parse(json); end
 
-    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:25
+    # The YAML based parser WebMock used up to 3.40.0. It reads some
+    # bodies that aren't valid JSON, such as {a: 1}, and some values
+    # differently from the json gem, such as 1e+20 as a String.
+    # WebMock 4.0 drops it.
+    #
+    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:33
+    def parse_legacy(json); end
+
+    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:56
     def unescape(str); end
+
+    private
+
+    # The json gem reads bytes that aren't valid in their encoding, so
+    # such a body, for example a binary upload, is rejected here. A
+    # binary or US-ASCII string, as read from a socket or from a file in
+    # a C locale, is taken as UTF-8.
+    #
+    # pkg:gem/webmock#lib/webmock/util/parsers/json.rb:44
+    def to_utf8(json); end
   end
 end
+
+# Deep enough for any real body, and shallow enough for every json
+# gem version to parse in a thread's stack.
+#
+# pkg:gem/webmock#lib/webmock/util/parsers/json.rb:19
+WebMock::Util::Parsers::JSON::MAX_NESTING = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/webmock#lib/webmock/util/parsers/parse_error.rb:4
 class WebMock::Util::Parsers::ParseError < ::StandardError; end
