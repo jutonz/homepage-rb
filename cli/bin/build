@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+: "${SPINEL_PREFIX:?set SPINEL_PREFIX to a Spinel install}"
+SPINEL="$SPINEL_PREFIX/bin/spinel"
+OPENSSL="$(brew --prefix openssl@3)/lib"
+ENTRY="${1:-exe/hprb.rb}"
+OUT="${2:-build/hprb}"
+NAME="$(basename "$OUT")"
+mkdir -p build
+
+"$SPINEL" "$ENTRY" --print-build > "build/$NAME.plan.txt"
+"$SPINEL" "$ENTRY" -c -o "build/$NAME.c" --force
+
+set --
+while read -r kind value; do
+  case "$kind" in
+    cflag|define) set -- "$@" "$value" ;;
+    include) set -- "$@" "-I$value" ;;
+    link|runtime) set -- "$@" "$value" ;;
+    lib)
+      case "$value" in
+        -lssl) set -- "$@" "$OPENSSL/libssl.a" ;;
+        -lcrypto) set -- "$@" "$OPENSSL/libcrypto.a" ;;
+        -L*) ;;
+        *) set -- "$@" "$value" ;;
+      esac
+      ;;
+  esac
+done < "build/$NAME.plan.txt"
+
+cc -O2 "$@" "build/$NAME.c" -Wl,-dead_strip -o "$OUT"
+
+extra="$(otool -L "$OUT" | tail -n +2 |
+  grep -v /usr/lib/libSystem.B.dylib || true)"
+if [ -n "$extra" ]; then
+  echo "hprb links more than libSystem:" >&2
+  echo "$extra" >&2
+  exit 1
+fi

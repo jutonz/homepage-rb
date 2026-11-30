@@ -62,7 +62,7 @@ jobs:
             exit 1
           }
       - run: >-
-          bin/rspec
+          bin/rspec spec cli/spec
           --exclude-pattern "spec/system/**/*_spec.rb"
 
   system_tests:

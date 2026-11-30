@@ -27,6 +27,12 @@ cannot do is create one.
 session hash, this, and the `/session` sign-in resource that
 `SessionsController` serves.
 
+**CLI login** — what `hprb login` does: it checks an API token against
+the API and saves it, with the base URL, in the user's config file. Later
+commands send that token on each request. It creates no Browser session.
+
+*Avoid*: "sign in" and "session" for this.
+
 ## Authorization
 
 **Policy** — the authorization rules governing one model. One class per

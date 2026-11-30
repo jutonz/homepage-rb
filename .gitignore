@@ -51,3 +51,5 @@ docs/superpowers/
 /.mutineer/
 
 /mise.local.toml
+
+/cli/build/

@@ -13,8 +13,9 @@ CLI.
 ## Which Spinel
 
 Pin Spinel to master commit
-`d64ba6affba325245c7e5a530f7338d6daa3c03a` (2026-11-24). Do not use the
-release `2026.10.25`.
+`d64ba6affba325245c7e5a530f7338d6daa3c03a` (2026-11-24). The pin lives in
+`cli/.spinel-commit`, and `cli/bin/install-spinel` and the CI workflow
+read it. Do not use the release `2026.10.25`.
 
 - The release's `net/http` has no `body_stream`, no `Net::WriteTimeout`,
   and no `write_timeout:`. A streamed upload compiles without error and
@@ -73,7 +74,7 @@ P="$PREFIX/lib/spinel"
 O=/opt/homebrew/opt/openssl@3/lib
 spinel exe/hprb.rb -c -o build/hprb.c --force
 cc -O2 -ffp-contract=off -falign-functions=64 -falign-loops=64 \
-  -ffunction-sections -fdata-sections -DSP_INT_OVERFLOW_MODE_RAISE \
+  -DSP_INT_OVERFLOW_MODE_RAISE \
   -I"$P/lib" -I"$P/lib/regexp" \
   build/hprb.c \
   "$P/packages/json/sp_json.o" "$P/packages/openssl/sp_openssl.o" \
@@ -85,9 +86,13 @@ cc -O2 -ffp-contract=off -falign-functions=64 -falign-loops=64 \
 - `spinel exe/hprb.rb --print-build` prints the flags, the package
   objects, and the libraries. The list of package `.o` files depends on
   what the program requires, so run `--print-build` again after you
-  change a `require`.
-- `-ffunction-sections`, `-fdata-sections`, and `-Wl,-dead_strip` do not
-  come from `--print-build`. They remove unused code.
+  change a `require`. `cli/bin/build` reads that output, so a new
+  `require` needs no script change. For the `hprb` CLI the list has no
+  `sp_stringio.o`.
+- `-Wl,-dead_strip` does not come from `--print-build`. It removes unused
+  code: without it the binary grows from 7.7 MB to 9.0 MB.
+  `-ffunction-sections` and `-fdata-sections` change the size by 8 bytes
+  here, so `cli/bin/build` leaves them out.
 - The static binary is 7.9 MB (7.0 MB stripped) and links only
   `libSystem`. The dynamic binary is 3.9 MB.
 
@@ -100,10 +105,37 @@ it, which is `/opt/homebrew/etc/openssl@3/cert.pem`. The static build
 compiles that path into the binary. It does not use the macOS Keychain.
 
 A machine without Homebrew `openssl@3` fails certificate verification
-unless something sets `SSL_CERT_FILE`. `SSL_CERT_DIR` should also work,
-but the spike did not test it. The spike also did not test whether a
-program can set `SSL_CERT_FILE` in its own `ENV` before the first
-connection. Prove that before you depend on it.
+unless something sets `SSL_CERT_FILE`. `Hprb::TrustStore.prepare` sets it
+to `/etc/ssl/cert.pem`, the bundle that macOS ships, when the env has
+neither `SSL_CERT_FILE` nor `SSL_CERT_DIR` and that file exists. A value
+that the user sets wins.
+
+The spike tested both halves of this:
+
+- A program can set `SSL_CERT_FILE` in its own `ENV` after it starts.
+  The native binary reads the variable at connect time. With
+  `SSL_CERT_FILE` unset at start, a probe that called `prepare` with the
+  stub CA path trusted the stub server, and a probe that skipped
+  `prepare` failed with `certificate verify failed`.
+- With `env -i` and no `SSL_CERT_FILE`, the native binary set it to
+  `/etc/ssl/cert.pem` and reached the live server. With
+  `SSL_CERT_FILE=/nonexistent` it failed with `certificate verify
+  failed`, so a value that the user sets is not replaced.
+
+`SSL_CERT_DIR` works too. A parity case and a certificate probe case
+point it at a directory of hashed CA files, and the native binary
+trusts the stub server and leaves `SSL_CERT_FILE` unset.
+
+CRuby needs a fresh store. CRuby fills its default `OpenSSL::X509::Store`
+when `openssl` loads, so a later write to `SSL_CERT_FILE` does not reach
+it. `Hprb::Client` gives each TLS connection a new store with
+`set_default_paths`, and then both runtimes read the variable at connect
+time. `cli/parity/cert_probe_run.rb` checks this in CI.
+
+CRuby with `SSL_CERT_FILE=/nonexistent` still verified
+`app.jutonz.com`, even with an empty store. The spike did not find the
+other trust source that CRuby uses. The parity suite uses only its own
+stub CA, so this does not touch it.
 
 Verification is on by default. A self-signed certificate, an untrusted
 CA, and a hostname mismatch each fail with `certificate verify failed`.
