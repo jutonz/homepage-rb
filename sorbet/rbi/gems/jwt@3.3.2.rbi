@@ -181,15 +181,16 @@ class JWT::Claims::Audience
   #
   # @param context [Object] the context containing the JWT payload.
   # @param _args [Hash] additional arguments (not used).
-  # @raise [JWT::InvalidAudError] if the audience claim is invalid.
+  # @raise [JWT::InvalidAudError] if no audience in the claim is one of the expected audiences.
+  #   A payload that is not a Hash has no audience claim, and nil never matches.
   # @return [nil]
   #
-  # pkg:gem/jwt#lib/jwt/claims/audience.rb:20
+  # pkg:gem/jwt#lib/jwt/claims/audience.rb:21
   def verify!(context:, **_args); end
 
   private
 
-  # pkg:gem/jwt#lib/jwt/claims/audience.rb:27
+  # pkg:gem/jwt#lib/jwt/claims/audience.rb:28
   def expected_audience; end
 end
 
@@ -335,13 +336,18 @@ class JWT::Claims::Issuer
   #
   # @param context [Object] the context containing the JWT payload.
   # @param _args [Hash] additional arguments (not used).
-  # @raise [JWT::InvalidIssuerError] if the issuer claim is invalid.
+  # @raise [JWT::InvalidIssuerError] if the issuer claim is missing or matches none of the expected issuers.
+  #   A payload that is not a Hash has no issuer claim. Regexp, Proc and Method matchers are only used for
+  #   a String issuer; any other issuer has to equal one of the expected issuers.
   # @return [nil]
   #
-  # pkg:gem/jwt#lib/jwt/claims/issuer.rb:20
+  # pkg:gem/jwt#lib/jwt/claims/issuer.rb:22
   def verify!(context:, **_args); end
 
   private
+
+  # pkg:gem/jwt#lib/jwt/claims/issuer.rb:33
+  def expected_issuer?(iss); end
 
   # pkg:gem/jwt#lib/jwt/claims/issuer.rb:31
   def issuers; end
@@ -362,16 +368,20 @@ class JWT::Claims::JwtId
   #
   # @param context [Object] the context containing the JWT payload.
   # @param _args [Hash] additional arguments (not used).
-  # @raise [JWT::InvalidJtiError] if the JWT ID claim is invalid or missing.
+  # @raise [JWT::InvalidJtiError] if the JWT ID claim is invalid or missing. A payload that is not a Hash
+  #   raises without calling the validator.
   # @return [nil]
   #
-  # pkg:gem/jwt#lib/jwt/claims/jwt_id.rb:20
+  # pkg:gem/jwt#lib/jwt/claims/jwt_id.rb:21
   def verify!(context:, **_args); end
 
   private
 
-  # pkg:gem/jwt#lib/jwt/claims/jwt_id.rb:32
+  # pkg:gem/jwt#lib/jwt/claims/jwt_id.rb:35
   def validator; end
+
+  # pkg:gem/jwt#lib/jwt/claims/jwt_id.rb:37
+  def validator_arity; end
 end
 
 # The NotBefore class is responsible for validating the 'nbf' (Not Before) claim in a JWT token.
@@ -472,15 +482,16 @@ class JWT::Claims::Subject
   #
   # @param context [Object] the context containing the JWT payload.
   # @param _args [Hash] additional arguments (not used).
-  # @raise [JWT::InvalidSubError] if the subject claim is invalid.
+  # @raise [JWT::InvalidSubError] if the subject claim is missing or does not match the expected subject,
+  #   or if the expected subject is blank. A payload that is not a Hash has no subject claim.
   # @return [nil]
   #
-  # pkg:gem/jwt#lib/jwt/claims/subject.rb:20
+  # pkg:gem/jwt#lib/jwt/claims/subject.rb:21
   def verify!(context:, **_args); end
 
   private
 
-  # pkg:gem/jwt#lib/jwt/claims/subject.rb:27
+  # pkg:gem/jwt#lib/jwt/claims/subject.rb:30
   def expected_subject; end
 end
 
@@ -1753,24 +1764,27 @@ class JWT::JWA::Hmac
   include ::JWT::JWA::SigningAlgorithm
   extend ::JWT::JWA::SigningAlgorithm::ClassMethods
 
-  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:18
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:22
   def initialize(alg, digest); end
 
-  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:23
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:27
   def sign(data:, signing_key:); end
 
-  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:29
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:33
   def verify(data:, signature:, verification_key:); end
 
   private
 
-  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:41
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:45
   def digest; end
+
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:60
+  def public_key_material?(key); end
 
   # Yields a message for the first problem found with the key. The caller
   # raises it, so signing and verification failures keep their own error class.
   #
-  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:45
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:49
   def validate_key!(key); end
 end
 
@@ -1781,15 +1795,21 @@ end
 # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:12
 JWT::JWA::Hmac::MIN_KEY_LENGTHS = T.let(T.unsafe(nil), Hash)
 
+# pkg:gem/jwt#lib/jwt/jwa/hmac.rb:19
+JWT::JWA::Hmac::OPENSSH_PUBLIC_KEY = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/jwt#lib/jwt/jwa/hmac.rb:18
+JWT::JWA::Hmac::PUBLIC_KEY_BANNER = T.let(T.unsafe(nil), Regexp)
+
 # Copy of https://github.com/rails/rails/blob/v7.0.3.1/activesupport/lib/active_support/security_utils.rb
 #
-# pkg:gem/jwt#lib/jwt/jwa/hmac.rb:57
+# pkg:gem/jwt#lib/jwt/jwa/hmac.rb:67
 module JWT::JWA::Hmac::SecurityUtils
   private
 
   # :nocov:
   #
-  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:64
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:74
   def fixed_length_secure_compare(a, b); end
 
   # Secure string comparison for strings of variable length.
@@ -1799,14 +1819,14 @@ module JWT::JWA::Hmac::SecurityUtils
   # the secret length. This should be considered when using secure_compare
   # to compare weak, short secrets to user input.
   #
-  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:88
+  # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:98
   def secure_compare(a, b); end
 
   class << self
-    # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:80
+    # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:90
     def fixed_length_secure_compare(a, b); end
 
-    # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:91
+    # pkg:gem/jwt#lib/jwt/jwa/hmac.rb:101
     def secure_compare(a, b); end
   end
 end
@@ -2619,15 +2639,21 @@ module JWT::VERSION; end
 # pkg:gem/jwt#lib/jwt/version.rb:17
 JWT::VERSION::MAJOR = T.let(T.unsafe(nil), Integer)
 
+# x-release-please-major
+#
 # pkg:gem/jwt#lib/jwt/version.rb:18
 JWT::VERSION::MINOR = T.let(T.unsafe(nil), Integer)
 
+# x-release-please-patch
+#
 # pkg:gem/jwt#lib/jwt/version.rb:20
 JWT::VERSION::PRE = T.let(T.unsafe(nil), T.untyped)
 
 # pkg:gem/jwt#lib/jwt/version.rb:22
 JWT::VERSION::STRING = T.let(T.unsafe(nil), String)
 
+# x-release-please-minor
+#
 # pkg:gem/jwt#lib/jwt/version.rb:19
 JWT::VERSION::TINY = T.let(T.unsafe(nil), Integer)
 
