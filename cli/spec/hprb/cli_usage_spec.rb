@@ -4,13 +4,13 @@ RSpec.describe Hprb::CLI, "usage" do
   it "prints the version as JSON with --json" do
     outcome = Harness.run(["--json", "--version"])
 
-    expect(outcome.to_a).to eq([0, "{\"version\":\"0.1.0\"}\n", ""])
+    expect(outcome.to_a).to eq([0, "{\"version\":\"0.2.0\"}\n", ""])
   end
 
   it "lets --version win over a command after it" do
     outcome = Harness.run(["--version", "login"], stdin: "")
 
-    expect(outcome.to_a).to eq([0, "hprb 0.1.0\n", ""])
+    expect(outcome.to_a).to eq([0, "hprb 0.2.0\n", ""])
   end
 
   it "prints the usage text to stdout for --help and -h" do
@@ -27,7 +27,7 @@ RSpec.describe Hprb::CLI, "usage" do
 
     expect([outcome.status, outcome.stdout, outcome.stderr]).to eq(
       [2, "", "hprb: usage: hprb [--json] [--version] <command> " \
-        "[options]\ncommands: login, whoami\n"]
+        "[options]\ncommands: login, whoami, gallery list\n"]
     )
   end
 

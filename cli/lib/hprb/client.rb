@@ -31,6 +31,11 @@ module Hprb
       interpret(perform(request))
     end
 
+    def origin
+      port = (@base.port == @base.default_port) ? "" : ":#{@base.port}"
+      "#{@base.scheme}://#{@base.host}#{port}"
+    end
+
     private
 
     def perform(request)
@@ -69,11 +74,6 @@ module Hprb
 
     def unreachable(reason)
       raise(Error.new("cannot reach #{origin}: #{reason}"))
-    end
-
-    def origin
-      port = (@base.port == @base.default_port) ? "" : ":#{@base.port}"
-      "#{@base.scheme}://#{@base.host}#{port}"
     end
 
     def interpret(response)

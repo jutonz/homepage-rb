@@ -5,6 +5,20 @@ require "socket"
 module Parity
   class StubServer
     USERS = {"good-token" => {"id" => 7, "email" => "user@example.com"}}
+    GALLERIES = [
+      {"id" => 7, "name" => "a"},
+      {"id" => 1234, "name" => "b"},
+      {"id" => 56, "name" => "Äpfel ✓"}
+    ]
+    GALLERY_REPLIES = {
+      "good-token" => JSON.generate({"galleries" => GALLERIES}),
+      "empty-list-token" => "{\"galleries\":[]}",
+      "bad-shape-token" => "{\"items\":[]}",
+      "extra-keys-token" => JSON.generate({
+        "galleries" => [{"id" => 1, "name" => "a", "hidden" => false}],
+        "page" => 1
+      })
+    }
     RECORDED_HEADERS = ["authorization", "accept", "cookie"]
 
     attr_reader :port, :requests
@@ -52,7 +66,7 @@ module Parity
       record(path, headers)
       token = headers["authorization"].to_s.delete_prefix("Bearer ")
       return reset(socket) if token == "reset-token"
-      status, type, body = route(token)
+      status, type, body = route(token, path)
       socket.write(
         "HTTP/1.1 #{status}\r\nContent-Type: #{type}\r\n" \
         "Content-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n" \
@@ -70,7 +84,10 @@ module Parity
       socket.close
     end
 
-    def route(token)
+    def route(token, path)
+      if path == "/api/galleries" && GALLERY_REPLIES.key?(token)
+        return ["200 OK", "application/json", GALLERY_REPLIES[token]]
+      end
       case token
       when "boom-token" then ["500 Internal Server Error", "text/html", "<h1>"]
       when "html-token" then ["200 OK", "text/html", "<html></html>"]

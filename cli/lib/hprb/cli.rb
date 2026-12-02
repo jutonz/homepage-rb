@@ -7,11 +7,14 @@ require_relative "settings"
 require_relative "config_file"
 require_relative "client"
 require_relative "trust_store"
+require_relative "gallery_list"
 
 module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami"
+      "commands: login, whoami, gallery list"
+    GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
+      "commands: list"
 
     def initialize(env, stdin, stdout, stderr)
       @env = env
@@ -63,6 +66,7 @@ module Hprb
       case command
       when "login" then login(args)
       when "whoami" then whoami(args)
+      when "gallery" then gallery(args)
       else raise(UsageError.new("unknown command: #{command}"))
       end
     end
@@ -98,10 +102,38 @@ module Hprb
       parser.parse!(args)
       reject_extra(args)
       settings = Settings.resolve(@env, config_file.read)
+      user = logged_in_client(settings).get("/api/current_user")
+      report_user(settings.url, user)
+    end
+
+    def gallery(args)
+      subcommand = args.shift
+      case subcommand
+      when "list" then gallery_list(args)
+      when nil then raise(UsageError.new(GALLERY_USAGE))
+      else raise(UsageError.new("unknown gallery command: #{subcommand}"))
+      end
+    end
+
+    def gallery_list(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      body = client.get("/api/galleries")
+      list = GalleryList.from_response(body, client.origin)
+      if @json
+        @stdout.puts(list.to_json)
+      else
+        list.lines.each { |line| @stdout.puts(line) }
+      end
+    end
+
+    def logged_in_client(settings)
       token = settings.api_token
       raise(Error.new("not logged in; run hprb login")) if token.nil?
-      user = Client.new(settings.url, token).get("/api/current_user")
-      report_user(settings.url, user)
+      Client.new(settings.url, token)
     end
 
     def reject_extra(args)

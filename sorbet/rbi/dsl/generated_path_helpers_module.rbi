@@ -16,6 +16,9 @@ module GeneratedPathHelpersModule
   def api_current_user_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_galleries_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_gallery_images_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
