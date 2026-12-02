@@ -3,8 +3,12 @@ on:
   push:
     branches: ["main"]
     paths: ["cli/**", ".github/workflows/cli.yml"]
+    # GitHub ignores paths filters for tag pushes.
+    tags: ["cli-v*"]
   pull_request:
     paths: ["cli/**", ".github/workflows/cli.yml"]
+permissions:
+  contents: read
 jobs:
   native:
     runs-on: macos-15
@@ -40,3 +44,35 @@ jobs:
         run: ruby cli/parity/run.rb
       - name: Run the certificate probe
         run: ruby cli/parity/cert_probe_run.rb cli/build/cert_probe
+      - name: Package the release
+        if: startsWith(github.ref, 'refs/tags/cli-v')
+        run: |
+          cli/bin/package-release "$GITHUB_REF_NAME" \
+            cli/build/hprb cli/build/release
+      - name: Keep the release files
+        if: startsWith(github.ref, 'refs/tags/cli-v')
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: cli/build/release
+          if-no-files-found: error
+  release:
+    needs: native
+    if: startsWith(github.ref, 'refs/tags/cli-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the release files
+        uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Create the release
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "hprb ${GITHUB_REF_NAME#cli-v}" \
+            --notes "Install with brew install jutonz/tap/hprb."
+        env:
+          GH_TOKEN: ${{ github.token }}

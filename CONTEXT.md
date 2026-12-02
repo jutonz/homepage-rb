@@ -57,6 +57,15 @@ rather than a scope of any kind. See
 `Policy.model`. Inferred from the policy's own name, so a policy whose
 name does not name its model overrides it.
 
+## CLI
+
+**CLI release** — a published version of `hprb`: a GitHub release,
+named by a `cli-v` git tag, that holds the binary and the Homebrew
+formula that installs it. Its version is the version the CLI reports.
+
+*Avoid*: "tag" alone for the git tag. A Tag here labels images and
+galleries; say "release tag" or "`cli-v` tag".
+
 ## Databases
 
 **Primary database** — the database holding every model this codebase

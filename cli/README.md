@@ -5,6 +5,14 @@ compiles it from the Ruby in this folder to a native macOS binary. The
 binary links only `libSystem`, so it runs on a Mac without Ruby or
 Homebrew.
 
+## Install
+
+```sh
+brew install jutonz/tap/hprb
+```
+
+To upgrade: `brew update && brew upgrade jutonz/tap/hprb`.
+
 ## Build
 
 You need Homebrew `openssl@3`. The build links it statically.
@@ -108,6 +116,23 @@ ruby cli/parity/run.rb
 
 The `hprb CLI` workflow in `.github/workflows/cli.yml` builds the binary
 and runs the parity suite on macOS.
+
+## Release
+
+1. Set the new version in `lib/hprb/version.rb` and in the version
+   specs, and merge that change.
+2. Tag the merge and push the tag:
+   `git tag cli-vX.Y.Z origin/main && git push origin cli-vX.Y.Z`.
+3. Wait for the `hprb CLI` workflow. It publishes a GitHub release with
+   the binary, its checksum, and `hprb.rb`. It fails when the tag does
+   not match the version in `lib/hprb/version.rb`.
+4. Copy the formula into the `jutonz/homebrew-tap` repository and push
+   it. Users get the release when that push lands.
+
+   ```sh
+   gh release download cli-vX.Y.Z -R jutonz/homepage-rb \
+     -p hprb.rb -D Formula --clobber
+   ```
 
 ## Further reading
 

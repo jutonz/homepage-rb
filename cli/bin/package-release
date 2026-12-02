@@ -1,0 +1,96 @@
+#!/usr/bin/env ruby
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "tmpdir"
+
+REPOSITORY_URL = "https://github.com/jutonz/homepage-rb"
+
+FORMULA = <<~'RUBY'
+  class Hprb < Formula
+    desc "Command-line client for the homepage-rb API"
+    homepage "@HOMEPAGE@"
+    url "@URL@"
+    version "@VERSION@"
+    sha256 "@SHA256@"
+
+    depends_on arch: :arm64
+    depends_on :macos
+
+    def install
+      bin.install "hprb"
+    end
+
+    test do
+      assert_equal "hprb #{version}\n", shell_output("#{bin}/hprb --version")
+      assert_equal "hprb: not logged in; run hprb login\n",
+        shell_output("#{bin}/hprb whoami 2>&1", 1)
+    end
+  end
+RUBY
+
+def fail_with(message)
+  warn("package-release: #{message}")
+  exit(1)
+end
+
+def architectures(binary)
+  output, status = Open3.capture2("lipo", "-archs", binary, err: File::NULL)
+  status.success? ? output.strip : ""
+end
+
+def built_version(binary)
+  output, status = Open3.capture2(binary, "--json", "--version")
+  return nil unless status.success?
+
+  report = JSON.parse(output)
+  fail_with("cannot read the version of #{binary}") unless report.is_a?(Hash)
+  report["version"] || fail_with("cannot read the version of #{binary}")
+rescue JSON::ParserError, SystemCallError
+  fail_with("cannot read the version of #{binary}")
+end
+
+def write_tarball(binary, path)
+  Dir.mktmpdir do |stage|
+    FileUtils.cp(binary, File.join(stage, "hprb"))
+    system("tar", "-czf", path, "-C", stage, "hprb", exception: true)
+  end
+end
+
+def write_formula(path, tag:, version:, asset:, sha256:)
+  values = {
+    "@HOMEPAGE@" => "#{REPOSITORY_URL}/tree/main/cli",
+    "@URL@" => "#{REPOSITORY_URL}/releases/download/#{tag}/#{asset}",
+    "@VERSION@" => version,
+    "@SHA256@" => sha256
+  }
+  File.write(path, FORMULA.gsub(/@[A-Z0-9]+@/, values))
+end
+
+if ARGV.size != 3
+  fail_with("usage: package-release TAG BINARY OUT_DIR")
+end
+tag, binary, out_dir = ARGV
+
+match = /\Acli-v(\d+\.\d+\.\d+)\z/.match(tag)
+fail_with("tag must look like cli-v1.2.3: #{tag}") if match.nil?
+version = match[1]
+
+archs = architectures(binary)
+fail_with("#{binary} is not an arm64 binary: #{archs}") if archs != "arm64"
+
+built = built_version(binary)
+if built != version
+  fail_with("tag #{tag} does not match hprb --version: #{built}")
+end
+
+asset = "hprb-#{version}-darwin-arm64.tar.gz"
+tarball = File.join(out_dir, asset)
+FileUtils.mkdir_p(out_dir)
+write_tarball(binary, tarball)
+sha256 = Digest::SHA256.file(tarball).hexdigest
+File.write("#{tarball}.sha256", "#{sha256}  #{asset}\n")
+write_formula(
+  File.join(out_dir, "hprb.rb"), tag:, version:, asset:, sha256:
+)
