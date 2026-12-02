@@ -12,7 +12,7 @@ CI.run do
   step "ERB lint", "npx herb-lint"
   step "ERB format", "npx herb-format --check ."
 
-  step "rspec", "bin/rspec"
+  step "rspec", "bin/rspec spec cli/spec"
 
   # Optional: set a green GitHub commit status to unblock PR merge.
   # Requires the `gh` CLI and `gh extension install basecamp/gh-signoff`.

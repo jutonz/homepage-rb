@@ -1,0 +1,393 @@
+require "fileutils"
+require "json"
+require "open3"
+require "pty"
+require "io/console"
+require "socket"
+require "tmpdir"
+require_relative "certs"
+require_relative "stub_server"
+
+ROOT = File.expand_path("..", __dir__)
+NATIVE = ARGV.fetch(0, File.join(ROOT, "build", "hprb"))
+RUBY = ["ruby", File.join(ROOT, "exe", "hprb.rb")]
+CONFIG = ".config/hprb/config.json"
+XDG_CONFIG = "xdg/hprb/config.json"
+PTY_DEADLINE = 10
+
+def closed_port
+  server = TCPServer.new("127.0.0.1", 0)
+  port = server.addr[1]
+  server.close
+  port
+end
+
+def fill(value, places)
+  places.reduce(value) { |text, (key, to)| text.gsub(key, to) }
+end
+
+def seed(home, kase, places)
+  files = kase.fetch(:files, {}).dup
+  files[CONFIG] = kase[:config] if kase[:config]
+  files.each do |relative, text|
+    path = File.join(home, relative)
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, fill(text, places))
+    File.chmod(kase[:config_mode], path) if kase[:config_mode]
+  end
+end
+
+def snapshot(home)
+  entries = Dir.glob("**/*", File::FNM_DOTMATCH, base: home).sort
+  entries.reject { |name| File.basename(name) == "." }.to_h do |name|
+    path = File.join(home, name)
+    mode = File.stat(path).mode & 0o777
+    [name, File.file?(path) ? [mode, read_or_note(path)] : [mode]]
+  end
+end
+
+def read_or_note(path)
+  File.read(path)
+rescue SystemCallError => error
+  error.class.name
+end
+
+def spawn_env(home, kase, places)
+  env = {"HOME" => home, "PATH" => ENV.fetch("PATH")}
+  env["SSL_CERT_FILE"] = places["%CA%"] if kase[:trust]
+  kase.fetch(:env, {}).each { |key, value| env[key] = fill(value, places) }
+  kase.fetch(:unset, []).each { |key| env.delete(key) }
+  env
+end
+
+def run(command, home, kase, places, servers)
+  FileUtils.rm_rf(home)
+  FileUtils.mkdir_p(home)
+  seed(home, kase, places)
+  servers.each { |server| server.requests.clear }
+  args = kase[:args].map { |arg| fill(arg, places) }
+  out, err, status = Open3.capture3(
+    spawn_env(home, kase, places), *command, *args,
+    stdin_data: kase.fetch(:stdin, ""), unsetenv_others: true, chdir: home
+  )
+  {
+    stdout: out, stderr: err, status: status.exitstatus,
+    files: snapshot(home),
+    requests: servers.flat_map(&:requests)
+  }
+end
+
+def read_until(master, text, transcript, deadline)
+  until transcript.include?(text)
+    left = deadline - Time.now
+    return false unless left > 0 && IO.select([master], nil, nil, left)
+    begin
+      transcript << master.read_nonblock(4096)
+    rescue IO::WaitReadable
+      next
+    rescue Errno::EIO, EOFError
+      return false
+    end
+  end
+  true
+end
+
+def wait_for(deadline)
+  until yield
+    return false if Time.now > deadline
+    sleep(0.01)
+  end
+  true
+end
+
+def wait_exit(pid, deadline)
+  status = nil
+  wait_for(deadline) { status = Process.wait2(pid, Process::WNOHANG)&.last }
+  status
+end
+
+def drain(master, transcript)
+  transcript << master.read_nonblock(4096)
+rescue IO::WaitReadable, Errno::EIO
+  nil
+end
+
+def converse(master, slave, pid, kase, transcript)
+  deadline = Time.now + PTY_DEADLINE
+  unless read_until(master, "API token: ", transcript, deadline)
+    return "timeout: no prompt"
+  end
+  return "timeout: echo stayed on" unless wait_for(deadline) { !slave.echo? }
+  master.write(kase[:typed])
+  status = wait_exit(pid, deadline)
+  return "timeout: no exit" unless status
+  drain(master, transcript)
+  status
+end
+
+def pty_run(command, home, kase, places, servers)
+  FileUtils.rm_rf(home)
+  FileUtils.mkdir_p(home)
+  servers.each { |server| server.requests.clear }
+  args = kase[:args].map { |arg| fill(arg, places) }
+  master, slave = PTY.open
+  pid = Process.spawn(
+    spawn_env(home, kase, places), *command, *args,
+    in: slave, out: slave, err: slave, chdir: home, unsetenv_others: true
+  )
+  transcript = +""
+  outcome = converse(master, slave, pid, kase, transcript)
+  if outcome.is_a?(String)
+    Process.kill("KILL", pid)
+    Process.wait(pid)
+  end
+  {
+    transcript:, status: outcome.is_a?(String) ? outcome : outcome.exitstatus,
+    files: snapshot(home), requests: servers.flat_map(&:requests)
+  }
+ensure
+  master&.close
+  slave&.close
+end
+
+def pin_problems(kase, result, places)
+  problems = []
+  want = kase.fetch(:status)
+  if result[:status] != want
+    problems << "status #{result[:status].inspect}, pinned #{want}"
+  end
+  kase.fetch(:modes, {}).each do |path, mode|
+    got = result[:files][path]&.first
+    problems << "mode of #{path} #{got.inspect}, pinned #{mode}" if got != mode
+  end
+  if kase[:stderr] && result[:stderr] != fill(kase[:stderr], places)
+    problems << "stderr #{result[:stderr].inspect}, pinned"
+  end
+  problems
+end
+
+def cases(urls)
+  h = urls[:http]
+  s = urls[:https]
+  dead = urls[:dead]
+  good = "good-token\n"
+  old = "{\"url\":\"x\",\"api_token\":\"old\"}\n"
+  saved = lambda do |url, token|
+    JSON.generate({"url" => url, "api_token" => token})
+  end
+  written = {CONFIG => 0o600}
+  kept = {CONFIG => 0o640}
+  xdg = {XDG_CONFIG => 0o600}
+  cannot_read = "hprb: cannot read %HOME%/#{CONFIG} (Errno::EACCES)\n"
+  no_home = "hprb: HOME is not set\n"
+  [
+    {name: "version", args: ["--version"], status: 0},
+    {name: "version json", args: ["--json", "--version"], status: 0},
+    {name: "version wins", args: ["--version", "login"], status: 0},
+    {name: "no command", args: [], status: 2},
+    {name: "help", args: ["--help"], status: 0},
+    {name: "help short", args: ["-h"], status: 0},
+    {name: "missing url value", args: ["login", "--url"], status: 2},
+    {name: "extra argument", args: ["login", "extra"], stdin: good,
+     status: 2},
+    {name: "whoami extra argument", args: ["whoami", "extra"], status: 2},
+    {name: "unknown command", args: ["frob"], status: 2},
+    {name: "unknown flag", args: ["login", "--nope"], status: 2},
+    {name: "unknown global flag", args: ["--nope", "login"], status: 2},
+    {name: "login ok", args: ["login", "--url", h], stdin: good, status: 0,
+     modes: written},
+    {name: "login json", args: ["--json", "login", "--url", h], stdin: good,
+     status: 0, modes: written},
+    {name: "login json after", args: ["login", "--json", "--url", h],
+     stdin: good, status: 0, modes: written},
+    {name: "login trims token", args: ["login", "--url", h],
+     stdin: "  good-token \t\r\nignored\n", status: 0, modes: written},
+    {name: "login replaces 0644 file", args: ["login", "--url", h],
+     stdin: good, config: old, config_mode: 0o644, status: 0,
+     modes: written},
+    {name: "login bad token", args: ["login", "--url", h], stdin: "bad\n",
+     status: 1},
+    {name: "login empty token", args: ["login", "--url", h], stdin: "",
+     status: 1},
+    {name: "login blank token", args: ["login", "--url", h],
+     stdin: "  \n", status: 1},
+    {name: "login 500", args: ["login", "--url", h], stdin: "boom-token\n",
+     status: 1},
+    {name: "login redirect", args: ["login", "--url", h],
+     stdin: "redirect-token\n", status: 1},
+    {name: "login error not string", args: ["login", "--url", h],
+     stdin: "number-token\n", status: 1},
+    {name: "login non-json", args: ["login", "--url", h],
+     stdin: "html-token\n", status: 1},
+    {name: "login json array", args: ["login", "--url", h],
+     stdin: "array-token\n", status: 1},
+    {name: "login 300 object", args: ["login", "--url", h],
+     stdin: "multiple-token\n", status: 1},
+    {name: "login failed array", args: ["login", "--url", h],
+     stdin: "failed-array-token\n", status: 1},
+    {name: "login 204 empty", args: ["login", "--url", h],
+     stdin: "empty-token\n", status: 1},
+    {name: "login reset", args: ["login", "--url", h],
+     stdin: "reset-token\n", status: 1,
+     stderr: "hprb: cannot reach #{h}: connection lost\n"},
+    {name: "login refused", args: ["login", "--url", dead], stdin: good,
+     status: 1},
+    {name: "login unknown host",
+     args: ["login", "--url", "http://hprb-nonexistent.invalid"],
+     stdin: good, status: 1},
+    {name: "login ipv6", args: ["login", "--url", urls[:http6]],
+     stdin: good, status: 0, modes: written},
+    {name: "login ignores proxy variables",
+     args: ["login", "--url", "http://hprb-nonexistent.invalid"],
+     stdin: good, status: 1,
+     env: {"http_proxy" => h, "HTTP_PROXY" => h, "https_proxy" => h,
+           "HTTPS_PROXY" => h},
+     stderr: "hprb: cannot reach http://hprb-nonexistent.invalid: " \
+       "host not found\n"},
+    {name: "login no route", args: ["login", "--url", "http://0.0.0.1"],
+     stdin: good, status: 1,
+     stderr: "hprb: cannot reach http://0.0.0.1: no route to host\n"},
+    {name: "login bad url with HOME unset",
+     args: ["login", "--url", "nope"], stdin: good, unset: ["HOME"],
+     status: 2, stderr: "hprb: invalid URL: nope\n"},
+    {name: "login bad url", args: ["login", "--url", "nope"], stdin: good,
+     status: 2},
+    {name: "login bad url no token", args: ["login", "--url", "nope"],
+     status: 2},
+    {name: "login non-http url", args: ["login", "--url", "ftp://x.test"],
+     status: 2},
+    {name: "login bad HPRB_URL", args: ["login"],
+     env: {"HPRB_URL" => "nope"}, status: 2},
+    {name: "login HPRB_URL", args: ["login"], stdin: good,
+     env: {"HPRB_URL" => h}, status: 0, modes: written},
+    {name: "login url flag beats HPRB_URL", args: ["login", "--url", h],
+     stdin: good, env: {"HPRB_URL" => dead}, status: 0, modes: written},
+    {name: "login file url", args: ["login"], stdin: good,
+     config: saved.call(h, "old"), status: 0, modes: written},
+    {name: "login ignores HPRB_API_TOKEN", args: ["login", "--url", h],
+     env: {"HPRB_API_TOKEN" => "good-token"}, status: 1},
+    {name: "login tls trusted", args: ["login", "--url", s], stdin: good,
+     trust: true, status: 0, modes: written},
+    {name: "login tls untrusted", args: ["login", "--url", s],
+     stdin: good, status: 1},
+    {name: "login tls user file missing", args: ["login", "--url", s],
+     stdin: good, env: {"SSL_CERT_FILE" => "/nonexistent.pem"}, status: 1},
+    {name: "login tls user dir", args: ["login", "--url", s], stdin: good,
+     env: {"SSL_CERT_DIR" => "%CERTS%"}, status: 0, modes: written},
+    {name: "login keeps old file on 401", args: ["login", "--url", h],
+     stdin: "bad\n", config: old, config_mode: 0o640, status: 1,
+     modes: kept},
+    {name: "login keeps old file on refused", args: ["login", "--url", dead],
+     stdin: good, config: old, config_mode: 0o640, status: 1, modes: kept},
+    {name: "login config not json", args: ["login", "--url", h],
+     stdin: good, config: "{nope", status: 1},
+    {name: "login unwritable config", args: ["login", "--url", h],
+     stdin: good, files: {".config" => "in the way"}, status: 1},
+    {name: "login xdg absolute", args: ["login", "--url", h], stdin: good,
+     env: {"XDG_CONFIG_HOME" => "%HOME%/xdg"}, status: 0, modes: xdg},
+    {name: "login xdg unset", args: ["login", "--url", h], stdin: good,
+     status: 0, modes: written},
+    {name: "login xdg empty", args: ["login", "--url", h], stdin: good,
+     env: {"XDG_CONFIG_HOME" => ""}, status: 0, modes: written},
+    {name: "login xdg relative", args: ["login", "--url", h], stdin: good,
+     env: {"XDG_CONFIG_HOME" => "rel/xdg"}, status: 0, modes: written},
+    {name: "login xdg unwritable", args: ["login", "--url", h], stdin: good,
+     env: {"XDG_CONFIG_HOME" => "%HOME%/blocker"},
+     files: {"blocker" => "in the way"}, status: 1},
+    {name: "login HOME unset", args: ["login", "--url", h], stdin: good,
+     unset: ["HOME"], status: 1, stderr: no_home},
+    {name: "login HOME empty", args: ["login", "--url", h], stdin: good,
+     env: {"HOME" => ""}, status: 1, stderr: no_home},
+    {name: "login HOME unset with xdg", args: ["login", "--url", h],
+     stdin: good, unset: ["HOME"], status: 0, modes: xdg,
+     env: {"XDG_CONFIG_HOME" => "%HOME%/xdg"}},
+    {name: "whoami no config", args: ["whoami"], status: 1},
+    {name: "whoami file", args: ["whoami"],
+     config: saved.call(h, "good-token"), status: 0},
+    {name: "whoami json", args: ["--json", "whoami"],
+     config: saved.call(h, "good-token"), status: 0},
+    {name: "whoami bad token", args: ["whoami"],
+     config: saved.call(h, "bad"), status: 1},
+    {name: "whoami env token", args: ["whoami"],
+     env: {"HPRB_API_TOKEN" => "good-token"}, config: saved.call(h, "bad"),
+     status: 0},
+    {name: "whoami empty env token", args: ["whoami"],
+     env: {"HPRB_API_TOKEN" => ""}, config: saved.call(h, "good-token"),
+     status: 0},
+    {name: "whoami env url", args: ["whoami", "--json"],
+     env: {"HPRB_URL" => h}, config: saved.call(dead, "good-token"),
+     status: 0},
+    {name: "whoami env only", args: ["whoami"],
+     env: {"HPRB_URL" => h, "HPRB_API_TOKEN" => "good-token"}, status: 0},
+    {name: "whoami bad json", args: ["whoami"], config: "{nope", status: 1},
+    {name: "whoami not an object", args: ["whoami"], config: "[1]",
+     status: 1},
+    {name: "whoami unreadable config", args: ["whoami"],
+     config: saved.call(h, "good-token"), config_mode: 0o000, status: 1,
+     stderr: cannot_read},
+    {name: "whoami HOME unset", args: ["whoami"], unset: ["HOME"],
+     status: 1, stderr: no_home},
+    {name: "whoami HOME empty", args: ["whoami"], env: {"HOME" => ""},
+     status: 1, stderr: no_home},
+    {name: "whoami xdg absolute", args: ["whoami"],
+     env: {"XDG_CONFIG_HOME" => "%HOME%/xdg"},
+     files: {XDG_CONFIG => saved.call(h, "good-token")}, status: 0},
+    {name: "whoami xdg relative", args: ["whoami"],
+     env: {"XDG_CONFIG_HOME" => "xdg"}, config: saved.call(h, "good-token"),
+     files: {XDG_CONFIG => saved.call(h, "bad")}, status: 0},
+    {name: "whoami xdg empty", args: ["whoami"],
+     env: {"XDG_CONFIG_HOME" => ""}, config: saved.call(h, "good-token"),
+     files: {XDG_CONFIG => saved.call(h, "bad")}, status: 0}
+  ].reject { |kase| Process.euid.zero? && kase[:config_mode] == 0o000 }
+end
+
+def pty_cases(urls)
+  [
+    {name: "pty login", args: ["login", "--url", urls[:http]],
+     typed: "good-token\n", status: 0, modes: {CONFIG => 0o600}},
+    {name: "pty login empty line", args: ["login", "--url", urls[:http]],
+     typed: "\n", status: 1}
+  ]
+end
+
+Dir.mktmpdir("hprb-parity") do |dir|
+  tls = Parity::Certs.issue(dir)
+  http = Parity::StubServer.new.start
+  http6 = Parity::StubServer.new(host: "::1").start
+  https = Parity::StubServer.new(tls).start
+  servers = [http, http6, https]
+  urls = {
+    http: "http://127.0.0.1:#{http.port}",
+    http6: "http://[::1]:#{http6.port}",
+    https: "https://127.0.0.1:#{https.port}",
+    dead: "http://127.0.0.1:#{closed_port}"
+  }
+  home = File.join(dir, "home")
+  places = {
+    "%HOME%" => home, "%CA%" => File.join(dir, "ca.pem"),
+    "%CERTS%" => File.join(dir, "certs")
+  }
+  kases = cases(urls)
+    .map { |kase| kase.merge(kind: :plain) }
+  kases += pty_cases(urls).map { |kase| kase.merge(kind: :pty) }
+  failures = 0
+  kases.each do |kase|
+    runner = (kase[:kind] == :pty) ? method(:pty_run) : method(:run)
+    ruby = runner.call(RUBY, home, kase, places, servers)
+    native = runner.call([NATIVE], home, kase, places, servers)
+    problems = pin_problems(kase, ruby, places)
+    if ruby == native && problems.empty?
+      puts("ok   #{kase[:name]}")
+    else
+      failures += 1
+      puts("FAIL #{kase[:name]}")
+      puts("  ruby:   #{ruby.inspect}")
+      puts("  native: #{native.inspect}")
+      problems.each { |problem| puts("  pin:    #{problem}") }
+    end
+    puts("     #{ruby.inspect}") if ENV["VERBOSE"]
+  end
+  servers.each(&:stop)
+  puts("#{kases.size - failures}/#{kases.size} cases match")
+  exit(failures.zero? ? 0 : 1)
+end

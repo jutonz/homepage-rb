@@ -1,0 +1,114 @@
+require "fileutils"
+require "openssl"
+require "socket"
+require "stringio"
+require "tmpdir"
+require_relative "../../lib/hprb/cli"
+require_relative "../../parity/certs"
+require_relative "../../parity/stub_server"
+
+module Harness
+  Outcome = Struct.new(:status, :stdout, :stderr)
+  ExitCalled = Class.new(StandardError)
+
+  def self.call(cli, argv)
+    cli.run(argv)
+  rescue SystemExit => error
+    raise(ExitCalled, "the CLI called exit (status #{error.status})")
+  end
+
+  def self.run(argv, env: {}, stdin: "")
+    out = StringIO.new
+    err = StringIO.new
+    cli = Hprb::CLI.new(env, StringIO.new(stdin), out, err)
+    Outcome.new(call(cli, argv), out.string, err.string)
+  end
+
+  def self.with_home
+    Dir.mktmpdir("hprb-spec") do |home|
+      yield(home, Hprb::ConfigFile.default_path({"HOME" => home}))
+    end
+  end
+
+  def self.with_server(tls: nil, host: "127.0.0.1")
+    server = Parity::StubServer.new(tls, host:).start
+    yield(server)
+  ensure
+    server&.stop
+  end
+
+  def self.with_tls_server
+    Dir.mktmpdir("hprb-spec-ca") do |dir|
+      context = Parity::Certs.issue(dir)
+      with_server(tls: context) do |server|
+        yield(server, File.join(dir, "ca.pem"))
+      end
+    end
+  end
+
+  def self.with_raw_server(handler)
+    tcp = TCPServer.new("127.0.0.1", 0)
+    thread = Thread.new do
+      loop do
+        socket = tcp.accept
+        handler.call(socket)
+        socket.close
+      end
+    end
+    yield(tcp.addr[1])
+  ensure
+    thread&.kill
+    tcp&.close
+  end
+
+  BLACK_HOLE = "192.0.2.1"
+
+  def self.black_hole?
+    Socket.tcp(BLACK_HOLE, 81, connect_timeout: 0.5) { false }
+  rescue Errno::ETIMEDOUT
+    true
+  rescue SystemCallError, SocketError
+    false
+  end
+
+  def self.allowing_host(host)
+    return yield unless defined?(WebMock)
+    WebMock.disable_net_connect!(allow_localhost: true, allow: host)
+    yield
+  ensure
+    WebMock.disable_net_connect!(allow_localhost: true) if defined?(WebMock)
+  end
+
+  def self.closed_port
+    server = TCPServer.new("127.0.0.1", 0)
+    port = server.addr[1]
+    server.close
+    port
+  end
+
+  def self.with_env(name, value)
+    saved = ENV[name]
+    ENV[name] = value
+    yield
+  ensure
+    ENV[name] = saved
+  end
+
+  def self.seed(path, text, mode)
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, text)
+    File.chmod(mode, path)
+  end
+
+  def self.seed_config(path, url, token)
+    seed(path, JSON.generate({"url" => url, "api_token" => token}), 0o600)
+  end
+
+  def self.mode_of(path)
+    File.stat(path).mode & 0o777
+  end
+
+  def self.url_of(server)
+    "http://127.0.0.1:#{server.port}"
+  end
+end

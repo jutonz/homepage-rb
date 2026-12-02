@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+PREFIX="${1:?usage: install-spinel PREFIX}"
+case "$PREFIX" in
+  /*) ;;
+  *) PREFIX="$PWD/$PREFIX" ;;
+esac
+PIN="$(cat "$(dirname "$0")/../.spinel-commit")"
+SRC="$(mktemp -d)"
+trap 'rm -rf "${SRC:?}"' EXIT
+
+git clone https://github.com/matz/spinel.git "$SRC"
+git -C "$SRC" checkout "$PIN"
+cd "$SRC"
+make deps
+make -j8
+make install PREFIX="$PREFIX"

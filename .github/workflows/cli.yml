@@ -1,0 +1,42 @@
+name: "hprb CLI"
+on:
+  push:
+    branches: ["main"]
+    paths: ["cli/**", ".github/workflows/cli.yml"]
+  pull_request:
+    paths: ["cli/**", ".github/workflows/cli.yml"]
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+      - name: Install OpenSSL
+        run: brew list openssl@3 || brew install openssl@3
+      - name: Name the Spinel cache key
+        id: pin
+        run: |
+          pin="$(cat cli/.spinel-commit)"
+          echo "key=spinel-$pin-$RUNNER_OS-$RUNNER_ARCH" >> "$GITHUB_OUTPUT"
+      - name: Cache Spinel
+        id: spinel
+        uses: actions/cache@v6
+        with:
+          path: ~/spinel
+          key: ${{ steps.pin.outputs.key }}
+      - name: Build Spinel
+        if: steps.spinel.outputs.cache-hit != 'true'
+        run: cli/bin/install-spinel "$HOME/spinel"
+      - name: Build hprb
+        run: SPINEL_PREFIX="$HOME/spinel" cli/bin/build
+      - name: Build the certificate probe
+        run: |
+          SPINEL_PREFIX="$HOME/spinel" \
+            cli/bin/build parity/cert_probe.rb build/cert_probe
+      - name: Run the parity cases
+        run: ruby cli/parity/run.rb
+      - name: Run the certificate probe
+        run: ruby cli/parity/cert_probe_run.rb cli/build/cert_probe

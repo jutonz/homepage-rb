@@ -1,0 +1,115 @@
+# hprb
+
+`hprb` is the command line client for the homepage-rb API. Spinel
+compiles it from the Ruby in this folder to a native macOS binary. The
+binary links only `libSystem`, so it runs on a Mac without Ruby or
+Homebrew.
+
+## Build
+
+You need Homebrew `openssl@3`. The build links it statically.
+
+```sh
+cd cli
+bin/install-spinel ~/.local/spinel
+SPINEL_PREFIX=~/.local/spinel bin/build
+```
+
+`bin/install-spinel` builds Spinel at the commit in `.spinel-commit`.
+`bin/build` writes the binary to `build/hprb`. Copy that file to a
+folder on your `PATH`.
+
+To run the CLI without a build, use CRuby:
+
+```sh
+ruby cli/exe/hprb.rb whoami
+```
+
+## Log in
+
+Create an API token in the app at Settings → API → Tokens
+(`/settings/api/tokens`). Then run:
+
+```sh
+hprb login
+hprb login --url http://localhost:3000
+```
+
+In a terminal, `login` asks for the token and hides your input. Without
+a terminal, it reads one line from stdin:
+
+```sh
+echo "$TOKEN" | hprb login
+```
+
+`login` sends the token to `GET /api/current_user`. It saves the URL and
+the token only when that request succeeds. The config file is
+`$XDG_CONFIG_HOME/hprb/config.json`, or `~/.config/hprb/config.json` when
+`XDG_CONFIG_HOME` is not set. The file has mode 0600.
+
+## Commands
+
+| Command  | What it does                                   |
+| -------- | ---------------------------------------------- |
+| `login`  | Check an API token and save it with the URL.   |
+| `whoami` | Show the URL and the email of the token owner. |
+
+```sh
+$ hprb whoami
+Logged in to https://app.jutonz.com as you@example.com
+```
+
+### Global options
+
+- `--json` prints JSON:
+  `{"url": "...", "user": {"id": 1, "email": "..."}}`. You can also give
+  it after the command.
+- `--version` prints the version.
+- `-h` and `--help` print the usage text.
+
+## Settings
+
+`hprb` uses the first value that it finds, in this order:
+
+| Setting | Sources                                                   |
+| ------- | --------------------------------------------------------- |
+| URL     | `--url`, `HPRB_URL`, config file, `https://app.jutonz.com` |
+| Token   | `HPRB_API_TOKEN`, config file                             |
+
+`hprb` uses the macOS bundle `/etc/ssl/cert.pem` to verify TLS
+certificates. Set `SSL_CERT_FILE` or `SSL_CERT_DIR` to use a different
+bundle.
+
+## Exit status
+
+| Status | Meaning                                         |
+| ------ | ----------------------------------------------- |
+| 0      | Success.                                        |
+| 1      | An error, such as a bad token or no connection. |
+| 2      | A usage error, such as an unknown command.      |
+
+Errors go to stderr with the prefix `hprb:`.
+
+## Tests
+
+The specs run under CRuby with the app's specs:
+
+```sh
+mise exec -- bin/rspec cli/spec
+```
+
+The parity suite runs each case under CRuby and under the native
+binary, and compares stdout, stderr, and the exit status. Build the
+binary first:
+
+```sh
+ruby cli/parity/run.rb
+```
+
+The `hprb CLI` workflow in `.github/workflows/cli.yml` builds the binary
+and runs the parity suite on macOS.
+
+## Further reading
+
+- `docs/spinel.md`: the Spinel pin, the static OpenSSL link, and traps.
+- `docs/adr/0004-spinel-for-the-hprb-cli.md`: why the CLI uses Spinel.
