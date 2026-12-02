@@ -61,17 +61,39 @@ the token only when that request succeeds. The config file is
 | -------- | ---------------------------------------------- |
 | `login`  | Check an API token and save it with the URL.   |
 | `whoami` | Show the URL and the email of the token owner. |
+| `gallery list` | List the id and name of your visible galleries. |
 
 ```sh
 $ hprb whoami
 Logged in to https://app.jutonz.com as you@example.com
 ```
 
+### Gallery list
+
+`gallery list` prints one line per gallery, in name order. Each line has
+the id, right-aligned to the widest id, two spaces, and the name. It
+lists the same galleries as the galleries page, so it leaves out the
+galleries that you hid.
+
+```sh
+$ hprb gallery list
+   7  Holiday
+1234  Pets
+```
+
+When you have no galleries, it prints `No galleries.`. With `--json`, it
+prints one line with the `id` and `name` of each gallery:
+
+```json
+{"galleries":[{"id":7,"name":"Holiday"},{"id":1234,"name":"Pets"}]}
+```
+
 ### Global options
 
-- `--json` prints JSON:
-  `{"url": "...", "user": {"id": 1, "email": "..."}}`. You can also give
-  it after the command.
+- `--json` prints JSON. `whoami` and `login` print
+  `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
+  `gallery list` prints the shape above. You can also give it after the
+  command.
 - `--version` prints the version.
 - `-h` and `--help` print the usage text.
 

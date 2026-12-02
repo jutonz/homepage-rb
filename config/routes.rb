@@ -10,7 +10,7 @@ Rails.application.routes.draw do
   namespace :api do
     resource :current_ip, only: :show
     resource :current_user, only: :show
-    resources :galleries, only: [] do
+    resources :galleries, only: :index do
       scope module: :galleries do
         resources :images, only: %w[create]
         resources :remote_video_downloads, only: %w[create]
