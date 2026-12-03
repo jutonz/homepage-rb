@@ -28,6 +28,7 @@
 #
 class Issue < ApplicationRecord
   BRANCH_PREFIX = "jutonz/"
+  CLOSED_STATUSES = T.let(%w[done cancelled].freeze, T::Array[String])
 
   belongs_to(:user)
   belongs_to(:project, class_name: "Issues::Project")

@@ -18,7 +18,8 @@ module Hprb
       return false unless entry.is_a?(Hash)
       TEXT_KEYS.all? do |key|
         value = entry[key]
-        value.is_a?(String) || (key == "pr_url" && value.nil?)
+        entry.key?(key) &&
+          (value.is_a?(String) || (key == "pr_url" && value.nil?))
       end
     end
 

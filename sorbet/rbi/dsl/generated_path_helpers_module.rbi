@@ -31,6 +31,9 @@ module GeneratedPathHelpersModule
   def api_issue_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issues_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issues_projects_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

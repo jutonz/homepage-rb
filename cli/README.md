@@ -62,6 +62,7 @@ the token only when that request succeeds. The config file is
 | `login`  | Check an API token and save it with the URL.   |
 | `whoami` | Show the URL and the email of the token owner. |
 | `gallery list` | List the id and name of your visible galleries. |
+| `issue list` | List your open issues, newest first. |
 | `issue view` | Show one issue by its identifier. |
 | `project list` | List the key and name of your projects. |
 
@@ -88,6 +89,35 @@ prints one line with the `id` and `name` of each gallery:
 
 ```json
 {"galleries":[{"id":7,"name":"Holiday"},{"id":1234,"name":"Pets"}]}
+```
+
+### Issue list
+
+`issue list` prints one line per issue, newest first. Each line has the
+identifier padded to the longest identifier, two spaces, the status
+padded to the longest status, two spaces, and the title. By default, the
+command leaves out the issues that are Done or Cancelled.
+
+```sh
+$ hprb issue list
+INFRA-12  in_progress  Rotate the backup keys
+HP-3      backlog      Add a footer
+```
+
+| Flag | What it does |
+| ---- | ------------ |
+| `--project KEY` | Show only the issues of one project. You can write the key in any letter case. |
+| `--status LIST` | Show only the issues in these statuses, such as `ready` or `ready,in_review`. Use the short names, such as `in_progress`. Done and Cancelled are allowed. |
+| `--all` | Show the issues in every status. |
+
+You cannot give `--all` together with `--status`. When the project key
+or a status is not known, the command prints the error from the server
+and exits with status 1. When no issue matches, it prints `No issues.`.
+With `--json`, it prints one line with the same fields for each issue as
+`issue view --json`:
+
+```json
+{"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"<div>Rotate the keys.</div>","description_text":"Rotate the keys."}]}
 ```
 
 ### Issue view
@@ -141,7 +171,8 @@ prints one line with the `key` and `name` of each project:
 
 - `--json` prints JSON. `whoami` and `login` print
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
-  `gallery list`, `issue view` and `project list` print the shapes above.
+  `gallery list`, `issue list`, `issue view` and `project list` print the
+  shapes above.
   You can also give it after the command.
 - `--version` prints the version.
 - `-h` and `--help` print the usage text.

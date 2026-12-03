@@ -42,6 +42,16 @@ module Parity
       "/api/issues/In-fra%20x-3" => SPACED_ISSUE,
       "/api/issues/a%2Fb-1" => SLASHED_ISSUE
     }
+    LIST_ISSUES = [
+      ISSUE.merge("identifier" => "INFRA-12", "title" => "Rotate Äpfel"),
+      BARE_ISSUE.merge("identifier" => "HP-3", "project_key" => "HP"),
+      BARE_ISSUE.merge(
+        "identifier" => "Ü-1", "title" => "Closed", "status" => "done",
+        "project_key" => "Ü"
+      )
+    ]
+    ISSUES_PATH = "/api/issues"
+    STATUS_LIST = "backlog, ready, in_progress, in_review, done, cancelled"
     PROJECTS = [
       {"key" => "INFRA", "name" => "Infra"},
       {"key" => "Ü", "name" => "Äpfel ✓"},
@@ -113,7 +123,40 @@ module Parity
       socket.close
     end
 
+    def list_reply(token, path)
+      case token
+      when "good-token" then good_list_reply(path)
+      when "empty-list-token" then json_ok("{\"issues\":[]}")
+      when "bad-shape-token" then json_ok("{\"items\":[]}")
+      when "no-pr-url-token"
+        json_ok(JSON.generate({"issues" => [ISSUE.except("pr_url")]}))
+      when "extra-keys-token"
+        json_ok(JSON.generate({
+          "issues" => [ISSUE.merge("id" => 9, "labels" => [])], "page" => 1
+        }))
+      end
+    end
+
+    def good_list_reply(path)
+      query = path.split("?", 2)[1].to_s
+      if query.include?("project=NOPE")
+        return error_reply("404 Not Found", "Project not found")
+      end
+      if query.include?("status=bogus")
+        return error_reply(
+          "422 Unprocessable Entity",
+          "Unknown status \"bogus\"; use one of #{STATUS_LIST}"
+        )
+      end
+      json_ok(JSON.generate({"issues" => LIST_ISSUES}))
+    end
+
+    def error_reply(status, message)
+      [status, "application/json", JSON.generate({"error" => message})]
+    end
+
     def issue_reply(token, path)
+      return list_reply(token, path) if list_path?(path)
       return nil unless path.start_with?("/api/issues/")
       projects = path == PROJECTS_PATH
       case token
@@ -123,6 +166,10 @@ module Parity
       when "bad-shape-token" then json_ok("{\"items\":[]}")
       when "extra-keys-token" then extra_keys_reply(projects)
       end
+    end
+
+    def list_path?(path)
+      path == ISSUES_PATH || path.start_with?("#{ISSUES_PATH}?")
     end
 
     def good_issue_reply(path, projects)

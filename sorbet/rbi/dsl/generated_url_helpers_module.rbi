@@ -34,6 +34,9 @@ module GeneratedUrlHelpersModule
   def api_issues_projects_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issues_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_webhooks_todoist_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

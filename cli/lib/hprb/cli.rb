@@ -8,17 +8,19 @@ require_relative "config_file"
 require_relative "client"
 require_relative "trust_store"
 require_relative "gallery_list"
+require_relative "issue_list"
 require_relative "issue_view"
 require_relative "project_list"
 
 module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami, gallery list, issue view, project list"
+      "commands: login, whoami, gallery list, issue list, issue view, " \
+      "project list"
     GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
       "commands: list"
     ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
-      "commands: view"
+      "commands: list, view"
     ISSUE_VIEW_USAGE = "usage: hprb issue view IDENTIFIER"
     PROJECT_USAGE = "usage: hprb project <command> [options]\n" \
       "commands: list"
@@ -142,10 +144,35 @@ module Hprb
     def issue(args)
       subcommand = args.shift
       case subcommand
+      when "list" then issue_list(args)
       when "view" then issue_view(args)
       when nil then raise(UsageError.new(ISSUE_USAGE))
       else raise(UsageError.new("unknown issue command: #{subcommand}"))
       end
+    end
+
+    def issue_list(args)
+      project = nil
+      status = nil
+      all = false
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.on("--project KEY") { |value| project = value }
+      parser.on("--status LIST") { |value| status = value }
+      parser.on("--all") { all = true }
+      parser.parse!(args)
+      reject_extra(args)
+      if all && !status.nil?
+        raise(UsageError.new("--all and --status cannot be used together"))
+      end
+      pairs = []
+      pairs << ["project", project] unless project.nil?
+      pairs << ["status", status] unless status.nil?
+      pairs << ["all", "true"] if all
+      path = "/api/issues"
+      path = "#{path}?#{URI.encode_www_form(pairs)}" unless pairs.empty?
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      print_lines(IssueList.from_response(client.get(path), client.origin))
     end
 
     def issue_view(args)
