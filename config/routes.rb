@@ -16,6 +16,11 @@ Rails.application.routes.draw do
         resources :remote_video_downloads, only: %w[create]
       end
     end
+    namespace :issues do
+      resources :projects, only: :index
+    end
+    resources :issues, only: :show, param: :identifier,
+      constraints: {identifier: %r{[^/]+}}
     scope module: :plants do
       resources :inbox_images, only: :create
     end

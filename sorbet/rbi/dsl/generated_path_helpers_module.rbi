@@ -28,6 +28,12 @@ module GeneratedPathHelpersModule
   def api_inbox_images_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issue_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_issues_projects_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_webhooks_todoist_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

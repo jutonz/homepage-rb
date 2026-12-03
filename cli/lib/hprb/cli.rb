@@ -8,12 +8,19 @@ require_relative "config_file"
 require_relative "client"
 require_relative "trust_store"
 require_relative "gallery_list"
+require_relative "issue_view"
+require_relative "project_list"
 
 module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami, gallery list"
+      "commands: login, whoami, gallery list, issue view, project list"
     GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
+      "commands: list"
+    ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
+      "commands: view"
+    ISSUE_VIEW_USAGE = "usage: hprb issue view IDENTIFIER"
+    PROJECT_USAGE = "usage: hprb project <command> [options]\n" \
       "commands: list"
 
     def initialize(env, stdin, stdout, stderr)
@@ -67,6 +74,8 @@ module Hprb
       when "login" then login(args)
       when "whoami" then whoami(args)
       when "gallery" then gallery(args)
+      when "issue" then issue(args)
+      when "project" then project(args)
       else raise(UsageError.new("unknown command: #{command}"))
       end
     end
@@ -127,6 +136,55 @@ module Hprb
         @stdout.puts(list.to_json)
       else
         list.lines.each { |line| @stdout.puts(line) }
+      end
+    end
+
+    def issue(args)
+      subcommand = args.shift
+      case subcommand
+      when "view" then issue_view(args)
+      when nil then raise(UsageError.new(ISSUE_USAGE))
+      else raise(UsageError.new("unknown issue command: #{subcommand}"))
+      end
+    end
+
+    def issue_view(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      identifier = args.shift.to_s
+      raise(UsageError.new(ISSUE_VIEW_USAGE)) if identifier.empty?
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      path = "/api/issues/#{URI.encode_uri_component(identifier)}"
+      view = IssueView.from_response(client.get(path), client.origin)
+      print_lines(view)
+    end
+
+    def project(args)
+      subcommand = args.shift
+      case subcommand
+      when "list" then project_list(args)
+      when nil then raise(UsageError.new(PROJECT_USAGE))
+      else raise(UsageError.new("unknown project command: #{subcommand}"))
+      end
+    end
+
+    def project_list(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      body = client.get("/api/issues/projects")
+      print_lines(ProjectList.from_response(body, client.origin))
+    end
+
+    def print_lines(result)
+      if @json
+        @stdout.puts(result.to_json)
+      else
+        result.lines.each { |line| @stdout.puts(line) }
       end
     end
 
