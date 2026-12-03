@@ -54,7 +54,8 @@ RSpec.describe Hprb::IssueView do
   it "rejects each bad shape with the unexpected-response error" do
     bad = [
       {}, {"issue" => nil}, {"issue" => []}, {"issue" => 1},
-      {"issue" => issue.merge("pr_url" => 5)}
+      {"issue" => issue.merge("pr_url" => 5)},
+      {"issue" => issue.except("pr_url")}
     ]
     bad += %w[identifier title status project_key description
       description_text].flat_map do |key|

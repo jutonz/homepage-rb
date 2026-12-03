@@ -4,12 +4,11 @@ RSpec.describe Api::Issues::ProjectsController do
   describe "index" do
     it "lists the token user's projects ordered by name" do
       user = create(:user)
-      token = create(:api_token, user:)
       create(:issues_project, user:, key: "B", name: "banana")
       create(:issues_project, user:, key: "A", name: "Cherry")
       create(:issues_project, user:, key: "C", name: "apple")
       create(:issues_project, key: "Z", name: "someone else's")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/projects", headers:)
 
@@ -22,9 +21,9 @@ RSpec.describe Api::Issues::ProjectsController do
     end
 
     it "gives an empty list to a user without projects" do
-      token = create(:api_token)
+      user = create(:user)
       create(:issues_project)
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/projects", headers:)
 
@@ -34,9 +33,8 @@ RSpec.describe Api::Issues::ProjectsController do
 
     it "does not read the path as an identifier" do
       user = create(:user)
-      token = create(:api_token, user:)
       create(:issue, user:, project_key: "projects")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/projects", headers:)
       listing = json_response.keys
@@ -75,11 +73,11 @@ RSpec.describe Api::Issues::ProjectsController do
 
     it "sets no cookie and keeps an existing browser session" do
       browser_user = create(:user)
-      token = create(:api_token)
-      create(:issues_project, user: token.user)
+      user = create(:user)
+      create(:issues_project, user:)
       login_as(browser_user)
       get("/home")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/projects", headers:)
 

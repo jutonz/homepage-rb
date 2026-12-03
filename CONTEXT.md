@@ -200,6 +200,12 @@ a new Issue starts in Backlog.
 *Avoid*: "state", which names a Linear issue's stage; "Todo" and
 "Canceled", which are Linear's names.
 
+**Closed Issue** — an Issue whose Issue status is Done or Cancelled.
+Every other Issue is open. Issue lists hide closed Issues unless the
+user asks for them.
+
+*Avoid*: "archived", "completed" for this.
+
 **Issue identifier** — an Issue's Project key plus its number in that
 Project, such as `INFRA-3`. It changes when the Issue moves or when the
 key changes. The app never reuses a number.

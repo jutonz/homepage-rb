@@ -4,14 +4,13 @@ RSpec.describe Api::IssuesController do
   describe "show" do
     it "returns the issue in the shared JSON shape" do
       user = create(:user)
-      token = create(:api_token, user:)
       issue = create(
         :issue, :with_pr_url, user:, project_key: "INFRA",
         status: :in_progress, title: "Fix it",
         description: "<div>Hello <strong>world</strong></div>"
       )
       create(:issue, user:, project: issue.project, title: "Bystander")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
 
@@ -33,9 +32,8 @@ RSpec.describe Api::IssuesController do
 
     it "gives null and empty strings for a bare issue" do
       user = create(:user)
-      token = create(:api_token, user:)
       create(:issue, user:, project_key: "INFRA")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
 
@@ -46,9 +44,8 @@ RSpec.describe Api::IssuesController do
 
     it "resolves the key in any letter case" do
       user = create(:user)
-      token = create(:api_token, user:)
       create(:issue, user:, project_key: "InFra")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       bodies = %w[INFRA-1 infra-1 InFrA-1].map do |identifier|
         get("/api/issues/#{identifier}", headers:)
@@ -62,10 +59,9 @@ RSpec.describe Api::IssuesController do
 
     it "resolves an encoded key with odd characters" do
       user = create(:user)
-      token = create(:api_token, user:)
       keys = ["In-fra x", "v1.2", "a/b", "50%", "Ümlaut"]
       keys.each { create(:issue, user:, project_key: it) }
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
       paths = %w[
         In-fra%20x-1 v1.2-1 a%2Fb-1 50%25-1 %C3%9CMLAUT-1
       ]
@@ -80,11 +76,10 @@ RSpec.describe Api::IssuesController do
 
     it "hides another user's issue, even for a same-key project" do
       user = create(:user)
-      token = create(:api_token, user:)
       create(:issue, user:, project_key: "infra")
       create(:issue, project_key: "INFRA")
       create(:issue, project_key: "OTHER")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
       own = response.status
@@ -97,11 +92,10 @@ RSpec.describe Api::IssuesController do
 
     it "hides another user's issue behind a same-key project" do
       user = create(:user)
-      token = create(:api_token, user:)
       create(:issue, user:, project_key: "infra")
       other = create(:issue, project_key: "INFRA")
       create(:issue, user: other.user, project: other.project)
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
       own = json_response.dig("issue", "identifier")
@@ -114,10 +108,9 @@ RSpec.describe Api::IssuesController do
 
     it "stops a stale identifier after a key rename" do
       user = create(:user)
-      token = create(:api_token, user:)
       issue = create(:issue, user:, project_key: "INFRA")
       issue.project.update!(key: "PLAT")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
       old = [response.status, json_response]
@@ -130,12 +123,11 @@ RSpec.describe Api::IssuesController do
 
     it "stops a stale identifier after a move" do
       user = create(:user)
-      token = create(:api_token, user:)
       issue = create(:issue, user:, project_key: "INFRA")
       target = create(:issues_project, user:, key: "PLAT")
       issue.project = target
       issue.save_with_number
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
       old = [response.status, json_response]
@@ -148,9 +140,8 @@ RSpec.describe Api::IssuesController do
 
     it "gives one 404 for unknown and malformed identifiers" do
       user = create(:user)
-      token = create(:api_token, user:)
       create(:issue, user:, project_key: "INFRA")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
       paths = %w[
         INFRA-2 NOPE-1 INFRA -1 INFRA- INFRA-1x INFRA-0 INFRA-01
         INFRA-1.json %20INFRA-1 INFRA-99999999999999
@@ -194,17 +185,315 @@ RSpec.describe Api::IssuesController do
 
     it "sets no cookie and keeps an existing browser session" do
       browser_user = create(:user)
-      token = create(:api_token)
-      create(:issue, user: token.user, project_key: "INFRA")
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA")
       login_as(browser_user)
       get("/home")
-      headers = {"Authorization" => "Bearer #{token.token}"}
+      headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
 
       expect(response).to have_http_status(:ok)
       expect(response.cookies).to be_empty
       expect(session["warden.user.user.key"]).to eql(browser_user.id)
+    end
+  end
+
+  describe "index" do
+    def identifiers
+      json_response["issues"].map { it["identifier"] }
+    end
+
+    def embedded_description(files)
+      attachments = files.times.map do |number|
+        blob = ActiveStorage::Blob.create_and_upload!(
+          io: StringIO.new("file #{number}"), filename: "f#{number}.txt",
+          content_type: "text/plain"
+        )
+        "<action-text-attachment sgid=\"#{blob.attachable_sgid}\">" \
+          "</action-text-attachment>"
+      end
+      "<div>Text#{attachments.join}</div>"
+    end
+
+    def query_count(headers)
+      statements = []
+      ignored = %w[SCHEMA TRANSACTION]
+      counter = lambda do |_name, _start, _finish, _id, payload|
+        statements << payload[:sql] unless ignored.include?(payload[:name])
+      end
+      ActiveSupport::Notifications.subscribed(
+        counter, "sql.active_record"
+      ) { get("/api/issues", headers:) }
+      statements.size
+    end
+
+    it "lists issues newest first, newer id first on a tie" do
+      user = create(:user)
+      old = create(:issue, user:, project_key: "INFRA", created_at: 2.days.ago)
+      time = 1.day.ago
+      tied_a = create(:issue, user:, project: old.project, created_at: time)
+      tied_b = create(:issue, user:, project: old.project, created_at: time)
+      create(:issue, project_key: "INFRA", title: "Bystander")
+      headers = api_headers_for(user)
+
+      get("/api/issues", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(identifiers).to eql(
+        [tied_b.identifier, tied_a.identifier, old.identifier]
+      )
+    end
+
+    it "lists each issue in the shape that show gives" do
+      user = create(:user)
+      create(
+        :issue, :with_pr_url, user:, project_key: "INFRA",
+        status: :in_progress, title: "Fix it",
+        description: "<div>Hello <strong>world</strong></div>"
+      )
+      create(:issue, project_key: "INFRA", title: "Bystander")
+      headers = api_headers_for(user)
+
+      get("/api/issues", headers:)
+
+      expect(json_response).to eql({"issues" => [{
+        "identifier" => "INFRA-1",
+        "title" => "Fix it",
+        "status" => "in_progress",
+        "project_key" => "INFRA",
+        "pr_url" => "https://github.com/o/r/pull/1",
+        "description" => "<div>Hello <strong>world</strong></div>",
+        "description_text" => "Hello world"
+      }]})
+      expect(json_response["issues"].first.keys).to eql(%w[
+        identifier title status project_key pr_url description
+        description_text
+      ])
+    end
+
+    it "hides closed issues by default and shows every open status" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      Issue.statuses.each_key do |status|
+        create(:issue, user:, project:, status:)
+      end
+      create(:issue, status: :backlog)
+      headers = api_headers_for(user)
+
+      get("/api/issues", headers:)
+
+      expect(identifiers).to match_array(
+        %w[INFRA-1 INFRA-2 INFRA-3 INFRA-4]
+      )
+      expect(json_response["issues"].map { it["status"] }).to match_array(
+        %w[backlog ready in_progress in_review]
+      )
+    end
+
+    it "lists every status for all=true and only that exact value" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      Issue.statuses.each_key do |status|
+        create(:issue, user:, project:, status:)
+      end
+      create(:issue, status: :done)
+      headers = api_headers_for(user)
+
+      results = %w[true TRUE 1 false].map do |value|
+        get("/api/issues", params: {all: value}, headers:)
+        identifiers.size
+      end
+
+      expect(results).to eql([6, 4, 4, 4])
+    end
+
+    it "limits the list to a project in any letter case" do
+      user = create(:user)
+      create(:issue, user:, project_key: "InFra")
+      create(:issue, user:, project_key: "OTHER")
+      create(:issue, project_key: "InFra")
+      headers = api_headers_for(user)
+
+      results = %w[InFra INFRA infra].map do |key|
+        get("/api/issues", params: {project: key}, headers:)
+        [response.status, identifiers]
+      end
+
+      expect(results).to eql([[200, %w[InFra-1]]] * 3)
+    end
+
+    it "limits the list to one or several statuses, closed included" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      statuses = %i[backlog ready in_review done cancelled]
+      statuses.each { create(:issue, user:, project:, status: it) }
+      create(:issue, status: :done)
+      headers = api_headers_for(user)
+
+      results = [
+        "ready", "done", "cancelled", "ready,in_review",
+        "done,cancelled", "ready,ready"
+      ].map do |value|
+        get("/api/issues", params: {status: value}, headers:)
+        [response.status, identifiers.sort]
+      end
+
+      expect(results).to eql([
+        [200, %w[INFRA-2]], [200, %w[INFRA-4]], [200, %w[INFRA-5]],
+        [200, %w[INFRA-2 INFRA-3]], [200, %w[INFRA-4 INFRA-5]],
+        [200, %w[INFRA-2]]
+      ])
+    end
+
+    it "ignores all when a status is given" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      create(:issue, user:, project:, status: :ready)
+      create(:issue, user:, project:, status: :done)
+      headers = api_headers_for(user)
+
+      get("/api/issues", params: {status: "ready", all: "true"}, headers:)
+
+      expect(identifiers).to eql(%w[INFRA-1])
+    end
+
+    it "combines the project and status filters" do
+      user = create(:user)
+      infra = create(:issues_project, user:, key: "INFRA")
+      create(:issue, user:, project: infra, status: :ready)
+      create(:issue, user:, project: infra, status: :backlog)
+      create(:issue, user:, project_key: "OTHER", status: :ready)
+      headers = api_headers_for(user)
+
+      get(
+        "/api/issues", params: {project: "infra", status: "ready"}, headers:
+      )
+
+      expect(identifiers).to eql(%w[INFRA-1])
+    end
+
+    it "gives 404 for a project that is unknown, foreign or empty" do
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA")
+      create(:issue, project_key: "SECRET")
+      headers = api_headers_for(user)
+
+      results = %w[NOPE SECRET secret].push("").map do |key|
+        get("/api/issues", params: {project: key}, headers:)
+        [response.status, json_response]
+      end
+
+      expect(results).to eql(
+        [[404, {"error" => "Project not found"}]] * 4
+      )
+    end
+
+    it "gives 422 for a status that is not an enum key" do
+      user = create(:user)
+      create(:issue, user:, status: :ready)
+      headers = api_headers_for(user)
+      list = "backlog, ready, in_progress, in_review, done, cancelled"
+
+      results = ["In Progress", "Done", "nope", "ready,", "", "ready,Nope,x"]
+        .map do |value|
+        get("/api/issues", params: {status: value}, headers:)
+        [response.status, json_response["error"]]
+      end
+
+      expect(results).to eql([
+        "In Progress", "Done", "nope", "", "", "Nope"
+      ].map { [422, "Unknown status \"#{it}\"; use one of #{list}"] })
+    end
+
+    it "gives the usual error for an array or hash parameter" do
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA")
+      headers = api_headers_for(user)
+      list = "backlog, ready, in_progress, in_review, done, cancelled"
+      status_error = [422, "Unknown status \"\"; use one of #{list}"]
+      project_error = [404, "Project not found"]
+      paths = {
+        "/api/issues?status[]=ready" => status_error,
+        "/api/issues?status[a]=ready" => status_error,
+        "/api/issues?project[]=INFRA" => project_error,
+        "/api/issues?project[a]=INFRA" => project_error
+      }
+
+      results = paths.keys.map do |path|
+        get(path, headers:)
+        [response.status, json_response["error"]]
+      end
+
+      expect(results).to eql(paths.values)
+    end
+
+    it "never lists another user's issues" do
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA")
+      create(:issue, project_key: "INFRA", status: :ready)
+      headers = api_headers_for(user)
+
+      get("/api/issues", params: {all: "true"}, headers:)
+      all = identifiers
+      get("/api/issues", params: {status: "ready"}, headers:)
+      ready = json_response["issues"]
+      get("/api/issues", params: {project: "INFRA"}, headers:)
+
+      expect([all, ready, identifiers]).to eql(
+        [%w[INFRA-1], [], %w[INFRA-1]]
+      )
+    end
+
+    it "rejects a missing or unknown token" do
+      create(:issue, project_key: "INFRA")
+
+      get("/api/issues")
+      missing = [response.status, json_response]
+      get("/api/issues", headers: {"Authorization" => "Bearer no"})
+
+      expect([missing, response.status, json_response]).to eql([
+        [401, {"error" => "Token is missing or invalid"}],
+        401, {"error" => "Token is missing or invalid"}
+      ])
+    end
+
+    it "serves a browser session the same list" do
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA")
+      login_as(user)
+
+      get("/api/issues")
+
+      expect(identifiers).to eql(%w[INFRA-1])
+    end
+
+    it "runs a fixed number of queries however many issues there are" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      create(:issue, user:)
+      3.times do
+        create(:issue, user:, project: create(:issues_project, user:))
+        create(:issue, user:, description: "<div>Two</div>")
+      end
+
+      count = query_count(headers)
+
+      expect(json_response["issues"].size).to eql(7)
+      expect(count).to eql(5)
+    end
+
+    it "runs at most one more query for each embedded file" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      3.times do
+        create(:issue, user:, description: embedded_description(1))
+      end
+
+      count = query_count(headers)
+
+      expect(json_response["issues"].size).to eql(3)
+      expect(count).to be <= 5 + 3
     end
   end
 end
