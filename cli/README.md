@@ -62,6 +62,8 @@ the token only when that request succeeds. The config file is
 | `login`  | Check an API token and save it with the URL.   |
 | `whoami` | Show the URL and the email of the token owner. |
 | `gallery list` | List the id and name of your visible galleries. |
+| `issue view` | Show one issue by its identifier. |
+| `project list` | List the key and name of your projects. |
 
 ```sh
 $ hprb whoami
@@ -88,12 +90,59 @@ prints one line with the `id` and `name` of each gallery:
 {"galleries":[{"id":7,"name":"Holiday"},{"id":1234,"name":"Pets"}]}
 ```
 
+### Issue view
+
+`issue view IDENTIFIER` shows one of your issues. The identifier is the
+project key, a hyphen, and the issue number, such as `INFRA-12`. You can
+write the key in any letter case. The command prints the identifier and
+the title, the status, the PR URL when the issue has one, and then the
+description as plain text.
+
+```sh
+$ hprb issue view infra-12
+INFRA-12  Rotate the backup keys
+Status: in_progress
+PR: https://github.com/jutonz/homepage-rb/pull/1
+
+Rotate the keys, then check the restore job.
+```
+
+The status is the short name, such as `in_progress`. When the issue has
+no PR URL or no description, the command leaves out that part. When no
+issue has the identifier, it prints `Issue not found`. An identifier
+that a move or a key change made stale also finds nothing. With
+`--json`, it prints one line with the identifier, title, status, project
+key, PR URL, the description as HTML, and the description as plain text:
+
+```json
+{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"<div>Rotate the keys.</div>","description_text":"Rotate the keys."}}
+```
+
+### Project list
+
+`project list` prints one line per project, in name order. Each line has
+the key, padded to the longest key, two spaces, and the name. Use it to
+find the keys that issue identifiers start with.
+
+```sh
+$ hprb project list
+HP     Homepage
+INFRA  Infrastructure
+```
+
+When you have no projects, it prints `No projects.`. With `--json`, it
+prints one line with the `key` and `name` of each project:
+
+```json
+{"projects":[{"key":"HP","name":"Homepage"},{"key":"INFRA","name":"Infrastructure"}]}
+```
+
 ### Global options
 
 - `--json` prints JSON. `whoami` and `login` print
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
-  `gallery list` prints the shape above. You can also give it after the
-  command.
+  `gallery list`, `issue view` and `project list` print the shapes above.
+  You can also give it after the command.
 - `--version` prints the version.
 - `-h` and `--help` print the usage text.
 

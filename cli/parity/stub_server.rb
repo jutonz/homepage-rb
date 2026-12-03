@@ -19,6 +19,35 @@ module Parity
         "page" => 1
       })
     }
+    ISSUE = {
+      "identifier" => "INFRA-1", "title" => "Fix Äpfel ✓",
+      "status" => "in_progress", "project_key" => "INFRA",
+      "pr_url" => "https://github.com/o/r/pull/1",
+      "description" => "<div>One<br>Two</div>",
+      "description_text" => "One\nTwo\n\nThree"
+    }
+    BARE_ISSUE = ISSUE.merge(
+      "identifier" => "INFRA-2", "title" => "Bare", "status" => "backlog",
+      "pr_url" => nil, "description" => "", "description_text" => ""
+    )
+    SPACED_ISSUE = ISSUE.merge(
+      "identifier" => "In-fra x-3", "project_key" => "In-fra x"
+    )
+    SLASHED_ISSUE = ISSUE.merge(
+      "identifier" => "a/b-1", "project_key" => "a/b"
+    )
+    ISSUES = {
+      "/api/issues/INFRA-1" => ISSUE,
+      "/api/issues/INFRA-2" => BARE_ISSUE,
+      "/api/issues/In-fra%20x-3" => SPACED_ISSUE,
+      "/api/issues/a%2Fb-1" => SLASHED_ISSUE
+    }
+    PROJECTS = [
+      {"key" => "INFRA", "name" => "Infra"},
+      {"key" => "Ü", "name" => "Äpfel ✓"},
+      {"key" => "HP", "name" => "Homepage"}
+    ]
+    PROJECTS_PATH = "/api/issues/projects"
     RECORDED_HEADERS = ["authorization", "accept", "cookie"]
 
     attr_reader :port, :requests
@@ -84,7 +113,46 @@ module Parity
       socket.close
     end
 
+    def issue_reply(token, path)
+      return nil unless path.start_with?("/api/issues/")
+      projects = path == PROJECTS_PATH
+      case token
+      when "good-token" then good_issue_reply(path, projects)
+      when "empty-list-token"
+        projects ? json_ok("{\"projects\":[]}") : nil
+      when "bad-shape-token" then json_ok("{\"items\":[]}")
+      when "extra-keys-token" then extra_keys_reply(projects)
+      end
+    end
+
+    def good_issue_reply(path, projects)
+      return json_ok(JSON.generate({"projects" => PROJECTS})) if projects
+      issue = ISSUES[path]
+      return json_ok(JSON.generate({"issue" => issue})) if issue
+      ["404 Not Found", "application/json",
+        JSON.generate({"error" => "Issue not found"})]
+    end
+
+    def extra_keys_reply(projects)
+      if projects
+        json_ok(JSON.generate({
+          "projects" => [{"key" => "A", "name" => "a", "id" => 9}],
+          "page" => 1
+        }))
+      else
+        json_ok(JSON.generate({
+          "issue" => ISSUE.merge("id" => 9, "labels" => []), "page" => 1
+        }))
+      end
+    end
+
+    def json_ok(body)
+      ["200 OK", "application/json", body]
+    end
+
     def route(token, path)
+      reply = issue_reply(token, path)
+      return reply if reply
       if path == "/api/galleries" && GALLERY_REPLIES.key?(token)
         return ["200 OK", "application/json", GALLERY_REPLIES[token]]
       end
