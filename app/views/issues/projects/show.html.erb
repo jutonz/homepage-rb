@@ -31,11 +31,15 @@
   DetailRowComponent.new(label: "Issues", value: @project.issues.count)
 ) %>
 
-<div class="flex flex-col gap-2 mt-6">
+<div
+  class="flex flex-col gap-2 mt-6"
+  data-controller="issue-list"
+  data-action="keydown@window->issue-list#move"
+>
   <% @issues.each do |issue| %>
     <%= link_to(
       issue_path(issue),
-      data: {role: "issue"},
+      data: {role: "issue", issue_list_target: "row"},
       class: "
         flex items-center justify-between gap-3 p-4 break-words border
         border-gray-200 rounded-lg font-medium text-gray-900

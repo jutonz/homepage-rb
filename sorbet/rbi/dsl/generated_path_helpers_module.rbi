@@ -292,6 +292,9 @@ module GeneratedPathHelpersModule
   def new_user_group_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def palette_search_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def plant_key_image_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
