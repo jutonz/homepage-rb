@@ -1,0 +1,9 @@
+<% content_for(:keyboard_shortcuts) do %>
+  <%= render(
+    Issues::KeyboardShortcutsComponent.new(
+      project: @project || @issue&.project
+    )
+  ) %>
+<% end %>
+
+<%= render(template: "layouts/application") %>

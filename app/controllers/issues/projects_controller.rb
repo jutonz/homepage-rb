@@ -2,6 +2,7 @@
 
 module Issues
   class ProjectsController < ApplicationController
+    layout("issues")
     before_action :ensure_authenticated!
     after_action :verify_authorized
 

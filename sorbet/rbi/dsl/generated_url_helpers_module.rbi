@@ -292,6 +292,9 @@ module GeneratedUrlHelpersModule
   def new_user_group_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def palette_search_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def plant_key_image_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

@@ -1,0 +1,125 @@
+require "rails_helper"
+
+RSpec.describe "Issues keyboard shortcuts", type: :request do
+  def shortcuts_root
+    page.find("[data-controller='keyboard-shortcuts']", visible: :all)
+  end
+
+  it "renders on every Issues page" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    project = issue.project
+    login_as(user)
+    paths = [
+      projects_path, new_project_path, project_path(project),
+      edit_project_path(project), new_issue_path, issue_path(issue),
+      edit_issue_path(issue)
+    ]
+
+    counts = paths.map do |path|
+      get(path)
+      page.all("[data-controller='keyboard-shortcuts']", visible: :all).size
+    end
+
+    expect(counts).to eq([1] * paths.size)
+  end
+
+  it "ties a project page to its project" do
+    user = create(:user)
+    project = create(:issues_project, user:)
+    login_as(user)
+
+    get(project_path(project))
+
+    expect(shortcuts_root["data-keyboard-shortcuts-issues-url-value"]).to eq(
+      project_path(project)
+    )
+    expect(
+      shortcuts_root["data-keyboard-shortcuts-new-issue-url-value"]
+    ).to eq(new_issue_path(project_id: project.id))
+  end
+
+  it "ties an issue page to the issue's project" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+
+    get(issue_path(issue))
+
+    expect(shortcuts_root["data-keyboard-shortcuts-issues-url-value"]).to eq(
+      project_path(issue.project)
+    )
+  end
+
+  it "ties New Issue to the preselected project" do
+    user = create(:user)
+    project = create(:issues_project, user:)
+    login_as(user)
+
+    get(new_issue_path(project_id: project.id))
+
+    expect(shortcuts_root["data-keyboard-shortcuts-issues-url-value"]).to eq(
+      project_path(project)
+    )
+  end
+
+  it "ties the projects index to no project" do
+    user = create(:user)
+    create(:issues_project, user:)
+    login_as(user)
+
+    get(projects_path)
+
+    expect(shortcuts_root["data-keyboard-shortcuts-issues-url-value"]).to eq(
+      projects_path
+    )
+    expect(
+      shortcuts_root["data-keyboard-shortcuts-new-issue-url-value"]
+    ).to eq(new_issue_path)
+  end
+
+  it "renders nowhere outside the Issues pages" do
+    user = create(:user)
+    create(:issue, user:)
+    login_as(user)
+
+    get(projects_path)
+    on_issues = page.has_css?(
+      "[data-controller='keyboard-shortcuts']", visible: :all
+    )
+    off_issues = [home_path, galleries_path].map do |path|
+      get(path)
+      page.has_css?("[data-controller='keyboard-shortcuts']", visible: :all)
+    end
+
+    expect(on_issues).to be(true)
+    expect(off_issues).to eq([false, false])
+  end
+
+  it "marks the project's issue rows as list rows" do
+    user = create(:user)
+    project = create(:issues_project, user:)
+    create_list(:issue, 2, user:, project:)
+    login_as(user)
+
+    get(project_path(project))
+
+    expect(page).to have_css("[data-controller='issue-list']")
+    expect(page).to have_css(
+      "[data-controller='issue-list'] " \
+        "[data-role=issue][data-issue-list-target='row']",
+      count: 2
+    )
+  end
+
+  it "has no list controller on the projects index" do
+    user = create(:user)
+    create(:issues_project, user:)
+    login_as(user)
+
+    get(projects_path)
+
+    expect(page).not_to have_css("[data-controller='issue-list']")
+    expect(page).to have_css("[data-role=project]")
+  end
+end
