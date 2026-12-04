@@ -1,0 +1,345 @@
+require "rails_helper"
+
+RSpec.describe Issues::LinksController do
+  def link_params(type, other)
+    {link: {type:, issue_id: other&.id}}
+  end
+
+  def stream_page
+    Capybara.string(response.body[%r{<template>(.*)</template>}m, 1])
+  end
+
+  def headings
+    page.all("#issue_links h3").map { it.text.squish }
+  end
+
+  def rows
+    page.all("#issue_links li").map { it.text.squish }
+  end
+
+  describe "create" do
+    it "redirects a signed-out visitor and creates nothing" do
+      a, b = create_pair(:issue)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+
+      expect(response).to redirect_to(new_session_path)
+      expect(Issues::Link.count).to eq(0)
+    end
+
+    it "swaps the section in place with no notice" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(
+        issue_links_path(a),
+        params: link_params("blocks", b), headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_links">'
+      )
+      expect(flash).to be_empty
+      expect(response.body).not_to include("successfully")
+      expect(stream_page).to have_css("h3", text: "Blocks")
+      expect(stream_page.all("li").map { it.text.squish }).to eq(
+        ["#{b.identifier} #{b.title} Remove"]
+      )
+      expect(Issues::Link.sole.source_issue).to eq(a)
+    end
+
+    it "redirects an html request back to the issue page" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("related", b))
+
+      expect(response).to redirect_to(issue_path(a))
+      expect(response).to have_http_status(:see_other)
+      expect(flash).to be_empty
+      expect(Issues::Link.sole.link_type).to eq("related")
+    end
+
+    it "shows the new link on both issue pages" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+      get(issue_path(a))
+      from_a = [headings, rows]
+      get(issue_path(b))
+      from_b = [headings, rows]
+
+      expect(from_a).to eq([["Blocks"], ["#{b.identifier} #{b.title} Remove"]])
+      expect(from_b).to eq(
+        [["Blocked by"], ["#{a.identifier} #{a.title} Remove"]]
+      )
+    end
+
+    it "adds blocked_by from the blocked issue's page" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(b), params: link_params("blocked_by", a))
+      get(issue_path(a))
+      from_a = headings
+      get(issue_path(b))
+      from_b = headings
+
+      expect(from_a).to eq(["Blocks"])
+      expect(from_b).to eq(["Blocked by"])
+      expect(Issues::Link.sole.source_issue).to eq(a)
+    end
+
+    it "shows a Related link on both pages" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("related", b))
+      get(issue_path(a))
+      from_a = headings
+      get(issue_path(b))
+      from_b = headings
+
+      expect([from_a, from_b]).to eq([["Related"], ["Related"]])
+    end
+
+    it "keeps the page and the links when a duplicate is refused" do
+      user = create(:user)
+      a, b, _ = create_list(:issue, 3, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      post(
+        issue_links_path(a),
+        params: link_params("blocks", b), headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.media_type).to eq("text/html")
+      expect(page).to have_css(
+        "[data-flash-type='alert']",
+        text: "Issue already has a link of this type"
+      )
+      expect(page).to have_css("h1", text: a.identifier)
+      expect(rows).to eq(["#{b.identifier} #{b.title} Remove"])
+      expect(Issues::Link.count).to eq(1)
+    end
+
+    it "adds another link after a refused one" do
+      user = create(:user)
+      a, b, c = create_list(:issue, 3, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+      post(issue_links_path(a), params: link_params("blocks", c))
+
+      expect(response).to redirect_to(issue_path(a))
+      expect(Issues::Link.count).to eq(2)
+    end
+
+    it "keeps the issue keyboard shortcuts when an add is refused" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      post(
+        issue_links_path(a),
+        params: link_params("blocks", b),
+        headers: {"Accept" => "text/html"}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_css(
+        "[data-controller='keyboard-shortcuts']", visible: :all
+      )
+    end
+
+    it "answers a refused add for a client that accepts only streams" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      post(
+        issue_links_path(a),
+        params: link_params("blocks", b),
+        headers: {"Accept" => "text/vnd.turbo-stream.html"}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_css(
+        "[data-flash-type='alert']",
+        text: "Issue already has a link of this type"
+      )
+    end
+
+    it "does not show a refused add's alert on the next request" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+      refused = page.has_css?("[data-flash-type='alert']")
+      get(issue_path(a))
+
+      expect(refused).to be(true)
+      expect(page).not_to have_css("[data-flash-type='alert']")
+      expect(page).to have_css("h1", text: a.identifier)
+    end
+
+    it "refuses another user's issue as not found" do
+      user = create(:user)
+      a = create(:issue, user:)
+      theirs = create(:issue)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", theirs))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_content("Issue not found")
+      expect(Issues::Link.count).to eq(0)
+    end
+
+    it "refuses an absent issue as not found" do
+      user = create(:user)
+      a = create(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: {link: {type: "blocks"}})
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_content("Issue not found")
+      expect(Issues::Link.count).to eq(0)
+    end
+
+    it "refuses an unknown type" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("bogus", b))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_content(
+        "Type must be blocks, blocked_by or related"
+      )
+      expect(Issues::Link.count).to eq(0)
+    end
+
+    it "answers 404 for another user's issue and creates nothing" do
+      user = create(:user)
+      mine = create(:issue, user:)
+      theirs = create(:issue)
+      login_as(user)
+
+      post(issue_links_path(theirs), params: link_params("blocks", mine))
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issues::Link.count).to eq(0)
+    end
+  end
+
+  describe "destroy" do
+    it "redirects a signed-out visitor and deletes nothing" do
+      link = create(:issues_link)
+
+      delete(issue_link_path(link.source_issue, link))
+
+      expect(response).to redirect_to(new_session_path)
+      expect(Issues::Link.count).to eq(1)
+    end
+
+    it "removes the link from the source side with a stream" do
+      user = create(:user)
+      a, b, c = create_list(:issue, 3, user:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      bystander = create(:issues_link, source_issue: a, target_issue: c)
+      login_as(user)
+
+      delete(issue_link_path(a, link), headers: turbo_stream_headers)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_links">'
+      )
+      expect(stream_page).to have_css("li", text: c.identifier)
+      expect(stream_page).not_to have_css("li", text: b.identifier)
+      expect(Issues::Link.all).to contain_exactly(bystander)
+    end
+
+    it "removes the last link of a group and its heading" do
+      user = create(:user)
+      a, b, c = create_list(:issue, 3, user:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      create(:issues_link, :related, source_issue: a, target_issue: c)
+      login_as(user)
+
+      delete(issue_link_path(a, link), headers: turbo_stream_headers)
+
+      expect(stream_page).to have_css("h3", text: "Related")
+      expect(stream_page).not_to have_css("h3", text: "Blocks")
+    end
+
+    it "removes the link from the target side" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      delete(issue_link_path(b, link), headers: turbo_stream_headers)
+      get(issue_path(a))
+
+      expect(response).to have_http_status(:ok)
+      expect(rows).to eq([])
+      expect(page).to have_css("#issue_links h2", text: "Links")
+      expect(Issues::Link.count).to eq(0)
+    end
+
+    it "redirects an html request back to the issue page" do
+      user = create(:user)
+      link = create(:issues_link, source_issue: create(:issue, user:))
+      login_as(user)
+
+      delete(issue_link_path(link.source_issue, link))
+
+      expect(response).to redirect_to(issue_path(link.source_issue))
+      expect(response).to have_http_status(:see_other)
+      expect(Issues::Link.count).to eq(0)
+    end
+
+    it "answers 404 through an issue the link does not touch" do
+      user = create(:user)
+      a, b, c = create_list(:issue, 3, user:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      delete(issue_link_path(c, link), headers: turbo_stream_headers)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issues::Link.count).to eq(1)
+    end
+
+    it "answers 404 for another user's issue and link" do
+      user = create(:user)
+      link = create(:issues_link)
+      login_as(user)
+
+      delete(issue_link_path(link.source_issue, link))
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issues::Link.count).to eq(1)
+    end
+  end
+end

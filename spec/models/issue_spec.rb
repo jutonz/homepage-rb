@@ -35,6 +35,22 @@ RSpec.describe Issue do
   end
 
   it { is_expected.to have_rich_text(:description) }
+
+  it do
+    is_expected.to have_many(:source_links)
+      .class_name("Issues::Link")
+      .with_foreign_key(:source_issue_id)
+      .inverse_of(:source_issue)
+      .dependent(:destroy)
+  end
+
+  it do
+    is_expected.to have_many(:target_links)
+      .class_name("Issues::Link")
+      .with_foreign_key(:target_issue_id)
+      .inverse_of(:target_issue)
+      .dependent(:destroy)
+  end
   it { is_expected.to validate_presence_of(:title) }
   it { is_expected.to validate_length_of(:title).is_at_most(255) }
 

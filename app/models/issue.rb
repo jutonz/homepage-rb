@@ -35,6 +35,20 @@ class Issue < ApplicationRecord
   belongs_to(:user)
   belongs_to(:project, class_name: "Issues::Project")
   has_rich_text(:description)
+  has_many(
+    :source_links,
+    class_name: "Issues::Link",
+    foreign_key: :source_issue_id,
+    inverse_of: :source_issue,
+    dependent: :destroy
+  )
+  has_many(
+    :target_links,
+    class_name: "Issues::Link",
+    foreign_key: :target_issue_id,
+    inverse_of: :target_issue,
+    dependent: :destroy
+  )
 
   enum(
     :status,

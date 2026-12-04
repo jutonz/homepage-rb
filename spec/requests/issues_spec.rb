@@ -372,6 +372,33 @@ RSpec.describe IssuesController do
       )
     end
 
+    it "shows the links below the description, each to its issue" do
+      user = create(:user)
+      issue = create(:issue, user:, description: "Body text")
+      other = create(:issue, user:, title: "Other one")
+      create(:issues_link, source_issue: issue, target_issue: other)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(page).to have_css(".prose + section#issue_links h2", text: "Links")
+      expect(page).to have_link(
+        "#{other.identifier} Other one", href: issue_path(other)
+      )
+    end
+
+    it "shows the links section for an issue with no links" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(page).to have_css("#issue_links h2", text: "Links")
+      expect(page).to have_css("#issue_links form")
+      expect(page).not_to have_css("#issue_links h3")
+    end
+
     it "shows the identifier before the title in the heading" do
       user = create(:user)
       project = create(:issues_project, user:, key: "INFRA")

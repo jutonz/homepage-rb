@@ -475,6 +475,34 @@ class Issue
     sig { params(value: T.nilable(::ActionText::RichText)).void }
     def rich_text_description=(value); end
 
+    sig { returns(T::Array[T.untyped]) }
+    def source_link_ids; end
+
+    sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
+    def source_link_ids=(ids); end
+
+    # This method is created by ActiveRecord on the `Issue` class because it declared `has_many :source_links`.
+    # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
+    sig { returns(::Issues::Link::PrivateCollectionProxy) }
+    def source_links; end
+
+    sig { params(value: T::Enumerable[::Issues::Link]).void }
+    def source_links=(value); end
+
+    sig { returns(T::Array[T.untyped]) }
+    def target_link_ids; end
+
+    sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
+    def target_link_ids=(ids); end
+
+    # This method is created by ActiveRecord on the `Issue` class because it declared `has_many :target_links`.
+    # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
+    sig { returns(::Issues::Link::PrivateCollectionProxy) }
+    def target_links; end
+
+    sig { params(value: T::Enumerable[::Issues::Link]).void }
+    def target_links=(value); end
+
     sig { returns(T.nilable(::User)) }
     def user; end
 
