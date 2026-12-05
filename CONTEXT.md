@@ -212,6 +212,26 @@ key changes. The app never reuses a number.
 
 *Avoid*: "issue id" for this, because that names the database id.
 
+**Issue link** — a recorded connection between two Issues of the same
+user, of one Link type. The two Issues may be in different Projects. A
+pair of Issues has at most one Issue link of each Link type, in either
+order.
+
+*Avoid*: "relation", which names a link between Linear issues;
+"dependency".
+
+**Link type** — the kind of an Issue link: Blocks or Related.
+
+**Blocks** — the Link type with a direction: one Issue must finish before
+the other can start. Seen from the Issue that waits, the same Issue link
+reads Blocked by.
+
+**Blocked by** — how a Blocks link reads from the Issue that waits. It is
+a reading of Blocks, not a Link type of its own.
+
+**Related** — the Link type with no direction: two Issues touch the same
+subject.
+
 **Linear issue** — a ticket in the HPRB team in Linear, where work on
 this codebase is tracked.
 

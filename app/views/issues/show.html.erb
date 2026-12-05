@@ -44,3 +44,5 @@
     <%= @issue.description %>
   </div>
 <% end %>
+
+<%= render(Issues::LinksComponent.new(issue: @issue)) %>

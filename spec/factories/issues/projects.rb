@@ -26,6 +26,8 @@ FactoryBot.define do
     sequence(:name) { "Project #{it}" }
     sequence(:key) { "P#{it}" }
 
+    trait(:web) { key { "WEB" } }
+
     trait(:with_issues) do
       transient { issues_count { 3 } }
 

@@ -28,6 +28,9 @@ module GeneratedUrlHelpersModule
   def api_inbox_images_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issue_links_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issue_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -212,6 +215,15 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def invitation_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_link_search_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_link_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_links_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def issue_position_url(*args); end

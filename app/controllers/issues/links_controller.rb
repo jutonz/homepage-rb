@@ -1,0 +1,72 @@
+# typed: strict
+
+module Issues
+  class LinksController < ApplicationController
+    before_action :ensure_authenticated!
+    after_action :verify_authorized
+
+    sig { void }
+    def create
+      issue = authorize(find_issue, :update?)
+      @issue = T.let(issue, T.nilable(Issue))
+      form = Issues::LinkForm.new(
+        issue:,
+        type: link_params[:type],
+        other_issue: IssuePolicy.scope_for(current_user)
+          .find_by(id: link_params[:issue_id])
+      )
+
+      if form.save
+        respond_with_links(issue)
+      else
+        flash.now[:alert] = form.errors.full_messages.to_sentence
+        render(
+          "issues/show",
+          layout: "issues",
+          formats: [:html],
+          status: :unprocessable_content
+        )
+      end
+    end
+
+    sig { void }
+    def destroy
+      issue = find_issue
+      link = authorize(
+        Issues::LinkPolicy.scope_for(current_user)
+          .touching(issue)
+          .find(params[:id])
+      )
+      link.destroy!
+
+      respond_with_links(issue)
+    end
+
+    private
+
+    sig { params(issue: Issue).void }
+    def respond_with_links(issue)
+      respond_to do |format|
+        format.turbo_stream do
+          render(
+            turbo_stream: turbo_stream.replace(
+              Issues::LinksComponent::ID,
+              Issues::LinksComponent.new(issue:)
+            )
+          )
+        end
+        format.html { redirect_to(issue_path(issue), status: :see_other) }
+      end
+    end
+
+    sig { returns(Issue) }
+    def find_issue
+      IssuePolicy.scope_for(current_user).find(params[:issue_id])
+    end
+
+    sig { returns(ActionController::Parameters) }
+    def link_params
+      params.expect(link: %i[type issue_id])
+    end
+  end
+end

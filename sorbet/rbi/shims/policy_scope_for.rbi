@@ -168,3 +168,10 @@ class UserGroupPolicy
   sig { params(user: T.nilable(User)).returns(UserGroup::PrivateRelation) }
   def self.scope_for(user); end
 end
+
+class Issues::LinkPolicy
+  sig do
+    params(user: T.nilable(User)).returns(Issues::Link::PrivateRelation)
+  end
+  def self.scope_for(user); end
+end

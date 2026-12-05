@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -19,6 +19,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   # Note that some types may not work with other database engines. Be careful if changing database.
   create_enum "galleries_remote_video_download_status", ["pending", "downloading", "completed", "failed"]
   create_enum "galleries_tag_classification", ["none", "subject", "system", "artist"]
+  create_enum "issue_link_type", ["Blocks", "Related"]
   create_enum "issue_status", ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
 
   create_table "action_text_rich_texts", force: :cascade do |t|
@@ -183,6 +184,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.index ["project_id"], name: "index_issues_on_project_id"
     t.index ["user_id"], name: "index_issues_on_user_id"
     t.unique_constraint ["project_id", "position"], deferrable: :immediate, name: "issues_project_id_position_unique"
+  end
+
+  create_table "issues_links", force: :cascade do |t|
+    t.bigint "source_issue_id", null: false
+    t.bigint "target_issue_id", null: false
+    t.enum "link_type", null: false, enum_type: "issue_link_type"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "LEAST(source_issue_id, target_issue_id), GREATEST(source_issue_id, target_issue_id), link_type", name: "index_issues_links_on_pair_and_link_type", unique: true
+    t.index ["source_issue_id"], name: "index_issues_links_on_source_issue_id"
+    t.index ["target_issue_id"], name: "index_issues_links_on_target_issue_id"
   end
 
   create_table "issues_projects", force: :cascade do |t|
@@ -447,6 +459,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   add_foreign_key "galleries_tags", "users"
   add_foreign_key "issues", "issues_projects", column: "project_id"
   add_foreign_key "issues", "users"
+  add_foreign_key "issues_links", "issues", column: "source_issue_id", on_delete: :cascade
+  add_foreign_key "issues_links", "issues", column: "target_issue_id", on_delete: :cascade
   add_foreign_key "issues_projects", "users"
   add_foreign_key "plants_inbox_images", "users"
   add_foreign_key "plants_plant_images", "plants_plants", column: "plant_id"

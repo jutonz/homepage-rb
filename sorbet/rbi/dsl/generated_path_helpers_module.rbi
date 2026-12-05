@@ -28,6 +28,9 @@ module GeneratedPathHelpersModule
   def api_inbox_images_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issue_links_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issue_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -212,6 +215,15 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def invitation_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_link_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_link_search_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_links_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def issue_path(*args); end

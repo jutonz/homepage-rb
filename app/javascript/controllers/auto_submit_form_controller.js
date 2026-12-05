@@ -1,7 +1,9 @@
-import { Controller } from "@hotwired/stimulus"
+import { BaseController } from "controllers/application"
 import { isTest } from "util/rails_env"
 
-export default class extends Controller {
+export default class extends BaseController {
+  static targets = ["query"]
+
   connect() {
     this.cancel = this.cancel.bind(this)
     this.element.addEventListener("submit", this.cancel)
@@ -15,7 +17,7 @@ export default class extends Controller {
   submit(event) {
     this.cancel()
 
-    const field = event.target
+    const field = this.hasQueryTarget ? this.queryTarget : event.target
     this.pendingSubmit = setTimeout(() => {
       // The bulk tag dialog empties this field when the viewer selects
       // a tag, and an empty query matches every tag. Read the value

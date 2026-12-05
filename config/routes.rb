@@ -20,7 +20,9 @@ Rails.application.routes.draw do
       resources :projects, only: :index
     end
     resources :issues, only: %i[index show], param: :identifier,
-      constraints: {identifier: %r{[^/]+}}
+      constraints: {identifier: %r{[^/]+}} do
+      resource :links, only: %i[show create destroy], module: :issues
+    end
     scope module: :plants do
       resources :inbox_images, only: :create
     end
@@ -45,6 +47,10 @@ Rails.application.routes.draw do
 
   resources(:issues, except: :index) do
     resource(:position, only: :update, module: :issues)
+    scope(module: :issues) do
+      resources(:links, only: %i[create destroy])
+      resource(:link_search, only: :show)
+    end
   end
   scope(module: :issues) do
     resources(:projects)
