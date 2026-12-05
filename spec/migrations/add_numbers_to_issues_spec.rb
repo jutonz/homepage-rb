@@ -22,8 +22,10 @@ RSpec.describe AddNumbersToIssues do
   def insert_issue(project, title, created_at)
     connection.select_value(
       "INSERT INTO issues " \
-      "(title, user_id, project_id, created_at, updated_at) VALUES " \
+      "(title, user_id, project_id, position, created_at, updated_at) VALUES " \
       "(#{connection.quote(title)}, #{project.user_id}, #{project.id}, " \
+      "(SELECT COALESCE(MAX(position), 0) + 1 FROM issues " \
+      "WHERE project_id = #{project.id}), " \
       "#{connection.quote(created_at)}, #{connection.quote(created_at)}) " \
       "RETURNING id"
     )

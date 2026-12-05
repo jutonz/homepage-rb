@@ -50,10 +50,14 @@ module Issues
         IssuePolicy.scope_for(current_user)
           .where(project: @project)
           .includes(:project)
-          .order(created_at: :desc)
+          .order(:position)
           .page(params[:page])
           .per(PER_PAGE),
         T.nilable(T.all(ActiveRecord::Relation, T::Enumerable[Issue]))
+      )
+      @neighbors = T.let(
+        Issues::PageNeighborsQuery.call(page: T.must(@issues)),
+        T.nilable(Issues::PageNeighborsQuery::Neighbors)
       )
     end
 

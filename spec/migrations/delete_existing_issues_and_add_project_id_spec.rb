@@ -71,6 +71,7 @@ RSpec.describe DeleteExistingIssuesAndAddProjectId do
       :issues,
       title: "Old",
       number: 1,
+      position: 1,
       user_id: user.id,
       created_at: Time.current,
       updated_at: Time.current

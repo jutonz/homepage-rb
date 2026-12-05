@@ -38,6 +38,11 @@ module Issues
     validates(:name, length: {maximum: 255})
 
     sig { returns(Integer) }
+    def top_issue_position
+      (issues.minimum(:position) || 1) - 1
+    end
+
+    sig { returns(Integer) }
     def take_next_issue_number
       with_lock do
         increment!(:last_issue_number)

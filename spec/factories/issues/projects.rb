@@ -25,5 +25,15 @@ FactoryBot.define do
     user
     sequence(:name) { "Project #{it}" }
     sequence(:key) { "P#{it}" }
+
+    trait(:with_issues) do
+      transient { issues_count { 3 } }
+
+      after(:create) do |project, evaluator|
+        create_list(
+          :issue, evaluator.issues_count, user: project.user, project:
+        )
+      end
+    end
   end
 end

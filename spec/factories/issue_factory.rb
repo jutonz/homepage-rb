@@ -5,6 +5,7 @@
 #
 #  id         :bigint           not null, primary key
 #  number     :integer          not null
+#  position   :integer          not null
 #  pr_url     :string
 #  status     :enum             default("backlog"), not null
 #  title      :string           not null
@@ -35,6 +36,7 @@ FactoryBot.define do
       association(:issues_project, user:, **{key: project_key}.compact)
     end
     sequence(:title) { "Issue #{it}" }
+    sequence(:position)
 
     to_create do |issue|
       issue.save_with_number || raise(ActiveRecord::RecordInvalid, issue)

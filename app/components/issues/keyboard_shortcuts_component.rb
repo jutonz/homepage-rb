@@ -10,6 +10,8 @@ module Issues
       ["J", "Focus the next Issue"],
       ["K", "Focus the previous Issue"],
       ["Enter", "Open the focused Issue"],
+      ["⌥↑", "Move the focused Issue up"],
+      ["⌥↓", "Move the focused Issue down"],
       ["?", "Show keyboard shortcuts"]
     ].freeze
 

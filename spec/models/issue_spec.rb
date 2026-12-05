@@ -7,6 +7,7 @@ require "rails_helper"
 #
 #  id         :bigint           not null, primary key
 #  number     :integer          not null
+#  position   :integer          not null
 #  pr_url     :string
 #  status     :enum             default("backlog"), not null
 #  title      :string           not null
@@ -101,8 +102,9 @@ RSpec.describe Issue do
 
     Issue.connection.execute(
       "INSERT INTO issues " \
-      "(title, user_id, project_id, number, created_at, updated_at) " \
-      "VALUES ('Old', #{project.user_id}, #{project.id}, 1, NOW(), NOW())"
+      "(title, user_id, project_id, number, position, created_at, " \
+      "updated_at) " \
+      "VALUES ('Old', #{project.user_id}, #{project.id}, 1, 1, NOW(), NOW())"
     )
 
     expect(Issue.find_by!(title: "Old").status).to eq("backlog")
@@ -138,13 +140,43 @@ RSpec.describe Issue do
 
   it { is_expected.to have_db_index(%i[project_id number]).unique }
 
+  it do
+    is_expected.to have_db_column(:position)
+      .of_type(:integer)
+      .with_options(null: false)
+  end
+
+  it "refuses a second issue with the same position in a project" do
+    first = create(:issue)
+    duplicate = build(
+      :issue,
+      user: first.user,
+      project: first.project,
+      number: first.number + 1,
+      position: first.position
+    )
+
+    expect { duplicate.save!(validate: false) }.to raise_error(
+      ActiveRecord::RecordNotUnique, /issues_project_id_position_unique/
+    )
+  end
+
+  it "allows the same position in another project" do
+    first = create(:issue)
+    other = build(:issue, number: first.number, position: first.position)
+
+    expect { other.save!(validate: false) }.not_to raise_error
+    expect(other.reload.position).to eq(first.position)
+  end
+
   it "refuses a second issue with the same number in a project" do
     first = create(:issue)
     duplicate = build(
       :issue,
       user: first.user,
       project: first.project,
-      number: first.number
+      number: first.number,
+      position: first.position - 1
     )
 
     expect { duplicate.save!(validate: false) }
@@ -153,7 +185,7 @@ RSpec.describe Issue do
 
   it "allows the same number in another project" do
     first = create(:issue)
-    other = build(:issue, number: first.number)
+    other = build(:issue, number: first.number, position: first.position)
 
     expect { other.save!(validate: false) }.not_to raise_error
     expect(other.reload.number).to eq(first.number)
@@ -270,6 +302,84 @@ RSpec.describe Issue do
       expect(source.reload.last_issue_number).to eq(1)
       expect(theirs.reload.last_issue_number).to eq(0)
     end
+
+    it "puts a new issue at the top and keeps the others in order" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      other = create(:issues_project, user:)
+      first = create(:issue, user:, project:)
+      second = create(:issue, user:, project:)
+      bystander = create(:issue, user:, project: other)
+
+      newest = create(:issue, user:, project:)
+
+      expect(project.issues.order(:position)).to eq([newest, second, first])
+      expect(newest.position).to eq(second.position - 1)
+      expect(bystander.reload.position).to eq(0)
+    end
+
+    it "puts a moved issue at the top of the new project" do
+      user = create(:user)
+      source = create(:issues_project, user:)
+      target = create(:issues_project, user:)
+      kept = create(:issue, user:, project: source)
+      moving = create(:issue, user:, project: source)
+      resident = create(:issue, user:, project: target)
+      later = create(:issue, user:, project: source)
+
+      moving.project = target
+      moving.save_with_number
+
+      expect(target.issues.order(:position)).to eq([moving, resident])
+      expect(moving.reload.position).to eq(resident.position - 1)
+      expect(source.issues.order(:position)).to eq([later, kept])
+    end
+
+    it "keeps the source project orderable after an issue leaves it" do
+      user = create(:user)
+      source = create(:issues_project, user:)
+      target = create(:issues_project, user:)
+      kept = create(:issue, user:, project: source)
+      moving = create(:issue, user:, project: source)
+      later = create(:issue, user:, project: source)
+      moving.project = target
+      moving.save_with_number
+
+      result = later.reload.reposition(target: kept, side: "after")
+
+      expect(result).to be(true)
+      expect(source.issues.order(:position)).to eq([kept, later])
+    end
+
+    it "keeps the position when only the status or title changes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      first = create(:issue, user:, project:)
+      second = create(:issue, user:, project:)
+      second.status = :done
+      second.title = "Renamed"
+
+      result = second.save_with_number
+
+      expect(result).to be(true)
+      expect(project.issues.order(:position)).to eq([second, first])
+      expect(second.reload.position).to eq(first.position - 1)
+    end
+
+    it "takes no position and returns false when a move is refused" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      before_position = issue.position
+      theirs = create(:issues_project)
+      resident = create(:issue, user: theirs.user, project: theirs)
+      issue.project = theirs
+
+      result = issue.save_with_number
+
+      expect(result).to be(false)
+      expect(issue.reload.position).to eq(before_position)
+      expect(resident.reload.position).to eq(0)
+    end
   end
 
   it "has a valid factory" do
@@ -297,5 +407,175 @@ RSpec.describe Issue do
     issue = build(:issue, description: "")
 
     expect(issue).to be_valid
+  end
+
+  describe "#reposition" do
+    def seed
+      project = create(:issues_project, :with_issues, issues_count: 5)
+      [project, project.issues.order(:position).to_a]
+    end
+
+    def order(project)
+      project.issues.order(:position).to_a
+    end
+
+    def snapshot(project)
+      project.issues.order(:position).pluck(:id, :position)
+    end
+
+    it "moves an issue up one place" do
+      project, (a, b, c, d, e) = seed
+      bystanders = [a, d, e].map(&:position)
+
+      result = c.reposition(target: b, side: "before")
+
+      expect(result).to be(true)
+      expect(order(project)).to eq([a, c, b, d, e])
+      expect([a, d, e].map { it.reload.position }).to eq(bystanders)
+    end
+
+    it "moves an issue down one place" do
+      project, (a, b, c, d, e) = seed
+
+      result = b.reposition(target: c, side: "after")
+
+      expect(result).to be(true)
+      expect(order(project)).to eq([a, c, b, d, e])
+    end
+
+    it "places the issue after a target above it" do
+      project, (a, b, c, d, e) = seed
+
+      d.reposition(target: a, side: "after")
+
+      expect(order(project)).to eq([a, d, b, c, e])
+    end
+
+    it "places the issue before a target below it" do
+      project, (a, b, c, d, e) = seed
+
+      a.reposition(target: c, side: "before")
+
+      expect(order(project)).to eq([b, a, c, d, e])
+    end
+
+    it "changes nothing when the issue is already in that place" do
+      project, (_a, b, c) = seed
+      before = snapshot(project)
+
+      result = b.reposition(target: c, side: "before")
+
+      expect(result).to be(true)
+      expect(snapshot(project)).to eq(before)
+    end
+
+    it "works across a gap left by a deleted issue" do
+      project, (a, b, c, d, e) = seed
+      c.destroy!
+
+      e.reload.reposition(target: a, side: "before")
+
+      expect(order(project)).to eq([e, a, b, d])
+      expect(project.issues.pluck(:position).uniq.size).to eq(4)
+    end
+
+    it "moves down across a gap left by a deleted issue" do
+      project, (a, b, c, d, e) = seed
+      c.destroy!
+
+      a.reload.reposition(target: e, side: "after")
+
+      expect(order(project)).to eq([b, d, e, a])
+    end
+
+    it "keeps positions unique after many random moves" do
+      project, issues = seed
+      random = Random.new(1)
+
+      20.times do
+        moving, target = issues.sample(2, random:)
+        moving.reload.reposition(
+          target:, side: %w[before after].sample(random:)
+        )
+      end
+
+      positions = project.issues.pluck(:position)
+      expect(positions.uniq.size).to eq(5)
+    end
+
+    it "never changes a status" do
+      _project, (a, b) = seed
+      b.update!(status: :done)
+
+      a.reposition(target: b, side: "after")
+
+      expect(a.reload.status).to eq("backlog")
+      expect(b.reload.status).to eq("done")
+    end
+
+    it "refuses a side other than before or after" do
+      project, (a, b) = seed
+      before = snapshot(project)
+
+      result = a.reposition(target: b, side: "beside")
+
+      expect(result).to be(false)
+      expect(snapshot(project)).to eq(before)
+    end
+
+    it "refuses the issue itself as target" do
+      project, (a, *) = seed
+      before = snapshot(project)
+
+      result = a.reposition(target: a, side: "after")
+
+      expect(result).to be(false)
+      expect(snapshot(project)).to eq(before)
+    end
+
+    it "refuses a target in another project and keeps both orders" do
+      project, (a, *) = seed
+      other = create(:issues_project, user: project.user)
+      target = create(:issue, user: project.user, project: other)
+      before = Issue.order(:id).pluck(:id, :position)
+
+      result = a.reposition(target:, side: "before")
+
+      expect(result).to be(false)
+      expect(Issue.order(:id).pluck(:id, :position)).to eq(before)
+    end
+
+    it "refuses a target that another request deleted after the lookup" do
+      project, (a, b) = seed
+      Issue.where(id: b.id).delete_all
+      before = snapshot(project)
+
+      result = a.reposition(target: b, side: "after")
+
+      expect(result).to be(false)
+      expect(snapshot(project)).to eq(before)
+    end
+
+    it "refuses a move of an issue that another request deleted" do
+      project, (a, b) = seed
+      Issue.where(id: a.id).delete_all
+      before = snapshot(project)
+
+      result = a.reposition(target: b, side: "after")
+
+      expect(result).to be(false)
+      expect(snapshot(project)).to eq(before)
+    end
+
+    it "reads positions again inside the lock" do
+      project, (a, b, c, d, e) = seed
+      stale_a = Issue.find(a.id)
+      stale_c = Issue.find(c.id)
+      b.reposition(target: a, side: "before")
+
+      stale_a.reposition(target: stale_c, side: "after")
+
+      expect(order(project)).to eq([b, c, a, d, e])
+    end
   end
 end

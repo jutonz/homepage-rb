@@ -217,6 +217,9 @@ module GeneratedPathHelpersModule
   def issue_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_position_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issues_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
