@@ -7,6 +7,7 @@
 #
 #  id         :bigint           not null, primary key
 #  number     :integer          not null
+#  position   :integer          not null
 #  pr_url     :string
 #  status     :enum             default("backlog"), not null
 #  title      :string           not null
@@ -29,6 +30,7 @@
 class Issue < ApplicationRecord
   BRANCH_PREFIX = "jutonz/"
   CLOSED_STATUSES = T.let(%w[done cancelled].freeze, T::Array[String])
+  REPOSITION_SIDES = T.let(%w[before after].freeze, T::Array[String])
 
   belongs_to(:user)
   belongs_to(:project, class_name: "Issues::Project")
@@ -66,14 +68,52 @@ class Issue < ApplicationRecord
   sig { returns(T::Boolean) }
   def save_with_number
     return false unless valid?
+    return save! unless project_id_changed?
 
-    if project_id_changed?
-      self.number = T.must(project).take_next_issue_number
+    issue_project = T.must(project)
+    issue_project.with_lock do
+      self.number = issue_project.take_next_issue_number
+      self.position = issue_project.top_issue_position
+      save!
     end
-    save!
+  end
+
+  sig { params(target: Issue, side: String).returns(T::Boolean) }
+  def reposition(target:, side:)
+    return false unless REPOSITION_SIDES.include?(side)
+    return false if target.id == id || target.project_id != project_id
+
+    T.must(project).with_lock do
+      from = Issue.where(id:).pick(:position)
+      to = Issue.where(id: target.id).pick(:position)
+      next false if from.nil? || to.nil?
+
+      shift_between(from, to, side == "before")
+      true
+    end
   end
 
   private
+
+  sig { params(from: Integer, to: Integer, before: T::Boolean).void }
+  def shift_between(from, to, before)
+    dest =
+      if to < from # mutineer:disable-line comparison -- to never equals from
+        before ? to : to + 1
+      else
+        before ? to - 1 : to
+      end
+    low, high, shift =
+      if dest < from # mutineer:disable-line comparison -- one-row range
+        [dest, from, 1]
+      else
+        [from, dest, -1]
+      end
+    Issue.where(project_id:, position: low..high).update_all([
+      "position = CASE WHEN id = ? THEN ? ELSE position + ? END",
+      id, dest, shift
+    ])
+  end
 
   sig { void }
   def project_belongs_to_user

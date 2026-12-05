@@ -43,7 +43,9 @@ Rails.application.routes.draw do
     end
   end
 
-  resources(:issues, except: :index)
+  resources(:issues, except: :index) do
+    resource(:position, only: :update, module: :issues)
+  end
   scope(module: :issues) do
     resources(:projects)
     resource(:palette_search, only: :show)

@@ -111,14 +111,16 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(dialog).to have_css("h3", text: "Keyboard shortcuts", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "C", "G then I", "G then P", "J", "K", "Enter", "?"
+        "⌘K or Ctrl K", "C", "G then I", "G then P", "J", "K", "Enter",
+        "⌥↑", "⌥↓", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).to eq(
       [
         "Open the command palette", "Create an Issue", "Go to Issues",
         "Go to Projects", "Focus the next Issue", "Focus the previous Issue",
-        "Open the focused Issue", "Show keyboard shortcuts"
+        "Open the focused Issue", "Move the focused Issue up",
+        "Move the focused Issue down", "Show keyboard shortcuts"
       ]
     )
     expect(dialog).to have_css("form[method='dialog'] button", visible: :all)

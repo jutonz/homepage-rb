@@ -43,6 +43,9 @@ RSpec.describe Issues::PaletteSearch do
     user = create(:user)
     project = create(:issues_project, user:, key: "INFRA")
     create_list(:issue, 12, user:, project:)
+    ten = project.issues.find_by!(number: 10)
+    twelve = project.issues.find_by!(number: 12)
+    ten.reposition(target: twelve, side: "before")
 
     result = search(user, "infra-1").issues
 

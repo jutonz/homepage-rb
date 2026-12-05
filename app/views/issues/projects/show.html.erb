@@ -31,30 +31,9 @@
   DetailRowComponent.new(label: "Issues", value: @project.issues.count)
 ) %>
 
-<div
-  class="flex flex-col gap-2 mt-6"
-  data-controller="issue-list"
-  data-action="keydown@window->issue-list#move"
->
-  <% @issues.each do |issue| %>
-    <%= link_to(
-      issue_path(issue),
-      data: {role: "issue", issue_list_target: "row"},
-      class: "
-        flex items-center justify-between gap-3 p-4 break-words border
-        border-gray-200 rounded-lg font-medium text-gray-900
-        hover:bg-gray-50 hover:border-gray-300
-      "
-    ) do %>
-      <span class="min-w-0">
-        <span class="text-gray-500"><%= issue.identifier %></span>
-        <%= issue.title %>
-      </span>
-
-      <%= render(IssueStatusPillComponent.new(issue:)) %>
-    <% end %>
-  <% end %>
-</div>
+<%= render(
+  Issues::IssueListComponent.new(issues: @issues, neighbors: @neighbors)
+) %>
 
 <% if @issues.empty? %>
   <div class="text-center py-12 text-gray-500">

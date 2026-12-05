@@ -235,6 +235,7 @@ RSpec.describe Api::IssuesController do
       tied_a = create(:issue, user:, project: old.project, created_at: time)
       tied_b = create(:issue, user:, project: old.project, created_at: time)
       create(:issue, project_key: "INFRA", title: "Bystander")
+      old.reposition(target: tied_b, side: "before")
       headers = api_headers_for(user)
 
       get("/api/issues", headers:)

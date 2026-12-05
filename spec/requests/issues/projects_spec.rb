@@ -5,6 +5,14 @@ RSpec.describe Issues::ProjectsController do
     page.all("[data-role=project]").map { it.text.squish }
   end
 
+  def list_values
+    list = page.find("[data-controller=issue-list]")
+    [
+      list["data-issue-list-previous-id-value"],
+      list["data-issue-list-next-id-value"]
+    ]
+  end
+
   def crumbs
     page.all("div.text-md a").map { [it.text, it[:href]] }
   end
@@ -211,7 +219,7 @@ RSpec.describe Issues::ProjectsController do
       expect(page).to have_css("div.flex", text: /Issues:\s+0\b/)
     end
 
-    it "lists this project's issues newest first with status pills" do
+    it "lists this project's issues in Issue order with status pills" do
       user = create(:user)
       project = create(:issues_project, user:, key: "P1")
       old = create(
@@ -230,11 +238,12 @@ RSpec.describe Issues::ProjectsController do
         status: :cancelled,
         created_at: 1.day.ago
       )
+      old.reposition(target: newer, side: "before")
       login_as(user)
 
       get(project_path(project))
 
-      expect(issue_rows).to eq(["P1-2 Newer Cancelled", "P1-1 Old Done"])
+      expect(issue_rows).to eq(["P1-1 Old Done", "P1-2 Newer Cancelled"])
       expect(page).to have_link(href: issue_path(old))
       expect(page).to have_link(href: issue_path(newer))
       expect(page).not_to have_content("No issues yet")
@@ -296,14 +305,14 @@ RSpec.describe Issues::ProjectsController do
     it "paginates issues" do
       user = create(:user)
       project = create(:issues_project, user:, key: "P1")
-      create(
+      old = create(
         :issue,
         user:,
         project:,
         title: "Old",
         created_at: 2.days.ago
       )
-      create(
+      newer = create(
         :issue,
         user:,
         project:,
@@ -315,11 +324,15 @@ RSpec.describe Issues::ProjectsController do
 
       get(project_path(project))
       first_page = issue_rows
+      first_values = list_values
       get(project_path(project, page: 2))
       second_page = issue_rows
+      second_values = list_values
 
       expect(first_page).to eq(["P1-2 Newer Backlog"])
       expect(second_page).to eq(["P1-1 Old Backlog"])
+      expect(first_values).to eq(["", old.id.to_s])
+      expect(second_values).to eq([newer.id.to_s, ""])
       expect(page).to have_link("1", href: project_path(project))
     end
 
