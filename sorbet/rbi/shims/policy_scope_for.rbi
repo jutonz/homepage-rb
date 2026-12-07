@@ -81,6 +81,13 @@ class Galleries::TagPolicy
   def self.scope_for(user); end
 end
 
+class Issues::LabelPolicy
+  sig do
+    params(user: T.nilable(User)).returns(Issues::Label::PrivateRelation)
+  end
+  def self.scope_for(user); end
+end
+
 class Issues::ProjectPolicy
   sig do
     params(user: T.nilable(User)).returns(Issues::Project::PrivateRelation)

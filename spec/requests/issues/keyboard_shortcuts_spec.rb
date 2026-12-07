@@ -9,11 +9,13 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     user = create(:user)
     issue = create(:issue, user:)
     project = issue.project
+    label = create(:issues_label, user:)
     login_as(user)
     paths = [
       projects_path, new_project_path, project_path(project),
       edit_project_path(project), new_issue_path, issue_path(issue),
-      edit_issue_path(issue)
+      edit_issue_path(issue), labels_path, new_label_path,
+      edit_label_path(label)
     ]
 
     counts = paths.map do |path|

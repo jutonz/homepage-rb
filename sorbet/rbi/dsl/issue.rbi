@@ -421,6 +421,34 @@ class Issue
     sig { params(args: T.untyped, blk: T.untyped).returns(::User) }
     def create_user!(*args, &blk); end
 
+    sig { returns(T::Array[T.untyped]) }
+    def issue_label_ids; end
+
+    sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
+    def issue_label_ids=(ids); end
+
+    # This method is created by ActiveRecord on the `Issue` class because it declared `has_many :issue_labels`.
+    # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
+    sig { returns(::Issues::IssueLabel::PrivateCollectionProxy) }
+    def issue_labels; end
+
+    sig { params(value: T::Enumerable[::Issues::IssueLabel]).void }
+    def issue_labels=(value); end
+
+    sig { returns(T::Array[T.untyped]) }
+    def label_ids; end
+
+    sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
+    def label_ids=(ids); end
+
+    # This method is created by ActiveRecord on the `Issue` class because it declared `has_many :labels, through: :issue_labels`.
+    # 🔗 [Rails guide for `has_many_through` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-through-association)
+    sig { returns(::Issues::Label::PrivateCollectionProxy) }
+    def labels; end
+
+    sig { params(value: T::Enumerable[::Issues::Label]).void }
+    def labels=(value); end
+
     sig { returns(T.nilable(::Issues::Project)) }
     def project; end
 

@@ -34,6 +34,9 @@ module GeneratedUrlHelpersModule
   def api_issue_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issues_labels_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issues_projects_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -68,6 +71,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def edit_issue_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def edit_label_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_plant_plant_image_url(*args); end
@@ -238,6 +244,12 @@ module GeneratedUrlHelpersModule
   def issues_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def label_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def labels_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def new_gallery_book_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -269,6 +281,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def new_issue_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def new_label_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_plant_plant_image_url(*args); end

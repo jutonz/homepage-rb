@@ -28,6 +28,7 @@ RSpec.describe HomesController do
         "Organize your work into projects and track each project's issues."
       )
       expect(page).to have_link("View Projects", href: projects_path)
+      expect(page).to have_link("View Labels", href: labels_path)
     end
   end
 end

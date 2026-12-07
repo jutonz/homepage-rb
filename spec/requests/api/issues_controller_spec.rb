@@ -10,6 +10,10 @@ RSpec.describe Api::IssuesController do
         description: "Hello **world**\r\n- one"
       )
       create(:issue, user:, project: issue.project, title: "Bystander")
+      %w[zed Apple].each do |name|
+        label = create(:issues_label, user:, name:)
+        create(:issues_issue_label, issue:, label:)
+      end
       headers = api_headers_for(user)
 
       get("/api/issues/INFRA-1", headers:)
@@ -21,10 +25,11 @@ RSpec.describe Api::IssuesController do
         "status" => "in_progress",
         "project_key" => "INFRA",
         "pr_url" => "https://github.com/o/r/pull/1",
-        "description" => "Hello **world**\n- one"
+        "description" => "Hello **world**\n- one",
+        "labels" => %w[Apple zed]
       }})
       expect(json_response["issue"].keys).to eql(%w[
-        identifier title status project_key pr_url description
+        identifier title status project_key pr_url description labels
       ])
     end
 
@@ -36,8 +41,8 @@ RSpec.describe Api::IssuesController do
       get("/api/issues/INFRA-1", headers:)
 
       expect(json_response["issue"].values_at(
-        "pr_url", "description"
-      )).to eql([nil, ""])
+        "pr_url", "description", "labels"
+      )).to eql([nil, "", []])
       expect(json_response["issue"]).not_to have_key("description_text")
     end
 
@@ -235,12 +240,16 @@ RSpec.describe Api::IssuesController do
 
     it "lists each issue in the shape that show gives" do
       user = create(:user)
-      create(
+      issue = create(
         :issue, :with_pr_url, user:, project_key: "INFRA",
         status: :in_progress, title: "Fix it",
         description: "Hello **world**\r\n- one"
       )
       create(:issue, project_key: "INFRA", title: "Bystander")
+      %w[zed Apple].each do |name|
+        label = create(:issues_label, user:, name:)
+        create(:issues_issue_label, issue:, label:)
+      end
       headers = api_headers_for(user)
 
       get("/api/issues", headers:)
@@ -251,10 +260,11 @@ RSpec.describe Api::IssuesController do
         "status" => "in_progress",
         "project_key" => "INFRA",
         "pr_url" => "https://github.com/o/r/pull/1",
-        "description" => "Hello **world**\n- one"
+        "description" => "Hello **world**\n- one",
+        "labels" => %w[Apple zed]
       }]})
       expect(json_response["issues"].first.keys).to eql(%w[
-        identifier title status project_key pr_url description
+        identifier title status project_key pr_url description labels
       ])
     end
 
@@ -458,15 +468,19 @@ RSpec.describe Api::IssuesController do
       user = create(:user)
       headers = api_headers_for(user)
       create(:issue, user:)
+      label = create(:issues_label, user:)
       3.times do
         create(:issue, user:, project: create(:issues_project, user:))
         create(:issue, user:, description: "Two")
+      end
+      Issue.find_each do |issue|
+        create(:issues_issue_label, issue:, label:)
       end
 
       count = query_count(headers)
 
       expect(json_response["issues"].size).to eql(7)
-      expect(count).to eql(4)
+      expect(count).to eql(6)
     end
   end
 end

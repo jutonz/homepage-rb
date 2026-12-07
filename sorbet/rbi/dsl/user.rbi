@@ -440,6 +440,20 @@ class User
     def issues=(value); end
 
     sig { returns(T::Array[T.untyped]) }
+    def issues_label_ids; end
+
+    sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
+    def issues_label_ids=(ids); end
+
+    # This method is created by ActiveRecord on the `User` class because it declared `has_many :issues_labels`.
+    # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
+    sig { returns(::Issues::Label::PrivateCollectionProxy) }
+    def issues_labels; end
+
+    sig { params(value: T::Enumerable[::Issues::Label]).void }
+    def issues_labels=(value); end
+
+    sig { returns(T::Array[T.untyped]) }
     def issues_project_ids; end
 
     sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }

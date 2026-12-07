@@ -1,0 +1,6 @@
+<%= render(HeaderComponent.new(title: "Edit Label")) do |header| %>
+  <%= header.with_crumb("Home", home_path) %>
+  <%= header.with_crumb("Labels", labels_path) %>
+<% end %>
+
+<%= render(Issues::LabelFormComponent.new(label: @label)) %>
