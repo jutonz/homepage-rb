@@ -16,7 +16,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/exporter/otlp/version.rb:7
-module OpenTelemetry; end
+module OpenTelemetry
+  extend ::OpenTelemetry::Logs::LegacyGlobalCompat
+  extend ::OpenTelemetry::Metrics::LegacyGlobalCompat
+end
 
 # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/exporter/otlp/version.rb:8
 module OpenTelemetry::Exporter; end
@@ -140,8 +143,38 @@ module Opentelemetry; end
 # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/common/v1/common_pb.rb:14
 module Opentelemetry::Proto; end
 
-# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/trace/v1/trace_service_pb.rb:17
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/logs/v1/logs_service_pb.rb:17
 module Opentelemetry::Proto::Collector; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/logs/v1/logs_service_pb.rb:18
+module Opentelemetry::Proto::Collector::Logs; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/logs/v1/logs_service_pb.rb:19
+module Opentelemetry::Proto::Collector::Logs::V1; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/logs/v1/logs_service_pb.rb:22
+class Opentelemetry::Proto::Collector::Logs::V1::ExportLogsPartialSuccess < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/logs/v1/logs_service_pb.rb:20
+class Opentelemetry::Proto::Collector::Logs::V1::ExportLogsServiceRequest < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/logs/v1/logs_service_pb.rb:21
+class Opentelemetry::Proto::Collector::Logs::V1::ExportLogsServiceResponse < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/metrics/v1/metrics_service_pb.rb:18
+module Opentelemetry::Proto::Collector::Metrics; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/metrics/v1/metrics_service_pb.rb:19
+module Opentelemetry::Proto::Collector::Metrics::V1; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/metrics/v1/metrics_service_pb.rb:22
+class Opentelemetry::Proto::Collector::Metrics::V1::ExportMetricsPartialSuccess < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/metrics/v1/metrics_service_pb.rb:20
+class Opentelemetry::Proto::Collector::Metrics::V1::ExportMetricsServiceRequest < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/metrics/v1/metrics_service_pb.rb:21
+class Opentelemetry::Proto::Collector::Metrics::V1::ExportMetricsServiceResponse < ::Google::Protobuf::AbstractMessage; end
 
 # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/collector/trace/v1/trace_service_pb.rb:18
 module Opentelemetry::Proto::Collector::Trace; end
@@ -181,6 +214,230 @@ class Opentelemetry::Proto::Common::V1::KeyValue < ::Google::Protobuf::AbstractM
 
 # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/common/v1/common_pb.rb:19
 class Opentelemetry::Proto::Common::V1::KeyValueList < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:18
+module Opentelemetry::Proto::Logs; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:19
+module Opentelemetry::Proto::Logs::V1; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:23
+class Opentelemetry::Proto::Logs::V1::LogRecord < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:25
+module Opentelemetry::Proto::Logs::V1::LogRecordFlags
+  class << self
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:25
+    def descriptor; end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:25
+    def lookup(_arg0); end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:25
+    def resolve(_arg0); end
+  end
+end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:25
+Opentelemetry::Proto::Logs::V1::LogRecordFlags::LOG_RECORD_FLAGS_DO_NOT_USE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:25
+Opentelemetry::Proto::Logs::V1::LogRecordFlags::LOG_RECORD_FLAGS_TRACE_FLAGS_MASK = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:20
+class Opentelemetry::Proto::Logs::V1::LogsData < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:21
+class Opentelemetry::Proto::Logs::V1::ResourceLogs < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:22
+class Opentelemetry::Proto::Logs::V1::ScopeLogs < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+module Opentelemetry::Proto::Logs::V1::SeverityNumber
+  class << self
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+    def descriptor; end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+    def lookup(_arg0); end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+    def resolve(_arg0); end
+  end
+end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_DEBUG = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_DEBUG2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_DEBUG3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_DEBUG4 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_ERROR = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_ERROR2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_ERROR3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_ERROR4 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_FATAL = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_FATAL2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_FATAL3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_FATAL4 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_INFO = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_INFO2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_INFO3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_INFO4 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_TRACE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_TRACE2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_TRACE3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_TRACE4 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_UNSPECIFIED = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_WARN = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_WARN2 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_WARN3 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/logs/v1/logs_pb.rb:24
+Opentelemetry::Proto::Logs::V1::SeverityNumber::SEVERITY_NUMBER_WARN4 = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:18
+module Opentelemetry::Proto::Metrics; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:19
+module Opentelemetry::Proto::Metrics::V1; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:36
+module Opentelemetry::Proto::Metrics::V1::AggregationTemporality
+  class << self
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:36
+    def descriptor; end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:36
+    def lookup(_arg0); end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:36
+    def resolve(_arg0); end
+  end
+end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:36
+Opentelemetry::Proto::Metrics::V1::AggregationTemporality::AGGREGATION_TEMPORALITY_CUMULATIVE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:36
+Opentelemetry::Proto::Metrics::V1::AggregationTemporality::AGGREGATION_TEMPORALITY_DELTA = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:36
+Opentelemetry::Proto::Metrics::V1::AggregationTemporality::AGGREGATION_TEMPORALITY_UNSPECIFIED = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:37
+module Opentelemetry::Proto::Metrics::V1::DataPointFlags
+  class << self
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:37
+    def descriptor; end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:37
+    def lookup(_arg0); end
+
+    # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:37
+    def resolve(_arg0); end
+  end
+end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:37
+Opentelemetry::Proto::Metrics::V1::DataPointFlags::DATA_POINT_FLAGS_DO_NOT_USE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:37
+Opentelemetry::Proto::Metrics::V1::DataPointFlags::DATA_POINT_FLAGS_NO_RECORDED_VALUE_MASK = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:35
+class Opentelemetry::Proto::Metrics::V1::Exemplar < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:27
+class Opentelemetry::Proto::Metrics::V1::ExponentialHistogram < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:31
+class Opentelemetry::Proto::Metrics::V1::ExponentialHistogramDataPoint < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:32
+class Opentelemetry::Proto::Metrics::V1::ExponentialHistogramDataPoint::Buckets < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:24
+class Opentelemetry::Proto::Metrics::V1::Gauge < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:26
+class Opentelemetry::Proto::Metrics::V1::Histogram < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:30
+class Opentelemetry::Proto::Metrics::V1::HistogramDataPoint < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:23
+class Opentelemetry::Proto::Metrics::V1::Metric < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:20
+class Opentelemetry::Proto::Metrics::V1::MetricsData < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:29
+class Opentelemetry::Proto::Metrics::V1::NumberDataPoint < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:21
+class Opentelemetry::Proto::Metrics::V1::ResourceMetrics < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:22
+class Opentelemetry::Proto::Metrics::V1::ScopeMetrics < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:25
+class Opentelemetry::Proto::Metrics::V1::Sum < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:28
+class Opentelemetry::Proto::Metrics::V1::Summary < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:33
+class Opentelemetry::Proto::Metrics::V1::SummaryDataPoint < ::Google::Protobuf::AbstractMessage; end
+
+# pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/metrics/v1/metrics_pb.rb:34
+class Opentelemetry::Proto::Metrics::V1::SummaryDataPoint::ValueAtQuantile < ::Google::Protobuf::AbstractMessage; end
 
 # pkg:gem/opentelemetry-exporter-otlp#lib/opentelemetry/proto/resource/v1/resource_pb.rb:17
 module Opentelemetry::Proto::Resource; end
