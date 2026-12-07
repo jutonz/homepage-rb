@@ -61,6 +61,37 @@ module Harness
     tcp&.close
   end
 
+  def self.canned_reply(status, body)
+    lambda do |socket|
+      length = 0
+      while (line = socket.gets) && line != "\r\n"
+        length = line.split(":")[1].to_i if line.downcase.start_with?(
+          "content-length"
+        )
+      end
+      socket.read(length)
+      socket.write(
+        "HTTP/1.1 #{status}\r\nContent-Type: application/json\r\n" \
+        "Content-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n" \
+        "#{body}"
+      )
+    end
+  end
+
+  def self.with_reply(status, body)
+    with_raw_server(canned_reply(status, body)) do |port|
+      yield("http://127.0.0.1:#{port}")
+    end
+  end
+
+  def self.with_file(name, bytes)
+    Dir.mktmpdir("hprb-spec") do |dir|
+      path = File.join(dir, name)
+      File.binwrite(path, bytes)
+      yield(path)
+    end
+  end
+
   BLACK_HOLE = "192.0.2.1"
 
   def self.black_hole?

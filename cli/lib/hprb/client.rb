@@ -31,6 +31,16 @@ module Hprb
       interpret(perform(request))
     end
 
+    def post(path, payload)
+      body = JSON.generate(payload)
+      request = Net::HTTP::Post.new(path)
+      request["Authorization"] = "Bearer #{@api_token}"
+      request["Accept"] = "application/json"
+      request["Content-Type"] = "application/json"
+      request.body = body
+      interpret(perform(request))
+    end
+
     def origin
       port = (@base.port == @base.default_port) ? "" : ":#{@base.port}"
       "#{@base.scheme}://#{@base.host}#{port}"
@@ -86,7 +96,17 @@ module Hprb
       if body.is_a?(Hash) && body["error"].is_a?(String)
         raise(Error.new("#{body["error"]} (HTTP #{code})"))
       end
+      messages = error_messages(body)
+      raise(ValidationError.new(messages)) unless messages.empty?
       raise(Error.new("server returned HTTP #{code}"))
+    end
+
+    def error_messages(body)
+      return [] unless body.is_a?(Hash)
+      list = body["errors"]
+      return [] unless list.is_a?(Array)
+      return [] unless list.all? { |item| item.is_a?(String) }
+      list
     end
 
     def parse_json(text)

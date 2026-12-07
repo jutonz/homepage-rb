@@ -51,13 +51,16 @@ module Parity
     ]
     ISSUES_PATH = "/api/issues"
     STATUS_LIST = "backlog, ready, in_progress, in_review, done, cancelled"
+    STATUSES = STATUS_LIST.split(", ")
     PROJECTS = [
       {"key" => "INFRA", "name" => "Infra"},
       {"key" => "Ü", "name" => "Äpfel ✓"},
       {"key" => "HP", "name" => "Homepage"}
     ]
     PROJECTS_PATH = "/api/issues/projects"
-    RECORDED_HEADERS = ["authorization", "accept", "cookie"]
+    RECORDED_HEADERS = [
+      "authorization", "accept", "cookie", "content-type", "content-length"
+    ]
 
     attr_reader :port, :requests
 
@@ -100,11 +103,16 @@ module Parity
         name, value = line.split(":", 2)
         headers[name.downcase] = value.to_s.strip
       end
-      path = request_line.split[1]
-      record(path, headers)
+      verb, path = request_line.split
+      body = socket.read(headers["content-length"].to_i).to_s
+      record(verb, path, headers, body)
       token = headers["authorization"].to_s.delete_prefix("Bearer ")
       return reset(socket) if token == "reset-token"
-      status, type, body = route(token, path)
+      status, type, body = if verb == "POST"
+        post_route(token, path, body)
+      else
+        route(token, path)
+      end
       socket.write(
         "HTTP/1.1 #{status}\r\nContent-Type: #{type}\r\n" \
         "Content-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n" \
@@ -112,8 +120,36 @@ module Parity
       )
     end
 
-    def record(path, headers)
-      @requests << {path:, headers: headers.slice(*RECORDED_HEADERS)}
+    def record(verb, path, headers, body)
+      @requests << {
+        verb:, path:, headers: headers.slice(*RECORDED_HEADERS), body:
+      }
+    end
+
+    def post_route(token, path, body)
+      return route(token, path) unless token == "good-token"
+      return route(token, path) unless path == ISSUES_PATH
+      fields = JSON.parse(body)
+      if fields["project"] == "NOPE"
+        return error_reply("404 Not Found", "Project not found")
+      end
+      errors = []
+      errors << "Title can't be blank" if fields["title"].to_s.strip.empty?
+      if fields.key?("status") && !STATUSES.include?(fields["status"])
+        errors << "Status is not included in the list"
+      end
+      unless errors.empty?
+        return ["422 Unprocessable Content", "application/json",
+          JSON.generate({"errors" => errors})]
+      end
+      issue = {
+        "identifier" => "#{fields["project"]}-42",
+        "title" => fields["title"],
+        "status" => fields.fetch("status", "backlog"),
+        "project_key" => fields["project"], "pr_url" => nil,
+        "description" => fields.fetch("description", "")
+      }
+      ["201 Created", "application/json", JSON.generate({"issue" => issue})]
     end
 
     def reset(socket)

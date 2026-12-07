@@ -27,6 +27,10 @@ module Hprb
       @issue = issue
     end
 
+    def identifier
+      @issue["identifier"]
+    end
+
     def to_json
       JSON.generate({"issue" => @issue})
     end

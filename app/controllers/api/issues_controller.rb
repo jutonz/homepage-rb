@@ -9,7 +9,7 @@ module Api
       render(json: {error: "Issue not found"}, status: :not_found)
     end
 
-    rescue_from(::Issues::ListQuery::UnknownProject) do |error|
+    rescue_from(::Issues::ProjectKeyQuery::UnknownProject) do |error|
       render(json: {error: error.message}, status: :not_found)
     end
 
@@ -39,7 +39,29 @@ module Api
       render(json: {issue: entry(issue)})
     end
 
+    def create
+      issue = authorize(current_user.issues.new(create_attributes))
+      if issue.save_with_number
+        render(json: {issue: entry(issue)}, status: :created)
+      else
+        render(
+          json: {errors: issue.errors.full_messages},
+          status: :unprocessable_content
+        )
+      end
+    end
+
     private
+
+    def create_attributes
+      ::Issues::CreateAttributes.call(
+        projects: ::Issues::ProjectPolicy.scope_for(current_user),
+        project: params[:project],
+        title: params[:title],
+        status: params[:status],
+        description: params[:description]
+      )
+    end
 
     def string_param(name)
       value = params[name]

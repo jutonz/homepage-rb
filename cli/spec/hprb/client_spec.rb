@@ -22,9 +22,10 @@ RSpec.describe Hprb::Client do
 
         expect([user, server.requests]).to eq([
           {"id" => 7, "email" => "user@example.com"},
-          [{path: "/api/current_user",
+          [{verb: "GET", path: "/api/current_user",
             headers: {"authorization" => "Bearer good-token",
-                      "accept" => "application/json"}}]
+                      "accept" => "application/json"},
+            body: ""}]
         ])
       end
     end
@@ -144,6 +145,115 @@ RSpec.describe Hprb::Client do
         expect([message, proxy.requests]).to eq(
           ["cannot reach #{host}: host not found", []]
         )
+      end
+    end
+  end
+
+  describe "#post" do
+    def post_message(url, token = "good-token")
+      described_class.new(url, token)
+        .post("/api/issues", {"project" => "INFRA", "title" => "T"})
+    rescue Hprb::Error => error
+      error
+    end
+
+    def with_reply(status, body, &block)
+      Harness.with_reply(status, body, &block)
+    end
+
+    def shape_error(body)
+      with_reply("422 Unprocessable Content", body) do |url|
+        error = post_message(url)
+        [error.class, error.message]
+      end
+    end
+
+    it "sends the JSON payload with its headers and returns the reply" do
+      Harness.with_server do |server|
+        reply = post_message(Harness.url_of(server))
+
+        body = "{\"project\":\"INFRA\",\"title\":\"T\"}"
+        record = server.requests.first
+        expect([reply["issue"]["identifier"], server.requests.size]).to eq(
+          ["INFRA-42", 1]
+        )
+        expect(record.except(:headers)).to eq(
+          {verb: "POST", path: "/api/issues", body:}
+        )
+        expect(record[:headers].except("content-length")).to eq(
+          {"authorization" => "Bearer good-token",
+           "accept" => "application/json",
+           "content-type" => "application/json"}
+        )
+      end
+    end
+
+    it "answers a POST to another path as the stub does for a GET" do
+      Harness.with_server do |server|
+        reply = described_class.new(Harness.url_of(server), "good-token")
+          .post("/api/other", {"a" => 1})
+
+        expect(reply.key?("issue")).to be(false)
+        expect(server.requests.map { |request| request[:path] }).to eq(
+          ["/api/other"]
+        )
+      end
+    end
+
+    it "sends the raw UTF-8 bytes of a non-ASCII body" do
+      Harness.with_server do |server|
+        described_class.new(Harness.url_of(server), "good-token")
+          .post("/api/issues", {"project" => "INFRA", "title" => "Ä✓"})
+
+        json = "{\"project\":\"INFRA\",\"title\":\"Ä✓\"}"
+        expect(server.requests.first[:body].b).to eq(json.b)
+      end
+    end
+
+    it "raises a ValidationError for a list of error strings" do
+      body = "{\"errors\":[\"A is bad\",\"B is bad\"]}"
+      with_reply("422 Unprocessable Content", body) do |url|
+        error = post_message(url)
+
+        expect([error.class, error.messages, error.message, error.status])
+          .to eq([Hprb::ValidationError, ["A is bad", "B is bad"],
+            "A is bad\nB is bad", 1])
+      end
+    end
+
+    {
+      "an empty list" => "{\"errors\":[]}",
+      "a list of numbers" => "{\"errors\":[1]}",
+      "a mixed list" => "{\"errors\":[\"a\",2]}",
+      "a string" => "{\"errors\":\"a\"}",
+      "an object" => "{\"errors\":{\"a\":\"b\"}}",
+      "no error key" => "{}",
+      "an array body" => "[1]"
+    }.each do |name, body|
+      it "keeps the code message when errors is #{name}" do
+        expect(shape_error(body)).to eq(
+          [Hprb::Error, "server returned HTTP 422"]
+        )
+      end
+    end
+
+    it "prefers a String error over errors" do
+      body = "{\"error\":\"Nope\",\"errors\":[\"A is bad\"]}"
+      with_reply("422 Unprocessable Content", body) do |url|
+        error = post_message(url)
+
+        expect([error.class, error.message]).to eq(
+          [Hprb::Error, "Nope (HTTP 422)"]
+        )
+      end
+    end
+
+    it "does not treat errors in a 2xx reply as a failure" do
+      body = "{\"errors\":[\"A\"]}"
+      with_reply("201 Created", body) do |url|
+        reply = post_message(url)
+
+        expect(reply).to eq({"errors" => ["A"]})
       end
     end
   end
