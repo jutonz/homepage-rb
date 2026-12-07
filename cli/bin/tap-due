@@ -1,0 +1,22 @@
+#!/usr/bin/env ruby
+def fail_with(message)
+  warn("tap-due: #{message}")
+  exit(1)
+end
+
+def formula_version(formula)
+  text = File.read(formula)
+  match = /^\s*version "([^"]+)"\s*$/.match(text)
+  fail_with("the tap formula #{formula} has no version line") if match.nil?
+  match[1]
+rescue SystemCallError
+  fail_with("cannot read the tap formula #{formula}")
+end
+
+def report(argv)
+  fail_with("usage: tap-due FORMULA VERSION") if argv.size != 2
+  formula, version = argv
+  "due=#{formula_version(formula) != version}\n"
+end
+
+print(report(ARGV))

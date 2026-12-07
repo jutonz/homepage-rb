@@ -9,10 +9,19 @@ on:
     paths: ["cli/**", ".github/workflows/cli.yml"]
 permissions:
   contents: read
+concurrency:
+  group: >-
+    hprb-cli-${{ github.event_name == 'pull_request' && github.ref
+    || 'release' }}
+  cancel-in-progress: false
 jobs:
   native:
     runs-on: macos-15
     timeout-minutes: 45
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+      tag: ${{ steps.due.outputs.tag }}
+      version: ${{ steps.due.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -44,13 +53,24 @@ jobs:
         run: ruby cli/parity/run.rb
       - name: Run the certificate probe
         run: ruby cli/parity/cert_probe_run.rb cli/build/cert_probe
+      - name: Check whether the release is due
+        id: due
+        if: github.event_name == 'push'
+        run: cli/bin/release-due cli/build/hprb origin >> "$GITHUB_OUTPUT"
       - name: Package the release
-        if: startsWith(github.ref, 'refs/tags/cli-v')
+        if: >-
+          startsWith(github.ref, 'refs/tags/cli-v')
+          || steps.due.outputs.due == 'true'
         run: |
-          cli/bin/package-release "$GITHUB_REF_NAME" \
-            cli/build/hprb cli/build/release
+          cli/bin/package-release "$TAG" cli/build/hprb cli/build/release
+        env:
+          TAG: >-
+            ${{ startsWith(github.ref, 'refs/tags/cli-v') && github.ref_name
+            || steps.due.outputs.tag }}
       - name: Keep the release files
-        if: startsWith(github.ref, 'refs/tags/cli-v')
+        if: >-
+          startsWith(github.ref, 'refs/tags/cli-v')
+          || steps.due.outputs.due == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: release
@@ -58,7 +78,9 @@ jobs:
           if-no-files-found: error
   release:
     needs: native
-    if: startsWith(github.ref, 'refs/tags/cli-v')
+    if: >-
+      startsWith(github.ref, 'refs/tags/cli-v')
+      || needs.native.outputs.due == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -69,10 +91,74 @@ jobs:
           name: release
           path: release
       - name: Create the release
+        if: startsWith(github.ref, 'refs/tags/cli-v')
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* \
+          gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "hprb ${GITHUB_REF_NAME#cli-v}" \
+            --title "hprb $VERSION" \
             --notes "Install with brew install jutonz/tap/hprb."
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.native.outputs.version }}
+      # A tag that GITHUB_TOKEN pushes starts no workflow run, so this
+      # run creates the release tag itself instead of pushing a tag
+      # for the cli-v* trigger:
+      # https://docs.github.com/en/actions/concepts/security/github_token
+      - name: Create the release and its tag
+        if: needs.native.outputs.due == 'true'
+        run: |
+          gh release create "$TAG" release/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "hprb $VERSION" \
+            --notes "Install with brew install jutonz/tap/hprb."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.native.outputs.tag }}
+          VERSION: ${{ needs.native.outputs.version }}
+  tap:
+    needs: [native, release]
+    if: >-
+      !cancelled() && github.event_name == 'push'
+      && needs.native.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.release.result)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+      - name: Check out the Homebrew tap
+        uses: actions/checkout@v7
+        with:
+          repository: jutonz/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: tap
+      - name: Check whether the tap is due
+        id: tap
+        run: |
+          cli/bin/tap-due tap/Formula/hprb.rb "$VERSION" >> "$GITHUB_OUTPUT"
+        env:
+          VERSION: ${{ needs.native.outputs.version }}
+      - name: Fetch the release formula
+        if: steps.tap.outputs.due == 'true'
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern hprb.rb --dir tap/Formula --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.native.outputs.tag }}
+      - name: Push the formula to the tap
+        if: steps.tap.outputs.due == 'true'
+        run: |
+          git -C tap commit --all --message "Add hprb $VERSION"
+          git -C tap push origin HEAD:main
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: &bot-email >-
+            41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: *bot-email
+          VERSION: ${{ needs.native.outputs.version }}

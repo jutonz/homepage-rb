@@ -221,20 +221,31 @@ and runs the parity suite on macOS.
 
 ## Release
 
+A release needs only the new version in `lib/hprb/version.rb` and in the
+version specs, merged to `main`.
+
 1. Set the new version in `lib/hprb/version.rb` and in the version
    specs, and merge that change.
-2. Tag the merge and push the tag:
-   `git tag cli-vX.Y.Z origin/main && git push origin cli-vX.Y.Z`.
-3. Wait for the `hprb CLI` workflow. It publishes a GitHub release with
-   the binary, its checksum, and `hprb.rb`. It fails when the tag does
-   not match the version in `lib/hprb/version.rb`.
-4. Copy the formula into the `jutonz/homebrew-tap` repository and push
-   it. Users get the release when that push lands.
+2. Wait for the `hprb CLI` workflow. After the build and the parity
+   suite pass, it asks the binary for its version. When `origin` has no
+   `cli-v<version>` tag, it creates that tag on the merge commit and a
+   GitHub release with the binary, its checksum, and `hprb.rb`.
+3. The workflow then compares the version in `Formula/hprb.rb` in
+   `jutonz/homebrew-tap` with the new version. When they differ, it
+   commits the release's `hprb.rb` to the tap's `main`. Users get the
+   release when that push lands.
 
-   ```sh
-   gh release download cli-vX.Y.Z -R jutonz/homepage-rb \
-     -p hprb.rb -D Formula --clobber
-   ```
+The workflow pushes to the tap with a deploy key. The key has write
+access to `jutonz/homebrew-tap` only, and its private half is the
+repository secret `HOMEBREW_TAP_DEPLOY_KEY`. Only the `tap` job reads it.
+
+A failed release or tap update retries with a re-run of the failed run.
+A push that does not touch `cli/**` starts no run.
+
+To release by hand, tag the merge and push the tag:
+`git tag cli-vX.Y.Z origin/main && git push origin cli-vX.Y.Z`. The
+workflow builds, creates the release for that tag, and updates the tap.
+It fails when the tag does not match the version in `lib/hprb/version.rb`.
 
 ## Further reading
 
