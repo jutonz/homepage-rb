@@ -9,9 +9,9 @@ module Issues
       ["G then P", "Go to Projects"],
       ["J", "Focus the next Issue"],
       ["K", "Focus the previous Issue"],
+      ["H", "Focus the Issue in the previous column"],
+      ["L", "Focus the Issue in the next column"],
       ["Enter", "Open the focused Issue"],
-      ["⌥↑", "Move the focused Issue up"],
-      ["⌥↓", "Move the focused Issue down"],
       ["?", "Show keyboard shortcuts"]
     ].freeze
 

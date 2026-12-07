@@ -202,9 +202,17 @@ a new Issue starts in Backlog.
 
 **Closed Issue** — an Issue whose Issue status is Done or Cancelled.
 Every other Issue is open. Issue lists hide closed Issues unless the
-user asks for them.
+user asks for them. A Board shows them.
 
 *Avoid*: "archived", "completed" for this.
+
+**Board** — the view of one Project's Issues, with one column for each
+Issue status, in Issue status order. A Board shows every Issue of the
+Project, open and closed, in the order the user sets for the Project.
+It is not an Issue list, so it does not hide closed Issues. Each
+Project has one Board.
+
+*Avoid*: "kanban"; "column" as a name for an Issue status.
 
 **Issue identifier** — an Issue's Project key plus its number in that
 Project, such as `INFRA-3`. It changes when the Issue moves or when the

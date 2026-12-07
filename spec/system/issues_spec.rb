@@ -11,7 +11,8 @@ RSpec.describe "Issue management", type: :system do
     click_link("View Projects")
     click_link("Homepage")
 
-    expect(page).to have_content("No issues yet")
+    expect(page).to have_css("[data-role=board-column]", count: 6)
+    expect(page).to have_no_css("[data-role=issue]")
 
     click_link("New Issue")
 
@@ -49,7 +50,8 @@ RSpec.describe "Issue management", type: :system do
 
     expect(page).to have_content("Issue was successfully deleted.")
     expect(page).to have_css("h1", text: "Infra")
-    expect(page).to have_content("No issues yet")
+    expect(page).to have_css("[data-role=board-column]", count: 6)
+    expect(page).to have_no_css("[data-role=issue]")
   end
 
   it "asks me to create a project first when I have none" do

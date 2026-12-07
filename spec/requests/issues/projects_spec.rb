@@ -5,20 +5,21 @@ RSpec.describe Issues::ProjectsController do
     page.all("[data-role=project]").map { it.text.squish }
   end
 
-  def list_values
-    list = page.find("[data-controller=issue-list]")
-    [
-      list["data-issue-list-previous-id-value"],
-      list["data-issue-list-next-id-value"]
-    ]
-  end
-
   def crumbs
     page.all("div.text-md a").map { [it.text, it[:href]] }
   end
 
   def issue_rows
     page.all("[data-role=issue]").map { it.text.squish }
+  end
+
+  def column_rows(label)
+    page.all("section[aria-label='#{label}'] [data-role=issue]")
+      .map { it.text.squish }
+  end
+
+  def column_labels
+    page.all("[data-role=board-column]").map { it["aria-label"] }
   end
 
   describe "index" do
@@ -219,34 +220,45 @@ RSpec.describe Issues::ProjectsController do
       expect(page).to have_css("div.flex", text: /Issues:\s+0\b/)
     end
 
-    it "lists this project's issues in Issue order with status pills" do
+    it "shows a Board with a column for each status in order" do
       user = create(:user)
-      project = create(:issues_project, user:, key: "P1")
-      old = create(
-        :issue,
-        user:,
-        project:,
-        title: "Old",
-        status: :done,
-        created_at: 2.days.ago
-      )
-      newer = create(
-        :issue,
-        user:,
-        project:,
-        title: "Newer",
-        status: :cancelled,
-        created_at: 1.day.ago
-      )
-      old.reposition(target: newer, side: "before")
+      project = create(:issues_project, user:)
       login_as(user)
 
       get(project_path(project))
 
-      expect(issue_rows).to eq(["P1-1 Old Done", "P1-2 Newer Cancelled"])
+      expect(column_labels).to eq(
+        ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
+      )
+    end
+
+    it "groups every issue by status, closed ones included, in order" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      old = create(
+        :issue, user:, project:, title: "Old", status: :done,
+        created_at: 2.days.ago
+      )
+      newer = create(
+        :issue, user:, project:, title: "Newer", status: :done,
+        created_at: 1.day.ago
+      )
+      gone = create(:issue, user:, project:, title: "Gone", status: :cancelled)
+      open = create(:issue, user:, project:, title: "Open")
+      late = create(:issue, user:, project:, title: "Late")
+      old.reposition(target: newer, side: "before")
+      late.reposition(target: open, side: "before")
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(column_rows("Done")).to eq(["P1-1 Old", "P1-2 Newer"])
+      expect(column_rows("Cancelled")).to eq(["P1-3 Gone"])
+      expect(column_rows("Backlog")).to eq(["P1-5 Late", "P1-4 Open"])
+      expect(column_rows("Ready")).to eq([])
       expect(page).to have_link(href: issue_path(old))
-      expect(page).to have_link(href: issue_path(newer))
-      expect(page).not_to have_content("No issues yet")
+      expect(page).to have_link(href: issue_path(gone))
+      expect(page).to have_link(href: issue_path(open))
     end
 
     it "lists only this project's issues and only mine" do
@@ -261,7 +273,7 @@ RSpec.describe Issues::ProjectsController do
 
       get(project_path(project))
 
-      expect(issue_rows).to eq(["HERE-1 Mine here Backlog"])
+      expect(issue_rows).to eq(["HERE-1 Mine here"])
     end
 
     it "shows the identifier in grey before the title" do
@@ -277,7 +289,7 @@ RSpec.describe Issues::ProjectsController do
       )
     end
 
-    it "shows no branch name or copy button on the issue rows" do
+    it "shows no branch name or copy button on the issue cards" do
       user = create(:user)
       project = create(:issues_project, user:, key: "web")
       create(:issue, user:, project:, title: "Fix it")
@@ -302,49 +314,55 @@ RSpec.describe Issues::ProjectsController do
       expect(issue_rows.size).to eq(3)
     end
 
-    it "paginates issues" do
+    it "shows every issue of a status with no pagination" do
       user = create(:user)
       project = create(:issues_project, user:, key: "P1")
-      old = create(
-        :issue,
-        user:,
-        project:,
-        title: "Old",
-        created_at: 2.days.ago
-      )
-      newer = create(
-        :issue,
-        user:,
-        project:,
-        title: "Newer",
-        created_at: 1.day.ago
-      )
-      stub_const("Issues::ProjectsController::PER_PAGE", 1)
+      create_list(:issue, 21, user:, project:)
       login_as(user)
 
       get(project_path(project))
-      first_page = issue_rows
-      first_values = list_values
-      get(project_path(project, page: 2))
-      second_page = issue_rows
-      second_values = list_values
 
-      expect(first_page).to eq(["P1-2 Newer Backlog"])
-      expect(second_page).to eq(["P1-1 Old Backlog"])
-      expect(first_values).to eq(["", old.id.to_s])
-      expect(second_values).to eq([newer.id.to_s, ""])
-      expect(page).to have_link("1", href: project_path(project))
+      expect(column_rows("Backlog").size).to eq(21)
+      expect(page).not_to have_css("nav.pagination")
+      expect(page).not_to have_link("2", href: project_path(project, page: 2))
     end
 
-    it "shows an empty state" do
+    it "shows six empty columns and no empty message" do
       user = create(:user)
       project = create(:issues_project, user:)
       login_as(user)
 
       get(project_path(project))
 
-      expect(page).to have_content("No issues yet")
+      expect(column_labels.size).to eq(6)
       expect(issue_rows).to eq([])
+      expect(page).not_to have_content("No issues yet")
+    end
+
+    it "shows no status pill and escapes markup in a title" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      create(:issue, user:, project:, title: "<b>x</b> & y")
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(issue_rows).to eq(["P1-1 <b>x</b> & y"])
+      expect(page).not_to have_css("[data-role=issue] b")
+    end
+
+    it "marks each card as not draggable by the browser" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(page).to have_css(
+        "[data-role=issue][draggable=false][data-issue-id='#{issue.id}']" \
+        "[data-position-url='#{issue_position_path(issue)}']"
+      )
     end
 
     it "returns not found for another user's project" do

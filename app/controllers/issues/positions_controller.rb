@@ -8,16 +8,21 @@ module Issues
     sig { void }
     def update
       issue = authorize(scope.find(params[:issue_id]), :update?)
-      target = scope.find(params.expect(:target_id))
-
-      if issue.reposition(target:, side: params.expect(:side))
-        head(:no_content)
-      else
-        head(:unprocessable_content)
-      end
+      head(moved?(issue) ? :no_content : :unprocessable_content)
     end
 
     private
+
+    sig { params(issue: Issue).returns(T::Boolean) }
+    def moved?(issue)
+      status = params.expect(:status) if params.key?(:status)
+      if status && !params.key?(:target_id) && !params.key?(:side)
+        return issue.update(status:)
+      end
+
+      target = scope.find(params.expect(:target_id))
+      issue.reposition(target:, side: params.expect(:side), status:)
+    end
 
     sig { returns(T.all(ActiveRecord::Relation, T::Enumerable[Issue])) }
     def scope

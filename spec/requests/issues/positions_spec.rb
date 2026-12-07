@@ -56,6 +56,182 @@ RSpec.describe Issues::PositionsController do
       expect(order(project)).to eq([b, a, c])
     end
 
+    it "changes the status and places the issue in one request" do
+      user, project, (a, b, c) = seed
+      other = create(:issues_project, user:)
+      bystander = create(:issue, user:, project: other)
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: c.id, side: "after", status: "in_progress"}
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(a.reload.status).to eq("in_progress")
+      expect(order(project)).to eq([b, c, a])
+      expect(b.reload.status).to eq("backlog")
+      expect(bystander.reload.status).to eq("backlog")
+      expect(bystander.position).to eq(0)
+    end
+
+    it "accepts a status by its label" do
+      user, _project, (a, b) = seed
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: b.id, side: "before", status: "In Review"}
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(a.reload.status).to eq("in_review")
+    end
+
+    it "changes only the status when no target or side is given" do
+      user, project, (a, b, c) = seed
+      positions = [a, b, c].map(&:position)
+      login_as(user)
+
+      patch(issue_position_path(b), params: {status: "done"})
+
+      expect(response).to have_http_status(:no_content)
+      expect(b.reload.status).to eq("done")
+      expect([a, b, c].map { it.reload.position }).to eq(positions)
+      expect(a.status).to eq("backlog")
+      expect(c.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+    end
+
+    it "answers 422 for an unknown status and changes nothing" do
+      user, project, (a, b, c) = seed
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: c.id, side: "after", status: "bogus"}
+      )
+      statuses = [response.status]
+      patch(issue_position_path(a), params: {status: "bogus"})
+      statuses << response.status
+
+      expect(statuses).to eq([422, 422])
+      expect(a.reload.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+    end
+
+    it "answers 422 and keeps the status for a bad target with a status" do
+      user, project, (a, b, c) = seed
+      other = create(:issues_project, user:)
+      foreign = create(:issue, user:, project: other)
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: foreign.id, side: "after", status: "done"}
+      )
+      statuses = [response.status]
+      patch(
+        issue_position_path(a),
+        params: {target_id: a.id, side: "after", status: "done"}
+      )
+      statuses << response.status
+      patch(
+        issue_position_path(a),
+        params: {target_id: b.id, side: "beside", status: "done"}
+      )
+      statuses << response.status
+
+      expect(statuses).to eq([422, 422, 422])
+      expect(a.reload.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+      expect(foreign.reload.position).to eq(0)
+    end
+
+    it "answers 404 and keeps the status for another user's records" do
+      user, project, (a, b, c) = seed
+      theirs = create(:issue)
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: theirs.id, side: "after", status: "done"}
+      )
+      statuses = [response.status]
+      login_as(user)
+      patch(issue_position_path(theirs), params: {status: "done"})
+      statuses << response.status
+      login_as(user)
+      patch(issue_position_path(0), params: {status: "done"})
+      statuses << response.status
+
+      expect(statuses).to eq([404, 404, 404])
+      expect(a.reload.status).to eq("backlog")
+      expect(theirs.reload.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+    end
+
+    it "answers 400 for a status that is blank, a list, a hash or null" do
+      user, project, (a, b, c) = seed
+      login_as(user)
+
+      patch(issue_position_path(a), params: {status: ""})
+      statuses = [response.status]
+      login_as(user)
+      patch(issue_position_path(a), params: {status: %w[done]})
+      statuses << response.status
+      login_as(user)
+      patch(issue_position_path(a), params: {status: {x: "done"}})
+      statuses << response.status
+      login_as(user)
+      patch(
+        issue_position_path(a),
+        params: {status: nil}.to_json,
+        headers: {"CONTENT_TYPE" => "application/json"}
+      )
+      statuses << response.status
+
+      expect(statuses).to eq([400, 400, 400, 400])
+      expect(a.reload.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+    end
+
+    it "answers 400 for a status with only a target or only a side" do
+      user, project, (a, b, c) = seed
+      login_as(user)
+
+      patch(issue_position_path(a), params: {target_id: b.id, status: "done"})
+      statuses = [response.status]
+      login_as(user)
+      patch(issue_position_path(a), params: {side: "after", status: "done"})
+      statuses << response.status
+
+      expect(statuses).to eq([400, 400])
+      expect(a.reload.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+    end
+
+    it "answers 400 for a request with no status, target or side" do
+      user, project, (a, b, c) = seed
+      login_as(user)
+
+      patch(issue_position_path(a))
+
+      expect(response).to have_http_status(:bad_request)
+      expect(a.reload.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+    end
+
+    it "redirects a signed-out status change and changes nothing" do
+      _user, project, (a, b, c) = seed
+
+      patch(issue_position_path(a), params: {status: "done"})
+
+      expect(response).to redirect_to(new_session_path)
+      expect(a.reload.status).to eq("backlog")
+      expect(order(project)).to eq([a, b, c])
+    end
+
     it "redirects a signed-out visitor to sign in and changes nothing" do
       _user, project, (a, b, c) = seed
 

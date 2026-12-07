@@ -207,7 +207,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   it "clears the palette on close and survives a same page result", :js do
     projects = seed
     visit(project_path(projects[:infra]))
-    ready("command-palette", "issue-list")
+    ready("command-palette", "issue-board")
     page.send_keys([:meta, "k"])
     palette_field.fill_in(with: "infra")
     expect(page).to have_css("turbo-frame [data-role=palette-result]")
@@ -267,10 +267,10 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_current_path(projects_path)
   end
 
-  it "ends a G sequence on J without moving the Issue list", :js do
+  it "ends a G sequence on J without moving the Board focus", :js do
     projects = seed
     visit(project_path(projects[:infra]))
-    ready("issue-list")
+    ready("issue-board")
     record_visits
 
     page.send_keys("g", "j", "p")
@@ -284,7 +284,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   it "ignores keys with a modifier but accepts Caps Lock letters", :js do
     projects = seed
     visit(project_path(projects[:infra]))
-    ready("issue-list")
+    ready("issue-board")
     record_visits
 
     page.send_keys([:meta, "c"])
@@ -363,10 +363,10 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_css("h1", text: "New Issue")
   end
 
-  it "moves focus through the Issue list with J and K", :js do
+  it "moves focus through the Board with J and K", :js do
     projects = seed
     visit(project_path(projects[:infra]))
-    ready("issue-list")
+    ready("issue-board")
 
     page.send_keys("k")
     expect(focused_text).to include("INFRA-12")
@@ -386,7 +386,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     projects = seed
     empty = create(:issues_project, user: projects[:infra].user)
     visit(project_path(empty))
-    ready("issue-list")
+    ready("issue-board")
     page.send_keys("j", "k")
     expect(page.evaluate_script("document.activeElement.tagName")).to eq(
       "BODY"
@@ -396,7 +396,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   it "shows the shortcuts overlay and blocks keys behind it", :js do
     projects = seed
     visit(project_path(projects[:infra]))
-    ready("issue-list")
+    ready("issue-board")
 
     page.send_keys("?")
 
@@ -453,7 +453,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   it "types into the palette search without triggering shortcuts", :js do
     projects = seed
     visit(project_path(projects[:infra]))
-    ready("command-palette", "issue-list")
+    ready("command-palette", "issue-board")
     page.send_keys([:meta, "k"])
 
     record_visits
