@@ -36153,34 +36153,35 @@ Aws::S3::ExpressCredentials::SYNC_EXPIRATION_LENGTH = T.let(T.unsafe(nil), Integ
 class Aws::S3::ExpressCredentialsProvider
   # @param [Hash] options
   # @option options [Client] :client The S3 client used to create the
-  #  session when one is not given to {#express_credentials_for}.
+  #  session outside of a request when one is not given to
+  #  {#express_credentials_for}.
   # @option options [String] :session_mode (see: {Client#create_session})
   # @option options [Boolean] :caching (true) When true, credentials will
   #  be cached.
   # @option options [Callable] :before_refresh Proc called before
   #   credentials are refreshed.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:26
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:27
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:44
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:46
   def client; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:44
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:46
   def client=(_arg0); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:35
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:36
   def express_credentials_for(bucket, client = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:52
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:54
   def cache_key(bucket, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:48
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:50
   def cached_credentials_for(bucket, client, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:57
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:59
   def new_credentials_for(bucket, client, credentials); end
 end
 
@@ -42957,11 +42958,6 @@ class Aws::S3::ObjectSummary
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object_summary.rb:7
   def content_length; end
 
-  # Make the method redefinable
-  # @param (see Object#copy_from)
-  # @options (see Object#copy_from)
-  # @return (see Object#copy_from)
-  # @see Object#copy_from
   # @example Request syntax with placeholder values
   #
   #   object_summary.copy_from({
@@ -43788,6 +43784,11 @@ class Aws::S3::ObjectSummary
   #   the request fails with the HTTP status code `403 Forbidden` (access
   #   denied).
   # @return [Types::CopyObjectOutput]
+  # Make the method redefinable
+  # @param (see Object#copy_from)
+  # @options (see Object#copy_from)
+  # @return (see Object#copy_from)
+  # @see Object#copy_from
   #
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_summary.rb:1164
   def copy_from(source, options = T.unsafe(nil)); end
@@ -47125,13 +47126,13 @@ end
 class Aws::S3::Plugins::ExpressSessionAuth < ::Seahorse::Client::Plugin
   # Optimization - sets this client as the client to create sessions.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:70
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:75
   def after_initialize(client); end
 
   class << self
     private
 
-    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:78
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:83
     def resolve_disable_s3_express_session_auth(cfg); end
   end
 end
@@ -47145,13 +47146,20 @@ class Aws::S3::Plugins::ExpressSessionAuth::Handler < ::Seahorse::Client::Handle
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:47
+  # V3 compatibility for one-argument overrides; don't port to V4.
+  # Providers are called with only the bucket; the default provider
+  # reads the requesting client from this thread-local. Thread#[] is
+  # fiber-local, so concurrent fibers each see their own client.
+  # Calling super from another thread or fiber is unsupported: it
+  # falls back to the provider's :client.
+  #
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:53
   def express_credentials_for(context, bucket); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:62
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:67
   def s3_express_endpoint?(context); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:56
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:61
   def with_metric(credentials, &block); end
 end
 
