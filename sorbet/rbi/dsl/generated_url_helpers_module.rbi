@@ -43,6 +43,9 @@ module GeneratedUrlHelpersModule
   def api_webhooks_todoist_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def description_preview_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def edit_gallery_book_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

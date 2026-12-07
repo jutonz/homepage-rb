@@ -5,16 +5,17 @@
 # Table name: issues
 # Database name: primary
 #
-#  id         :bigint           not null, primary key
-#  number     :integer          not null
-#  position   :integer          not null
-#  pr_url     :string
-#  status     :enum             default("backlog"), not null
-#  title      :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  project_id :bigint           not null
-#  user_id    :bigint           not null
+#  id          :bigint           not null, primary key
+#  description :text             default(""), not null
+#  number      :integer          not null
+#  position    :integer          not null
+#  pr_url      :string
+#  status      :enum             default("backlog"), not null
+#  title       :string           not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  project_id  :bigint           not null
+#  user_id     :bigint           not null
 #
 # Indexes
 #
@@ -34,7 +35,6 @@ class Issue < ApplicationRecord
 
   belongs_to(:user)
   belongs_to(:project, class_name: "Issues::Project")
-  has_rich_text(:description)
   has_many(
     :source_links,
     class_name: "Issues::Link",
@@ -67,6 +67,7 @@ class Issue < ApplicationRecord
   validates(:title, presence: true, length: {maximum: 255})
   validates(:pr_url, http_url: true)
   normalizes(:pr_url, with: -> { it.strip.presence })
+  normalizes(:description, with: -> { it.gsub(/\r\n?/, "\n") })
   validate(:project_belongs_to_user)
 
   sig { returns(String) }

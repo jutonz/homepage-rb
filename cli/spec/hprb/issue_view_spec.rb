@@ -4,8 +4,7 @@ RSpec.describe Hprb::IssueView do
   def issue(**overrides)
     {
       "identifier" => "A-1", "title" => "t", "status" => "backlog",
-      "project_key" => "A", "pr_url" => nil, "description" => "",
-      "description_text" => ""
+      "project_key" => "A", "pr_url" => nil, "description" => ""
     }.merge(overrides)
   end
 
@@ -21,7 +20,7 @@ RSpec.describe Hprb::IssueView do
     expect(view.to_json).to eq(
       "{\"issue\":{\"identifier\":\"A-1\",\"title\":\"t\"," \
         "\"status\":\"backlog\",\"project_key\":\"A\",\"pr_url\":\"u\"," \
-        "\"description\":\"\",\"description_text\":\"\"}}"
+        "\"description\":\"\"}}"
     )
   end
 
@@ -37,11 +36,11 @@ RSpec.describe Hprb::IssueView do
     expect(view.to_json).to include("\"pr_url\":null")
   end
 
-  it "prints each line of the description text" do
-    view = build(issue("pr_url" => "u", "description_text" => "a\n\nb"))
+  it "prints each line of the Markdown description" do
+    view = build(issue("pr_url" => "u", "description" => "# a\n\n- b"))
 
     expect(view.lines).to eq(
-      ["A-1  t", "Status: backlog", "PR: u", "", "a", "", "b"]
+      ["A-1  t", "Status: backlog", "PR: u", "", "# a", "", "- b"]
     )
   end
 
@@ -57,8 +56,8 @@ RSpec.describe Hprb::IssueView do
       {"issue" => issue.merge("pr_url" => 5)},
       {"issue" => issue.except("pr_url")}
     ]
-    bad += %w[identifier title status project_key description
-      description_text].flat_map do |key|
+    bad += %w[identifier title status project_key description]
+      .flat_map do |key|
       [{"issue" => issue(key => nil)}, {"issue" => issue(key => 1)},
         {"issue" => issue.except(key)}]
     end

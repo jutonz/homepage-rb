@@ -16,17 +16,19 @@ RSpec.describe "Issue management", type: :system do
     click_link("New Issue")
 
     fill_in("Title", with: "Fix the login bug")
-    fill_in_rich_text_area("issue_description", with: "Steps to reproduce")
+    fill_in("Description", with: "## Steps\n\n- reproduce")
     click_button("Create Issue")
 
     expect(page).to have_content("Issue was successfully created.")
     expect(page).to have_css("h1", text: "HOME-1 Fix the login bug")
-    expect(page).to have_content("Steps to reproduce")
+    expect(page).to have_css(".prose h2", text: "Steps")
+    expect(page).to have_css(".prose li", text: "reproduce")
 
     click_link("Edit")
+    expect(page).to have_field("Description", with: "## Steps\n\n- reproduce")
     fill_in("Title", with: "Fix the signup bug")
     select("Infra", from: "Project")
-    fill_in_rich_text_area("issue_description", with: "New steps")
+    fill_in("Description", with: "New steps")
     click_button("Update Issue")
 
     expect(page).to have_content("Issue was successfully updated.")
@@ -59,33 +61,5 @@ RSpec.describe "Issue management", type: :system do
     expect(page).to have_content("Create a project first")
     expect(page).to have_link("New Project", href: new_project_path)
     expect(page).not_to have_field("Title")
-  end
-
-  it "keeps the description when the title is blank", :js do
-    user = create(:user)
-    create(:issues_project, user:)
-    login_as(user)
-
-    visit(new_issue_path)
-    fill_in_rich_text_area("issue_description", with: "Keep this text")
-    click_button("Create Issue")
-
-    expect(page).to have_content("can't be blank")
-    expect(page).to have_css("trix-toolbar")
-    expect(find("trix-editor")).to have_text("Keep this text")
-  end
-
-  it "keeps the description when an edit blanks the title", :js do
-    user = create(:user)
-    issue = create(:issue, user:, description: "Keep this text")
-    login_as(user)
-
-    visit(edit_issue_path(issue))
-    fill_in("Title", with: "")
-    click_button("Update Issue")
-
-    expect(page).to have_content("can't be blank")
-    expect(page).to have_css("trix-toolbar")
-    expect(find("trix-editor")).to have_text("Keep this text")
   end
 end

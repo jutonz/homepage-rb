@@ -11,8 +11,7 @@ RSpec.describe Hprb::CLI, "issue" do
     "\"title\":\"Fix Äpfel ✓\",\"status\":\"in_progress\"," \
     "\"project_key\":\"INFRA\"," \
     "\"pr_url\":\"https://github.com/o/r/pull/1\"," \
-    "\"description\":\"<div>One<br>Two</div>\"," \
-    "\"description_text\":\"One\\nTwo\\n\\nThree\"}}\n"
+    "\"description\":\"One\\nTwo\\n\\n- Three\"}}\n"
   end
 
   it "prints the heading, status, PR and description" do
@@ -21,7 +20,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
       expect([outcome.to_a, server.requests]).to eq([
         [0, "INFRA-1  Fix Äpfel ✓\nStatus: in_progress\n" \
-          "PR: https://github.com/o/r/pull/1\n\nOne\nTwo\n\nThree\n", ""],
+          "PR: https://github.com/o/r/pull/1\n\nOne\nTwo\n\n- Three\n", ""],
         [{path: "/api/issues/INFRA-1",
           headers: {"authorization" => "Bearer good-token",
                     "accept" => "application/json"}}]
@@ -217,8 +216,7 @@ RSpec.describe Hprb::CLI, "issue" do
             "\"title\":\"Fix Äpfel ✓\",\"status\":\"in_progress\"," \
             "\"project_key\":\"INFRA\"," \
             "\"pr_url\":\"https://github.com/o/r/pull/1\"," \
-            "\"description\":\"<div>One<br>Two</div>\"," \
-            "\"description_text\":\"One\\nTwo\\n\\nThree\"}]}\n", ""
+            "\"description\":\"One\\nTwo\\n\\n- Three\"}]}\n", ""
         ])
       end
     end

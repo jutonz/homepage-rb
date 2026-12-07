@@ -52,8 +52,8 @@ RSpec.describe Hprb::IssueList do
       {"issues" => [issue("pr_url" => 5)]},
       {"issues" => [issue.except("pr_url")]}
     ]
-    bad += %w[identifier title status project_key description
-      description_text].flat_map do |key|
+    bad += %w[identifier title status project_key description]
+      .flat_map do |key|
       [{"issues" => [issue(key => nil)]}, {"issues" => [issue(key => 1)]},
         {"issues" => [issue.except(key)]}]
     end

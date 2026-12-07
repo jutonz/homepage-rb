@@ -124,7 +124,7 @@ RSpec.describe IssuesController do
       params = {
         issue: {
           title: "Fix it",
-          description: "<strong>Bold</strong> text",
+          description: "**Bold**\r\ntext\rend",
           project_id: project.id
         }
       }
@@ -137,7 +137,7 @@ RSpec.describe IssuesController do
       expect(issue.user).to eq(user)
       expect(issue.project).to eq(project)
       expect(issue.title).to eq("Fix it")
-      expect(issue.description.to_plain_text).to include("Bold text")
+      expect(issue.description).to eq("**Bold**\ntext\nend")
     end
 
     it "numbers each new issue from its project counter" do
@@ -274,8 +274,13 @@ RSpec.describe IssuesController do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_content("can't be blank")
+      expect(page).to have_field("Description", with: "Keep this text")
       expect(page).to have_css(
-        "input[name='issue[description]'][value*='Keep this text']",
+        "button[role='tab'][aria-selected='true']",
+        text: "Write"
+      )
+      expect(page).to have_css(
+        "#issue_description_preview[hidden]",
         visible: :all
       )
       expect(Issue.count).to eq(0)
@@ -354,7 +359,7 @@ RSpec.describe IssuesController do
         :issue,
         user:,
         title: "Fix it",
-        description: "<strong>Bold</strong> text"
+        description: "# Heading\n\n**Bold** <script>x()</script>"
       )
       login_as(user)
 
@@ -362,7 +367,9 @@ RSpec.describe IssuesController do
 
       expect(response).to be_successful
       expect(page).to have_css("h1", text: "Fix it")
+      expect(page).to have_css(".prose h1", text: "Heading")
       expect(page).to have_css(".prose strong", text: "Bold")
+      expect(page).not_to have_css(".prose script")
       expect(crumbs).to eq(
         [
           ["Home", home_path],
@@ -511,6 +518,18 @@ RSpec.describe IssuesController do
       expect(page).not_to have_css(".prose")
     end
 
+    it "shows no description area for a whitespace-only description" do
+      user = create(:user)
+      issue = create(:issue, user:, title: "Fix it", description: "  \n ")
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(response).to be_successful
+      expect(page).to have_css("h1", text: "Fix it")
+      expect(page).not_to have_css(".prose")
+    end
+
     it "returns not found for another user's issue" do
       user = create(:user)
       issue = create(:issue)
@@ -617,7 +636,7 @@ RSpec.describe IssuesController do
       bystander = create(:issue, user:, title: "Bystander")
       login_as(user)
       params = {
-        issue: {title: "After", description: "<strong>New</strong> text"}
+        issue: {title: "After", description: "**New** text"}
       }
 
       patch(issue_path(issue), params:)
@@ -626,7 +645,7 @@ RSpec.describe IssuesController do
       expect(response).to redirect_to(issue_path(issue))
       expect(flash[:notice]).to eq("Issue was successfully updated.")
       expect(issue.title).to eq("After")
-      expect(issue.description.to_plain_text).to eq("New text")
+      expect(issue.description).to eq("**New** text")
       expect(bystander.reload.title).to eq("Bystander")
       expect(issue.number).to eq(1)
       expect(issue.project.last_issue_number).to eq(1)
@@ -780,10 +799,7 @@ RSpec.describe IssuesController do
       expect(page).to have_content("can't be blank")
       expect(page).to have_css("h1", text: "Edit Issue")
       expect(page).to have_link("Before", href: issue_path(issue))
-      expect(page).to have_css(
-        "input[name='issue[description]'][value*='Keep this text']",
-        visible: :all
-      )
+      expect(page).to have_field("Description", with: "Keep this text")
       expect(issue.reload.title).to eq("Before")
     end
 

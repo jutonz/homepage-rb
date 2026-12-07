@@ -12,8 +12,72 @@ RSpec.describe IssueFormComponent, type: :component do
     expect(page).to have_field("Title")
     expect(page).to have_css("input#issue_title[autofocus]")
     expect(page).to have_css("label", text: "Description")
-    expect(page).to have_css("input[name='issue[description]']", visible: :all)
+    expect(page).to have_css(
+      "textarea#issue_description[name='issue[description]'][rows='12']"
+    )
+    expect(page).not_to have_css("trix-editor")
     expect(page).to have_button("Create Issue")
+  end
+
+  it "shows Write and Preview tabs with the Write tab selected" do
+    issue = build(:issue, user: nil)
+
+    render_inline(described_class.new(issue:, projects: []))
+
+    expect(page).to have_css("[role='tablist'] [role='tab']", count: 2)
+    write = page.find("button[role='tab']", text: "Write")
+    preview = page.find("button[role='tab']", text: "Preview")
+    expect(write["aria-selected"]).to eq("true")
+    expect(write["type"]).to eq("button")
+    expect(write["aria-controls"]).to eq("issue_description_write")
+    expect(write["data-action"]).to eq("click->markdown-preview#write")
+    expect(preview["aria-selected"]).to eq("false")
+    expect(preview["type"]).to eq("button")
+    expect(preview["aria-controls"]).to eq("issue_description_preview")
+    expect(preview["data-action"]).to eq("click->markdown-preview#preview")
+    expect(write["id"]).to eq("issue_description_write_tab")
+    expect(preview["id"]).to eq("issue_description_preview_tab")
+    expect(page).to have_css(
+      "#issue_description_write[aria-labelledby='issue_description_write_tab']"
+    )
+    expect(page).to have_css(
+      "#issue_description_preview" \
+        "[aria-labelledby='issue_description_preview_tab']",
+      visible: :all
+    )
+  end
+
+  it "wires the preview panel, status line and shortcut controllers" do
+    issue = build(:issue, user: nil)
+
+    render_inline(described_class.new(issue:, projects: []))
+
+    expect(page).to have_css(
+      "form[data-controller='submit-shortcut']"
+    )
+    expect(page).to have_css(
+      "div[data-controller='markdown-preview']" \
+        "[data-markdown-preview-url-value='/description_preview']"
+    )
+    expect(page).to have_css(
+      "#issue_description_write[role='tabpanel'] " \
+        "textarea[data-markdown-preview-target='input']" \
+        "[data-action='keydown->submit-shortcut#submit']"
+    )
+    expect(page).to have_css(
+      "#issue_description_preview[role='tabpanel'][hidden]",
+      visible: :all
+    )
+    expect(page).to have_css(
+      "#issue_description_preview [aria-live='polite']" \
+        "[data-markdown-preview-target='status']",
+      visible: :all
+    )
+    expect(page).to have_css(
+      "#issue_description_preview " \
+        "[data-markdown-preview-target='output']:empty",
+      visible: :all
+    )
   end
 
   it "lists the given projects under a blank prompt" do
@@ -64,16 +128,16 @@ RSpec.describe IssueFormComponent, type: :component do
       :issue,
       user: nil,
       title: "Broken thing",
-      description: "<strong>Bold</strong> text"
+      description: "**Bold** text\n\n- one"
     )
     component = described_class.new(issue:, projects:)
 
     render_inline(component)
 
     expect(page).to have_field("Title", with: "Broken thing")
-    expect(page).to have_css(
-      "input[name='issue[description]'][value*='Bold']",
-      visible: :all
+    expect(page).to have_field(
+      "Description",
+      with: "**Bold** text\n\n- one"
     )
   end
 

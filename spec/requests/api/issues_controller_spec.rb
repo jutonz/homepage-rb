@@ -7,7 +7,7 @@ RSpec.describe Api::IssuesController do
       issue = create(
         :issue, :with_pr_url, user:, project_key: "INFRA",
         status: :in_progress, title: "Fix it",
-        description: "<div>Hello <strong>world</strong></div>"
+        description: "Hello **world**\r\n- one"
       )
       create(:issue, user:, project: issue.project, title: "Bystander")
       headers = api_headers_for(user)
@@ -21,12 +21,10 @@ RSpec.describe Api::IssuesController do
         "status" => "in_progress",
         "project_key" => "INFRA",
         "pr_url" => "https://github.com/o/r/pull/1",
-        "description" => "<div>Hello <strong>world</strong></div>",
-        "description_text" => "Hello world"
+        "description" => "Hello **world**\n- one"
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key pr_url description
-        description_text
       ])
     end
 
@@ -38,8 +36,9 @@ RSpec.describe Api::IssuesController do
       get("/api/issues/INFRA-1", headers:)
 
       expect(json_response["issue"].values_at(
-        "pr_url", "description", "description_text"
-      )).to eql([nil, "", ""])
+        "pr_url", "description"
+      )).to eql([nil, ""])
+      expect(json_response["issue"]).not_to have_key("description_text")
     end
 
     it "resolves the key in any letter case" do
@@ -204,18 +203,6 @@ RSpec.describe Api::IssuesController do
       json_response["issues"].map { it["identifier"] }
     end
 
-    def embedded_description(files)
-      attachments = files.times.map do |number|
-        blob = ActiveStorage::Blob.create_and_upload!(
-          io: StringIO.new("file #{number}"), filename: "f#{number}.txt",
-          content_type: "text/plain"
-        )
-        "<action-text-attachment sgid=\"#{blob.attachable_sgid}\">" \
-          "</action-text-attachment>"
-      end
-      "<div>Text#{attachments.join}</div>"
-    end
-
     def query_count(headers)
       statements = []
       ignored = %w[SCHEMA TRANSACTION]
@@ -251,7 +238,7 @@ RSpec.describe Api::IssuesController do
       create(
         :issue, :with_pr_url, user:, project_key: "INFRA",
         status: :in_progress, title: "Fix it",
-        description: "<div>Hello <strong>world</strong></div>"
+        description: "Hello **world**\r\n- one"
       )
       create(:issue, project_key: "INFRA", title: "Bystander")
       headers = api_headers_for(user)
@@ -264,12 +251,10 @@ RSpec.describe Api::IssuesController do
         "status" => "in_progress",
         "project_key" => "INFRA",
         "pr_url" => "https://github.com/o/r/pull/1",
-        "description" => "<div>Hello <strong>world</strong></div>",
-        "description_text" => "Hello world"
+        "description" => "Hello **world**\n- one"
       }]})
       expect(json_response["issues"].first.keys).to eql(%w[
         identifier title status project_key pr_url description
-        description_text
       ])
     end
 
@@ -475,26 +460,13 @@ RSpec.describe Api::IssuesController do
       create(:issue, user:)
       3.times do
         create(:issue, user:, project: create(:issues_project, user:))
-        create(:issue, user:, description: "<div>Two</div>")
+        create(:issue, user:, description: "Two")
       end
 
       count = query_count(headers)
 
       expect(json_response["issues"].size).to eql(7)
-      expect(count).to eql(5)
-    end
-
-    it "runs at most one more query for each embedded file" do
-      user = create(:user)
-      headers = api_headers_for(user)
-      3.times do
-        create(:issue, user:, description: embedded_description(1))
-      end
-
-      count = query_count(headers)
-
-      expect(json_response["issues"].size).to eql(3)
-      expect(count).to be <= 5 + 3
+      expect(count).to eql(4)
     end
   end
 end

@@ -12,15 +12,6 @@ class Issue
   extend CommonRelationMethods
   extend GeneratedRelationMethods
 
-  sig { returns(ActionText::RichText) }
-  def description; end
-
-  sig { params(value: T.nilable(T.any(ActionText::RichText, String))).returns(T.untyped) }
-  def description=(value); end
-
-  sig { returns(T::Boolean) }
-  def description?; end
-
   private
 
   sig { returns(NilClass) }
@@ -415,9 +406,6 @@ class Issue
     sig { params(args: T.untyped, blk: T.untyped).returns(::Issues::Project) }
     def build_project(*args, &blk); end
 
-    sig { params(args: T.untyped, blk: T.untyped).returns(::ActionText::RichText) }
-    def build_rich_text_description(*args, &blk); end
-
     sig { params(args: T.untyped, blk: T.untyped).returns(::User) }
     def build_user(*args, &blk); end
 
@@ -426,12 +414,6 @@ class Issue
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Issues::Project) }
     def create_project!(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(::ActionText::RichText) }
-    def create_rich_text_description(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(::ActionText::RichText) }
-    def create_rich_text_description!(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::User) }
     def create_user(*args, &blk); end
@@ -454,9 +436,6 @@ class Issue
     sig { returns(T.nilable(::Issues::Project)) }
     def reload_project; end
 
-    sig { returns(T.nilable(::ActionText::RichText)) }
-    def reload_rich_text_description; end
-
     sig { returns(T.nilable(::User)) }
     def reload_user; end
 
@@ -464,16 +443,7 @@ class Issue
     def reset_project; end
 
     sig { void }
-    def reset_rich_text_description; end
-
-    sig { void }
     def reset_user; end
-
-    sig { returns(T.nilable(::ActionText::RichText)) }
-    def rich_text_description; end
-
-    sig { params(value: T.nilable(::ActionText::RichText)).void }
-    def rich_text_description=(value); end
 
     sig { returns(T::Array[T.untyped]) }
     def source_link_ids; end
@@ -698,12 +668,6 @@ class Issue
     def with_recursive(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
-    def with_rich_text_description(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
-    def with_rich_text_description_and_embeds(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def without(*args, &blk); end
   end
 
@@ -752,6 +716,51 @@ class Issue
 
     sig { void }
     def created_at_will_change!; end
+
+    sig { returns(::String) }
+    def description; end
+
+    sig { params(value: ::String).returns(::String) }
+    def description=(value); end
+
+    sig { returns(T::Boolean) }
+    def description?; end
+
+    sig { returns(T.nilable(::String)) }
+    def description_before_last_save; end
+
+    sig { returns(T.untyped) }
+    def description_before_type_cast; end
+
+    sig { returns(T::Boolean) }
+    def description_came_from_user?; end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def description_change; end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def description_change_to_be_saved; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def description_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def description_in_database; end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def description_previous_change; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def description_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def description_previously_was; end
+
+    sig { returns(T.nilable(::String)) }
+    def description_was; end
+
+    sig { void }
+    def description_will_change!; end
 
     sig { returns(::Integer) }
     def id; end
@@ -1027,6 +1036,9 @@ class Issue
     def restore_created_at!; end
 
     sig { void }
+    def restore_description!; end
+
+    sig { void }
     def restore_id!; end
 
     sig { void }
@@ -1061,6 +1073,12 @@ class Issue
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_created_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def saved_change_to_description; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def saved_change_to_description?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { returns(T.nilable([::Integer, ::Integer])) }
     def saved_change_to_id; end
@@ -1306,6 +1324,9 @@ class Issue
     def will_save_change_to_created_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def will_save_change_to_description?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
@@ -1516,12 +1537,6 @@ class Issue
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def with_recursive(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
-    def with_rich_text_description(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
-    def with_rich_text_description_and_embeds(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def without(*args, &blk); end

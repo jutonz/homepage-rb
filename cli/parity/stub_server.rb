@@ -23,12 +23,11 @@ module Parity
       "identifier" => "INFRA-1", "title" => "Fix Äpfel ✓",
       "status" => "in_progress", "project_key" => "INFRA",
       "pr_url" => "https://github.com/o/r/pull/1",
-      "description" => "<div>One<br>Two</div>",
-      "description_text" => "One\nTwo\n\nThree"
+      "description" => "One\nTwo\n\n- Three"
     }
     BARE_ISSUE = ISSUE.merge(
       "identifier" => "INFRA-2", "title" => "Bare", "status" => "backlog",
-      "pr_url" => nil, "description" => "", "description_text" => ""
+      "pr_url" => nil, "description" => ""
     )
     SPACED_ISSUE = ISSUE.merge(
       "identifier" => "In-fra x-3", "project_key" => "In-fra x"

@@ -48,15 +48,13 @@ module Api
     end
 
     def entry(issue)
-      description = issue.description
       {
         identifier: issue.identifier,
         title: issue.title,
         status: issue.status,
         project_key: issue.project.key,
         pr_url: issue.pr_url,
-        description: description.body&.to_html.to_s,
-        description_text: description.to_plain_text
+        description: issue.description
       }
     end
   end

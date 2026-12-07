@@ -4,6 +4,7 @@ ruby file: ".tool-versions"
 
 gem "after_party"
 gem "aws-sdk-s3"
+gem "commonmarker", "~> 2.10"
 gem "csv"
 gem "faraday"
 gem "image_hash"

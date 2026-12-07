@@ -43,6 +43,9 @@ module GeneratedPathHelpersModule
   def api_webhooks_todoist_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def description_preview_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def edit_gallery_book_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
