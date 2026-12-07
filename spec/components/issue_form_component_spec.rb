@@ -4,7 +4,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "renders the title field, description editor, and submit button" do
     projects = build_stubbed_list(:issues_project, 2)
     issue = build(:issue, user: nil)
-    component = described_class.new(issue:, projects:)
+    component = described_class.new(issue:, projects:, labels: [])
 
     render_inline(component)
 
@@ -22,7 +22,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "shows Write and Preview tabs with the Write tab selected" do
     issue = build(:issue, user: nil)
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_css("[role='tablist'] [role='tab']", count: 2)
     write = page.find("button[role='tab']", text: "Write")
@@ -50,7 +50,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "wires the preview panel, status line and shortcut controllers" do
     issue = build(:issue, user: nil)
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_css(
       "form[data-controller='submit-shortcut']"
@@ -86,7 +86,7 @@ RSpec.describe IssueFormComponent, type: :component do
       build_stubbed(:issues_project, name: "Beta")
     ]
     issue = build(:issue, user: nil, project: nil)
-    component = described_class.new(issue:, projects:)
+    component = described_class.new(issue:, projects:, labels: [])
 
     render_inline(component)
 
@@ -101,7 +101,9 @@ RSpec.describe IssueFormComponent, type: :component do
     alpha = build_stubbed(:issues_project, name: "Alpha")
     beta = build_stubbed(:issues_project, name: "Beta")
     issue = build(:issue, user: nil, project: beta)
-    component = described_class.new(issue:, projects: [alpha, beta])
+    component = described_class.new(
+      issue:, projects: [alpha, beta], labels: []
+    )
 
     render_inline(component)
 
@@ -113,7 +115,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "marks the project and title as required" do
     projects = build_stubbed_list(:issues_project, 2)
     issue = build(:issue, user: nil)
-    component = described_class.new(issue:, projects:)
+    component = described_class.new(issue:, projects:, labels: [])
 
     render_inline(component)
 
@@ -130,7 +132,7 @@ RSpec.describe IssueFormComponent, type: :component do
       title: "Broken thing",
       description: "**Bold** text\n\n- one"
     )
-    component = described_class.new(issue:, projects:)
+    component = described_class.new(issue:, projects:, labels: [])
 
     render_inline(component)
 
@@ -145,7 +147,7 @@ RSpec.describe IssueFormComponent, type: :component do
     projects = build_stubbed_list(:issues_project, 2)
     issue = build(:issue, user: nil, title: "")
     issue.validate
-    component = described_class.new(issue:, projects:)
+    component = described_class.new(issue:, projects:, labels: [])
 
     render_inline(component)
 
@@ -155,7 +157,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "lists the six status labels in order with no blank option" do
     issue = build(:issue, user: nil)
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     options = page.all("select#issue_status option")
     expect(options.map(&:text)).to eq(
@@ -169,7 +171,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "preselects Backlog for a new issue" do
     issue = build(:issue, user: nil)
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_select("Status", selected: "Backlog")
   end
@@ -177,7 +179,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "preselects the status of the issue" do
     issue = build(:issue, user: nil, status: :in_review)
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_select("Status", selected: "In Review")
   end
@@ -186,7 +188,7 @@ RSpec.describe IssueFormComponent, type: :component do
     issue = build_stubbed(:issue, user: nil, status: :ready)
     issue.status = "bogus"
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_select("Status", selected: "Ready")
   end
@@ -195,7 +197,7 @@ RSpec.describe IssueFormComponent, type: :component do
     issue = build_stubbed(:issue, user: nil, status: :ready)
     issue.status = ""
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_select("Status", selected: "Ready")
   end
@@ -204,7 +206,7 @@ RSpec.describe IssueFormComponent, type: :component do
     issue = build_stubbed(:issue, user: nil, status: :ready)
     issue.status = :done
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_select("Status", selected: "Done")
   end
@@ -212,7 +214,7 @@ RSpec.describe IssueFormComponent, type: :component do
   it "renders a URL input for the pull request" do
     issue = build(:issue, user: nil)
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_field("Pull request URL", type: "url")
     expect(page).to have_css("input[name='issue[pr_url]']")
@@ -221,8 +223,34 @@ RSpec.describe IssueFormComponent, type: :component do
   it "shows the stored pull request URL" do
     issue = build(:issue, :with_pr_url, user: nil)
 
-    render_inline(described_class.new(issue:, projects: []))
+    render_inline(described_class.new(issue:, projects: [], labels: []))
 
     expect(page).to have_field("Pull request URL", with: issue.pr_url)
+  end
+
+  it "renders one checkbox per label, checked for the issue's labels" do
+    first = create(:issues_label, name: "Alpha")
+    second = create(:issues_label, name: "<b>\"x\"&")
+    issue = build(:issue, user: nil, labels: [second])
+
+    render_inline(
+      described_class.new(issue:, projects: [], labels: [first, second])
+    )
+
+    boxes = page.all("input[type='checkbox'][name='issue[label_ids][]']")
+    expect(boxes.map { it[:value] }).to eq([first.id, second.id].map(&:to_s))
+    expect(boxes.map { it.checked? }).to eq([false, true])
+    expect(page).to have_unchecked_field("Alpha")
+    expect(page).to have_checked_field("<b>\"x\"&")
+    expect(page).not_to have_css("label b")
+  end
+
+  it "renders no label field without labels" do
+    issue = build(:issue, user: nil)
+
+    render_inline(described_class.new(issue:, projects: [], labels: []))
+
+    expect(page).not_to have_css("[name='issue[label_ids][]']", visible: :all)
+    expect(page).to have_field("Title")
   end
 end

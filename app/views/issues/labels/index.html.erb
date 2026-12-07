@@ -1,0 +1,40 @@
+<%= render(HeaderComponent.new(title: "Labels")) do |header| %>
+  <%= header.with_crumb("Home", home_path) %>
+
+  <%= header.with_action do %>
+    <%= link_to("New Label", new_label_path, class: "button") %>
+  <% end %>
+<% end %>
+
+<div class="flex flex-col gap-2">
+  <% @labels.each do |label| %>
+    <div
+      data-role="label"
+      class="
+        flex items-center gap-3 p-4 border border-gray-200 rounded-lg
+        font-medium text-gray-900
+      "
+    >
+      <span class="min-w-0 grow break-words"><%= label.name %></span>
+      <%= link_to("Edit", edit_label_path(label), class: "button") %>
+
+      <%= button_to(
+        "Delete",
+        label_path(label),
+        method: :delete,
+        data: {
+          turbo_confirm: "Delete the label \"#{label.name}\"? " \
+            "It is on #{pluralize(@issue_counts.fetch(label.id, 0), "issue")}."
+        },
+        class: "button button--danger"
+      ) %>
+    </div>
+  <% end %>
+</div>
+
+<% if @labels.empty? %>
+  <div class="text-center py-12 text-gray-500">
+    <div class="text-lg font-medium mb-2">No labels yet</div>
+    <%= link_to("Create a label", new_label_path, class: "button") %>
+  </div>
+<% end %>

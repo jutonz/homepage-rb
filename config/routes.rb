@@ -18,6 +18,7 @@ Rails.application.routes.draw do
     end
     namespace :issues do
       resources :projects, only: :index
+      resources :labels, only: %i[index create]
     end
     resources :issues, only: %i[index show create], param: :identifier,
       constraints: {identifier: %r{[^/]+}} do
@@ -54,6 +55,7 @@ Rails.application.routes.draw do
   end
   scope(module: :issues) do
     resources(:projects)
+    resources(:labels, except: :show)
     resource(:palette_search, only: :show)
     resource(:description_preview, only: :create)
   end

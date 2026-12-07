@@ -76,7 +76,8 @@ module Api
         status: issue.status,
         project_key: issue.project.key,
         pr_url: issue.pr_url,
-        description: issue.description
+        description: issue.description,
+        labels: issue.labels.map(&:name)
       }
     end
   end

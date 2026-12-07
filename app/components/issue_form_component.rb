@@ -20,6 +20,9 @@ class IssueFormComponent < ApplicationComponent
         selected: selected_status
       ) %>
       <%= form.input(:pr_url, label: "Pull request URL") %>
+      <% if @labels.any? %>
+        <%= form.association(:labels, as: :check_boxes, collection: @labels) %>
+      <% end %>
       <%= form.label(:description) %>
       <div
         data-controller="markdown-preview"
@@ -88,12 +91,14 @@ class IssueFormComponent < ApplicationComponent
   sig do
     params(
       issue: Issue,
-      projects: T::Enumerable[Issues::Project]
+      projects: T::Enumerable[Issues::Project],
+      labels: T::Enumerable[Issues::Label]
     ).void
   end
-  def initialize(issue:, projects:)
+  def initialize(issue:, projects:, labels:)
     @issue = issue
     @projects = projects
+    @labels = labels
   end
 
   private

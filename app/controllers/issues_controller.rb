@@ -7,6 +7,7 @@ class IssuesController < ApplicationController
   sig { void }
   def new
     @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
+    @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
     @project = T.let(
       user_projects.find_by(id: params[:project_id]),
       T.nilable(Issues::Project)
@@ -21,8 +22,9 @@ class IssuesController < ApplicationController
   def create
     @issue = authorize(T.let(current_user.issues.new(issue_params), Issue))
     @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
+    @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
 
-    if @issue.save_with_number
+    if @issue.save_with_labels(selected_labels)
       redirect_to(
         issue_path(@issue),
         notice: "Issue was successfully created."
@@ -42,6 +44,7 @@ class IssuesController < ApplicationController
     @issue = authorize(find_issue)
     @project = T.let(@issue.project, T.nilable(Issues::Project))
     @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
+    @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
   end
 
   sig { void }
@@ -49,10 +52,11 @@ class IssuesController < ApplicationController
     @issue = authorize(find_issue)
     @project = T.let(@issue.project, T.nilable(Issues::Project))
     @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
+    @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
 
     @issue.assign_attributes(issue_params)
 
-    if @issue.save_with_number
+    if @issue.save_with_labels(selected_labels)
       redirect_to(
         issue_path(@issue),
         notice: "Issue was successfully updated."
@@ -84,6 +88,16 @@ class IssuesController < ApplicationController
   sig { returns(ActiveRecord::Relation) }
   def user_projects
     Issues::ProjectPolicy.scope_for(current_user).order(:name)
+  end
+
+  sig { returns(ActiveRecord::Relation) }
+  def user_labels
+    Issues::LabelPolicy.scope_for(current_user).in_name_order
+  end
+
+  sig { returns(ActiveRecord::Relation) }
+  def selected_labels
+    user_labels.where(id: Array(params.dig(:issue, :label_ids)))
   end
 
   sig { returns(ActionController::Parameters) }

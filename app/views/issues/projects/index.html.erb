@@ -2,6 +2,10 @@
   <%= header.with_crumb("Home", home_path) %>
 
   <%= header.with_action do %>
+    <%= link_to("Labels", labels_path, class: "button") %>
+  <% end %>
+
+  <%= header.with_action do %>
     <%= link_to("New Project", new_project_path, class: "button") %>
   <% end %>
 <% end %>

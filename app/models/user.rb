@@ -24,6 +24,7 @@ class User < ActiveRecord::Base
   has_many :galleries
   has_many(:issues)
   has_many(:issues_projects, class_name: "Issues::Project")
+  has_many(:issues_labels, class_name: "Issues::Label")
   has_many :owned_recipe_groups,
     class_name: "RecipeGroup",
     foreign_key: "owner_id"

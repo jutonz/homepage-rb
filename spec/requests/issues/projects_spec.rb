@@ -65,6 +65,7 @@ RSpec.describe Issues::ProjectsController do
       expect(page).to have_css("h1", text: "Projects")
       expect(page).to have_content("No projects yet")
       expect(page).to have_link("New Project", href: new_project_path)
+      expect(page).to have_link("Labels", href: labels_path)
       expect(crumbs).to eq([["Home", home_path]])
     end
   end

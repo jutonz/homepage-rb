@@ -260,3 +260,10 @@ cannot delete a Project that holds Issues.
 identifier in that Project.
 
 *Avoid*: "prefix", "code".
+
+**Label** — a name a user attaches to Issues to group them, such as
+"Bug", across all of that user's Projects. It belongs to one user and is
+visible only to that user. Its name is unique for that user, ignoring
+case, and the app keeps it as the user typed it.
+
+*Avoid*: "tag", which labels gallery images; "category".

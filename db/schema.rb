@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -185,6 +185,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.index ["project_id"], name: "index_issues_on_project_id"
     t.index ["user_id"], name: "index_issues_on_user_id"
     t.unique_constraint ["project_id", "position"], deferrable: :immediate, name: "issues_project_id_position_unique"
+  end
+
+  create_table "issues_issue_labels", force: :cascade do |t|
+    t.bigint "issue_id", null: false
+    t.bigint "label_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issue_id", "label_id"], name: "index_issues_issue_labels_on_issue_id_and_label_id", unique: true
+    t.index ["label_id"], name: "index_issues_issue_labels_on_label_id"
+  end
+
+  create_table "issues_labels", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "user_id, lower((name)::text)", name: "index_issues_labels_on_user_id_and_lower_name", unique: true
   end
 
   create_table "issues_links", force: :cascade do |t|
@@ -460,6 +477,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   add_foreign_key "galleries_tags", "users"
   add_foreign_key "issues", "issues_projects", column: "project_id"
   add_foreign_key "issues", "users"
+  add_foreign_key "issues_issue_labels", "issues", on_delete: :cascade
+  add_foreign_key "issues_issue_labels", "issues_labels", column: "label_id", on_delete: :cascade
+  add_foreign_key "issues_labels", "users"
   add_foreign_key "issues_links", "issues", column: "source_issue_id", on_delete: :cascade
   add_foreign_key "issues_links", "issues", column: "target_issue_id", on_delete: :cascade
   add_foreign_key "issues_projects", "users"

@@ -49,6 +49,13 @@ class Issue < ApplicationRecord
     inverse_of: :target_issue,
     dependent: :destroy
   )
+  has_many(:issue_labels, class_name: "Issues::IssueLabel")
+  has_many(
+    :labels,
+    -> { merge(Issues::Label.in_name_order) },
+    through: :issue_labels,
+    class_name: "Issues::Label"
+  )
 
   enum(
     :status,
@@ -91,6 +98,15 @@ class Issue < ApplicationRecord
       self.position = issue_project.top_issue_position
       save!
     end
+  end
+
+  sig { params(labels: T::Enumerable[Issues::Label]).returns(T::Boolean) }
+  def save_with_labels(labels)
+    saved = transaction do
+      self.labels = labels.to_a
+      save_with_number.tap { raise(ActiveRecord::Rollback) unless it }
+    end
+    saved == true
   end
 
   sig do

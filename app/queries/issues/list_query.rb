@@ -49,7 +49,7 @@ module Issues
     sig { returns(ActiveRecord::Relation) }
     def call
       filter_status(filter_project(@issues))
-        .includes(:project)
+        .includes(:project, :labels)
         .order(created_at: :desc, id: :desc)
     end
 

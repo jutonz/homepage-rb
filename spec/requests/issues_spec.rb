@@ -833,6 +833,21 @@ RSpec.describe IssuesController do
   end
 
   describe "destroy" do
+    it "deletes an issue that carries labels and keeps the label" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      label = create(:issues_label, user:)
+      create(:issues_issue_label, issue:, label:)
+      login_as(user)
+
+      delete(issue_path(issue))
+
+      expect(response).to have_http_status(:see_other)
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Issues::IssueLabel.count).to eq(0)
+      expect(Issues::Label.exists?(label.id)).to be(true)
+    end
+
     it "redirects a signed-out visitor and deletes nothing" do
       issue = create(:issue)
 
@@ -867,6 +882,224 @@ RSpec.describe IssuesController do
 
       expect(response).to have_http_status(:not_found)
       expect(Issue.exists?(issue.id)).to be(true)
+    end
+  end
+
+  describe "labels" do
+    def label_names
+      page.all("input[name='issue[label_ids][]'][type=checkbox]").map do
+        page.find("label[for='#{it[:id]}']").text
+      end
+    end
+
+    def shown_labels
+      page.all("ul[aria-label='Labels'] li").map { it.text.squish }
+    end
+
+    it "offers my labels in name order on new and edit, not theirs" do
+      user = create(:user)
+      create(:issues_label, user:, name: "Zed")
+      create(:issues_label, user:, name: "apple")
+      create(:issues_label, name: "Theirs")
+      issue = create(:issue, user:)
+      login_as(user)
+
+      get(new_issue_path)
+      on_new = label_names
+      get(edit_issue_path(issue))
+
+      expect(on_new).to eq(%w[apple Zed])
+      expect(label_names).to eq(%w[apple Zed])
+    end
+
+    it "shows no label field to a user without labels" do
+      user = create(:user)
+      create(:issues_label, name: "Theirs")
+      create(:issues_project, user:)
+      login_as(user)
+
+      get(new_issue_path)
+
+      expect(page).to have_field("Title")
+      expect(page).not_to have_css("[name='issue[label_ids][]']", visible: :all)
+    end
+
+    it "creates an issue with the checked labels" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      bug = create(:issues_label, user:, name: "Bug")
+      ui = create(:issues_label, user:, name: "ui")
+      create(:issues_label, user:, name: "Unchecked")
+      login_as(user)
+      params = {
+        issue: {title: "Fix", project_id: project.id,
+                label_ids: ["", bug.id, ui.id]}
+      }
+
+      post(issues_path, params:)
+      follow_redirect!
+
+      expect(shown_labels).to eq(%w[Bug ui])
+    end
+
+    it "creates an issue without labels when none are checked" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      create(:issues_label, user:)
+      login_as(user)
+      params = {issue: {title: "Fix", project_id: project.id, label_ids: [""]}}
+
+      post(issues_path, params:)
+
+      expect(Issue.last.labels).to be_empty
+    end
+
+    it "drops another user's label id and an unknown id" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      mine = create(:issues_label, user:)
+      theirs = create(:issues_label)
+      login_as(user)
+      params = {
+        issue: {title: "Fix", project_id: project.id,
+                label_ids: ["", mine.id, theirs.id, 0]}
+      }
+
+      post(issues_path, params:)
+
+      expect(response).to have_http_status(:found)
+      expect(Issue.last.labels).to eq([mine])
+      expect(Issues::IssueLabel.count).to eq(1)
+    end
+
+    it "drops another user's label id on update" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      mine = create(:issues_label, user:)
+      theirs = create(:issues_label)
+      login_as(user)
+
+      patch(
+        issue_path(issue),
+        params: {issue: {title: "T", label_ids: ["", mine.id, theirs.id]}}
+      )
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(issue.reload.labels).to eq([mine])
+    end
+
+    it "swaps labels on update and leaves other issues alone" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      bystander = create(:issue, user:)
+      keep = create(:issues_label, user:, name: "Keep")
+      drop = create(:issues_label, user:, name: "Drop")
+      add = create(:issues_label, user:, name: "Add")
+      create(:issues_issue_label, issue:, label: keep)
+      create(:issues_issue_label, issue:, label: drop)
+      create(:issues_issue_label, issue: bystander, label: drop)
+      login_as(user)
+
+      patch(
+        issue_path(issue),
+        params: {issue: {title: "T", label_ids: ["", keep.id, add.id]}}
+      )
+      follow_redirect!
+
+      expect(shown_labels).to eq(%w[Add Keep])
+      expect(bystander.reload.labels).to eq([drop])
+    end
+
+    it "clears every label when none is checked" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      label = create(:issues_label, user:)
+      create(:issues_issue_label, issue:, label:)
+      login_as(user)
+
+      patch(issue_path(issue), params: {issue: {title: "T", label_ids: [""]}})
+      follow_redirect!
+
+      expect(page).not_to have_css("ul[aria-label='Labels']")
+      expect(issue.reload.labels).to be_empty
+    end
+
+    it "keeps stored labels and the checked boxes when update fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      stored = create(:issues_label, user:, name: "Stored")
+      chosen = create(:issues_label, user:, name: "Chosen")
+      create(:issues_issue_label, issue:, label: stored)
+      login_as(user)
+
+      patch(
+        issue_path(issue),
+        params: {issue: {title: "", label_ids: ["", chosen.id]}}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(issue.reload.labels).to eq([stored])
+      expect(page).to have_checked_field("Chosen")
+      expect(page).to have_unchecked_field("Stored")
+    end
+
+    it "creates no label link and keeps the boxes when create fails" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      chosen = create(:issues_label, user:, name: "Chosen")
+      login_as(user)
+      params = {
+        issue: {title: "", project_id: project.id, label_ids: ["", chosen.id]}
+      }
+
+      post(issues_path, params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Issues::IssueLabel.count).to eq(0)
+      expect(Issue.count).to eq(0)
+      expect(page).to have_checked_field("Chosen")
+    end
+
+    it "shows pills in name order between status and branch name" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      %w[zed Apple mid].each do |name|
+        label = create(:issues_label, user:, name:)
+        create(:issues_issue_label, issue:, label:)
+      end
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(shown_labels).to eq(%w[Apple mid zed])
+      expect(page.native.to_html).to match(
+        /Backlog.*aria-label="Labels".*data-role="branch-name"/m
+      )
+    end
+
+    it "shows a label name with markup as literal text" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      label = create(:issues_label, user:, name: "<b>\"x\"&")
+      create(:issues_issue_label, issue:, label:)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(shown_labels).to eq(["<b>\"x\"&"])
+      expect(page).not_to have_css("ul[aria-label='Labels'] b")
+    end
+
+    it "shows no label row for an issue without labels" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      create(:issues_label, user:)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(page).to have_css("[data-role='branch-name']")
+      expect(page).not_to have_css("ul[aria-label='Labels']")
     end
   end
 end

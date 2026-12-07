@@ -34,6 +34,9 @@ module GeneratedPathHelpersModule
   def api_issue_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issues_labels_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issues_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -68,6 +71,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def edit_issue_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def edit_label_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_plant_path(*args); end
@@ -238,6 +244,12 @@ module GeneratedPathHelpersModule
   def issues_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def label_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def labels_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def new_gallery_book_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -269,6 +281,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def new_issue_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def new_label_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_plant_path(*args); end
