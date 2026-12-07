@@ -11,9 +11,10 @@ RSpec.describe Hprb::CLI, "gallery" do
 
       expect([outcome.to_a, server.requests]).to eq([
         [0, "   7  a\n1234  b\n  56  Äpfel ✓\n", ""],
-        [{path: "/api/galleries",
+        [{verb: "GET", path: "/api/galleries",
           headers: {"authorization" => "Bearer good-token",
-                    "accept" => "application/json"}}]
+                    "accept" => "application/json"},
+          body: ""}]
       ])
     end
   end

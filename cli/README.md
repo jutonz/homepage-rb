@@ -62,6 +62,7 @@ the token only when that request succeeds. The config file is
 | `login`  | Check an API token and save it with the URL.   |
 | `whoami` | Show the URL and the email of the token owner. |
 | `gallery list` | List the id and name of your visible galleries. |
+| `issue create` | Create an issue in one of your projects. |
 | `issue list` | List your open issues, newest first. |
 | `issue view` | Show one issue by its identifier. |
 | `project list` | List the key and name of your projects. |
@@ -89,6 +90,55 @@ prints one line with the `id` and `name` of each gallery:
 
 ```json
 {"galleries":[{"id":7,"name":"Holiday"},{"id":1234,"name":"Pets"}]}
+```
+
+### Issue create
+
+`issue create` creates an issue in one of your projects and prints its
+identifier, such as `INFRA-13`. The new issue gets the next number in its
+project and sits at the top of the project, as an issue from the web UI
+does. A script can capture the identifier with `id=$(hprb issue create
+...)`.
+
+```sh
+$ hprb issue create --project infra --title "Rotate the backup keys"
+INFRA-13
+```
+
+| Flag | What it does |
+| ---- | ------------ |
+| `--project KEY` | The project of the issue. Required. You can write the key in any letter case. |
+| `--title TITLE` | The title of the issue. Required. |
+| `--status KEY` | The status of the issue. Use the short names, such as `in_progress`. Without this flag, the issue starts in `backlog`. |
+| `--description TEXT` | The description of the issue, as Markdown. |
+| `--description-file PATH` | Read the description from a file. Write `-` to read all of stdin. |
+
+You cannot give `--description` together with `--description-file`.
+Without both flags, the issue has an empty description. Text that is not
+valid UTF-8 is refused.
+
+```sh
+$ hprb issue create --project INFRA --title "Fix the restore job" \
+    --status ready --description-file notes.md
+$ cat notes.md | hprb issue create --project INFRA --title "Notes" \
+    --description-file -
+```
+
+With `--json`, it prints one line with the new issue, in the same shape
+as `issue view --json`:
+
+```json
+{"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":""}}
+```
+
+When the server refuses the issue, the command prints each message on
+its own line and exits with status 1. When the project key is not one of
+yours, it prints `Project not found (HTTP 404)`.
+
+```sh
+$ hprb issue create --project INFRA --title " " --status bogus
+hprb: Title can't be blank
+hprb: Status is not included in the list
 ```
 
 ### Issue list
@@ -171,8 +221,8 @@ prints one line with the `key` and `name` of each project:
 
 - `--json` prints JSON. `whoami` and `login` print
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
-  `gallery list`, `issue list`, `issue view` and `project list` print the
-  shapes above.
+  `gallery list`, `issue create`, `issue list`, `issue view` and
+  `project list` print the shapes above.
   You can also give it after the command.
 - `--version` prints the version.
 - `-h` and `--help` print the usage text.

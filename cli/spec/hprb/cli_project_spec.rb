@@ -12,9 +12,10 @@ RSpec.describe Hprb::CLI, "project" do
 
       expect([outcome.to_a, server.requests]).to eq([
         [0, "INFRA  Infra\nÜ      Äpfel ✓\nHP     Homepage\n", ""],
-        [{path: "/api/issues/projects",
+        [{verb: "GET", path: "/api/issues/projects",
           headers: {"authorization" => "Bearer good-token",
-                    "accept" => "application/json"}}]
+                    "accept" => "application/json"},
+          body: ""}]
       ])
     end
   end

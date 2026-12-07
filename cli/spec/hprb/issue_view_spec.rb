@@ -24,6 +24,12 @@ RSpec.describe Hprb::IssueView do
     )
   end
 
+  it "reads the identifier" do
+    view = build(issue("identifier" => "A-7"))
+
+    expect(view.identifier).to eq("A-7")
+  end
+
   it "escapes JSON in the text fields" do
     view = build(issue("title" => "q\"\\\t"))
 

@@ -60,7 +60,7 @@ RSpec.describe Issues::ListQuery, ".call" do
     expect(found.size).to eql(1)
     ["NOPE", "SECRET", ""].each do |key|
       expect { call(user, project_key: key) }.to raise_error(
-        described_class::UnknownProject, "Project not found"
+        Issues::ProjectKeyQuery::UnknownProject, "Project not found"
       )
     end
   end
@@ -83,10 +83,7 @@ RSpec.describe Issues::ListQuery, ".call" do
     )
   end
 
-  it "keeps the two errors apart from record-not-found" do
-    expect(described_class::UnknownProject.ancestors).not_to include(
-      ActiveRecord::RecordNotFound
-    )
+  it "keeps the status error apart from record-not-found" do
     expect(described_class::UnknownStatus.superclass).to eql(StandardError)
   end
 

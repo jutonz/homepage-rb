@@ -4,15 +4,6 @@ module Issues
   class ListQuery
     extend T::Sig
 
-    class UnknownProject < StandardError
-      extend T::Sig
-
-      sig { void }
-      def initialize
-        super("Project not found")
-      end
-    end
-
     class UnknownStatus < StandardError
       extend T::Sig
 
@@ -72,10 +63,9 @@ module Issues
       key = @project_key
       return issues if key.nil?
 
-      project = @projects.find_by("lower(key) = lower(?)", key)
-      raise(UnknownProject) if project.nil?
-
-      issues.where(project:)
+      issues.where(
+        project: ProjectKeyQuery.call(projects: @projects, key:)
+      )
     end
 
     sig do

@@ -15,12 +15,15 @@ require_relative "project_list"
 module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami, gallery list, issue list, issue view, " \
-      "project list"
+      "commands: login, whoami, gallery list, issue create, issue list, " \
+      "issue view, project list"
     GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
       "commands: list"
     ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
-      "commands: list, view"
+      "commands: create, list, view"
+    ISSUE_CREATE_USAGE = "usage: hprb issue create --project KEY " \
+      "--title TITLE [--status KEY]\n" \
+      "  [--description TEXT | --description-file PATH]"
     ISSUE_VIEW_USAGE = "usage: hprb issue view IDENTIFIER"
     PROJECT_USAGE = "usage: hprb project <command> [options]\n" \
       "commands: list"
@@ -40,6 +43,9 @@ module Hprb
       TrustStore.prepare(@env)
       dispatch(command, args)
       0
+    rescue ValidationError => error
+      error.messages.each { |message| @stderr.puts("hprb: #{message}") }
+      error.status
     rescue Error => error
       @stderr.puts("hprb: #{error.message}")
       error.status
@@ -144,10 +150,14 @@ module Hprb
     def issue(args)
       subcommand = args.shift
       case subcommand
+      when "create" then issue_create(args)
       when "list" then issue_list(args)
       when "view" then issue_view(args)
       when nil then raise(UsageError.new(ISSUE_USAGE))
-      else raise(UsageError.new("unknown issue command: #{subcommand}"))
+      else
+        raise(UsageError.new(
+          "unknown issue command: #{subcommand}\n#{ISSUE_USAGE}"
+        ))
       end
     end
 
@@ -173,6 +183,63 @@ module Hprb
       path = "#{path}?#{URI.encode_www_form(pairs)}" unless pairs.empty?
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       print_lines(IssueList.from_response(client.get(path), client.origin))
+    end
+
+    def issue_create(args)
+      project = nil
+      title = nil
+      status = nil
+      text = nil
+      file = nil
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.on("--project KEY") { |value| project = value }
+      parser.on("--title TITLE") { |value| title = value }
+      parser.on("--status KEY") { |value| status = value }
+      parser.on("--description TEXT") { |value| text = value }
+      parser.on("--description-file PATH") { |value| file = value }
+      parser.parse!(args)
+      reject_extra(args)
+      if !text.nil? && !file.nil?
+        raise(UsageError.new(
+          "--description and --description-file cannot be used together"
+        ))
+      end
+      if project.to_s.empty? || title.to_s.empty?
+        raise(UsageError.new(ISSUE_CREATE_USAGE))
+      end
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      payload = {"project" => project, "title" => title}
+      payload["status"] = status unless status.nil?
+      text = read_description(file) unless file.nil?
+      payload["description"] = text unless text.nil?
+      view = IssueView.from_response(
+        client.post("/api/issues", utf8_payload(payload)), client.origin
+      )
+      if @json
+        @stdout.puts(view.to_json)
+      else
+        @stdout.puts(view.identifier)
+      end
+    end
+
+    def utf8_payload(payload)
+      out = {}
+      payload.each do |key, value|
+        text = value.dup.force_encoding(Encoding::UTF_8)
+        unless text.valid_encoding?
+          raise(Error.new("#{key} is not valid UTF-8"))
+        end
+        out[key] = text
+      end
+      out
+    end
+
+    def read_description(path)
+      return @stdin.read.to_s if path == "-"
+      File.read(path)
+    rescue SystemCallError => error
+      raise(Error.new("cannot read #{path} (#{error.class.name})"))
     end
 
     def issue_view(args)

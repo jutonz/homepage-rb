@@ -198,6 +198,267 @@ RSpec.describe Api::IssuesController do
     end
   end
 
+  describe "create" do
+    it "creates an issue in an owned project in the show shape" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "InFra")
+      other = create(:issue, project_key: "SECRET")
+      headers = api_headers_for(user)
+
+      post(
+        api_issues_path,
+        params: {project: "infra", title: "Fix it"},
+        headers:,
+        as: :json
+      )
+
+      issue = Issue.find_by!(title: "Fix it")
+      expect(response).to have_http_status(:created)
+      expect(json_response).to eql({"issue" => {
+        "identifier" => "InFra-1",
+        "title" => "Fix it",
+        "status" => "backlog",
+        "project_key" => "InFra",
+        "pr_url" => nil,
+        "description" => ""
+      }})
+      expect(json_response["issue"].keys).to eql(%w[
+        identifier title status project_key pr_url description
+      ])
+      expect([issue.user, issue.project]).to eql([user, project])
+      expect(Issue.pluck(:id)).to contain_exactly(issue.id, other.id)
+    end
+
+    it "takes a status key" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "A", status: "in_progress"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(Issue.find_by!(title: "A").status).to eql("in_progress")
+    end
+
+    it "defaults a missing status to backlog" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "B"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(Issue.find_by!(title: "B").status).to eql("backlog")
+    end
+
+    it "refuses a status that is not a key and creates no issue" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "T", status: "In Progress"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Status is not included in the list"]}
+      )
+      expect(Issue.count).to eql(0)
+    end
+
+    it "refuses a blank title and creates no issue" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: ""},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Title can't be blank"]}
+      )
+      expect(Issue.count).to eql(0)
+    end
+
+    it "gives the same 404 for a project key that another user owns" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+      secret = create(:issues_project, key: "SECRET")
+
+      post(
+        api_issues_path,
+        params: {project: "SECRET", title: "T"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Project not found"})
+      expect(secret.issues.count).to eql(0)
+      expect(Issue.count).to eql(0)
+    end
+
+    it "refuses a missing project and creates no issue" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {title: "T"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql({"errors" => ["Project must exist"]})
+      expect(Issue.count).to eql(0)
+    end
+
+    it "ignores pr_url, position and number" do
+      user = create(:user)
+      project = create(:issues_project, :infra, user:)
+      create(:issue, user:, project:, position: 0)
+      headers = api_headers_for(user)
+
+      post(
+        api_issues_path,
+        params: {
+          project: "INFRA", title: "T", pr_url: "https://x.y/1",
+          position: 99, number: 77, user_id: 0
+        },
+        headers:,
+        as: :json
+      )
+
+      issue = Issue.find_by!(title: "T")
+      expect(response).to have_http_status(:created)
+      expect(json_response.dig("issue", "pr_url")).to be_nil
+      expect([issue.number, issue.position, issue.user]).to eql(
+        [2, -1, user]
+      )
+    end
+
+    it "returns every failure message in one list" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: ["x"], title: {a: 1}, status: ["a"]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response["errors"]).to contain_exactly(
+        "Project must exist", "Title can't be blank",
+        "Status is not included in the list"
+      )
+      expect(Issue.count).to eql(0)
+    end
+
+    it "stores a description with Markdown and text unchanged" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+      markdown = "# Head \"q\" \\ Äpfel ✓ **b**\n- x"
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "B", description: markdown},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response.dig("issue", "description")).to eql(markdown)
+      expect(Issue.find_by!(title: "B").description).to eql(markdown)
+    end
+
+    it "rejects a missing token" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "T"},
+        headers: {},
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json_response).to eql(
+        {"error" => "Token is missing or invalid"}
+      )
+      expect(Issue.count).to eql(0)
+    end
+
+    it "rejects an unknown token" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "T"},
+        headers: {"Authorization" => "Bearer no"},
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json_response).to eql(
+        {"error" => "Token is missing or invalid"}
+      )
+      expect(Issue.count).to eql(0)
+    end
+
+    it "sets no cookie for a token" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "Token"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(response.cookies).to be_empty
+      expect(Issue.find_by!(title: "Token").user).to eql(user)
+    end
+
+    it "serves a browser session" do
+      browser_user = create(:user)
+      create(:issues_project, :web, user: browser_user)
+      login_as(browser_user)
+
+      post(
+        api_issues_path,
+        params: {project: "WEB", title: "Session"},
+        headers: {},
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(Issue.find_by!(title: "Session").user).to eql(browser_user)
+      expect(session["warden.user.user.key"]).to eql(browser_user.id)
+    end
+  end
+
   describe "index" do
     def identifiers
       json_response["issues"].map { it["identifier"] }
