@@ -3843,6 +3843,14 @@ class Aws::Log::ParamFilter
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/log/param_filter.rb:69
   def filter_map(values, shape); end
 
+  # Filter lists hold Symbols, but members may also be passed with String
+  # keys, which the SDK otherwise accepts. Compare both as Symbols.
+  # A String that is not validly encoded cannot become a Symbol and cannot
+  # match a member name, so it is compared as-is.
+  #
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/log/param_filter.rb:136
+  def filter_name(key); end
+
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/log/param_filter.rb:44
   def filter_ref(value, ref, root: T.unsafe(nil)); end
 
