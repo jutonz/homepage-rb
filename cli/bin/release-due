@@ -1,0 +1,40 @@
+#!/usr/bin/env ruby
+require "json"
+require "open3"
+
+def fail_with(message)
+  warn("release-due: #{message}")
+  exit(1)
+end
+
+def built_version(binary)
+  output, status = Open3.capture2(binary, "--json", "--version")
+  fail_with("cannot read the version of #{binary}") unless status.success?
+
+  report = JSON.parse(output)
+  fail_with("cannot read the version of #{binary}") unless report.is_a?(Hash)
+  report["version"] || fail_with("cannot read the version of #{binary}")
+rescue JSON::ParserError, SystemCallError
+  fail_with("cannot read the version of #{binary}")
+end
+
+def tag_exists?(remote, tag)
+  ref = "refs/tags/#{tag}"
+  output, error, status = Open3.capture3(
+    "git", "ls-remote", "--exit-code", "--tags", remote, ref
+  )
+  unless [0, 2].include?(status.exitstatus)
+    fail_with("cannot list the release tags: #{error.strip}")
+  end
+  output.lines.any? { |line| line.split("\t").last.strip == ref }
+end
+
+def report(argv)
+  fail_with("usage: release-due BINARY REMOTE") if argv.size != 2
+  binary, remote = argv
+  version = built_version(binary)
+  tag = "cli-v#{version}"
+  "version=#{version}\ntag=#{tag}\ndue=#{!tag_exists?(remote, tag)}\n"
+end
+
+print(report(ARGV))

@@ -59,9 +59,12 @@ name does not name its model overrides it.
 
 ## CLI
 
-**CLI release** — a published version of `hprb`: a GitHub release,
-named by a `cli-v` git tag, that holds the binary and the Homebrew
-formula that installs it. Its version is the version the CLI reports.
+**CLI release** — a published version of `hprb`: the GitHub release
+named by its release tag, and the formula in the Homebrew tap that
+points at it. Its version is the version the CLI reports.
+
+**Homebrew tap** — the `jutonz/homebrew-tap` repository, from which
+`brew install` gets `hprb`.
 
 *Avoid*: "tag" alone for the git tag. A Tag here labels images and
 galleries; say "release tag" or "`cli-v` tag".
