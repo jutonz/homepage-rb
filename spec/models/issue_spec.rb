@@ -529,6 +529,64 @@ RSpec.describe Issue do
       expect(b.reload.status).to eq("done")
     end
 
+    it "sets the status with the move and leaves bystanders alone" do
+      project, (a, b, c, d, e) = seed
+      outside = [d, e].map(&:position)
+
+      result = a.reposition(target: c, side: "after", status: "done")
+
+      expect(result).to be(true)
+      expect(a.reload.status).to eq("done")
+      expect(order(project)).to eq([b, c, a, d, e])
+      expect([b, d, e].map { it.reload.status }).to eq(%w[backlog] * 3)
+      expect([d, e].map(&:position)).to eq(outside)
+    end
+
+    it "accepts a status that equals the current one" do
+      project, (a, b, c) = seed
+
+      result = a.reposition(target: c, side: "after", status: "backlog")
+
+      expect(result).to be(true)
+      expect(a.reload.status).to eq("backlog")
+      expect(order(project).first(3)).to eq([b, c, a])
+    end
+
+    it "refuses an unknown status and changes nothing" do
+      project, (a, b) = seed
+      before = snapshot(project)
+
+      result = a.reposition(target: b, side: "after", status: "bogus")
+
+      expect(result).to be(false)
+      expect(snapshot(project)).to eq(before)
+      expect(a.reload.status).to eq("backlog")
+    end
+
+    it "moves an issue that is invalid for another reason when no status" do
+      project, (a, b, c) = seed
+      a.update_column(:title, "x" * 300)
+
+      result = a.reload.reposition(target: c, side: "after")
+
+      expect(result).to be(true)
+      expect(order(project).first(3)).to eq([b, c, a])
+    end
+
+    it "rolls the shift back when the status cannot be saved" do
+      project, (a, _b, c) = seed
+      before = snapshot(project)
+      issue = Issue.find(a.id)
+      allow(issue).to receive(:save!).and_raise(ActiveRecord::RecordInvalid)
+
+      expect {
+        issue.reposition(target: c, side: "after", status: "done")
+      }.to raise_error(ActiveRecord::RecordInvalid)
+
+      expect(snapshot(project)).to eq(before)
+      expect(a.reload.status).to eq("backlog")
+    end
+
     it "refuses a side other than before or after" do
       project, (a, b) = seed
       before = snapshot(project)

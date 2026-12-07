@@ -1,0 +1,428 @@
+require "rails_helper"
+
+RSpec.describe "Issue Board", type: :system do
+  def seed
+    user = create(:user)
+    project = create(:issues_project, user:, key: "B")
+    other = create(:issues_project, user:, key: "O")
+    bystander = create(:issue, user:, project: other, title: "Other")
+    [:C, :B, :A].each { create(:issue, user:, project:, title: it.to_s) }
+    ready = create(:issue, user:, project:, title: "R", status: :ready)
+    login_as(user)
+    {project:, bystander:, ready:}
+  end
+
+  def open_board(project)
+    visit(project_path(project))
+    wait_for_stimulus("issue-board")
+  end
+
+  def pw = page.driver.with_playwright_page { it }
+
+  def cdp = pw.context.new_cdp_session(pw)
+
+  def issue(title) = Issue.find_by!(title:)
+
+  def box(selector) = pw.locator(selector).first.bounding_box
+
+  def center(box) = [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2]
+
+  def card(title) = "[data-issue-id='#{issue(title).id}']"
+
+  def column(status) = "[data-issue-board-target=column][data-status=#{status}]"
+
+  def titles(status)
+    all("#{column(status)} [data-role=issue]").map {
+      it.text.squish.sub(/\AB-\d+ /, "")
+    }
+  end
+
+  def order(project)
+    project.issues.order(:position).pluck(:title)
+  end
+
+  def statuses(*names)
+    names.to_h { [it, issue(it).status] }
+  end
+
+  def focused_title
+    page.evaluate_script(
+      "document.activeElement.closest('[data-role=issue]')?.textContent ?? ''"
+    ).squish.sub(/\AB-\d+ /, "")
+  end
+
+  def drag(title, to_x, to_y)
+    x, y = center(box(card(title)))
+    pw.mouse.move(x, y)
+    pw.mouse.down
+    pw.mouse.move(x + 5, y + 5, steps: 5)
+    pw.mouse.move(to_x, to_y, steps: 20)
+    pw.mouse.move(to_x, to_y + 1, steps: 2)
+    pw.mouse.up
+  end
+
+  def drag_to_top_of(title, moving)
+    target = box(card(title))
+    drag(moving, target["x"] + 20, target["y"] + 5)
+  end
+
+  def drag_to_bottom_of(title, moving)
+    target = box(card(title))
+    drag(moving, target["x"] + 20, target["y"] + target["height"] - 5)
+  end
+
+  def drag_into(status, moving)
+    x, y = center(box(column(status)))
+    drag(moving, x, y)
+  end
+
+  def touch(cdp, type, x = nil, y = nil)
+    points = x ? [{x:, y:}] : []
+    cdp.send_message(
+      "Input.dispatchTouchEvent", params: {type:, touchPoints: points}
+    )
+  end
+
+  def touch_drag(title, to_x, to_y, hold: 0.3)
+    session = cdp
+    x, y = center(box(card(title)))
+    touch(session, "touchStart", x, y)
+    sleep(hold)
+    10.times do |i|
+      touch(
+        session, "touchMove",
+        x + (to_x - x) * (i + 1) / 10.0, y + (to_y - y) * (i + 1) / 10.0
+      )
+    end
+    touch(session, "touchMove", to_x, to_y + 1)
+    touch(session, "touchEnd")
+  end
+
+  def settled(expected, within: 5)
+    deadline = Time.current + within
+    value = yield
+    until value == expected || Time.current > deadline
+      sleep(0.05)
+      value = yield
+    end
+    value
+  end
+
+  def record_requests
+    bodies = []
+    pw.route(
+      "**/issues/*/position",
+      ->(route, request) {
+        bodies << request.post_data
+        route.continue
+      }
+    )
+    bodies
+  end
+
+  def flash_text
+    "Could not move the Issue."
+  end
+
+  it "reorders a card within its column and keeps it after a reload",
+    :js do
+    data = seed
+    open_board(data[:project])
+
+    drag_to_top_of("A", "C")
+
+    expect(titles("backlog")).to eq(%w[C A B])
+    expect(page).to have_current_path(project_path(data[:project]))
+    expected = %w[R C A B]
+    expect(settled(expected) { order(data[:project]) }).to eq(expected)
+    expect(issue("C").status).to eq("backlog")
+    expect(data[:bystander].reload.position).to eq(0)
+    open_board(data[:project])
+    expect(titles("backlog")).to eq(%w[C A B])
+  end
+
+  it "moves a card across columns to the top, middle and bottom", :js do
+    data = seed
+    project = data[:project]
+    open_board(project)
+
+    drag_to_top_of("R", "B")
+
+    expect(titles("ready")).to eq(%w[B R])
+    expect(settled("ready") { issue("B").status }).to eq("ready")
+    expect(order(project)).to eq(%w[B R A C])
+    drag_to_bottom_of("R", "A")
+    expect(titles("ready")).to eq(%w[B R A])
+    expect(settled("ready") { issue("A").status }).to eq("ready")
+    expect(order(project)).to eq(%w[B R A C])
+    drag_to_top_of("R", "C")
+    expect(titles("ready")).to eq(%w[B C R A])
+    expect(settled("ready") { issue("C").status }).to eq("ready")
+    expect(order(project)).to eq(%w[B C R A])
+    expect(titles("backlog")).to eq([])
+    expect(data[:bystander].reload.status).to eq("backlog")
+    open_board(project)
+    expect(titles("ready")).to eq(%w[B C R A])
+  end
+
+  it "focuses the dropped card and shows the new status on its page", :js do
+    data = seed
+    open_board(data[:project])
+
+    drag_to_top_of("R", "B")
+
+    expect(settled("B") { focused_title }).to eq("B")
+    page.send_keys("j")
+    expect(focused_title).to eq("R")
+    expect(settled("ready") { issue("B").status }).to eq("ready")
+    visit(issue_path(issue("B")))
+    expect(page).to have_content("Ready")
+  end
+
+  it "drops a card low in an empty column without changing the order",
+    :js do
+    data = seed
+    project = data[:project]
+    open_board(project)
+
+    panel = box("section[aria-label='In Progress']")
+    drag("R", panel["x"] + 20, panel["y"] + panel["height"] - 10)
+
+    expect(titles("in_progress")).to eq(%w[R])
+    expect(settled("in_progress") { issue("R").status }).to eq("in_progress")
+    expect(order(project)).to eq(%w[R A B C])
+    expect(statuses("A", "B", "C")).to eq(
+      {"A" => "backlog", "B" => "backlog", "C" => "backlog"}
+    )
+    open_board(project)
+    expect(titles("in_progress")).to eq(%w[R])
+    expect(titles("backlog")).to eq(%w[A B C])
+  end
+
+  it "sends nothing for a drop in the same place", :js do
+    data = seed
+    open_board(data[:project])
+    bodies = record_requests
+
+    x, y = center(box(card("B")))
+    drag("B", x, y)
+    expect(titles("backlog")).to eq(%w[A B C])
+    drag_to_top_of("A", "B")
+    expect(titles("backlog")).to eq(%w[B A C])
+
+    expect(settled(1) { bodies.size }).to eq(1)
+    expect(bodies.first).to include("side=before")
+    expect(order(data[:project])).to eq(%w[R B A C])
+    expect(data[:bystander].reload.position).to eq(0)
+  end
+
+  it "opens the Issue on a click and not after a drag", :js do
+    data = seed
+    open_board(data[:project])
+
+    drag_to_top_of("R", "B")
+
+    expect(page).to have_current_path(project_path(data[:project]))
+    expect(titles("ready")).to eq(%w[B R])
+    find(card("B")).click
+    expect(page).to have_current_path(issue_path(issue("B")))
+  end
+
+  it "puts the card back and flashes when the server refuses", :js do
+    data = seed
+    project = data[:project]
+    open_board(project)
+    pw.route(
+      "**/issues/*/position",
+      ->(route, _request) { route.fulfill(status: 422, body: "") }
+    )
+
+    drag_to_top_of("R", "B")
+
+    expect(page).to have_css("[data-role=flash]", text: flash_text)
+    expect(titles("backlog")).to eq(%w[A B C])
+    expect(titles("ready")).to eq(%w[R])
+    expect(focused_title).to eq("B")
+    expect(order(project)).to eq(%w[R A B C])
+    open_board(project)
+    expect(titles("backlog")).to eq(%w[A B C])
+  end
+
+  it "undoes the refused move and the moves behind it, not saved ones",
+    :js do
+    data = seed
+    project = data[:project]
+    open_board(project)
+    calls = []
+    release = Queue.new
+    pw.route(
+      "**/issues/*/position",
+      ->(route, request) {
+        calls << request.post_data
+        if calls.size == 1
+          release.pop
+          route.continue
+        else
+          route.fulfill(status: 422, body: "")
+        end
+      }
+    )
+
+    drag_into("in_progress", "A")
+    drag_to_top_of("R", "B")
+    drag_into("done", "C")
+    expect(titles("done")).to eq(%w[C])
+    release << true
+
+    expect(page).to have_css("[data-role=flash]", text: flash_text)
+    expect(titles("in_progress")).to eq(%w[A])
+    expect(titles("backlog")).to eq(%w[B C])
+    expect(titles("ready")).to eq(%w[R])
+    expect(titles("done")).to eq([])
+    expect(calls.size).to eq(2)
+    expect(issue("A").status).to eq("in_progress")
+    expect(statuses("B", "C")).to eq({"B" => "backlog", "C" => "backlog"})
+  end
+
+  it "persists three quick drags in the order they were made", :js do
+    data = seed
+    project = data[:project]
+    open_board(project)
+    pw.route(
+      "**/issues/*/position",
+      ->(route, _request) {
+        sleep(0.3)
+        route.continue
+      }
+    )
+
+    drag_into("in_progress", "A")
+    expect(settled(%w[A]) { titles("in_progress") }).to eq(%w[A])
+    drag_to_top_of("R", "B")
+    expect(settled(%w[B R]) { titles("ready") }).to eq(%w[B R])
+    drag_to_top_of("A", "C")
+    expect(settled(%w[C A]) { titles("in_progress") }).to eq(%w[C A])
+
+    expect(settled("in_progress") { issue("C").status }).to eq("in_progress")
+    expect(statuses("A", "B", "C")).to eq(
+      {"A" => "in_progress", "B" => "ready", "C" => "in_progress"}
+    )
+    expect(order(project)).to eq(%w[B R C A])
+    open_board(project)
+    expect(titles("in_progress")).to eq(%w[C A])
+    expect(titles("ready")).to eq(%w[B R])
+  end
+
+  it "moves a card by touch after a press and not on a quick swipe",
+    :js do
+    data = seed
+    project = data[:project]
+    open_board(project)
+    bodies = record_requests
+    session = cdp
+    x, y = center(box(card("C")))
+    touch(session, "touchStart", x, y)
+    5.times { |i| touch(session, "touchMove", x + 60 * (i + 1), y) }
+    touch(session, "touchEnd")
+    sleep(0.3)
+
+    expect(titles("backlog")).to eq(%w[A B C])
+    expect(bodies).to eq([])
+    target = box(card("R"))
+    touch_drag("C", target["x"] + 20, target["y"] + 5)
+    expect(titles("ready")).to eq(%w[C R])
+    expect(settled("ready") { issue("C").status }).to eq("ready")
+    target = box(card("R"))
+    touch_drag("A", target["x"] + 20, target["y"] + 5)
+    expect(settled(%w[C A R]) { titles("ready") }).to eq(%w[C A R])
+    expect(bodies.size).to eq(2)
+    expect(data[:bystander].reload.status).to eq("backlog")
+  end
+
+  it "walks the Board with J, K, H, L and opens a card with Enter", :js do
+    user = create(:user)
+    project = create(:issues_project, user:, key: "B")
+    [:c3, :c2, :c1].each { create(:issue, user:, project:, title: it.to_s) }
+    [:p2, :p1].each do
+      create(
+        :issue, user:, project:, title: it.to_s, status: :in_progress
+      )
+    end
+    create(:issue, user:, project:, title: "d1", status: :done)
+    login_as(user)
+    open_board(project)
+
+    page.send_keys("h", "l")
+    expect(focused_title).to eq("")
+    page.send_keys("k")
+    expect(focused_title).to eq("c1")
+    page.send_keys("k")
+    expect(focused_title).to eq("c1")
+    page.send_keys("j", "j", "j")
+    expect(focused_title).to eq("c3")
+    page.send_keys("l")
+    expect(focused_title).to eq("p2")
+    page.send_keys("h")
+    expect(focused_title).to eq("c2")
+    page.send_keys("h")
+    expect(focused_title).to eq("c2")
+    page.send_keys("l", "l")
+    expect(focused_title).to eq("d1")
+    page.send_keys("l")
+    expect(focused_title).to eq("d1")
+    page.send_keys(:enter)
+    expect(page).to have_current_path(issue_path(issue("d1")))
+  end
+
+  it "starts J on the first card of the first column that has cards", :js do
+    user = create(:user)
+    project = create(:issues_project, user:, key: "B")
+    create(:issue, user:, project:, title: "only", status: :in_review)
+    login_as(user)
+    open_board(project)
+
+    page.send_keys("j")
+
+    expect(focused_title).to eq("only")
+  end
+
+  it "moves a card to the bottom of its column", :js do
+    data = seed
+    open_board(data[:project])
+
+    drag_to_bottom_of("C", "A")
+
+    expect(titles("backlog")).to eq(%w[B C A])
+    expected = %w[R B C A]
+    expect(settled(expected) { order(data[:project]) }).to eq(expected)
+  end
+
+  it "puts a card back within its column when the server refuses", :js do
+    data = seed
+    open_board(data[:project])
+    pw.route(
+      "**/issues/*/position",
+      ->(route, _request) { route.fulfill(status: 422, body: "") }
+    )
+
+    drag_to_top_of("A", "C")
+
+    expect(page).to have_css("[data-role=flash]", text: flash_text)
+    expect(titles("backlog")).to eq(%w[A B C])
+    expect(focused_title).to eq("C")
+  end
+
+  it "puts the card back when the request does not reach the server", :js do
+    data = seed
+    project = data[:project]
+    open_board(project)
+    pw.route("**/issues/*/position", ->(route, _request) { route.abort })
+
+    drag_to_top_of("R", "B")
+
+    expect(page).to have_css("[data-role=flash]", text: flash_text)
+    expect(titles("backlog")).to eq(%w[A B C])
+    expect(titles("ready")).to eq(%w[R])
+    expect(order(project)).to eq(%w[R A B C])
+  end
+end

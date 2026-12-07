@@ -31,16 +31,4 @@
   DetailRowComponent.new(label: "Issues", value: @project.issues.count)
 ) %>
 
-<%= render(
-  Issues::IssueListComponent.new(issues: @issues, neighbors: @neighbors)
-) %>
-
-<% if @issues.empty? %>
-  <div class="text-center py-12 text-gray-500">
-    <div class="text-lg font-medium mb-2">No issues yet</div>
-  </div>
-<% else %>
-  <div class="flex justify-center mt-4">
-    <%= paginate(@issues) %>
-  </div>
-<% end %>
+<%= render(Issues::BoardComponent.new(issues: @issues)) %>

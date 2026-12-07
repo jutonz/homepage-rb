@@ -12,12 +12,3 @@ export function plainKey(event) {
   if (event.metaKey || event.ctrlKey || event.altKey) return null
   return event.key.length === 1 ? event.key.toLowerCase() : event.key
 }
-
-export function altArrow(event) {
-  if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) {
-    return null
-  }
-  if (event.key === "ArrowUp") return "up"
-  if (event.key === "ArrowDown") return "down"
-  return null
-}

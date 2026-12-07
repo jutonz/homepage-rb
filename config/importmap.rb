@@ -11,3 +11,4 @@ pin "@rails/actioncable", to: "actioncable.esm.js"
 pin "@rails/activestorage", to: "@rails--activestorage.js" # @8.1.300
 pin "trix"
 pin "@rails/actiontext", to: "actiontext.esm.js"
+pin "sortablejs" # @1.15.7

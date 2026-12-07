@@ -6,8 +6,6 @@ module Issues
     before_action :ensure_authenticated!
     after_action :verify_authorized
 
-    PER_PAGE = 20
-
     sig { void }
     def index
       authorize(Issues::Project)
@@ -50,14 +48,8 @@ module Issues
         IssuePolicy.scope_for(current_user)
           .where(project: @project)
           .includes(:project)
-          .order(:position)
-          .page(params[:page])
-          .per(PER_PAGE),
+          .order(:position),
         T.nilable(T.all(ActiveRecord::Relation, T::Enumerable[Issue]))
-      )
-      @neighbors = T.let(
-        Issues::PageNeighborsQuery.call(page: T.must(@issues)),
-        T.nilable(Issues::PageNeighborsQuery::Neighbors)
       )
     end
 

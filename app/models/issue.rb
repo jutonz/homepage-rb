@@ -92,10 +92,14 @@ class Issue < ApplicationRecord
     end
   end
 
-  sig { params(target: Issue, side: String).returns(T::Boolean) }
-  def reposition(target:, side:)
+  sig do
+    params(target: Issue, side: String, status: T.nilable(String))
+      .returns(T::Boolean)
+  end
+  def reposition(target:, side:, status: nil)
     return false unless REPOSITION_SIDES.include?(side)
     return false if target.id == id || target.project_id != project_id
+    return false unless status.nil? || assign_valid_status(status)
 
     T.must(project).with_lock do
       from = Issue.where(id:).pick(:position)
@@ -103,11 +107,18 @@ class Issue < ApplicationRecord
       next false if from.nil? || to.nil?
 
       shift_between(from, to, side == "before")
+      save! unless status.nil?
       true
     end
   end
 
   private
+
+  sig { params(status: String).returns(T::Boolean) }
+  def assign_valid_status(status)
+    self.status = status
+    valid?
+  end
 
   sig { params(from: Integer, to: Integer, before: T::Boolean).void }
   def shift_between(from, to, before)

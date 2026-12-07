@@ -96,7 +96,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     expect(off_issues).to eq([false, false])
   end
 
-  it "marks the project's issue rows as list rows" do
+  it "marks the project's issue cards as Board cards" do
     user = create(:user)
     project = create(:issues_project, user:)
     create_list(:issue, 2, user:, project:)
@@ -104,22 +104,20 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
 
     get(project_path(project))
 
-    expect(page).to have_css("[data-controller='issue-list']")
+    expect(page).to have_css("[data-controller='issue-board']")
     expect(page).to have_css(
-      "[data-controller='issue-list'] " \
-        "[data-role=issue][data-issue-list-target='row']",
-      count: 2
+      "[data-controller='issue-board'] [data-role=issue]", count: 2
     )
   end
 
-  it "has no list controller on the projects index" do
+  it "has no Board controller on the projects index" do
     user = create(:user)
     create(:issues_project, user:)
     login_as(user)
 
     get(projects_path)
 
-    expect(page).not_to have_css("[data-controller='issue-list']")
+    expect(page).not_to have_css("[data-controller='issue-board']")
     expect(page).to have_css("[data-role=project]")
   end
 end
