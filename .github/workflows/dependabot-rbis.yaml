@@ -19,6 +19,14 @@ jobs:
       github.actor == 'dependabot[bot]' &&
       github.repository == 'jutonz/homepage-rb'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        ports:
+          - "5432:5432"
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
     steps:
       - name: Checkout the pull request branch
         uses: actions/checkout@v7
@@ -57,6 +65,48 @@ jobs:
           fi
 
           git commit -m "Regenerate Tapioca gem RBIs for this bump"
+      - name: Write the development credentials key
+        run: |
+          if [ -z "$DEVELOPMENT_KEY" ]; then
+            echo "::error::DEVELOPMENT_KEY is unset, so the development \
+          environment cannot boot to generate DSL RBIs. Save it as a \
+          Dependabot secret."
+            exit 1
+          fi
+          echo -n "$DEVELOPMENT_KEY" > config/credentials/development.key
+        env:
+          DEVELOPMENT_KEY: ${{ secrets.DEVELOPMENT_KEY }}
+      - name: Wait for PostgreSQL
+        run: |
+          for _ in $(seq 1 30); do
+            pg_isready -h localhost -p 5432 && exit 0
+            sleep 1
+          done
+          echo "::error::PostgreSQL did not become ready within 30s"
+          exit 1
+      - name: Set up development databases for Tapioca
+        run: bin/rails db:prepare
+        env:
+          RAILS_ENV: development
+      - name: Regenerate DSL RBIs when they are out of date
+        run: |
+          if bundle exec tapioca dsl --verify --workers 1; then
+            echo "DSL RBIs are already up to date; nothing to do."
+            exit 0
+          fi
+
+          bundle exec tapioca dsl --workers 1
+          git add sorbet/rbi/dsl
+
+          if git diff --cached --quiet; then
+            echo "::error::Verification failed but regenerating changed \
+          nothing, so the mismatch is not something this job can fix."
+            exit 1
+          fi
+
+          git commit -m "Regenerate Tapioca DSL RBIs for this bump"
+        env:
+          RAILS_ENV: development
       - name: Match the npm playwright version to the gem
         # The system tests launch the browser through the npm playwright
         # driver, which must be the exact version that playwright-ruby-client
