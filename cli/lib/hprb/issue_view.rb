@@ -2,7 +2,7 @@ module Hprb
   class IssueView
     TEXT_KEYS = [
       "identifier", "title", "status", "project_key", "pr_url",
-      "description", "description_text"
+      "description"
     ]
 
     def self.from_response(body, origin)
@@ -35,7 +35,7 @@ module Hprb
       out = ["#{@issue["identifier"]}  #{@issue["title"]}"]
       out << "Status: #{@issue["status"]}"
       out << "PR: #{@issue["pr_url"]}" unless @issue["pr_url"].nil?
-      text = @issue["description_text"]
+      text = @issue["description"]
       unless text.empty?
         out << ""
         text.split("\n").each { |line| out << line }

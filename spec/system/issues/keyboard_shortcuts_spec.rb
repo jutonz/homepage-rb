@@ -439,10 +439,11 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     page.send_keys("g", "p")
     expect(visits).to eq([])
     expect(page).to have_css("h1", text: "New Issue")
-    find("trix-editor").click
-    page.send_keys("c", "?")
+    find("#issue_description").click
+    page.send_keys("c", "?", "g", "i")
     page.send_keys([:meta, "k"])
-    expect(find("trix-editor")).to have_text("c?")
+    expect(find_field("Description").value).to eq("c?gi")
+    expect(visits).to eq([])
     expect(page).to have_no_css("dialog[open]")
     blur_focus
     page.send_keys("?")

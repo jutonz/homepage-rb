@@ -59,7 +59,6 @@ module Issues
     def call
       filter_status(filter_project(@issues))
         .includes(:project)
-        .with_rich_text_description
         .order(created_at: :desc, id: :desc)
     end
 

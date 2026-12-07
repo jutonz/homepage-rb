@@ -5,16 +5,17 @@ require "rails_helper"
 # Table name: issues
 # Database name: primary
 #
-#  id         :bigint           not null, primary key
-#  number     :integer          not null
-#  position   :integer          not null
-#  pr_url     :string
-#  status     :enum             default("backlog"), not null
-#  title      :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  project_id :bigint           not null
-#  user_id    :bigint           not null
+#  id          :bigint           not null, primary key
+#  description :text             default(""), not null
+#  number      :integer          not null
+#  position    :integer          not null
+#  pr_url      :string
+#  status      :enum             default("backlog"), not null
+#  title       :string           not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  project_id  :bigint           not null
+#  user_id     :bigint           not null
 #
 # Indexes
 #
@@ -34,7 +35,17 @@ RSpec.describe Issue do
     is_expected.to belong_to(:project).class_name("Issues::Project")
   end
 
-  it { is_expected.to have_rich_text(:description) }
+  it do
+    is_expected.to have_db_column(:description)
+      .of_type(:text)
+      .with_options(null: false, default: "")
+  end
+
+  it do
+    is_expected.to normalize(:description)
+      .from("a\r\nb\rc\nd")
+      .to("a\nb\nc\nd")
+  end
 
   it do
     is_expected.to have_many(:source_links)

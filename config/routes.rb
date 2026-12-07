@@ -55,6 +55,7 @@ Rails.application.routes.draw do
   scope(module: :issues) do
     resources(:projects)
     resource(:palette_search, only: :show)
+    resource(:description_preview, only: :create)
   end
 
   resources :galleries do

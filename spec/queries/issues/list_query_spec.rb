@@ -103,13 +103,13 @@ RSpec.describe Issues::ListQuery, ".call" do
     expect(ordered).to eql([second, first, old])
   end
 
-  it "preloads the project and the description" do
+  it "preloads the project and returns the description column" do
     user = create(:user)
-    create(:issue, user:, description: "<div>x</div>")
+    create(:issue, user:, description: "# x")
 
     issue = call(user).first
 
     expect(issue.association(:project)).to be_loaded
-    expect(issue.association(:rich_text_description)).to be_loaded
+    expect(issue.description).to eq("# x")
   end
 end

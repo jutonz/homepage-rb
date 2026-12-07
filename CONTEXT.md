@@ -185,9 +185,9 @@ many books. A book's name is unique within its gallery.
 ## Issues
 
 **Issue** — a unit of work a user tracks in this app: a title, an
-optional rich-text description and an Issue status, owned by one user
-and visible only to that user. An Issue belongs to exactly one Project
-of the same user, and the user can move it to another of their
+optional description, written in Markdown, and an Issue status, owned by
+one user and visible only to that user. An Issue belongs to exactly one
+Project of the same user, and the user can move it to another of their
 Projects.
 
 *Avoid*: "issue" for a Linear issue; "ticket", which names a Linear

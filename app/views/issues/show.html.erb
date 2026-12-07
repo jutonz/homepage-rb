@@ -39,10 +39,6 @@
   <%= render(CopyButtonComponent.new(value: @issue.branch_name)) %>
 </div>
 
-<% if @issue.description.present? %>
-  <div class="prose prose-gray max-w-none">
-    <%= @issue.description %>
-  </div>
-<% end %>
+<%= render(MarkdownComponent.new(markdown: @issue.description)) %>
 
 <%= render(Issues::LinksComponent.new(issue: @issue)) %>

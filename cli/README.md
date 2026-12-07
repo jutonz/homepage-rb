@@ -117,7 +117,7 @@ With `--json`, it prints one line with the same fields for each issue as
 `issue view --json`:
 
 ```json
-{"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"<div>Rotate the keys.</div>","description_text":"Rotate the keys."}]}
+{"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys."}]}
 ```
 
 ### Issue view
@@ -126,7 +126,7 @@ With `--json`, it prints one line with the same fields for each issue as
 project key, a hyphen, and the issue number, such as `INFRA-12`. You can
 write the key in any letter case. The command prints the identifier and
 the title, the status, the PR URL when the issue has one, and then the
-description as plain text.
+description as Markdown.
 
 ```sh
 $ hprb issue view infra-12
@@ -142,10 +142,10 @@ no PR URL or no description, the command leaves out that part. When no
 issue has the identifier, it prints `Issue not found`. An identifier
 that a move or a key change made stale also finds nothing. With
 `--json`, it prints one line with the identifier, title, status, project
-key, PR URL, the description as HTML, and the description as plain text:
+key, PR URL, and the description as Markdown:
 
 ```json
-{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"<div>Rotate the keys.</div>","description_text":"Rotate the keys."}}
+{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys."}}
 ```
 
 ### Project list

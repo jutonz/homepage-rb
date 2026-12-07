@@ -3,16 +3,17 @@
 # Table name: issues
 # Database name: primary
 #
-#  id         :bigint           not null, primary key
-#  number     :integer          not null
-#  position   :integer          not null
-#  pr_url     :string
-#  status     :enum             default("backlog"), not null
-#  title      :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  project_id :bigint           not null
-#  user_id    :bigint           not null
+#  id          :bigint           not null, primary key
+#  description :text             default(""), not null
+#  number      :integer          not null
+#  position    :integer          not null
+#  pr_url      :string
+#  status      :enum             default("backlog"), not null
+#  title       :string           not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  project_id  :bigint           not null
+#  user_id     :bigint           not null
 #
 # Indexes
 #

@@ -129,3 +129,11 @@
     @apply w-full;
   }
 }
+
+.prose :where(th, td)[align="center"] {
+  text-align: center;
+}
+
+.prose :where(th, td)[align="right"] {
+  text-align: right;
+}
