@@ -6,6 +6,9 @@
 
 
 # Mutineer is the top-level namespace for the mutation-testing library.
+# No `require "uri"`: `--test-command` loads this file through RUBYOPT before
+# the app sets up Bundler, so a stdlib gem here would beat the app's locked
+# version (#611).
 # loads on its own only from Ruby 3.2; the daemon runs on the app's Ruby
 #
 # pkg:gem/mutineer#lib/mutineer/version.rb:3
@@ -31,13 +34,13 @@ end
 # nil score (rendered "N/A"), never 0.0, distinguishing "no testable mutants"
 # from "0% killed".
 #
-# pkg:gem/mutineer#lib/mutineer/result.rb:200
+# pkg:gem/mutineer#lib/mutineer/result.rb:205
 class Mutineer::AggregateResult
   # Builds an aggregate from results.
   #
   # @param results [Array<Mutineer::Result>] classified results.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:206
+  # pkg:gem/mutineer#lib/mutineer/result.rb:211
   def initialize(results); end
 
   # Groups results by source file so the Reporter (per-source breakdown) and
@@ -45,29 +48,29 @@ class Mutineer::AggregateResult
   #
   # @return [Hash<String, Mutineer::AggregateResult>] source-file groups.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:281
+  # pkg:gem/mutineer#lib/mutineer/result.rb:286
   def by_source; end
 
   # The score denominator (also shown to the reader).
   #
   # @return [Integer] killed plus survived.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:246
+  # pkg:gem/mutineer#lib/mutineer/result.rb:251
   def covered_count; end
 
   # @return [Integer] errored count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:226
+  # pkg:gem/mutineer#lib/mutineer/result.rb:231
   def errored_count; end
 
   # @return [Integer] ignored count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:230
+  # pkg:gem/mutineer#lib/mutineer/result.rb:235
   def ignored_count; end
 
   # @return [Integer] killed count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:212
+  # pkg:gem/mutineer#lib/mutineer/result.rb:217
   def killed_count; end
 
   # Checks the unrounded score against a threshold. `mutation_score` is
@@ -82,66 +85,66 @@ class Mutineer::AggregateResult
   # @return [Boolean] true when killed / covered * 100 >= threshold; false
   #   when nothing was covered.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:268
+  # pkg:gem/mutineer#lib/mutineer/result.rb:273
   def meets_threshold?(threshold); end
 
   # Computes the mutation score.
   #
   # @return [Float, nil] score percentage or nil when nothing was testable.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:251
+  # pkg:gem/mutineer#lib/mutineer/result.rb:256
   def mutation_score; end
 
   # @return [Integer] no-coverage count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:216
+  # pkg:gem/mutineer#lib/mutineer/result.rb:221
   def no_coverage_count; end
 
   # @return [Integer] ran-at-load count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:222
+  # pkg:gem/mutineer#lib/mutineer/result.rb:227
   def ran_at_load_count; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:201
+  # pkg:gem/mutineer#lib/mutineer/result.rb:206
   def results; end
 
   # @return [Integer] skipped-invalid count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:224
+  # pkg:gem/mutineer#lib/mutineer/result.rb:229
   def skipped_invalid_count; end
 
   # @return [Integer] survived count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:214
+  # pkg:gem/mutineer#lib/mutineer/result.rb:219
   def survived_count; end
 
   # Returns the surviving mutants.
   #
   # @return [Array<Mutineer::Result>] surviving results.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:275
+  # pkg:gem/mutineer#lib/mutineer/result.rb:280
   def surviving_mutants; end
 
   # @return [Integer] timeout count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:228
+  # pkg:gem/mutineer#lib/mutineer/result.rb:233
   def timeout_count; end
 
   # Every generated, classified mutation. NOT the score denominator.
   #
   # @return [Integer] total result count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:241
+  # pkg:gem/mutineer#lib/mutineer/result.rb:246
   def total; end
 
   # @return [Integer] uncapturable count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:218
+  # pkg:gem/mutineer#lib/mutineer/result.rb:223
   def uncapturable_count; end
 
   # @return [Integer] unplaceable count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:220
+  # pkg:gem/mutineer#lib/mutineer/result.rb:225
   def unplaceable_count; end
 
   # Mutants that exist but did not run: unplaceable plus skipped invalid.
@@ -150,7 +153,7 @@ class Mutineer::AggregateResult
   #
   # @return [Integer] unplaceable plus skipped-invalid count.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:236
+  # pkg:gem/mutineer#lib/mutineer/result.rb:241
   def unrun_count; end
 
   private
@@ -160,7 +163,7 @@ class Mutineer::AggregateResult
   # @param status [Symbol] result status.
   # @return [Integer] count for that status.
   #
-  # pkg:gem/mutineer#lib/mutineer/result.rb:293
+  # pkg:gem/mutineer#lib/mutineer/result.rb:298
   def count(status); end
 end
 
@@ -330,7 +333,7 @@ end
 #   2  usage / flag error (unknown subcommand, invalid flag, unknown operator,
 #      out-of-range threshold)
 #
-# pkg:gem/mutineer#lib/mutineer/cli.rb:35
+# pkg:gem/mutineer#lib/mutineer/cli.rb:36
 class Mutineer::CLI
   class << self
     # Auto-pair sources to tests by path convention when no --test was given
@@ -351,7 +354,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:971
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1022
     def autopair!(config); end
 
     # Pairs each source with its conventional tests and any matching
@@ -364,7 +367,7 @@ class Mutineer::CLI
     # @return [Array(Array<Array(String, Array<String>)>, Array<String>)]
     #   paired rows of [source, tests], then unpaired paths.
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:826
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:877
     def convention_pairs(config, resolved: T.unsafe(nil)); end
 
     # Formats the dry run's declined count: the total, then each operator's
@@ -375,7 +378,7 @@ class Mutineer::CLI
     # @param since [String, nil] the `--since` ref, when set.
     # @return [String] e.g. `2 declined (range: 2)`.
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1511
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1563
     def declined_summary(declined, since:); end
 
     # Runs dry-run mode. Reuses JobPlan.collect_jobs (+ scope_since) so the
@@ -386,7 +389,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1388
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1440
     def dry_run(config); end
 
     # The dry-run unpaired clause. A run with tests, or with no unpaired
@@ -398,7 +401,7 @@ class Mutineer::CLI
     # @param jobs [Array] scheduled jobs after `--since`.
     # @return [String] the clause, without a leading semicolon.
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1461
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1513
     def dry_run_unpaired_clause(config, jobs); end
 
     # Executes the run command.
@@ -406,7 +409,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1069
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1120
     def execute(config); end
 
     # Expand each typed --test value before a run. A blank value exits 2.
@@ -420,14 +423,24 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:853
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:904
     def expand_tests!(config); end
+
+    # True when a word of the command holds %{files} but is not exactly %{files}.
+    # An unclosed quote cannot be split; the run reports that, so it counts as false here.
+    #
+    # @api private
+    # @param command [String] the --test-command text.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:653
+    def files_in_longer_word?(command); end
 
     # Lists available operators.
     #
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:443
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:466
     def list_operators; end
 
     # Old-format ignore matches from the paired run plus sources pairing
@@ -437,7 +450,7 @@ class Mutineer::CLI
     # @param unpaired [Hash{String => Array}] the same from unpaired sources.
     # @return [Hash{String => Array}]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1295
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1347
     def merged_legacy_matches(paired, unpaired); end
 
     # Rewrites old-format ids in the loaded `.mutineer.yml` `ignore:` list.
@@ -452,7 +465,7 @@ class Mutineer::CLI
     # @param file_path [String] the `.mutineer.yml` to edit.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:376
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:399
     def migrate(config, file_path); end
 
     # Usage text when a directory or glob matched no test file.
@@ -462,7 +475,7 @@ class Mutineer::CLI
     # @param kind [Symbol] :directory or :glob.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:899
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:950
     def no_test_match_message(value, kind); end
 
     # A missing/unreadable/unparseable baseline is a usage error (exit 2),
@@ -474,7 +487,7 @@ class Mutineer::CLI
     # @param path [String] baseline file path.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1005
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1056
     def preflight_baseline!(path); end
 
     # Preflights an output path. A missing parent is a usage error (exit 2),
@@ -490,7 +503,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration (for the cache directory).
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1046
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1097
     def preflight_output!(path, config); end
 
     # #281: a report written over its own baseline turns a failed gate into the
@@ -506,7 +519,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration (output and baseline set).
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1024
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1075
     def preflight_same_file!(config); end
 
     # Warn or resolve the optional `tests:` map before pairing. With `--test`
@@ -520,7 +533,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:932
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:983
     def prepare_test_map!(config); end
 
     # Prints the value `run` would use for one setting, resolved from the same
@@ -534,7 +547,7 @@ class Mutineer::CLI
     # @param key [String, nil] the setting name.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:353
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:376
     def print_setting(config, key); end
 
     # Replaces `path` with `contents` without truncating the original first.
@@ -549,7 +562,7 @@ class Mutineer::CLI
     # @param contents [String] the full new text.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:416
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:439
     def replace_file(path, contents); end
 
     # Runs the requested command after validation.
@@ -557,7 +570,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:455
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:478
     def run(config); end
 
     # Parses arguments, executes the command, and exits.
@@ -565,7 +578,7 @@ class Mutineer::CLI
     # @param argv [Array<String>] raw command-line arguments.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:155
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:156
     def start(argv); end
 
     # Keep the first spelling of one absolute test path.
@@ -577,7 +590,7 @@ class Mutineer::CLI
     # @param path [String] path as it should be stored.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:914
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:965
     def store_test_path(tests, seen, root, path); end
 
     # The tier-2 operators not in the active set, as a one-line hint (or nil when
@@ -586,7 +599,7 @@ class Mutineer::CLI
     # @param active [Array<String>, nil] active operator names.
     # @return [String, nil] hint text or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1228
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1280
     def tier2_hint(active); end
 
     # `ignore:` ids that match no mutant in this run's sources and operators.
@@ -604,7 +617,7 @@ class Mutineer::CLI
     #   `:dropped_id_map`).
     # @return [Array<String>] unmatched ids.
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1270
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1322
     def unmatched_ignore_ids(config, extras); end
 
     # Formats the dry run's count of methods with no mutants (#386). Under
@@ -616,7 +629,7 @@ class Mutineer::CLI
     # @param since [String, nil] unused; kept for call-site symmetry with {declined_summary}.
     # @return [String] e.g. `no mutants in 1 of 2 methods`.
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1500
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1552
     def unmutated_summary(unmutated, subjects, since:); end
 
     # Flag validation: every flag/usage failure exits 2, consistent with the
@@ -626,7 +639,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:527
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:550
     def validate!(config); end
 
     # --daemon selects the persistent-daemon backend (boot once, fork per mutant,
@@ -639,7 +652,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:626
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:668
     def validate_daemon!(config); end
 
     # --matrix runs on the in-process backend and needs every mutant's whole
@@ -650,21 +663,22 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:741
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:782
     def validate_matrix!(config); end
 
     # Validate path existence up front so a typo is a clean usage error (exit 2),
     # not an Errno::ENOENT backtrace from deep in the run. Flag checks run first
     # so a bad flag still reports the flag, not the missing file. A `load_path`
-    # entry must be a directory (#491). --test-command skips that check: it
-    # does not use the directories and only warns. Config.parse has already
-    # checked the value's shape in every mode.
+    # entry must be a directory (#491). Under --test-command an entry must
+    # also have no path separator, as it goes in RUBYLIB; there an entry that
+    # fails either check only warns and is skipped, until 2.0 (#535).
+    # Config.parse has already checked the value's shape in every mode.
     #
     # @api private
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:801
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:843
     def validate_paths!(config); end
 
     # --since needs a real git repo and a resolvable ref; either failure is a
@@ -674,7 +688,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:773
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:814
     def validate_since!(config); end
 
     # --test-command runs the target suite in the app's own runtime. Validate its
@@ -688,17 +702,19 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:581
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:604
     def validate_test_command!(config); end
 
-    # The --test-command text must not be blank and must contain %{files}.
+    # The --test-command text must not be blank and must contain %{files} as a word of its own
+    # (only a whole word is replaced, see {ExternalBackend.build_argv}; a word such as
+    # --files=%{files} would reach the command unchanged).
     # It prints nothing when the text is valid, so a second call is safe.
     #
     # @api private
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:606
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:631
     def validate_test_command_shape!(config); end
 
     # Warns when a reload left a class with more callbacks than it had (#479):
@@ -714,7 +730,7 @@ class Mutineer::CLI
     #   from {JobPlan.callback_growth_rows}.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1315
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1367
     def warn_callback_growth(rows); end
 
     # Warns once when the loaded .mutineer.yml sits outside the run directory
@@ -727,7 +743,7 @@ class Mutineer::CLI
     # @param project_root [String] the run directory ids are relative to.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1246
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1298
     def warn_config_root_mismatch(file_path, project_root); end
 
     # Says why a run has no mutants, on stderr for every format. A --since run
@@ -744,7 +760,7 @@ class Mutineer::CLI
     #   pairing skipped. nil means the count failed.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1170
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1222
     def warn_empty_run(config, extras, unpaired = T.unsafe(nil)); end
 
     # Warns once that the --baseline file stores old-format ids (#126), so the
@@ -753,7 +769,7 @@ class Mutineer::CLI
     #
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1374
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1426
     def warn_legacy_baseline; end
 
     # Warns once per old-format `ignore:` entry (#126), naming each new id it
@@ -768,7 +784,7 @@ class Mutineer::CLI
     #   entry => one `{id:, file:, subject:}` hash per matched mutant.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1352
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1404
     def warn_legacy_ignore_matches(matches); end
 
     # Warns once per `ignore:` entry that matched no mutant (#377). The text
@@ -779,7 +795,7 @@ class Mutineer::CLI
     # @param ids [Array<String>] unmatched ids, in file order.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1334
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1386
     def warn_unmatched_ignores(ids); end
 
     # Prints one stderr line per source whose mutant count failed.
@@ -789,7 +805,7 @@ class Mutineer::CLI
     # @param failures [Array<Hash>] `{file:, error:}` rows from {JobPlan.unpaired_counts}.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:1482
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:1534
     def warn_unpaired_count_failures(failures); end
 
     # Warns when `--coverage-from` is set on a run that captures no coverage.
@@ -798,7 +814,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:663
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:704
     def warn_unused_coverage_from(config); end
 
     # `--dry-run` prints a candidate list; `--format html` never renders one,
@@ -808,7 +824,7 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:701
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:742
     def warn_unused_dry_run_settings(config); end
 
     # A backend that never reads a setting the user set would silently do
@@ -823,7 +839,7 @@ class Mutineer::CLI
     # @param keys [Array<Symbol>] the settings that backend ignores.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:725
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:766
     def warn_unused_settings(config, backend, keys); end
 
     # Says when `since_paired_tests` is on under `--since` but the run keeps
@@ -839,31 +855,31 @@ class Mutineer::CLI
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/cli.rb:684
+    # pkg:gem/mutineer#lib/mutineer/cli.rb:725
     def warn_unused_since_paired_tests(config); end
   end
 end
 
 # Command-line usage banner.
 #
-# pkg:gem/mutineer#lib/mutineer/cli.rb:41
+# pkg:gem/mutineer#lib/mutineer/cli.rb:42
 Mutineer::CLI::BANNER = T.let(T.unsafe(nil), String)
 
 # Settings `mutineer config` prints. The GitHub Action asks for these
 # (#394), so it does not copy the CLI's precedence and flag rules.
 #
-# pkg:gem/mutineer#lib/mutineer/cli.rb:341
+# pkg:gem/mutineer#lib/mutineer/cli.rb:364
 Mutineer::CLI::PRINTABLE_SETTINGS = T.let(T.unsafe(nil), Array)
 
 # How to run a source that pairing skipped.
 # The reporter keeps its own copy of the longer hint.
 #
-# pkg:gem/mutineer#lib/mutineer/cli.rb:38
+# pkg:gem/mutineer#lib/mutineer/cli.rb:39
 Mutineer::CLI::UNPAIRED_RUN_HINT = T.let(T.unsafe(nil), String)
 
 # Where each setting a backend may ignore applies, for the warning.
 #
-# pkg:gem/mutineer#lib/mutineer/cli.rb:650
+# pkg:gem/mutineer#lib/mutineer/cli.rb:692
 Mutineer::CLI::UNUSED_SETTING_SCOPE = T.let(T.unsafe(nil), Hash)
 
 # Config file name.
@@ -2037,7 +2053,7 @@ end
 
 # A `--coverage-from` capture that cannot be read, or does not fit this run.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:29
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:32
 class Mutineer::CoverageFromError < ::StandardError; end
 
 # Maps `(source_file, line) -> [test_files]` so each mutant runs only against
@@ -2057,18 +2073,19 @@ class Mutineer::CoverageMap
   include ::Mutineer::CoverageMap::CaptureReuse
   include ::Mutineer::CoverageMap::Capture
   include ::Mutineer::CoverageMap::Cache
+  include ::Mutineer::CoverageMap::WorkTreeCheck
   include ::Mutineer::CoverageMap::SkeletonDigest
   include ::Mutineer::CoverageMap::Recording
   include ::Mutineer::CoverageMap::CleanCheck
   include ::Mutineer::CoverageMap::ChildScripts
 
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:174
-  def initialize(source_paths:, test_paths:, cache_dir: T.unsafe(nil), load_paths: T.unsafe(nil), project_root: T.unsafe(nil), capture_timeout: T.unsafe(nil), boot_path: T.unsafe(nil), framework: T.unsafe(nil), verbose: T.unsafe(nil), require_paths: T.unsafe(nil), coverage_from: T.unsafe(nil), extra_load_paths: T.unsafe(nil)); end
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:178
+  def initialize(source_paths:, test_paths:, cache_dir: T.unsafe(nil), load_paths: T.unsafe(nil), project_root: T.unsafe(nil), capture_timeout: T.unsafe(nil), boot_path: T.unsafe(nil), framework: T.unsafe(nil), verbose: T.unsafe(nil), require_paths: T.unsafe(nil), coverage_from: T.unsafe(nil), extra_load_paths: T.unsafe(nil), own_paths: T.unsafe(nil), work_tree: T.unsafe(nil), preloaded_owners: T.unsafe(nil)); end
 
   # Standalone entry: load the cached map when the content digest matches,
   # otherwise rebuild from subprocesses and overwrite the cache.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:207
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:220
   def build_or_load; end
 
   # Boot-mode build: Coverage is already running in the parent (started before
@@ -2081,7 +2098,7 @@ class Mutineer::CoverageMap
   # The lines that ran during boot are read here on every run, cache or not:
   # the boot runs every time, and no test is credited with those lines.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:221
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:234
   def build_via_fork(after_fork: T.unsafe(nil)); end
 
   # Seconds the separate clean checks ran tests ({#verify_cached_clean},
@@ -2091,7 +2108,7 @@ class Mutineer::CoverageMap
   #
   # @return [Float, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:110
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:114
   def clean_check_seconds; end
 
   # Clean checks that hit their deadline, keyed like {#failed_clean_tests},
@@ -2101,16 +2118,16 @@ class Mutineer::CoverageMap
   #
   # @return [Hash{String => Numeric}]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:102
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:106
   def clean_timeouts; end
 
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:93
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:97
   def failed_clean_details; end
 
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:93
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:97
   def failed_clean_tests; end
 
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:93
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:97
   def failed_test_files; end
 
   # True for the map the daemon returns when it could not build one: it
@@ -2120,7 +2137,7 @@ class Mutineer::CoverageMap
   #
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:236
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:249
   def fallback?; end
 
   # The source lines that ran while the app booted or the sources and the
@@ -2131,7 +2148,7 @@ class Mutineer::CoverageMap
   #
   # @return [Set<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:119
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:123
   def load_lines; end
 
   # The source methods that were called while the app booted or the sources
@@ -2141,10 +2158,10 @@ class Mutineer::CoverageMap
   #
   # @return [Set<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:127
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:131
   def load_methods; end
 
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:93
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:97
   def map; end
 
   # True when the method whose `def` starts at `line` and `column` of `file`
@@ -2155,7 +2172,7 @@ class Mutineer::CoverageMap
   # @param column [Integer] 0-based byte column of the `def`.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:289
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:303
   def method_ran_at_load?(file, line, column); end
 
   # Per-method taint. A mutant on a line whose enclosing method got zero
@@ -2171,7 +2188,7 @@ class Mutineer::CoverageMap
   # @param line_range [Range] 1-based enclosing-method line range.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:329
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:343
   def method_uncapturable?(file, line_range); end
 
   # The covering `tests` of a mutant in `file`, in the order a mutant run
@@ -2182,7 +2199,8 @@ class Mutineer::CoverageMap
   # (`log2(seconds - fastest + 1)`), so files of close cost keep their path
   # order when a rebuild measures them again. Taking off the fastest
   # captured file's time removes the startup cost every standalone capture
-  # pays; a failed capture is timed again on each run, so it does not count.
+  # pays; a failed capture is timed again on each run, so it does not count,
+  # and its own cost below that floor counts as the floor.
   # A run that stops at the first failure then reaches a fast killing test
   # before a slow file uses up the timeout.
   #
@@ -2190,13 +2208,13 @@ class Mutineer::CoverageMap
   # @param tests [Array<String>] project-relative test paths from {#tests_for}.
   # @return [Array<String>] the same paths, reordered.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:260
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:274
   def order_tests(file, tests); end
 
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:93
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:97
   def phase_a_ran; end
 
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:93
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:97
   def project_root; end
 
   # True when `file:line` ran while the app booted or the sources loaded
@@ -2206,14 +2224,14 @@ class Mutineer::CoverageMap
   # @param line [Integer] 1-based line.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:278
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:292
   def ran_at_load?(file, line); end
 
   # Lookup: the test files that cover `file:line`, or [] when none do.
   # Per-file granularity; upgrade to per-method when throughput warrants
   # (requires Minitest method isolation + finer Coverage tracking).
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:241
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:254
   def tests_for(file, line); end
 
   # Seconds each test file took to capture, keyed by project-relative path
@@ -2221,7 +2239,7 @@ class Mutineer::CoverageMap
   #
   # @return [Hash{String => Float}]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:133
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:137
   def timings; end
 
   # Is this source file's empty coverage the result of an *errored* capture
@@ -2240,7 +2258,7 @@ class Mutineer::CoverageMap
   # persist per-file coverage per successful run and diff against the failed
   # set, or record test->source targets explicitly.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:308
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:322
   def uncapturable_source?(file); end
 
   private
@@ -2249,7 +2267,7 @@ class Mutineer::CoverageMap
   #
   # @return [Array<String>] absolute load paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:405
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:419
   def abs_load_paths; end
 
   # The sources, then the `--require` files, in the order standalone
@@ -2258,14 +2276,14 @@ class Mutineer::CoverageMap
   # @api private
   # @return [Array<String>] absolute paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:400
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:414
   def abs_preload_paths; end
 
   # Returns absolute source paths.
   #
   # @return [Array<String>] absolute source paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:393
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:407
   def abs_source_paths; end
 
   # Expands a path relative to the project root (see {ProjectPath.absolute}).
@@ -2274,7 +2292,7 @@ class Mutineer::CoverageMap
   # @param path [String] path to expand.
   # @return [String] absolute path.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:419
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:433
   def absolute(path); end
 
   # Loads the test files and installs {MinitestIntegration::FileOrder} so the
@@ -2287,7 +2305,7 @@ class Mutineer::CoverageMap
   #   one inspected string or several joined by commas.
   # @return [String] Ruby script text.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:349
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:363
   def minitest_file_order_setup(files_list_source); end
 
   # Relativizes a path against the project root (see {ProjectPath.relative}).
@@ -2296,7 +2314,7 @@ class Mutineer::CoverageMap
   # @param path [String] path to relativize.
   # @return [String] relative path, or an absolute path when outside the root.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:412
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:426
   def relativize(path); end
 
   # Ruby source that keeps spec files in the order given, the same hook as
@@ -2307,7 +2325,7 @@ class Mutineer::CoverageMap
   # @param spec_list_source [String] Ruby source for the spec path arguments.
   # @return [String] Ruby script text.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:382
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:396
   def rspec_order_preamble(spec_list_source); end
 
   # Installs the RSpec seed watcher. The subprocess must do this before it
@@ -2316,7 +2334,7 @@ class Mutineer::CoverageMap
   # @api private
   # @return [String] Ruby script text.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:367
+  # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:381
   def rspec_seed_install; end
 
   class << self
@@ -2341,21 +2359,21 @@ class Mutineer::CoverageMap
     # @param fallback [Boolean] the daemon could not build a map ({#fallback?}).
     # @return [Mutineer::CoverageMap] a query-only map.
     #
-    # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:155
+    # pkg:gem/mutineer#lib/mutineer/coverage_map.rb:159
     def from_data(map:, failed_test_files:, project_root:, failed_clean_tests: T.unsafe(nil), failed_clean_details: T.unsafe(nil), load_lines: T.unsafe(nil), load_methods: T.unsafe(nil), timings: T.unsafe(nil), clean_timeouts: T.unsafe(nil), clean_check_seconds: T.unsafe(nil), fallback: T.unsafe(nil)); end
   end
 end
 
 # Cap for a failing clean-suite report on the SmokeCheckError line (#360).
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:73
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:77
 Mutineer::CoverageMap::CLEAN_FAILURE_DETAIL_LIMIT = T.let(T.unsafe(nil), Integer)
 
 # The combined clean check runs the clean-check test files in one process.
 # Its deadline is this factor times the summed capture seconds of those
 # files, and never less than the capture timeout.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:57
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:61
 Mutineer::CoverageMap::COMBINED_TIMEOUT_FACTOR = T.let(T.unsafe(nil), Float)
 
 # Checks if the cached map is still current, and applies a full cache hit
@@ -2377,7 +2395,7 @@ module Mutineer::CoverageMap::Cache
   # @param cached [Hash] parsed coverage.json.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:75
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:85
   def apply_cache(cached); end
 
   # Rebuilds the tests in `plan` and keeps the rest. Returns false when the
@@ -2392,7 +2410,7 @@ module Mutineer::CoverageMap::Cache
   # @param after_fork [Proc, nil] boot-mode fork hook.
   # @return [Boolean] true when the partial map was saved.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:154
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:164
   def apply_partial(plan, cached, after_fork); end
 
   # True when `cached` is a complete map for this exact run: same digest,
@@ -2419,21 +2437,28 @@ module Mutineer::CoverageMap::Cache
   def dependencies_match?(cached, except: T.unsafe(nil)); end
 
   # Adds the load_path directories (#491) to `digest`, in the written
-  # order, with the name and content of every `.rb` file under each. A
+  # order, with the name and content of every file under each (#548:
+  # data such as YAML or JSON too, and a name that starts with a dot).
+  # A `.git` folder or file is left out: git rewrites it on its own. The
+  # glob does not enter a folder reached through a symlink (#602). A
   # directory can change which file a test loads while every file the
-  # last capture loaded stays the same: a reorder (#536), a new file that
-  # shadows one in a later directory (#544), an edit outside the project
-  # root, where loaded files are not fingerprinted (#539). Each forces a
-  # full capture. The run's sources and tests are left out: their own
-  # fingerprints decide a partial recapture (#421). Adds nothing without
-  # load_path, so those runs keep their digest. The files are read once
-  # for each map, though a run computes its digests more than once.
+  # last capture loaded stays the same: a reorder (#536), a new file
+  # that shadows one in a later directory (#544), an edit outside the
+  # project root, where loaded files are not fingerprinted (#539).
+  # Each forces a full capture. The run's sources and tests are left
+  # out: their own fingerprints decide a partial recapture (#421).
+  # Mutineer's own files are left out too (the cache file, the report,
+  # the baseline, {WorkTreeCheck#own_path?}, and those of the saved map,
+  # {#saved_own_rels}): a run writes them, so the next run would capture
+  # every test again. Adds nothing without load_path, so those runs keep
+  # their digest. The files are read once for each map, though a run
+  # computes its digests more than once.
   #
   # @api private
   # @param digest [Digest::SHA256]
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:324
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:341
   def digest_extra_load_dirs(digest); end
 
   # Removes `rel` from every map entry and forgets its timing.
@@ -2442,7 +2467,7 @@ module Mutineer::CoverageMap::Cache
   # @param rel [String] project-relative test path.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:189
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:199
   def drop_test(rel); end
 
   # Hex digest of the load_path directories and their files, for
@@ -2451,7 +2476,7 @@ module Mutineer::CoverageMap::Cache
   # @api private
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:335
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:352
   def extra_load_dirs_key; end
 
   # Byte fingerprint of a file for cache dependency checks.
@@ -2472,7 +2497,7 @@ module Mutineer::CoverageMap::Cache
   # @param changed_sources [Array<String>] project-relative source paths.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:212
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:222
   def load_record_changed?(cached, changed_sources); end
 
   # Conventional tests for `source_rel` that are in `test_rels`.
@@ -2482,7 +2507,7 @@ module Mutineer::CoverageMap::Cache
   # @param test_rels [Set<String>] project-relative test paths.
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:288
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:298
   def paired_among(source_rel, test_rels); end
 
   # True when the conventional pair for any run source is a different set
@@ -2493,7 +2518,7 @@ module Mutineer::CoverageMap::Cache
   # @param new_rels [Array<String>] project-relative tests in this run.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:276
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:286
   def pairing_sets_changed?(old_rels, new_rels); end
 
   # True when `cached` has the keys {PARTIAL_CACHE_KEYS} names.
@@ -2502,7 +2527,7 @@ module Mutineer::CoverageMap::Cache
   # @param cached [Hash] parsed coverage.json.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:65
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:75
   def partial_cache?(cached); end
 
   # True when a recaptured standalone test saw different load lines than
@@ -2512,7 +2537,7 @@ module Mutineer::CoverageMap::Cache
   # @param cached [Hash] parsed coverage.json.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:227
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:237
   def partial_load_diverged?(cached); end
 
   # How to recapture part of `cached`, or nil when the run must capture
@@ -2524,7 +2549,7 @@ module Mutineer::CoverageMap::Cache
   # @param cached [Hash, nil] parsed coverage.json.
   # @return [Hash, nil] `"removed"`, `"recapture"`, and `"changed_sources"`.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:98
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:108
   def partial_plan(cached); end
 
   # Writes the current fingerprint of each `rels` entry over the cached one.
@@ -2535,7 +2560,7 @@ module Mutineer::CoverageMap::Cache
   # @param rels [Array<String>] project-relative paths.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:241
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:251
   def refresh_dependency_fingerprints(rels); end
 
   # Digest of everything that forces a full capture except source and test
@@ -2545,8 +2570,22 @@ module Mutineer::CoverageMap::Cache
   # @api private
   # @return [String] hex digest.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:358
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:404
   def run_inputs_digest; end
+
+  # The own files that the map this run compares with recorded ({#save}):
+  # those of the `--coverage-from` capture, or of the cache file. That
+  # run's report, written after it took its key, is then not a load_path
+  # change for this run, as {WorkTreeCheck} reads the same list. Only
+  # one run back: {#save} records this run's own files only, so a path
+  # that stops being Mutineer output counts again a run later. Empty
+  # when the file is missing, unreadable or has no git record.
+  #
+  # @api private
+  # @return [Array<String>] project-relative paths.
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:388
+  def saved_own_rels; end
 
   # Puts every map entry in `@test_paths` order, which is the order a full
   # capture records tests.
@@ -2554,7 +2593,7 @@ module Mutineer::CoverageMap::Cache
   # @api private
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:200
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:210
   def sort_map_entries; end
 
   # Project-relative paths of this run's sources.
@@ -2562,7 +2601,7 @@ module Mutineer::CoverageMap::Cache
   # @api private
   # @return [Set<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:298
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:308
   def source_rels; end
 
   # Fingerprint of each test file, by project-relative path.
@@ -2570,7 +2609,7 @@ module Mutineer::CoverageMap::Cache
   # @api private
   # @return [Hash{String => String}]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:306
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:316
   def test_fingerprints; end
 
   # Tests in `map` entries whose source is one of `source_rels`.
@@ -2580,8 +2619,18 @@ module Mutineer::CoverageMap::Cache
   # @param source_rels [Array<String>] project-relative source paths.
   # @return [Array<String>] project-relative test paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:258
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:268
   def tests_in_source_entries(map, source_rels); end
+
+  # True when `timings` is nil or a Hash of finite, non-negative numbers, so a
+  # hand-edited cache cannot raise in test ordering (#546).
+  #
+  # @api private
+  # @param timings [Object] the `"timings"` entry of a parsed coverage.json.
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/cache.rb:66
+  def well_formed_timings?(timings); end
 end
 
 # Captures per-test coverage, in a child Ruby or in a fork of the booted
@@ -2605,20 +2654,21 @@ module Mutineer::CoverageMap::Capture
   # @param payload [Hash] wrapped capture with string keys.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:233
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:239
   def accept_capture_payload(test_path, payload); end
 
   # Records a {#fork_capture} result. Hash = capture result, String = error
   # diagnostic from the child, :timeout = the capture deadline passed, nil =
   # pipe gone / empty. The String diagnostic is what becomes an
-  # :uncapturable status.
+  # :uncapturable status. It is printed with or without `--verbose` (#537):
+  # one line without it, the full message and the first frame with it.
   #
   # @api private
   # @param test_path [String] test file path.
   # @param payload [Hash, String, Symbol, nil] what {#fork_capture} returned.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:86
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:87
   def accept_fork_payload(test_path, payload); end
 
   # Spawns a fresh `ruby` reading an inline script from stdin. A fork would
@@ -2626,7 +2676,7 @@ module Mutineer::CoverageMap::Capture
   # before any source is loaded. Returns the wrapped capture payload
   # (`passed` + `coverage`), or nil when the subprocess failed (logged + skipped).
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:186
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:192
   def capture(test_path); end
 
   # Human description of a child Process::Status for capture diagnostics.
@@ -2635,7 +2685,7 @@ module Mutineer::CoverageMap::Capture
   # @param status [Process::Status] the reaped child status.
   # @return [String] e.g. "killed by signal 9 (SIGKILL)" or "exit status 1".
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:173
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:179
   def describe_status(status); end
 
   # Records a failed coverage capture.
@@ -2645,7 +2695,7 @@ module Mutineer::CoverageMap::Capture
   # @param reason [String] failure reason.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:205
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:211
   def fail_test(test_path, reason); end
 
   # Fork the booted parent, run one test under the inherited Coverage, and
@@ -2654,7 +2704,7 @@ module Mutineer::CoverageMap::Capture
   # :timeout after `@capture_timeout` (see {#await_child}). Reuses the same
   # fork + Marshal-over-pipe + hard-exit! discipline as WorkerPool/Isolation.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:102
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:101
   def fork_capture(abs_test, abs_sources, after_fork); end
 
   # Runs standalone coverage capture.
@@ -2692,7 +2742,7 @@ module Mutineer::CoverageMap::Capture
   # @param payload [Object] parsed subprocess output or forked Marshal value.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:221
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture.rb:227
   def wrapped_capture?(payload); end
 end
 
@@ -2718,7 +2768,7 @@ module Mutineer::CoverageMap::CaptureReuse
   # @return [Hash] the parsed coverage.json.
   # @raise [Mutineer::CoverageFromError] when it cannot be read or does not fit.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:149
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:172
   def accepted_capture; end
 
   # Shared cache dance for both build paths: hit the digest-keyed cache, else
@@ -2739,7 +2789,7 @@ module Mutineer::CoverageMap::CaptureReuse
   # @param cached [Object] the parsed coverage.json.
   # @return [String, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:168
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:191
   def capture_mismatch(cached); end
 
   # The tests the clean check runs: the tests that cover a line of this run's
@@ -2755,7 +2805,7 @@ module Mutineer::CoverageMap::CaptureReuse
   # @api private
   # @return [Array<String>] the `--test` paths in this set, in their order.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:77
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:99
   def clean_check_test_paths; end
 
   # The source path of a "file:line" or "file:line:column" key.
@@ -2763,7 +2813,7 @@ module Mutineer::CoverageMap::CaptureReuse
   # @param key [String] a map, load line or load method key.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:245
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:273
   def key_source(key); end
 
   # This run's sources whose load lines or load methods differ in the capture.
@@ -2773,7 +2823,7 @@ module Mutineer::CoverageMap::CaptureReuse
   # @param sources [Set<String>] project-relative source paths.
   # @return [Array<String>] the sources that differ, sorted.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:228
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:256
   def load_mismatch(cached, sources); end
 
   # Takes the map from the `--coverage-from` capture instead of capturing,
@@ -2789,14 +2839,14 @@ module Mutineer::CoverageMap::CaptureReuse
   # @return [Mutineer::CoverageMap] self.
   # @raise [Mutineer::CoverageFromError] when the capture does not fit.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:125
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:147
   def reuse_capture(after_fork); end
 
   # Fingerprint of each source, by project-relative path.
   #
   # @return [Hash{String => String}]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:237
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:265
   def source_fingerprints; end
 
   # Tells the user on stderr how many test files the clean check left out
@@ -2810,7 +2860,7 @@ module Mutineer::CoverageMap::CaptureReuse
   #   alone, so only the together check leaves files out.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:97
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:119
   def warn_unchecked(label, checked, miss: T.unsafe(nil)); end
 
   # True when every entry the reuse reads has the type {#save} writes, so a
@@ -2820,7 +2870,7 @@ module Mutineer::CoverageMap::CaptureReuse
   # @param cached [Hash] the parsed coverage.json.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:213
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/capture_reuse.rb:240
   def well_formed_capture?(cached); end
 end
 
@@ -3181,7 +3231,7 @@ end
 
 # Seconds per coverage subprocess before the parent kills it.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:52
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:56
 Mutineer::CoverageMap::DEFAULT_CAPTURE_TIMEOUT = T.let(T.unsafe(nil), Integer)
 
 # Decides if a failed test file blames a source file. A blamed source
@@ -3348,7 +3398,7 @@ end
 # file the run did not select. A standalone hit rebuilds when this list
 # no longer matches.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:91
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:95
 Mutineer::CoverageMap::LOAD_LINE_PAIRS = T.let(T.unsafe(nil), String)
 
 # Key in coverage.json that marks a map built after #426. Standalone
@@ -3357,33 +3407,33 @@ Mutineer::CoverageMap::LOAD_LINE_PAIRS = T.let(T.unsafe(nil), String)
 # way and is rebuilt once. Boot and daemon maps already omitted those
 # lines; a hit there does not read the key.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:80
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:84
 Mutineer::CoverageMap::NARROW_LOAD_LINES = T.let(T.unsafe(nil), String)
 
 # Keys a cache needs before a method-body edit can recapture part of the
 # map (#421). A cache saved before these keys existed is rebuilt once.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:84
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:88
 Mutineer::CoverageMap::PARTIAL_CACHE_KEYS = T.let(T.unsafe(nil), Array)
 
 # The redaction module, by absolute path, for the subprocess scripts: they
 # write a failing test's report, or a load error, to the inherited stderr,
 # and either can quote DATABASE_URL.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:70
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:74
 Mutineer::CoverageMap::REDACTION_PATH = T.let(T.unsafe(nil), String)
 
 # File descriptor in a capture subprocess that carries the JSON result to
 # the parent. Stdout stays free for test output, which goes to File::NULL.
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:61
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:65
 Mutineer::CoverageMap::RESULT_FD = T.let(T.unsafe(nil), Integer)
 
 # Seconds a capture waits for its result after the child exits in time.
 # The result is already in the pipe then; the wait only lets the reader
 # thread run, even when the capture deadline has passed (#129).
 #
-# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:66
+# pkg:gem/mutineer#lib/mutineer/coverage_map.rb:70
 Mutineer::CoverageMap::RESULT_GRACE = T.let(T.unsafe(nil), Integer)
 
 # Records the lines that each test file covers, the lines that ran at load,
@@ -3727,7 +3777,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @api private
   # @return [String] cache file path.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:399
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:400
   def cache_path; end
 
   # Digest each file's ROLE + relative path + content length + content, plus
@@ -3757,7 +3807,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @param paths [Array<String>] paths in the digest group.
   # @return [Array(String, String, Array<String>)] grouped digest data.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:368
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:369
   def digest_group(digest, role, paths); end
 
   # boot_path and require_paths are require-style paths (e.g. "config/environment",
@@ -3765,7 +3815,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # ".rb", then a native extension. A folder of the same name (lib/my_gem/ next to
   # lib/my_gem.rb) is not the file.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:356
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:357
   def digest_path(path); end
 
   # Adds the test seed inputs to `digest`. The seed sets the test order, and
@@ -3781,7 +3831,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @param digest [Digest::SHA256] the digest to update.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:267
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:268
   def digest_test_seed(digest); end
 
   # Yields each `def` in `node`, including defs nested in another body.
@@ -3823,7 +3873,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @param listings [Hash{String => Array<String>}] directory children, filled once.
   # @return [Array<String>] project-relative paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:331
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:332
   def owner_files(root, base, listings); end
 
   # Longer source files that can take a split test from a configured source.
@@ -3837,7 +3887,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   #
   # @return [Array<String>] project-relative paths, sorted.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:291
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:292
   def ownership_paths; end
 
   # {#owner_files} inside the pack of a pack source, with the pack path in
@@ -3849,7 +3899,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @param listings [Hash{String => Array<String>}] directory children, filled once.
   # @return [Array<String>] project-relative paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:315
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:316
   def pack_owner_files(rel, root, listings); end
 
   # True when `cached` records the same +PARALLEL_WORKERS+ value this process
@@ -3869,7 +3919,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @api private
   # @return [Hash, nil] cached payload.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:405
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:406
   def read_cache; end
 
   # Saves the coverage cache.
@@ -3877,7 +3927,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @api private
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:417
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:418
   def save; end
 
   # Digest of `abs` with each method body blanked, plus the line of every
@@ -3913,7 +3963,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # A configured source that resolves outside project_root would silently be
   # dropped (its coverage relativizes to an absolute path). Warn instead.
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:386
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:387
   def warn_external_sources; end
 
   # Warns when coverage capture was incomplete.
@@ -3921,7 +3971,7 @@ module Mutineer::CoverageMap::SkeletonDigest
   # @api private
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:442
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:446
   def warn_incomplete; end
 
   # Tells the user how many test files a partial recapture ran again.
@@ -3936,6 +3986,201 @@ module Mutineer::CoverageMap::SkeletonDigest
   # pkg:gem/mutineer#lib/mutineer/coverage_map/skeleton_digest.rb:211
   def warn_recaptured(recaptured, total); end
 end
+
+# Refuses a saved map when a file changed that no other cache check sees
+# (#595): a view, a fixture, a lock file, a Ruby file that no test had
+# loaded. The saved map records the commit of its run and a fingerprint of
+# each path that differed from that commit ({WorkTree.record}).
+#
+# These are private methods of {Mutineer::CoverageMap}. They read its
+# instance variables.
+#
+# @api private
+#
+# pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:14
+module Mutineer::CoverageMap::WorkTreeCheck
+  private
+
+  # True when no fingerprint the cache saved for `rel` equals the file
+  # now, so the digest, {Cache#partial_plan} or {Cache#dependencies_match?}
+  # handles the change. False when one of them equals it: the record of
+  # the last run says the file changed, so the cache took that print
+  # during the run (#604). One differing print is not enough: a source's
+  # loaded-file print is taken at its capture, its source print at save,
+  # and {Cache#partial_plan} reads only the second.
+  #
+  # @api private
+  # @param cached [Hash] parsed coverage.json.
+  # @param rel [String] path relative to the project root.
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:212
+  def cache_sees_change?(cached, rel); end
+
+  # The reason text for changed files: one path, or a count and up to
+  # {WORK_TREE_NAMES} paths. Nil when nothing changed.
+  #
+  # @api private
+  # @param changes [Hash{String => Symbol}] path => `:changed`, `:no_print` or `:during_run`, sorted by path.
+  # @param saved_name [String] "the saved map" or "the capture".
+  # @return [String, nil]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:105
+  def changed_files_reason(changes, saved_name); end
+
+  # The given paths whose git state differs now from this run's record,
+  # which a caller that boots an app took before the boot. So an edit
+  # during the boot counts too, which the start prints of {#cached_or}
+  # miss. {#unscoped_changes} uses it for the other files. It lists against the recorded commit, so a commit or checkout
+  # during the run does not hide an edit. When git fails now, every path
+  # counts as changed. Empty when the record has no commit.
+  #
+  # @api private
+  # @param rels [Array<String>] project-relative paths of the sources and tests.
+  # @return [Array<String>]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:186
+  def changed_since_record(rels); end
+
+  # The sources and tests whose fingerprint at save time differs from the
+  # one at the start of {#cached_or}, or whose git state differs from this
+  # run's record: they changed while this run was in progress, so the map may hold their old text (#604). {#save} keeps
+  # the list, and the next run captures every test. Catches a file that
+  # is edited again before the next run, which {#cache_sees_change?}
+  # cannot.
+  #
+  # @api private
+  # @param now [Hash{String => String}] fingerprints of the sources and tests at save time.
+  # @return [Array<String>] sorted project-relative paths.
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:171
+  def during_run_rels(now); end
+
+  # True when `rel` is a relative path with no `..` part and no NUL byte.
+  #
+  # @api private
+  # @param rel [Object]
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:52
+  def inside_rel?(rel); end
+
+  # True for a path in a place where Mutineer keeps its own state, which
+  # the tests of a project do not read: the `.mutineer` folder of the
+  # project root, `.mutineer.yml` in the project root (Config's file
+  # name), a file-swap lock or backup beside a source
+  # (FileSwap::LOCK_DIR_NAME, FileSwap::BACKUP_SUFFIX), a mutant temp
+  # file ({MUTANT_TEMP}), and the callback-growth log ({CALLBACK_LOG}).
+  #
+  # @api private
+  # @param rel [String] path relative to the project root.
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:250
+  def own_path?(rel); end
+
+  # The files this run writes or reads for itself, relative to the project
+  # root: its cache file and the temporary file of {#save}, the
+  # `--coverage-from` file, and the report and baseline. {#save} keeps the
+  # list in the record, so a later run does not take the report of this
+  # run for a project change.
+  #
+  # A file that does not exist yet, such as the report before the run
+  # writes it, is placed by the real path of its folder, so a folder
+  # reached through a symlink still gives the path git lists. A name that
+  # is not UTF-8 is left out: JSON cannot hold it, and a converted copy
+  # could match another file (`x\xFF` and `x?`). git then lists it as a
+  # path that cannot be fingerprinted.
+  #
+  # @api private
+  # @return [Array<String>]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:270
+  def own_rels; end
+
+  # `rel` with each control character as `?`: a file name can hold a
+  # newline or an escape character, and it goes into one stderr line.
+  #
+  # @api private
+  # @param rel [String] path relative to the project root.
+  # @return [String]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:229
+  def printable_path(rel); end
+
+  # The changed paths that no other cache check handles, each with its
+  # cause. A path is unchanged when its saved fingerprint equals the file
+  # now and the path did not change since this run's record. A source or
+  # a test of this run, and a Ruby file the saved map loaded, are left to
+  # their own checks, unless that check cannot see the change: the file
+  # changed while the last run was in progress, and the cache saved its
+  # new fingerprint (`:during_run`, #604).
+  #
+  # @api private
+  # @param cached [Hash] parsed coverage.json.
+  # @param now [Array<String>] paths that differ from the saved commit now.
+  # @return [Hash{String => Symbol}] path relative to the project root => cause, sorted by path.
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:135
+  def unscoped_changes(cached, now); end
+
+  # True when `record` has the shape {#save} writes. The commit must be a
+  # full commit id ({WorkTree::COMMIT_ID}) or nil: the cache file can be
+  # edited, and the commit goes to git as an argument. Each `"dirty"` key
+  # must be a path inside the root, as git lists it: the check reads that
+  # file.
+  #
+  # @api private
+  # @param record [Object] the `"work_tree"` entry of a parsed coverage.json.
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:39
+  def well_formed_work_tree?(record); end
+
+  # Why the work tree does not allow a reuse of `cached`, and a note for a
+  # reuse that goes on. Compares the saved record with the work tree now,
+  # and with `@work_tree`, the record of this run, so a file edited after
+  # that record (during the app boot) counts as changed. Prints nothing.
+  #
+  # @api private
+  # @param cached [Hash] parsed coverage.json with a well-formed `"work_tree"`.
+  # @param saved_name [String] what the user calls `cached`: "the saved map" or "the capture".
+  # @return [Array] the reason or nil, the note or nil, and for changed
+  #   files the full sorted path list (absent otherwise), for `--verbose`.
+  #
+  # pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:66
+  def work_tree_refusal(cached, saved_name = T.unsafe(nil)); end
+end
+
+# The callback-growth log of a reload or daemon run
+# (JobPlan.create_callback_growth_log). It is in TMPDIR, which can be
+# inside the project, and each run makes a new one.
+#
+# pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:238
+Mutineer::CoverageMap::WorkTreeCheck::CALLBACK_LOG = T.let(T.unsafe(nil), Regexp)
+
+# The reason when git cannot give the list of changed files.
+#
+# pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:28
+Mutineer::CoverageMap::WorkTreeCheck::GIT_FAILED = T.let(T.unsafe(nil), String)
+
+# A mutant temp file beside a source (OrphanGuard::TEMP_BASENAME). A
+# concurrent run can leave one there while this run takes its record.
+#
+# pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:233
+Mutineer::CoverageMap::WorkTreeCheck::MUTANT_TEMP = T.let(T.unsafe(nil), Regexp)
+
+# The line for a run that reuses a map with no git answer at all. #602
+# tracks the limits of this check. The remedy is to delete the cache
+# file, or for `--coverage-from` to capture again.
+#
+# pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:23
+Mutineer::CoverageMap::WorkTreeCheck::NO_GIT_NOTE = T.let(T.unsafe(nil), String)
+
+# Paths named in one stderr line.
+#
+# pkg:gem/mutineer#lib/mutineer/coverage_map/work_tree_check.rb:18
+Mutineer::CoverageMap::WorkTreeCheck::WORK_TREE_NAMES = T.let(T.unsafe(nil), Integer)
 
 # Daemon execution backend. Boots the app ONCE in a persistent subprocess under
 # the app's own bundle and forks per mutant, so a Rails run pays the boot cost
@@ -3972,7 +4217,7 @@ module Mutineer::DaemonBackend
     #   Only then does it check `shared_databases` after each mutant.
     # @return [Hash] the boot config shipped to the daemon.
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:587
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:588
     def boot_config(config, abs_tests, coverage: T.unsafe(nil), db_role: T.unsafe(nil), parallel: T.unsafe(nil)); end
 
     # Build the coverage map via a short-lived daemon (boots the app once, captures
@@ -3989,7 +4234,7 @@ module Mutineer::DaemonBackend
     # @param abs_tests [Array<String>] absolute --test paths.
     # @return [Mutineer::CoverageMap, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:156
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:157
     def build_coverage_map(config, abs_tests); end
 
     # Full daemon run: collect jobs, build the coverage map once, then execute
@@ -4016,7 +4261,7 @@ module Mutineer::DaemonBackend
     #   (its mutants are no_coverage, as in the full run), not a fallback (#496).
     # @return [Mutineer::CoverageMap, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:275
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:276
     def coverage_map_from_client(client, config, timing = T.unsafe(nil), narrowed: T.unsafe(nil)); end
 
     # Build the payload for one job, run it on the given daemon/worker, and attach
@@ -4036,7 +4281,7 @@ module Mutineer::DaemonBackend
     # @raise [Mutineer::DaemonBootError] when the daemon has given up; ends the run.
     # @return [Mutineer::Result] the decorated result.
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:501
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:502
     def job_result(job, req_id, client, worker, config, coverage_map, abs_tests, source_map); end
 
     # Boot the first daemon, copy worker databases, then read the coverage map
@@ -4054,7 +4299,7 @@ module Mutineer::DaemonBackend
     # @param timing [Hash] phase seconds; this fills boot, coverage and clean check.
     # @param narrowed [Boolean] passed to {coverage_map_from_client} (#496).
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:185
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:186
     def prepare_run(config, abs_tests, worker_count, timing = T.unsafe(nil), narrowed: T.unsafe(nil)); end
 
     # Map a daemon verdict string to a Result. The daemon reports the four
@@ -4066,7 +4311,7 @@ module Mutineer::DaemonBackend
     # @api private
     # @return [Mutineer::Result] the matching result.
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:635
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:639
     def result_for(verdict, details = T.unsafe(nil)); end
 
     # Parallel path: N daemon handles, each pinned to its own worker slot (own DB).
@@ -4083,7 +4328,7 @@ module Mutineer::DaemonBackend
     # @param timing [Hash] phase seconds; this adds the worker boots and sets the mutant runs.
     # @return [Array<Mutineer::Result>] one result per input job, in input order.
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:409
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:410
     def run_parallel(jobs, worker_count, config, abs_tests, coverage_map, source_map, prepare_client = T.unsafe(nil), timing = T.unsafe(nil)); end
 
     # Serial path: one worker daemon (worker 0), one mutant at a time. Honors
@@ -4101,7 +4346,7 @@ module Mutineer::DaemonBackend
     # @param timing [Hash] phase seconds; this adds the worker boot and sets the mutant runs.
     # @return [Array<Mutineer::Result>] results in input order.
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:362
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:363
     def run_serial(jobs, config, abs_tests, coverage_map, source_map, prepare_client = T.unsafe(nil), timing = T.unsafe(nil)); end
 
     # Removes daemon mutant files left in the source dirs, on every exit path.
@@ -4116,7 +4361,7 @@ module Mutineer::DaemonBackend
     # @param config [Mutineer::Config] the run config.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:129
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:130
     def sweep_daemon_temps(config); end
 
     # Stderr note when daemon coverage is unavailable (every kept test per mutant).
@@ -4127,7 +4372,7 @@ module Mutineer::DaemonBackend
     #   the mutants run against that narrowed list, not the full one (#496).
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:340
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:341
     def warn_coverage_fallback(reason = T.unsafe(nil), narrowed: T.unsafe(nil)); end
 
     # The worker count once the booted app's databases are known. Each worker
@@ -4144,7 +4389,7 @@ module Mutineer::DaemonBackend
     # @return [Integer] the workers to start.
     # @raise [Mutineer::ConfigError] when `shared` lists the primary database.
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:233
+    # pkg:gem/mutineer#lib/mutineer/daemon_backend.rb:234
     def worker_count_for(databases, shared, worker_count); end
   end
 end
@@ -4214,7 +4459,7 @@ class Mutineer::DaemonClient
   # @param gemfile [String, nil] BUNDLE_GEMFILE for the app's bundle (nil = app_root/Gemfile).
   # @param errio [IO] where daemon stderr is drained.
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:82
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:83
   def initialize(boot:, app_root:, ruby_version: T.unsafe(nil), gemfile: T.unsafe(nil), errio: T.unsafe(nil)); end
 
   # Ask the daemon to build the coverage map app-side and return it. One-shot
@@ -4228,7 +4473,7 @@ class Mutineer::DaemonClient
   #
   # @return [Hash, nil] the coverage payload, or nil on a dead pipe.
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:192
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:193
   def coverage; end
 
   # The booted test environment's databases, as the daemon reported them:
@@ -4237,7 +4482,7 @@ class Mutineer::DaemonClient
   #
   # @return [Hash, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:106
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:107
   def databases; end
 
   # Why the last {#request} answered `"error"`: the redacted `Class: message`
@@ -4252,7 +4497,7 @@ class Mutineer::DaemonClient
   #
   # @return [String, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:119
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:120
   def last_cause; end
 
   # Ask the daemon to create `slots` worker databases. Raises when the copy
@@ -4263,14 +4508,14 @@ class Mutineer::DaemonClient
   # @return [void]
   # @raise [Mutineer::DaemonBootError]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:128
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:129
   def provision(slots); end
 
   # Graceful shutdown; leaves no orphaned daemon/child.
   #
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:202
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:203
   def quit; end
 
   # Run one mutant: ship the payload + covering tests, return the verdict string.
@@ -4286,7 +4531,7 @@ class Mutineer::DaemonClient
   # @return [String] one of survived/killed/error/timeout. An `"error"`
   #   reply's cause is in {#last_cause}.
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:151
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:152
   def request(id:, payload:, tests:, timeout:, worker: T.unsafe(nil)); end
 
   # Spawn the daemon and complete the ready handshake. Raises DaemonBootError on
@@ -4294,7 +4539,7 @@ class Mutineer::DaemonClient
   #
   # @return [self]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:96
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:97
   def start; end
 
   private
@@ -4306,7 +4551,7 @@ class Mutineer::DaemonClient
   # @api private
   # @return [Hash{String => String}]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:219
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:220
   def app_env; end
 
   # Existing asdf shim directories. A custom install uses +ASDF_DATA_DIR+.
@@ -4315,7 +4560,7 @@ class Mutineer::DaemonClient
   # @param env [Hash{String => String}]
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:368
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:384
   def asdf_shim_dirs(env); end
 
   # True when `part` is an asdf Ruby version bin under ~/.asdf or +ASDF_DATA_DIR+.
@@ -4325,7 +4570,7 @@ class Mutineer::DaemonClient
   # @param env [Hash{String => String}]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:397
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:413
   def asdf_version_bin?(part, env); end
 
   # Close the IPC pipes, stop the stderr-drain thread, and reap the daemon so a
@@ -4333,7 +4578,7 @@ class Mutineer::DaemonClient
   #
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:617
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:635
   def close_io; end
 
   # Copy each line of the daemon's stderr to the tool's stderr, redacted.
@@ -4353,7 +4598,7 @@ class Mutineer::DaemonClient
   # @param io [IO] the daemon's stderr pipe.
   # @return [nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:523
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:539
   def drain_stderr(io); end
 
   # True when this daemon boots a Rails app.
@@ -4361,7 +4606,7 @@ class Mutineer::DaemonClient
   # @api private
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:411
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:427
   def rails_boot?; end
 
   # rbenv install root. +RBENV_ROOT+ wins over <tt>~/.rbenv</tt>.
@@ -4370,7 +4615,7 @@ class Mutineer::DaemonClient
   # @param env [Hash{String => String}]
   # @return [String, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:353
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:369
   def rbenv_root(env); end
 
   # Existing rbenv shim directory. +RBENV_ROOT+ wins. Otherwise the home
@@ -4380,7 +4625,7 @@ class Mutineer::DaemonClient
   # @param env [Hash{String => String}]
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:340
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:356
   def rbenv_shim_dirs(env); end
 
   # True when `part` is a version bin under the active rbenv root.
@@ -4390,7 +4635,7 @@ class Mutineer::DaemonClient
   # @param env [Hash{String => String}]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:383
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:399
   def rbenv_version_bin?(part, env); end
 
   # Read one JSON reply line; nil on EOF/dead pipe, or when no line arrives
@@ -4399,12 +4644,12 @@ class Mutineer::DaemonClient
   # @param timeout [Numeric, nil] seconds to wait; nil waits for the reply.
   # @return [Hash, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:497
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:513
   def read_line(timeout = T.unsafe(nil)); end
 
   # Respawn after a crash, up to MAX_RESTARTS, then hard-fail loudly.
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:471
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:487
   def restart!; end
 
   # Environment with every <tt>BUNDLER_ORIG_*</tt> value put back. Bundler
@@ -4414,7 +4659,7 @@ class Mutineer::DaemonClient
   # @api private
   # @return [Hash{String => String}]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:237
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:238
   def restored_user_env; end
 
   # Drop rbenv and asdf version bins so shims can select the app Ruby.
@@ -4425,7 +4670,7 @@ class Mutineer::DaemonClient
   # @param env [Hash{String => String}]
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:311
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:327
   def scrub_managed_ruby_bins!(env); end
 
   # Write one JSON object as a line to the daemon.
@@ -4433,7 +4678,7 @@ class Mutineer::DaemonClient
   # @param obj [Hash] the message to encode.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:487
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:503
   def send_line(obj); end
 
   # Spawn the daemon under the app bundle and complete the ready handshake.
@@ -4441,7 +4686,7 @@ class Mutineer::DaemonClient
   # @return [void]
   # @raise [Mutineer::DaemonBootError] when the daemon fails to boot.
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:419
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:435
   def spawn_daemon; end
 
   # Adds the load note ({.with_load_env_hint}) to the first capture warning
@@ -4449,13 +4694,15 @@ class Mutineer::DaemonClient
   # the app, which cannot see the dropped variables; the drain runs here,
   # which can. Later warnings stay as they are, so one note does not repeat
   # on every line of a suite that cannot load its helper. A piece holds
-  # more than one line when a password form spans a newline.
+  # more than one line when a password form spans a newline. The warning
+  # names the error without --verbose since #537, so the note shows in the
+  # first run.
   #
   # @api private
   # @param text [String] redacted daemon stderr, without its last newline.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:601
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:619
   def with_capture_note(text); end
 
   # {.with_load_env_hint} for a mutant's cause line.
@@ -4464,7 +4711,7 @@ class Mutineer::DaemonClient
   # @param cause [String, nil] the child's cause line.
   # @return [String, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:266
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:267
   def with_load_env_hint(cause); end
 
   # Write daemon stderr to the tool's stderr, redacted. One line at a time,
@@ -4475,7 +4722,7 @@ class Mutineer::DaemonClient
   # @param chunk [String] raw bytes, with or without a trailing newline.
   # @return [Boolean] false when the write failed.
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:565
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:581
   def write_redacted(chunk); end
 
   # Write one piece of daemon stderr, redacted. The trailing newline is kept
@@ -4484,10 +4731,24 @@ class Mutineer::DaemonClient
   # @param line [String]
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:583
+  # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:599
   def write_redacted_piece(line); end
 
   class << self
+    # Says which load variables the user set that +who+ does not pass to
+    # +to+, and how to replace them with `load_path`. The daemon puts it in
+    # parentheses after a missing-file cause ({.with_load_env_hint}); the
+    # `--test-command` smoke check puts it in its missing-file hint (#535).
+    # Names only the variables, never their values: RUBYOPT can hold a secret.
+    #
+    # @api private
+    # @param who [String] what drops the variables.
+    # @param to [String] what does not get them.
+    # @return [String, nil] nil when the user set no load variable.
+    #
+    # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:295
+    def load_env_note(who: T.unsafe(nil), to: T.unsafe(nil)); end
+
     # A text that reports a missing file, with a note when this run set a
     # load variable that the daemon dropped (#491). The text is a mutant's
     # cause line, or the coverage build's error or red clean-check message
@@ -4498,7 +4759,7 @@ class Mutineer::DaemonClient
     # @param cause [String, nil] the text to note.
     # @return [String, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:277
+    # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:278
     def with_load_env_hint(cause); end
 
     private
@@ -4509,7 +4770,7 @@ class Mutineer::DaemonClient
     # @param key [String]
     # @return [String, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:296
+    # pkg:gem/mutineer#lib/mutineer/daemon_client.rb:312
     def user_value(key); end
   end
 end
@@ -4527,9 +4788,10 @@ Mutineer::DaemonClient::BUNDLER_UNSET = T.let(T.unsafe(nil), String)
 
 # Start of the daemon's warning for a test file whose coverage capture
 # failed. CoverageMap::Capture#fail_test writes it. The stderr drain adds
-# the load note to the first such line (#517).
+# the load note to the first such line (#517). The line carries the
+# error without --verbose since #537.
 #
-# pkg:gem/mutineer#lib/mutineer/daemon_client.rb:70
+# pkg:gem/mutineer#lib/mutineer/daemon_client.rb:71
 Mutineer::DaemonClient::COVERAGE_SKIPPED = T.let(T.unsafe(nil), String)
 
 # Absolute path to the daemon entry, loaded app-side by `-r` (bypasses the bundle).
@@ -4559,7 +4821,7 @@ Mutineer::DaemonClient::LOAD_ENV = T.let(T.unsafe(nil), Array)
 
 # Published guide to the load_path setting, for an installed gem's users.
 #
-# pkg:gem/mutineer#lib/mutineer/daemon_client.rb:72
+# pkg:gem/mutineer#lib/mutineer/daemon_client.rb:73
 Mutineer::DaemonClient::LOAD_PATH_GUIDE = T.let(T.unsafe(nil), String)
 
 # How many times to respawn a crashing daemon before aborting the run.
@@ -4797,9 +5059,11 @@ Mutineer::DatabaseUrls::FILE_NAMES = T.let(T.unsafe(nil), Array)
 # version-manager concrete version bins (e.g. `~/.rbenv/versions/3.4.9/bin`) are
 # removed from PATH so shims / `.ruby-version` can select the app's Ruby (#32).
 # PARALLEL_WORKERS and DISABLE_SPRING are set to 1 ({RailsRunEnv}), and so is
-# DISABLE_BOOTSNAP_COMPILE_CACHE ({child_env}).
+# DISABLE_BOOTSNAP_COMPILE_CACHE ({child_env}). The tool's and the user's
+# RUBYOPT and RUBYLIB are cleared; RUBYLIB then holds only the `load_path`
+# directories (#535).
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:37
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:40
 module Mutineer::ExternalBackend
   class << self
     # Turn a command template into an argv array (no shell → no eval, no
@@ -4811,7 +5075,7 @@ module Mutineer::ExternalBackend
     # @param files [Array<String>] test file paths to substitute.
     # @return [Array<String>] argv.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:134
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:143
     def build_argv(command, files); end
 
     # Environment delta for the test-command child. Process.spawn merges this
@@ -4828,11 +5092,18 @@ module Mutineer::ExternalBackend
     # mutant's cached code (#285). The daemon loads each mutant from a new file
     # and keeps the cache.
     #
+    # +RUBYLIB+ is cleared with the other `RUBY*` keys. When the run has
+    # `load_path` directories, +RUBYLIB+ is then set to those directories
+    # alone, so the command's Ruby finds the files in them (#535). With no
+    # directories the hash is the same as before #535.
+    #
     # @api private
+    # @param extra_load_dirs [Array<String>] absolute `load_path` directories
+    #   that {usable_load_dirs} kept, in the written order.
     # @return [Hash{String => String, nil}] env for Process.spawn.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:154
-    def child_env; end
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:170
+    def child_env(extra_load_dirs: T.unsafe(nil)); end
 
     # True when the key must be unset in the child (bundler/gem/version-manager).
     #
@@ -4840,7 +5111,7 @@ module Mutineer::ExternalBackend
     # @param key [String] environment variable name.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:183
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:234
     def clear_env_key?(key); end
 
     # Path of command_redact.rb that RUBYOPT can carry. Ruby splits RUBYOPT at
@@ -4854,19 +5125,20 @@ module Mutineer::ExternalBackend
     # @param dir [String] the directory that holds command_redact.rb.
     # @return [String, nil] nil when the temporary directory name has whitespace too.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:647
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:735
     def command_redact_file(dir); end
 
     # RUBYOPT for a `--test-command` child: the copier file alone. The tool's
     # own RUBYOPT (`-rbundler/setup` under `bundle exec`) stays out, as
     # {child_env} clears every `RUBY*` key so the suite picks its own Ruby and
-    # gems. Empty when the copier file cannot be named without whitespace.
+    # gems. RUBYLIB holds only the `load_path` directories (#535). Empty when
+    # the copier file cannot be named without whitespace.
     #
     # @api private
     # @param dir [String] the directory that holds command_redact.rb.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:632
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:720
     def command_rubyopt(dir = T.unsafe(nil)); end
 
     # An errored Result whose details end with the command's last non-blank
@@ -4878,7 +5150,7 @@ module Mutineer::ExternalBackend
     # @param output [String] captured child stdout+stderr.
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:317
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:371
     def error_with_output(message, output); end
 
     # True when Minitest started its tests and the process then ended with no
@@ -4903,7 +5175,7 @@ module Mutineer::ExternalBackend
     # @param line [Boolean] count the start line and a summary only at the start of a line.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:431
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:485
     def exited_during_tests?(text, line: T.unsafe(nil)); end
 
     # True when a summary line reports a failing test: a Minitest failure or
@@ -4926,7 +5198,7 @@ module Mutineer::ExternalBackend
     # @param line [Boolean] count a summary only at the start of a line.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:404
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:458
     def failure_reported?(text, line: T.unsafe(nil)); end
 
     # Generic smoke-failure framing when no Ruby-version mismatch is detected.
@@ -4934,8 +5206,25 @@ module Mutineer::ExternalBackend
     # @api private
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:596
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:656
     def generic_env_hint; end
+
+    # Targeted hint when the clean run could not load a file (#535). It reads
+    # the full output, not only the {tail} the error shows, so the file's
+    # name is found when its line is above the last 40 lines. It names the
+    # likely cause: a `load_path` directory that did not reach the command's
+    # Ruby, or a load variable the user set, which the command does not get.
+    # It never prints a variable's value or a `load_path` directory; the
+    # quoted error line can hold a path.
+    #
+    # @api private
+    # @param output [String] captured child stdout+stderr.
+    # @param extra_load_dirs [Array<String>] the directories set in +RUBYLIB+.
+    # @param load_note [String, nil] DaemonClient.load_env_note for this run.
+    # @return [String, nil] hint text, or nil when no file was missing.
+    #
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:674
+    def missing_file_hint(output, extra_load_dirs, load_note); end
 
     # The errored Result for a run in `:line` mode whose failing or passing
     # summary is in its output, but only away from the start of a line (#515).
@@ -4946,7 +5235,7 @@ module Mutineer::ExternalBackend
     # @param kind [String] "failing" or "passing".
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:332
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:386
     def moved_summary_error(code, output, kind); end
 
     # The shell tokens of a command or option text, as binary strings, so
@@ -4957,7 +5246,7 @@ module Mutineer::ExternalBackend
     # @param text [String, nil]
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:540
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:594
     def option_tokens(text); end
 
     # The runner and seed of a random test order the output shows, or nil.
@@ -4988,7 +5277,7 @@ module Mutineer::ExternalBackend
     # @param text [String] output from {summary_text}.
     # @return [Array(Symbol, String), nil] `[:minitest | :rspec, seed]`.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:503
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:557
     def random_order(command, text); end
 
     # The text of the RSpec option files that exist in the working directory,
@@ -4997,7 +5286,7 @@ module Mutineer::ExternalBackend
     # @api private
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:551
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:605
     def rspec_option_files; end
 
     # The shell tokens of the sources, in order, without the free-text value
@@ -5009,7 +5298,7 @@ module Mutineer::ExternalBackend
     # @param sources [Array<String, nil>] a command, SPEC_OPTS, or option file lines.
     # @return [Array<String>] binary tokens.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:526
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:580
     def rspec_tokens(sources); end
 
     # Targeted hint when Bundler reports a RubyVersionMismatch (common under
@@ -5019,7 +5308,7 @@ module Mutineer::ExternalBackend
     # @param output [String] captured child stdout+stderr.
     # @return [String, nil] hint text, or nil when not a version mismatch.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:607
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:694
     def ruby_version_mismatch_hint(output); end
 
     # Runs the command for ONE mutant against whatever is currently on disk (the
@@ -5040,10 +5329,12 @@ module Mutineer::ExternalBackend
     # @param clean_summaries [Integer] how many summary lines the clean smoke
     #   run printed ({summary_count}). After a SimpleCov gate, a passing run
     #   with fewer scores error, not survived (#516). 0 keeps the 1.9.0 rule.
+    # @param extra_load_dirs [Array<String>] the `load_path` directories for
+    #   the command's +RUBYLIB+ (see {child_env}).
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:220
-    def run(command, files, timeout:, verbose: T.unsafe(nil), check_summary: T.unsafe(nil), clean_summaries: T.unsafe(nil)); end
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:273
+    def run(command, files, timeout:, verbose: T.unsafe(nil), check_summary: T.unsafe(nil), clean_summaries: T.unsafe(nil), extra_load_dirs: T.unsafe(nil)); end
 
     # Pre-flight: run the command once against the UNMUTATED tree. Green (exit 0)
     # returns the elapsed seconds (used to calibrate the per-mutant timeout),
@@ -5055,12 +5346,16 @@ module Mutineer::ExternalBackend
     # @param command [String] the --test-command template.
     # @param files [Array<String>] test file paths.
     # @param timeout [Numeric] ceiling for the calibration run.
+    # @param extra_load_dirs [Array<String>] the `load_path` directories for
+    #   the command's +RUBYLIB+ (see {child_env}).
+    # @param load_note [String, nil] why a load variable the user set does not
+    #   reach the command, or nil (see {missing_file_hint}).
     # @return [Array(Float, (:line, Boolean), (Array(Symbol, String), nil), Integer)]
     #   `[elapsed_seconds, summary_mode, random_order, summary_count]`.
     # @raise [Mutineer::SmokeCheckError] when the clean suite is not green.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:572
-    def smoke_check!(command, files, timeout: T.unsafe(nil)); end
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:630
+    def smoke_check!(command, files, timeout: T.unsafe(nil), extra_load_dirs: T.unsafe(nil), load_note: T.unsafe(nil)); end
 
     # Spawns the command to a captured combined-output tempfile, enforces a
     # wall-clock timeout (SIGKILL past the deadline), and returns
@@ -5069,9 +5364,23 @@ module Mutineer::ExternalBackend
     # reaped/recycled pid.
     #
     # @api private
+    # @param extra_load_dirs [Array<String>] passed to {child_env}.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:672
-    def spawn_capture(command, files, timeout); end
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:761
+    def spawn_capture(command, files, timeout, extra_load_dirs: T.unsafe(nil)); end
+
+    # Splits the run's `load_path` entries into the directories {child_env}
+    # puts in +RUBYLIB+ and the entries it skips. An entry that cannot be
+    # resolved, such as `~nosuchuser/lib`, is skipped too: 1.10.0 ran such a
+    # `--test-command` run, so it must not exit 2 before 2.0 (#535, #581).
+    #
+    # @api private
+    # @param config [Mutineer::Config] run configuration.
+    # @return [Array(Array<String>, Array<String>)] `[usable, skipped]`, each in
+    #   the written order; a skipped entry is absolute when it resolved.
+    #
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:215
+    def split_load_dirs(config); end
 
     # True when a Minitest or RSpec summary, at any position, follows the
     # last `# Running:` line that starts a line (#515).
@@ -5080,7 +5389,7 @@ module Mutineer::ExternalBackend
     # @param text [String] output from {summary_text}.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:445
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:499
     def summary_after_running?(text); end
 
     # The number of Minitest and RSpec summary lines in the text (#516).
@@ -5090,7 +5399,7 @@ module Mutineer::ExternalBackend
     # @param line [Boolean] count a summary only at the start of a line.
     # @return [Integer]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:371
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:425
     def summary_count(text, line: T.unsafe(nil)); end
 
     # True when the text has a Minitest or RSpec summary line.
@@ -5100,7 +5409,7 @@ module Mutineer::ExternalBackend
     # @param line [Boolean] count a summary only at the start of a line.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:381
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:435
     def summary_line?(text, line: T.unsafe(nil)); end
 
     # How a mutant run must match summary lines, from the clean run's output
@@ -5114,7 +5423,7 @@ module Mutineer::ExternalBackend
     # @param text [String] output from {summary_text}.
     # @return [:line, Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:359
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:413
     def summary_mode(text); end
 
     # The Minitest and RSpec summary patterns, at the start of a line when
@@ -5124,7 +5433,7 @@ module Mutineer::ExternalBackend
     # @param line [Boolean]
     # @return [Array(Regexp, Regexp)] `[minitest, rspec]`.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:345
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:399
     def summary_patterns(line); end
 
     # The output as binary with ANSI colour codes removed. Binary, so bytes that
@@ -5135,14 +5444,14 @@ module Mutineer::ExternalBackend
     # @param output [String] captured child stdout+stderr.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:472
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:526
     def summary_text(output); end
 
     # Last ~40 lines of captured output, for a smoke-failure message.
     #
     # @api private
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:748
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:838
     def tail(output, lines = T.unsafe(nil)); end
 
     # True when a recognized summary line is present and none shows a failing
@@ -5155,15 +5464,26 @@ module Mutineer::ExternalBackend
     # @param line [Boolean] count a summary only at the start of a line.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:461
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:515
     def tests_passed?(text, line: T.unsafe(nil)); end
+
+    # The `load_path` entries that {child_env} can put in +RUBYLIB+: a
+    # directory whose path has no +File::PATH_SEPARATOR+ (+RUBYLIB+ has no
+    # quoting for it). CLI.validate_paths! warns for the rest (#535).
+    #
+    # @api private
+    # @param dirs [Array<String>] absolute `load_path` directories.
+    # @return [Array<String>] the usable ones, in the same order.
+    #
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:202
+    def usable_load_dirs(dirs); end
 
     # Existing shim directories for rbenv / asdf (chruby uses PATH without shims).
     #
     # @api private
     # @return [Array<String>] absolute shim paths that exist.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:191
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:242
     def version_manager_shim_dirs; end
 
     # Waits for the spawned pid, SIGKILLing its process group past the deadline.
@@ -5175,164 +5495,173 @@ module Mutineer::ExternalBackend
     # @param timeout [Numeric] wall-clock deadline in seconds.
     # @return [Array(Symbol, Integer, nil)] `[:exited, code]` or `[:timeout, nil]`.
     #
-    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:717
+    # pkg:gem/mutineer#lib/mutineer/external_backend.rb:807
     def wait_with_timeout(pid, timeout); end
   end
 end
 
 # ANSI colour codes, removed before matching so a coloured summary still counts.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:75
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:78
 Mutineer::ExternalBackend::ANSI_CODE = T.let(T.unsafe(nil), Regexp)
 
 # Exit codes a shell or wrapper uses when the command could not run at all
 # (126: not executable, 127: not found). Scored `error`, never `killed`.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:46
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:49
 Mutineer::ExternalBackend::CANNOT_RUN_CODES = T.let(T.unsafe(nil), Array)
 
 # Env keys Process.spawn must unset (nil value) so Mutineer's Ruby/bundler
 # context does not leak. Spawn merges env onto the parent; omitting a key
 # does NOT clear it.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:122
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:131
 Mutineer::ExternalBackend::CLEAR_ENV_KEYS = T.let(T.unsafe(nil), Array)
 
 # Symlinks {command_redact_file} made, by source directory.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:663
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:751
 Mutineer::ExternalBackend::COMMAND_REDACT_LINKS = T.let(T.unsafe(nil), Hash)
 
 # The exit code Minitest, `bin/rails test` and RSpec use for a failing test.
 # Any other non-zero code is scored `error`, the same rule as Isolation.decode.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:49
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:52
 Mutineer::ExternalBackend::FAILURE_CODE = T.let(T.unsafe(nil), Integer)
 
 # The start of a line, after colour codes are removed: the start of the
 # text, or right after "\n" or "\r" (a progress bar that redraws a line).
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:65
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:68
 Mutineer::ExternalBackend::LINE_START = T.let(T.unsafe(nil), Regexp)
 
 # The line Minitest prints once every test file has loaded, before the first
 # test runs. Exit 1 after it with no summary line means code under test
 # called `exit 1` or `abort`, which the in-process backend also scores killed.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:60
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:63
 Mutineer::ExternalBackend::MINITEST_RUNNING = T.let(T.unsafe(nil), String)
 
 # {MINITEST_RUNNING} at the start of a line (#515).
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:71
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:74
 Mutineer::ExternalBackend::MINITEST_RUNNING_AT_LINE_START = T.let(T.unsafe(nil), Regexp)
 
 # The seed line Minitest prints before every run ("Run options:"), or that
 # minitest-reporters prints ("Started with run options", or "# Running tests with run options"
 # for its DefaultReporter). Captures the seed.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:79
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:88
 Mutineer::ExternalBackend::MINITEST_SEED = T.let(T.unsafe(nil), Regexp)
 
 # A Minitest seed given on the command or in TESTOPTS (`SEED=N`, `--seed N`
 # `-s N` or `-sN`). Minitest prints its seed line for a fixed seed too, so
 # the line alone cannot tell.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:85
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:94
 Mutineer::ExternalBackend::MINITEST_SEED_GIVEN = T.let(T.unsafe(nil), Regexp)
 
 # The end-of-run summary line of Minitest 5 and 6 ("N runs") and of
 # minitest-reporters ("N tests"). Captures the failure and error counts.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:53
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:56
 Mutineer::ExternalBackend::MINITEST_SUMMARY = T.let(T.unsafe(nil), Regexp)
 
 # {MINITEST_SUMMARY} at the start of a line (#515).
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:67
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:70
 Mutineer::ExternalBackend::MINITEST_SUMMARY_AT_LINE_START = T.let(T.unsafe(nil), Regexp)
+
+# Ruby's message for a `require` that found no file, with the file's name.
+# It matches the uncaught form (`cannot load such file -- x (LoadError)`)
+# and the Minitest and RSpec forms (`LoadError: cannot load such file -- x`).
+# The name runs to `(LoadError)` or the line end, so a path with a space
+# stays whole.
+#
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:84
+Mutineer::ExternalBackend::MISSING_FILE = T.let(T.unsafe(nil), Regexp)
 
 # Poll interval for the deadline wait loop. Independent of Isolation's loop —
 # this backend waits on an external process TREE, not an in-process fork.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:43
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:46
 Mutineer::ExternalBackend::POLL = T.let(T.unsafe(nil), Float)
 
 # An RSpec example filter flag whose next shell token is a free-text
 # value (a description or a tag), not an option.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:104
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:113
 Mutineer::ExternalBackend::RSPEC_FILTER_FLAG = T.let(T.unsafe(nil), Regexp)
 
 # An RSpec example filter with its free-text value in the same token.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:106
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:115
 Mutineer::ExternalBackend::RSPEC_FILTER_VALUE = T.let(T.unsafe(nil), Regexp)
 
 # An RSpec `--options FILE` or `-O FILE` on the command. RSpec then reads
 # that file instead of `.rspec` and `.rspec-local`. RSpec ignores it in
 # SPEC_OPTS.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:101
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:110
 Mutineer::ExternalBackend::RSPEC_OPTIONS_FILE = T.let(T.unsafe(nil), Regexp)
 
 # RSpec option files in the working directory. RSpec reads them before the
 # command and SPEC_OPTS, so an order option there counts unless a later
 # source gives another one (#522).
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:93
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:102
 Mutineer::ExternalBackend::RSPEC_OPTION_FILES = T.let(T.unsafe(nil), Array)
 
 # An RSpec order option: `--seed N`, `--order X` or `--order=X`. The last
 # one RSpec reads decides the order. Matched inside shell tokens too, so
 # `bash -c 'rspec --seed 7'` and `SPEC_OPTS="--seed 7"` count.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:97
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:106
 Mutineer::ExternalBackend::RSPEC_ORDER_OPTION = T.let(T.unsafe(nil), Regexp)
 
 # RSpec's note that a file raised outside any example, such as at load.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:73
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:76
 Mutineer::ExternalBackend::RSPEC_OUTSIDE_ERROR = T.let(T.unsafe(nil), Regexp)
 
 # The seed line RSpec prints when it shuffles the tests. Captures the seed.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:81
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:90
 Mutineer::ExternalBackend::RSPEC_SEED = T.let(T.unsafe(nil), Regexp)
 
 # An RSpec order option that fixes the seed (`--seed N` or
 # `--order rand:N`). {random_order} matches it against the last
 # {RSPEC_ORDER_OPTION} RSpec reads. RSpec ignores SEED.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:89
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:98
 Mutineer::ExternalBackend::RSPEC_SEED_GIVEN = T.let(T.unsafe(nil), Regexp)
 
 # The end-of-run summary line of RSpec ("N examples, N failures").
 # Captures the failure count.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:56
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:59
 Mutineer::ExternalBackend::RSPEC_SUMMARY = T.let(T.unsafe(nil), Regexp)
 
 # {RSPEC_SUMMARY} at the start of a line (#515).
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:69
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:72
 Mutineer::ExternalBackend::RSPEC_SUMMARY_AT_LINE_START = T.let(T.unsafe(nil), Regexp)
 
 # The line SimpleCov prints when its minimum_coverage gate fails the run.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:62
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:65
 Mutineer::ExternalBackend::SIMPLECOV_GATE = T.let(T.unsafe(nil), Regexp)
 
 # Generous ceiling for the one-off smoke/calibration run (a cold app boot plus
 # the full suite). The per-mutant timeout is derived from how long this took.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:40
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:43
 Mutineer::ExternalBackend::SMOKE_TIMEOUT = T.let(T.unsafe(nil), Integer)
 
 # PATH entries that pin a concrete Ruby under a version manager (ahead of
 # shims). Optional trailing slash; normal bins are left alone.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:110
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:119
 Mutineer::ExternalBackend::VERSION_BIN_PATH = T.let(T.unsafe(nil), Regexp)
 
 # Apply one whole-file mutant to the REAL source path for the external
@@ -5641,7 +5970,7 @@ class Mutineer::Isolation
     # @param file_path [String] the path {anchor_file} chose.
     # @return [String] absolute real directory.
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:420
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:422
     def anchor_directory(file_path); end
 
     # The path `__FILE__` must return for `subject`. The live method's
@@ -5653,7 +5982,7 @@ class Mutineer::Isolation
     # @param subject [Mutineer::Subject] the method being redefined.
     # @return [String] absolute path.
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:406
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:408
     def anchor_file(subject); end
 
     # Rewrites path anchors in a redefine snippet so they resolve against the
@@ -5745,7 +6074,7 @@ class Mutineer::Isolation
     # @param subject [Mutineer::Subject] the method being redefined.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:381
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:383
     def bare_kernel_builtin?(subject); end
 
     # Decodes a child status into a Result.
@@ -5755,7 +6084,7 @@ class Mutineer::Isolation
     # @param cause [String, nil] the {ChildCause} line the child sent, if any.
     # @return [Mutineer::Result] decoded result.
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:528
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:530
     def decode(status, cause = T.unsafe(nil)); end
 
     # The file the live method was defined in, when that method is `subject`'s
@@ -5766,7 +6095,7 @@ class Mutineer::Isolation
     # @param subject [Mutineer::Subject] the method being redefined.
     # @return [String, nil] `source_location` path, or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:433
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:435
     def defined_path(subject); end
 
     # Reads what the channel holds now, without blocking.
@@ -5818,7 +6147,7 @@ class Mutineer::Isolation
     # @param name [Symbol] method name.
     # @return [Symbol, nil] `:public`, `:protected`, `:private`, or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:514
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:516
     def method_visibility(mod, name); end
 
     # The enclosing def with the mutation applied, wrapped in `class << self`
@@ -5834,7 +6163,7 @@ class Mutineer::Isolation
     # @param reach_key [String, nil] see {apply_surgical}.
     # @return [String] the mutated def.
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:468
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:470
     def mutated_def(mutation, subject, source, reach_path: T.unsafe(nil), reach_key: T.unsafe(nil)); end
 
     # Resolve each namespace ELEMENT to its live Module and pick the correct
@@ -5855,7 +6184,7 @@ class Mutineer::Isolation
     # @param namespace [Array<String>] class/module chain as written.
     # @return [Array<[String, String]>] wrapper keywords and names.
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:499
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:501
     def nesting_keywords(namespace); end
 
     # Runs the block in a forked child. The block's return value (an Integer
@@ -5888,7 +6217,7 @@ class Mutineer::Isolation
     # @param right [String] a path.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:450
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:452
     def same_file?(left, right); end
 
     # Writes `code` to a hidden `.mutineer_mutant` file beside `source_file`,
@@ -5935,7 +6264,7 @@ Mutineer::Isolation::POLL_INTERVAL = T.let(T.unsafe(nil), Float)
 #
 # @api private
 #
-# pkg:gem/mutineer#lib/mutineer/isolation.rb:542
+# pkg:gem/mutineer#lib/mutineer/isolation.rb:544
 class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param source [String] the snippet or argument to rewrite.
   # @param file_literal [String] a dumped Ruby string of the original `__FILE__`.
@@ -5943,14 +6272,14 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param bare_kernel [Boolean] rewrite a bare `Kernel` receiver. False when
   #   the method's lexical scope defines a different `Kernel`.
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:555
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:557
   def initialize(source, file_literal, dir_literal, bare_kernel); end
 
   # Applies recorded edits from the end, so earlier byte offsets stay valid.
   #
   # @return [String] the rewritten source.
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:614
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:616
   def apply; end
 
   # Replaces a path-anchor call, or walks into a call that is not one.
@@ -5958,7 +6287,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::CallNode] a call in the snippet.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:594
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:596
   def visit_call_node(node); end
 
   # Replaces a `__FILE__` keyword with the original path.
@@ -5966,7 +6295,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::SourceFileNode] the keyword.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:586
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:588
   def visit_source_file_node(node); end
 
   private
@@ -5977,7 +6306,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::CallNode]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:628
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:630
   def dir_call?(node); end
 
   # True when `node` is `Kernel` or `::Kernel`.
@@ -5985,7 +6314,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::Node]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:674
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:676
   def kernel_constant?(node); end
 
   # The text of a symbol or string literal, without quotes.
@@ -5993,7 +6322,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::Node]
   # @return [String, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:702
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:704
   def literal_name(node); end
 
   # True for an implicit receiver, literal `self`, or `Kernel` / `::Kernel`.
@@ -6001,7 +6330,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::CallNode]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:663
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:665
   def path_receiver?(node); end
 
   # Positional arguments, or nil when one of them is a splat or keywords.
@@ -6009,7 +6338,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::CallNode]
   # @return [Array<Prism::Node>, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:691
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:693
   def positional(node); end
 
   # The single path argument of a `require_relative` call, or nil when the
@@ -6020,7 +6349,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::CallNode]
   # @return [Prism::Node, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:648
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:650
   def relative_argument(node); end
 
   # Records a replacement of `node`'s source range.
@@ -6029,7 +6358,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param text [String] the Ruby source to write instead.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:728
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:730
   def replace(node, text); end
 
   # Rewrites anchors inside one argument, keeping the call's `bare_kernel` flag.
@@ -6037,7 +6366,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::Node]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:719
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:721
   def rewrite_slice(node); end
 
   # True for `send` or `__send__` on a receiver {path_receiver?} accepts.
@@ -6045,7 +6374,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::CallNode]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:683
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:685
   def send_call?(node); end
 
   # The snippet bytes of `node`.
@@ -6053,7 +6382,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
   # @param node [Prism::Node]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/isolation.rb:710
+  # pkg:gem/mutineer#lib/mutineer/isolation.rb:712
   def slice(node); end
 
   class << self
@@ -6068,7 +6397,7 @@ class Mutineer::Isolation::PathAnchor < ::Prism::Visitor
     # @param bare_kernel [Boolean] see {#initialize}.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/isolation.rb:573
+    # pkg:gem/mutineer#lib/mutineer/isolation.rb:575
     def rewrite(source, file_literal, dir_literal, bare_kernel: T.unsafe(nil)); end
   end
 end
@@ -6077,7 +6406,7 @@ end
 # `require_relative` raise `ArgumentError` before it touches a file, so
 # the call is left as written. A splat is a path and is kept.
 #
-# pkg:gem/mutineer#lib/mutineer/isolation.rb:546
+# pkg:gem/mutineer#lib/mutineer/isolation.rb:548
 Mutineer::Isolation::PathAnchor::SKIPPED_ARGUMENTS = T.let(T.unsafe(nil), Array)
 
 # The job vocabulary every backend shares: which mutants run, which are
@@ -6116,7 +6445,7 @@ module Mutineer::JobPlan
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:963
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1056
     def apply_unpaired_since!(counts, jobs, ignored, source_map, files, config); end
 
     # The classes the mutant loads logged, each once, with a project-relative
@@ -6127,7 +6456,7 @@ module Mutineer::JobPlan
     # @param project_root [String] the run's project root.
     # @return [Array<Array(String, String)>] each class name and its source file.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:409
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:411
     def callback_growth_rows(path, project_root); end
 
     # Joins capped failure reports for the unclean files (#360).
@@ -6212,7 +6541,7 @@ module Mutineer::JobPlan
     # @param config [Mutineer::Config] run configuration.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1024
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1117
     def coverage_from_reused?(config); end
 
     # Coverage-based test selection, shared by the in-process ({Runner.run}) and daemon
@@ -6248,7 +6577,7 @@ module Mutineer::JobPlan
     # @return [Array(Symbol, Object)] `[:run, Array<String>]`, `[:maybe, Array<String>]`
     #   or `[:verdict, Result]`.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:620
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:702
     def coverage_selection(source_file, mutation, subject, source, coverage_map); end
 
     # A new empty file for {ReloadGuards.callback_growth_log} (#479). The
@@ -6256,7 +6585,7 @@ module Mutineer::JobPlan
     #
     # @return [String] its path.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:391
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:393
     def create_callback_growth_log; end
 
     # The `load_path` directories (#491), absolute, in the order the user wrote
@@ -6269,7 +6598,7 @@ module Mutineer::JobPlan
     # @param config [Mutineer::Config] run configuration.
     # @return [Array<String>] absolute directories; [] when none is set.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1171
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1264
     def extra_load_dirs(config); end
 
     # --since: keep only jobs whose mutation lands on a line changed since the git
@@ -6281,7 +6610,7 @@ module Mutineer::JobPlan
     # @param changed [Hash{String => Set<Integer>}, nil] precomputed map from
     #   {ChangedLines.for}; when nil, this method loads it for `config.sources`.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1151
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1244
     def filter_since(jobs, source_map, config, changed: T.unsafe(nil)); end
 
     # Walks from `dir` up to the filesystem root and returns the first
@@ -6291,7 +6620,7 @@ module Mutineer::JobPlan
     # @yieldparam dir [String] each directory on the way up.
     # @return [String, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1206
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1310
     def helper_ancestor(dir); end
 
     # True when `dir` holds `test_helper.rb` or `spec_helper.rb`.
@@ -6299,7 +6628,7 @@ module Mutineer::JobPlan
     # @param dir [String]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1222
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1326
     def helper_dir?(dir); end
 
     # The reload mutant text for a def in a concern's `included` or `prepended`
@@ -6334,43 +6663,56 @@ module Mutineer::JobPlan
     # mismatch" (#492). For a superclass that sets a local
     # (`class Q < (base = Struct.new(:a))`), only the written value is wrapped,
     # so the local is still set, to the live superclass (#512). See
-    # {kept_target} for the superclasses it leaves as written. It also wraps
-    # the value of a constant that a class statement in the file inherits from
-    # in {ReloadGuards.kept_constant} ({kept_constant_splice}, #503). The
-    # wrapped text stays as it is, inside the block, and on its own lines, so
-    # line numbers do not move. A wrap puts one expression in a block, and a
-    # class inside a wrapped superclass or a kept value is not wrapped again. A bad wrap is not
-    # checked here: the child's `load` raises `SyntaxError`, and the mutant
-    # scores `error`. Text with no such class comes back unchanged.
+    # {kept_target} for the superclasses it leaves as written. It also keeps
+    # the class of each literal class builder constant ({kept_constant_splice},
+    # #503, #528): a builder block that can run again runs again on that class
+    # ({ReloadGuards.reopened_constant}), and the walk goes on inside it; any
+    # other kept value is wrapped whole in {ReloadGuards.kept_constant}, and
+    # nothing inside it is wrapped. The wrapped text stays as it is and on its
+    # own lines, so line numbers do not move. A class inside a wrapped
+    # superclass or a kept value that does not run again is not wrapped again.
+    # A bad wrap is not checked here: the child's `load` raises `SyntaxError`,
+    # and the mutant scores `error`. Text with no such class or constant comes
+    # back unchanged.
     #
     # @param code [String] the reload text.
+    # @param unkept [Set<Symbol>, nil] {Project.unkept_constant_names} of the
+    #   original text, as discovery reads it; nil reads them from `code`.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:442
-    def keep_live_superclasses(code); end
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:449
+    def keep_live_superclasses(code, unkept = T.unsafe(nil)); end
 
-    # The splice that keeps a constant's value on reload (#503): a constant
-    # write that {Project.kept_constant_write?} keeps, a class builder call
-    # with literal arguments. `BaseRow = Struct.new(:v)` with
-    # `class Row < BaseRow` keeps `BaseRow`'s class, so `Row` reopens with the
-    # same parent. A `||=` write keeps its text (#529).
+    # The splice that keeps a constant's class on reload (#503, #528): a
+    # constant write that {Project.kept_constant_write?} keeps, a class builder
+    # call with literal arguments. `Point = Struct.new(:x)` keeps `Point`'s
+    # class, so a subclass, an instance and a constant in another file still
+    # point at it. When {Project.reopened_write?} accepts its block,
+    # `Point = Struct.new(:x) do ... end` becomes
+    # `Point = ::Mutineer::ReloadGuards.reopened_constant(scope, :Point, -> { Struct.new(:x) }) do ... end`:
+    # the block stays where it is, and runs again on the live class. Any other
+    # kept value is wrapped whole in {ReloadGuards.kept_constant}, and its
+    # block does not run again. A `||=` write keeps its text: a second load
+    # skips its value, so discovery marks each def there `unplaceable` (#529).
     #
     # @param node [Prism::Node]
-    # @param names [Set<Symbol, String>] {Project.superclass_constant_names} of the file.
-    # @return [Array(Prism::Node, String, String, Symbol), nil] the node to
-    #   wrap, the guard, the scope text and the name; nil for any other node.
+    # @param unkept [Set<Symbol>] {Project.unkept_constant_names} of the file.
+    # @return [Array(Integer, Integer, String, String), nil] a splice, as
+    #   {wrap_splice} gives, or nil for any other node.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:480
-    def kept_constant_splice(node, names); end
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:507
+    def kept_constant_splice(node, unkept); end
 
     # The part of a class statement's superclass that the reload text wraps,
     # or nil to keep the superclass as written. A constant is left alone: it
     # names the same class on each load. A bare variable read is left alone
     # too: an earlier line set it, that line runs again, and a kept parent
     # would differ from what the variable then holds, a silent false verdict
-    # (#512). Both hold inside any number of parentheses (`(base)`). A read
-    # deeper in the expression (`Class.new(base)`) is still wrapped (#533).
-    # A plain local write (`base = v`, or `(base = v)` alone in
+    # (#512). Both hold inside any number of parentheses (`(base)`). A
+    # superclass that can name a class the file builds again is left alone
+    # too ({reads_rebuilt?}, #533), so the file errors visibly with
+    # "superclass mismatch" when that class is new (#527), instead of keeping
+    # a stale parent. A plain local write (`base = v`, or `(base = v)` alone in
     # parentheses, or a chain `a = b = v`) gives the target of its value, so
     # the write stays outside the block and still sets the local (#512).
     # Any other superclass that sets a local is left alone, because the block
@@ -6378,10 +6720,11 @@ module Mutineer::JobPlan
     # wrapped whole.
     #
     # @param node [Prism::Node, nil] a class statement's superclass.
+    # @param rebuilt [Array(Set<Symbol>, Set<Symbol>)] {Project.rebuilt_names} of the file.
     # @return [Prism::Node, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:506
-    def kept_target(node); end
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:543
+    def kept_target(node, rebuilt); end
 
     # The operator set for one suppress-map entry. A Hash is the current shape
     # (`ops` plus `reason`). `:all` and a Set remain valid for callers that
@@ -6390,7 +6733,7 @@ module Mutineer::JobPlan
     # @param entry [Hash, Symbol, Set, nil] one line's suppress-map value.
     # @return [Symbol, Set, nil] `:all`, the operator set, or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:839
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:932
     def line_ops(entry); end
 
     # The reason text on one suppress-map entry, when the entry stores one.
@@ -6398,7 +6741,7 @@ module Mutineer::JobPlan
     # @param entry [Hash, Object] one line's suppress-map value.
     # @return [String, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:847
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:940
     def line_reason(entry); end
 
     # A survivor whose line ran at load becomes `ran_at_load` ({ran_at_load?});
@@ -6412,7 +6755,7 @@ module Mutineer::JobPlan
     # @param coverage_map [Mutineer::CoverageMap, nil] the coverage map.
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:792
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:874
     def load_verdict(result, source_file, mutation, subject, source, coverage_map); end
 
     # Names the configured seed, and accounts for helper overrides.
@@ -6432,7 +6775,7 @@ module Mutineer::JobPlan
     # @param kept_ignored [Array<Mutineer::Result>] ignored mutants still in scope.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1108
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1201
     def narrow_copies!(extras, kept_jobs, kept_ignored); end
 
     # Keeps `subjects` / `unmutated_subjects` for methods whose def range
@@ -6446,7 +6789,7 @@ module Mutineer::JobPlan
     #   {ChangedLines.for}; when nil, this method loads it for the range files.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1127
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1220
     def narrow_subjects_since!(extras, config, changed: T.unsafe(nil)); end
 
     # Applies {since_tests} for {Runner.execute} and {DaemonBackend.execute}.
@@ -6459,7 +6802,7 @@ module Mutineer::JobPlan
     # @param jobs [Array] (subject, mutation, id) entries after {scope_since}.
     # @return [Mutineer::Config] `config`, or a narrowed copy.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1037
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1130
     def narrow_tests_for_since(config, jobs); end
 
     # Whether `node` reads a numbered parameter (`_1`) or `it` that belongs to
@@ -6470,8 +6813,19 @@ module Mutineer::JobPlan
     # @param node [Prism::Node]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:537
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:619
     def outer_block_parameter?(node); end
+
+    # The files a run reads or writes that no test reads: the report of
+    # `--output` and the baseline. The coverage cache does not count a change
+    # to one of them as a changed project file (#595). Both resolve against
+    # the working directory, as {Reporter} and {Baseline} read them.
+    #
+    # @param config [Mutineer::Config] run configuration.
+    # @return [Array<String>] absolute paths; [] when neither is set.
+    #
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1275
+    def own_paths(config); end
 
     # The local write `node` is, alone or as the one statement of one pair of
     # parentheses, or nil.
@@ -6479,7 +6833,7 @@ module Mutineer::JobPlan
     # @param node [Prism::Node]
     # @return [Prism::LocalVariableWriteNode, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:525
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:607
     def plain_local_write(node); end
 
     # The reportable `{subject, file, line}` rows for methods with no mutants.
@@ -6524,16 +6878,40 @@ module Mutineer::JobPlan
     # @param coverage_map [Mutineer::CoverageMap, nil] the coverage map.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:703
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:785
     def ran_at_load?(source_file, mutation, subject, source, coverage_map); end
+
+    # Whether a superclass expression can name a class that a load of the file
+    # builds again (#533), outside any def in it (a def's body runs later):
+    #
+    # - a read of a local variable that is not a parameter of a block in the
+    #   expression (one set earlier in the expression counts too, which fails
+    #   closed), or any use of an instance, class or global
+    #   variable, a write too, because `$base ||= Object` reads it with no
+    #   read node;
+    # - a read of a constant in the second Set of `rebuilt`;
+    # - a call of a method named in the first Set of `rebuilt`, with any
+    #   receiver, which fails closed, also through a literal `send(:name)` or
+    #   `method(:name)`, and a `send` or `method` with a computed name when the
+    #   file defines a method. The `Struct.new`, `Data.define` or
+    #   `Class.new` call itself does not count, so `class Point < Struct.new(:x)`
+    #   beside a `def self.new` is still wrapped.
+    #
+    # @param node [Prism::Node]
+    # @param rebuilt [Array(Set<Symbol>, Set<Symbol>)] {Project.rebuilt_names} of the file.
+    # @param level [Integer] the blocks and lambdas between `node` and the superclass.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:578
+    def reads_rebuilt?(node, rebuilt, level = T.unsafe(nil)); end
 
     # The whole-file text the reload strategy loads for one mutant, shared by
     # {Runner.run} and {DaemonBackend.job_result} so both load the same text. A
     # def in a concern's hook block gets {hook_mutant}; any other mutant gets
     # the reach probe of a `:maybe` selection ({ReachProbe.wrap_mutation}).
     # Then each class statement whose superclass {kept_target} wraps keeps its
-    # live superclass, and each superclass constant the file assigns keeps
-    # its class ({keep_live_superclasses}, #492, #512, #503).
+    # live superclass, and each literal class builder constant keeps its class
+    # ({keep_live_superclasses}, #492, #512, #503, #528).
     #
     # @param mutated [String] the mutated source text.
     # @param mutation [Mutineer::Mutation] the mutation.
@@ -6587,7 +6965,7 @@ module Mutineer::JobPlan
     # @return [Array(Array, Array<Mutineer::Result>, Integer), Array(Array, Array<Mutineer::Result>, nil)]
     #   the jobs to run, the ignored results to report, and the count before --since.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1080
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1173
     def scope_since(jobs, ignored_results, source_map, config, extras: T.unsafe(nil)); end
 
     # The not-green hint for this framework, or empty when it has no seed.
@@ -6614,7 +6992,7 @@ module Mutineer::JobPlan
     # @param reached [Boolean] true when the mutated expression ran in the child.
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:665
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:747
     def selection_verdict(kind, result, reached: T.unsafe(nil)); end
 
     # The stderr line of a narrowed `--since` run (#496).
@@ -6625,7 +7003,7 @@ module Mutineer::JobPlan
     # @param all_sources [Integer] paired sources.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1055
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1148
     def since_narrowing_line(kept_tests, all_tests, live_sources, all_sources); end
 
     # The test list a `--since` run with `since_paired_tests` uses (#496): the
@@ -6643,7 +7021,7 @@ module Mutineer::JobPlan
     # @param jobs [Array] (subject, mutation, id) entries after {scope_since}.
     # @return [Array<String>] the narrowed test list, or `config.tests`.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1003
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1096
     def since_tests(config, jobs); end
 
     # The unique absolute directories holding the sources. Sweep target for both
@@ -6654,7 +7032,7 @@ module Mutineer::JobPlan
     # @param config [Mutineer::Config] run configuration.
     # @return [Array<String>] unique absolute source directories.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1233
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1337
     def source_dirs(config); end
 
     # Whether the reach probe decides the survivor verdict of this mutant
@@ -6683,7 +7061,7 @@ module Mutineer::JobPlan
     # @param coverage_map [Mutineer::CoverageMap, nil] the coverage map.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:748
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:830
     def stored_block_candidate?(kind, source_file, mutation, subject, source, coverage_map); end
 
     # A survivor in a block whose call ran at load becomes `ran_at_load` when
@@ -6702,7 +7080,7 @@ module Mutineer::JobPlan
     #   during a test ({ReachProbe.reached?}).
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:776
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:858
     def stored_block_verdict(result, candidate:, probed:, reached:); end
 
     # The module a class statement or a constant write defines its constant
@@ -6714,7 +7092,7 @@ module Mutineer::JobPlan
     #   the class or constant name.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:582
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:664
     def superclass_scope(path); end
 
     # Map each line number to `{ ops:, reason: }`, using inline
@@ -6731,7 +7109,7 @@ module Mutineer::JobPlan
     # @param file [String] the file name, for warnings.
     # @return [Hash{Integer => Hash}] line => `{ ops:, reason: }`.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:811
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:893
     def suppress_map(source, file); end
 
     # True when this mutant is suppressed: its line bears a disable-line marker
@@ -6742,7 +7120,7 @@ module Mutineer::JobPlan
     # @param ids [Array<String>, String] the mutant's new id and its old-format
     #   id, or a single id (the pre-#126 call shape).
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:858
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:951
     def suppressed?(operator, line, ids, disabled, ignore_set); end
 
     # Why an ignored mutant was suppressed. An inline reason wins. Otherwise
@@ -6755,7 +7133,7 @@ module Mutineer::JobPlan
     # @param ignore_reasons [Hash{String => String}] id => reason.
     # @return [String, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:877
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:970
     def suppression_reason(operator, line, ids, disabled, ignore_reasons); end
 
     # Removes stale mutant tempfiles from the given directories. The default
@@ -6769,7 +7147,7 @@ module Mutineer::JobPlan
     # @param glob [String] filename pattern to remove.
     # @return [Array<String>] the files left in place because a process owns them.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1247
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1351
     def sweep_orphans(dirs, glob = T.unsafe(nil)); end
 
     # For each test file, the directory to add to $LOAD_PATH so its
@@ -6784,7 +7162,7 @@ module Mutineer::JobPlan
     # @param project_root [String, nil] project root; nil skips the pack rule.
     # @return [Array<String>] unique absolute directories.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1186
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1290
     def test_load_roots(test_files, project_root: T.unsafe(nil)); end
 
     # Counts scheduled mutants in each source pairing skipped.
@@ -6806,7 +7184,7 @@ module Mutineer::JobPlan
     #   file => count, in source order; `{file:, error:}` failures; and
     #   `{id_map:, dropped_id_map:, legacy_ignore_matches:}` for those sources.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:909
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1002
     def unpaired_counts(config, operator_classes); end
 
     # The unpaired path spelling that names the same file as `subject_file`.
@@ -6817,8 +7195,21 @@ module Mutineer::JobPlan
     # @param project_root [String] root for relative paths.
     # @return [String, nil] the matching spelling, or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:984
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:1077
     def unpaired_path(subject_file, files, project_root); end
+
+    # A splice that wraps a whole node in a guard call's block:
+    # `GUARD(scope, :Name) { node }`.
+    #
+    # @param target [Prism::Node] the node to wrap.
+    # @param guard [String] `"kept_superclass"` or `"kept_constant"`.
+    # @param scope [String] the scope text.
+    # @param name [Symbol] the class or constant name.
+    # @return [Array(Integer, Integer, String, String)] the byte offset and
+    #   length of the text kept as it is, and the text before and after it.
+    #
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:486
+    def wrap_splice(target, guard, scope, name); end
 
     # Whether `node` sets a local variable of the scope it runs in. A block or
     # lambda can set an outer local, so the walk enters it and counts only
@@ -6828,21 +7219,28 @@ module Mutineer::JobPlan
     # @param level [Integer] the blocks and lambdas between `node` and that scope.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:559
+    # pkg:gem/mutineer#lib/mutineer/job_plan.rb:641
     def writes_local?(node, level = T.unsafe(nil)); end
   end
 end
 
 # The superclass nodes {kept_target} leaves as written: a constant, and a
-# read of a variable an earlier statement set (#512).
+# read of a variable an earlier statement set (#512). The variable reads
+# come from {OUTER_VARIABLES}, so the two lists cannot differ.
 #
-# pkg:gem/mutineer#lib/mutineer/job_plan.rb:548
+# pkg:gem/mutineer#lib/mutineer/job_plan.rb:631
 Mutineer::JobPlan::LEFT_AS_WRITTEN = T.let(T.unsafe(nil), Array)
 
 # The Prism nodes that set a local variable.
 #
-# pkg:gem/mutineer#lib/mutineer/job_plan.rb:570
+# pkg:gem/mutineer#lib/mutineer/job_plan.rb:652
 Mutineer::JobPlan::LOCAL_WRITES = T.let(T.unsafe(nil), Array)
+
+# The Prism nodes that read or write an instance, class or global
+# variable, in every form. {reads_rebuilt?} counts each of them.
+#
+# pkg:gem/mutineer#lib/mutineer/job_plan.rb:598
+Mutineer::JobPlan::OUTER_VARIABLES = T.let(T.unsafe(nil), Array)
 
 # Keys accepted in .mutineer.yml, derived from the schema. `require` maps to
 # :require_paths; `tests` maps to :test_map (not the CLI :tests field).
@@ -7281,28 +7679,28 @@ end
 # with tests unseen, when a test had a database connection or lock failure,
 # or when the row does not agree with the verdict.
 #
-# pkg:gem/mutineer#lib/mutineer/result.rb:191
+# pkg:gem/mutineer#lib/mutineer/result.rb:196
 class Mutineer::Kills < ::Data
-  # pkg:gem/mutineer#lib/mutineer/result.rb:191
+  # pkg:gem/mutineer#lib/mutineer/result.rb:196
   def complete; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:191
+  # pkg:gem/mutineer#lib/mutineer/result.rb:196
   def killed_by; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:191
+  # pkg:gem/mutineer#lib/mutineer/result.rb:196
   def ran; end
 
   class << self
-    # pkg:gem/mutineer#lib/mutineer/result.rb:191
+    # pkg:gem/mutineer#lib/mutineer/result.rb:196
     def [](*_arg0); end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:191
+    # pkg:gem/mutineer#lib/mutineer/result.rb:196
     def inspect; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:191
+    # pkg:gem/mutineer#lib/mutineer/result.rb:196
     def members; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:191
+    # pkg:gem/mutineer#lib/mutineer/result.rb:196
     def new(*_arg0); end
   end
 end
@@ -9623,8 +10021,9 @@ Mutineer::Mutators::ChainLink::SKIPPED = T.let(T.unsafe(nil), Array)
 # discarded as a statement of its own (a `min` / `max` with a block and a
 # `select` / `reject` with arguments stay). `each` returns its receiver and `map` a new array. `select`
 # and `reject` walk every element. `first` / `last` and `min` / `max`
-# differ only in the value they return. No test can tell such a mutant
-# from the original. `all?` and `any?` stop on different elements, so a
+# differ only in the value they return, so no test can tell such a mutant
+# from the original. The one known exception is a `min` or `max` with no
+# block whose `<=>` has a side effect; the swap is still declined (#501). `all?` and `any?` stop on different elements, so a
 # block can show the change even when the boolean is discarded. A
 # truthiness-only read of `each`, `map`, or a `select` or `reject` with an
 # inline block and no arguments is declined too (#468, #501).
@@ -9632,7 +10031,7 @@ Mutineer::Mutators::ChainLink::SKIPPED = T.let(T.unsafe(nil), Array)
 # mutant that raises `NoMethodError` (#501).
 # See docs/equivalent-skips.md.
 #
-# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:24
+# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:25
 class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # Records parents, then walks the body. The result check needs the
   # parent of each call, and Prism nodes do not store one.
@@ -9641,7 +10040,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param source [String] full source text for byte-based slicing.
   # @return [Array<Mutineer::Mutation>] collected mutations.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:98
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:99
   def mutations_for(subject, source); end
 
   # Visits call nodes and emits collection-method mutations.
@@ -9652,7 +10051,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::CallNode] call node to inspect.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:113
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:114
   def visit_call_node(node); end
 
   private
@@ -9663,7 +10062,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param writes [Array<Array>] receives `[local names, value node]` pairs.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:316
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:317
   def collect_local_writes(node, writes); end
 
   # Gathers the names of every local target in a multiple assignment,
@@ -9673,7 +10072,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param names [Array<Symbol>] receives the local names.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:341
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:342
   def collect_target_names(node, names); end
 
   # Returns whether a `select`, `reject`, `first`, `last`, `min` or `max`
@@ -9692,7 +10091,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::CallNode] call to inspect.
   # @return [Boolean] true when the swap would be equivalent.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:198
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:199
   def discarded_statement?(node); end
 
   # Returns whether this call's swap changes only a value nobody reads.
@@ -9718,7 +10117,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::CallNode] call node to inspect.
   # @return [Boolean] true when the swap would be equivalent.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:167
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:168
   def equivalent_swap?(node); end
 
   # Collects the local variables that hold a lazy enumerator.
@@ -9732,7 +10131,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param body [Prism::Node, nil] method body.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:300
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:301
   def find_lazy_locals(body); end
 
   # Returns whether the call forwards `...`, which can carry a comparator block.
@@ -9740,7 +10139,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::CallNode] call to inspect.
   # @return [Boolean] true when an argument is `...`.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:209
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:210
   def forwards_arguments?(node); end
 
   # Stores the parent of every node under `node`.
@@ -9749,7 +10148,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param parent [Prism::Node, nil] parent of `node`, or nil at the root.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:138
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:139
   def index_parents(node, parent); end
 
   # Returns whether `node` is inside a `defined?` operand.
@@ -9760,7 +10159,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::Node] node to inspect.
   # @return [Boolean] true when an ancestor is a DefinedNode.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:282
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:283
   def inside_defined?(node); end
 
   # Returns whether an assigned value may be a lazy enumerator.
@@ -9774,7 +10173,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param value [Prism::Node, nil] right side of an assignment.
   # @return [Boolean] true when the value may be a lazy enumerator.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:360
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:361
   def lazy_value?(value); end
 
   # Returns whether any syntax reads this node's value.
@@ -9794,7 +10193,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::Node] node whose value may flow outward.
   # @return [Boolean] true when the value is observable.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:384
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:385
   def result_used?(node); end
 
   # Returns whether the receiver is the constant `ENV` or `IO`.
@@ -9805,7 +10204,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::CallNode] call to inspect.
   # @return [Boolean] true when the receiver is a bare `ENV` or `IO`.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:236
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:237
   def special_receiver?(node); end
 
   # Returns whether every ancestor, up to a block, a lambda, or the method
@@ -9814,7 +10213,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::Node] node to inspect.
   # @return [Boolean] true when no expression passes the value on.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:218
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:219
   def statement_of_its_own?(node); end
 
   # Returns whether only the truthiness of the call's value is read.
@@ -9833,7 +10232,7 @@ class Mutineer::Mutators::CollectionMethod < ::Mutineer::Mutators::Base
   # @param node [Prism::Node] call or enclosing expression to inspect.
   # @return [Boolean] true when only the truthiness is read.
   #
-  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:256
+  # pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:257
   def truthiness_only?(node); end
 end
 
@@ -9842,7 +10241,7 @@ end
 # it does not know the receiver's class. `all?` and `any?` are not
 # here: they stop on different elements.
 #
-# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:42
+# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:43
 Mutineer::Mutators::CollectionMethod::DISCARDABLE_NAMES = T.let(T.unsafe(nil), Array)
 
 # Method-name swaps. All targets are core-Ruby Enumerable/Array methods so
@@ -9851,7 +10250,7 @@ Mutineer::Mutators::CollectionMethod::DISCARDABLE_NAMES = T.let(T.unsafe(nil), A
 # include? -> exclude? is left out: exclude? is not
 # core Ruby, so that mutant would always NoMethodError (a weak mutant).
 #
-# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:30
+# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:31
 Mutineer::Mutators::CollectionMethod::REPLACEMENTS = T.let(T.unsafe(nil), Hash)
 
 # Parents that only sequence or choose statements. A call whose
@@ -9859,7 +10258,7 @@ Mutineer::Mutators::CollectionMethod::REPLACEMENTS = T.let(T.unsafe(nil), Hash)
 # is a statement of its own: no operator, parenthesis, or modifier
 # passes its value on.
 #
-# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:85
+# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:86
 Mutineer::Mutators::CollectionMethod::STATEMENT_PARENTS = T.let(T.unsafe(nil), Array)
 
 # Names that return an Array, a Hash or an Enumerator, never nil or
@@ -9868,14 +10267,14 @@ Mutineer::Mutators::CollectionMethod::STATEMENT_PARENTS = T.let(T.unsafe(nil), A
 # `IO.select(r)` can return nil, and a blockless `rel.reject` can raise
 # on the swapped name.
 #
-# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:54
+# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:55
 Mutineer::Mutators::CollectionMethod::TRUTHY_ARRAY_NAMES = T.let(T.unsafe(nil), Array)
 
 # Names that a truthiness-only read cannot tell apart. Both results are
 # true for an ordinary receiver. `first` and `min` are not here: their
 # result can be nil.
 #
-# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:47
+# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:48
 Mutineer::Mutators::CollectionMethod::TRUTHY_RESULT_NAMES = T.let(T.unsafe(nil), Array)
 
 # Parents that pass a child's value through. The child is observable
@@ -9888,7 +10287,7 @@ Mutineer::Mutators::CollectionMethod::TRUTHY_RESULT_NAMES = T.let(T.unsafe(nil),
 # association is not in this list either: its key is hashed on
 # insertion, and its value is handled in {#result_used?}.
 #
-# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:65
+# pkg:gem/mutineer#lib/mutineer/mutators/collection_method.rb:66
 Mutineer::Mutators::CollectionMethod::VALUE_FLOWS = T.let(T.unsafe(nil), Array)
 
 # Comparison and boundary mutator.
@@ -11298,6 +11697,8 @@ end
 # no Rails, no class loading, no process. Six jobs:
 #   * expand_sources — a directory argument becomes its sorted **/*.rb files;
 #                     a file inside the root becomes its root-relative path.
+#                     For `mutineer run`, a test folder below a directory
+#                     argument is left out (#554).
 #   * expand_test: one --test value (#380). A directory becomes the test
 #                     files under it. A glob becomes the files it matches.
 #                     An existing file stays as typed.
@@ -11327,7 +11728,7 @@ end
 # filesystem, so the pairing contract is exercised with plain fixtures, no
 # Rails, no fork.
 #
-# pkg:gem/mutineer#lib/mutineer/pairing.rb:38
+# pkg:gem/mutineer#lib/mutineer/pairing.rb:40
 module Mutineer::Pairing
   private
 
@@ -11339,7 +11740,7 @@ module Mutineer::Pairing
   # @param prefer [String] preferred framework name.
   # @return [Array<String>] candidate test paths in preferred order.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:541
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:582
   def candidates(base, lib, prefer); end
 
   # True when a longer concern pairs with this split name.
@@ -11354,7 +11755,7 @@ module Mutineer::Pairing
   # @param entry [String] test file basename.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:729
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:774
   def claimed_by_longer_concern?(root, ns_base, entry); end
 
   # True when a longer source file on disk owns this split test. `user.rb`
@@ -11371,7 +11772,7 @@ module Mutineer::Pairing
   #   this directory. An `app/` source does not take a `test/lib/` file.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:711
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:756
   def claimed_by_longer_source?(root, base, entry, scanned_dir = T.unsafe(nil)); end
 
   # How one --test value is read. Blank is not a directory: File.expand_path
@@ -11381,7 +11782,7 @@ module Mutineer::Pairing
   # @param project_root [String] repository root.
   # @return [Symbol] :blank, :directory, :file, :glob, or :plain.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:87
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:108
   def classify_test_value(value, project_root:); end
 
   # Test files under a directory. The name rule is {TEST_NAME}. Dot entries
@@ -11393,7 +11794,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [Array<String>] root-relative paths, or absolute paths outside the root.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:201
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:222
   def directory_test_files(abs, root, roots); end
 
   # An existing file's root-relative path, or nil outside the root. Tries the
@@ -11405,7 +11806,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [String, nil] root-relative path, or nil outside the root.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:366
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:387
   def existing_relative(abs, roots); end
 
   # Expand each pattern for one map key. An empty expansion records the
@@ -11420,7 +11821,7 @@ module Mutineer::Pairing
   # @yieldreturn [Array<String>] matching file paths.
   # @return [Array<String>] cleaned, deduped, sorted paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:265
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:286
   def expand_map_patterns(patterns, number, key, unmatched); end
 
   # One map source pattern: Dir.glob then {expand_sources}, so a matched
@@ -11434,7 +11835,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [Array<String>] matching source paths, sorted.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:283
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:304
   def expand_map_source_pattern(pattern, root, roots); end
 
   # Glob matches for a map `tests:` pattern. A matched directory expands with
@@ -11447,7 +11848,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [Array<String>] matching test paths (may include outside-root paths).
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:340
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:361
   def expand_map_test_glob(pattern, root, roots); end
 
   # One map test pattern. Directories (typed or matched by a glob) expand
@@ -11462,7 +11863,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [Array<String>] matching test paths, sorted.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:313
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:334
   def expand_map_test_pattern(pattern, root, roots); end
 
   # Expand each positional source: a directory -> its sorted **/*.rb files
@@ -11470,13 +11871,18 @@ module Mutineer::Pairing
   # -> its path relative to project_root, so `./lib/x.rb` and an absolute
   # path pair like `lib/x.rb` (#104). A missing file, or one outside the
   # root, stays as typed. Flattened, deduped, order-stable.
+  # With `left_out:`, a directory does not yield a file inside a test folder
+  # below it ({test_folder_path?}, #554); `mutineer run` passes it, while
+  # `migrate` and the `tests:` map do not, so they read folders as before.
   #
   # @param args [Array<String>] source paths or directories.
   # @param project_root [String] repository root for relative expansion.
+  # @param left_out [Array<String>, nil] when given, receives each file a
+  #   directory left out, once, and no file that another argument kept.
   # @return [Array<String>] flattened, deduped source file list.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:50
-  def expand_sources(args, project_root:); end
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:57
+  def expand_sources(args, project_root:, left_out: T.unsafe(nil)); end
 
   # One --test value, as paths. [] means a directory or glob matched nothing.
   # A file stays as typed. A missing plain path stays as typed, so the CLI
@@ -11487,7 +11893,7 @@ module Mutineer::Pairing
   # @param project_root [String] repository root.
   # @return [Array<String>] matching paths, or [value] when it is not expanded.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:106
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:127
   def expand_test(value, project_root:); end
 
   # `Dir.children` with each name read as UTF-8, or binary when it is not (#346).
@@ -11495,7 +11901,7 @@ module Mutineer::Pairing
   # @param dir [String] directory to list.
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:189
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:210
   def fs_children(dir); end
 
   # `Dir.glob` with each path read as UTF-8, or binary when it is not (#346).
@@ -11503,7 +11909,7 @@ module Mutineer::Pairing
   # @param args [Array] arguments forwarded to {Dir.glob}.
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:181
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:202
   def fs_glob(*args, **kwargs); end
 
   # A glob match that is a file, as a stored path. Directories are dropped.
@@ -11513,7 +11919,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [String, nil] stored path, or nil when the match is not a file.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:247
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:268
   def glob_file(match, root, roots); end
 
   # A path used as a literal prefix in Dir.glob.
@@ -11521,7 +11927,7 @@ module Mutineer::Pairing
   # @param path [String] directory path, relative or absolute.
   # @return [String] the same path with pattern characters escaped.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:173
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:194
   def glob_literal(path); end
 
   # Files a glob matches from the project root. Directories are ignored.
@@ -11533,7 +11939,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [Array<String>] sorted matching file paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:218
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:239
   def glob_test_files(pattern, root, roots); end
 
   # The first test path {#infer_tests} would run for a source, or nil.
@@ -11546,7 +11952,7 @@ module Mutineer::Pairing
   # @param prefer [String] preferred framework name.
   # @return [String, nil] existing test path or nil.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:401
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:422
   def infer_test(source_rel, project_root:, prefer: T.unsafe(nil)); end
 
   # Every test file convention pairs with a source. The first existing exact
@@ -11566,7 +11972,7 @@ module Mutineer::Pairing
   # @param prefer [String] preferred framework name.
   # @return [Array<String>] existing test paths, exact candidate first.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:421
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:442
   def infer_tests(source_rel, project_root:, prefer: T.unsafe(nil)); end
 
   # True when `dir_abs` is the project root or a directory inside it.
@@ -11576,7 +11982,7 @@ module Mutineer::Pairing
   # @param root_abs [String] expanded project root.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:670
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:715
   def inside_project?(dir_abs, root_abs); end
 
   # Strip the source root to a logical path (no ".rb") and flag lib/
@@ -11587,7 +11993,7 @@ module Mutineer::Pairing
   # @param source_rel [String] relative source path.
   # @return [Array(String, Boolean)] logical base path and whether it came from lib/.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:523
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:564
   def logical_path(source_rel); end
 
   # Longer basenames that own `entry`, one per prefix of its pieces.
@@ -11597,7 +12003,7 @@ module Mutineer::Pairing
   # @param entry [String] test file basename.
   # @return [Array<String>] owner basenames without extension.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:767
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:812
   def longer_owner_stems(name, entry); end
 
   # True when `entry` is the exact test, or a split test with a non-empty
@@ -11608,7 +12014,7 @@ module Mutineer::Pairing
   # @param stem [String] longer source basename without extension.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:793
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:838
   def longer_owns_entry?(entry, stem); end
 
   # True when a longer source file exists beside this logical path.
@@ -11622,7 +12028,7 @@ module Mutineer::Pairing
   # @param scanned_dir [String, nil] relative test directory being scanned.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:807
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:852
   def longer_source_exists?(root, dir, stem, scanned_dir = T.unsafe(nil)); end
 
   # Mapped test files for one source from a resolved map. Each entry whose
@@ -11634,7 +12040,7 @@ module Mutineer::Pairing
   # @param resolved [Hash{Symbol => Array}] result of {resolve_test_map}.
   # @return [Array<String>] mapped test paths in entry order.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:159
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:180
   def mapped_tests_for(source, resolved); end
 
   # Relative test directory for a logical source path. A source with no
@@ -11644,7 +12050,7 @@ module Mutineer::Pairing
   # @param base [String] logical source path without extension.
   # @return [String] relative directory.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:635
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:680
   def mirror_dir(prefix, base); end
 
   # A directory match whose basename is a test name, as a stored path.
@@ -11654,7 +12060,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [String, nil] stored path, or nil when the match is not a test file.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:233
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:254
   def named_test_file(match, root, roots); end
 
   # Namespace mirror for a concern, or nil.
@@ -11664,7 +12070,7 @@ module Mutineer::Pairing
   # @param source_rel [String] relative source path.
   # @return [String, nil] logical base without extension, or nil.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:509
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:550
   def namespace_base(source_rel); end
 
   # `app/<dir>/concerns/<rest-dir>` for a namespace base `<dir>/<rest>`.
@@ -11673,7 +12079,7 @@ module Mutineer::Pairing
   # @return [String, nil] relative concerns directory, or nil when the base
   #   has no rest path.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:749
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:794
   def namespace_concerns_dir(ns_base); end
 
   # Namespace exact and split tests for a concern whose `concerns/` path
@@ -11686,7 +12092,7 @@ module Mutineer::Pairing
   # @param prefer [String] preferred framework name.
   # @return [Array<String>] existing test paths, exact candidate first.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:492
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:533
   def namespace_tests(ns, root, prefer); end
 
   # Splits a pack source into its pack folder and its path inside the pack.
@@ -11697,7 +12103,7 @@ module Mutineer::Pairing
   # @param source_rel [String] relative source path.
   # @return [Array(String, String), nil] e.g. `["packs/catalog", "app/models/item.rb"]`, or nil.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:445
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:486
   def pack_split(source_rel); end
 
   # The tests the rules of {#infer_tests} find for a pack source when its
@@ -11710,7 +12116,7 @@ module Mutineer::Pairing
   # @param prefer [String] preferred framework name.
   # @return [Array<String>] project-relative test paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:462
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:503
   def pack_tests(source_rel, root, prefer); end
 
   # Expand every entry of a checked `test_map` into cleaned file lists.
@@ -11729,7 +12135,7 @@ module Mutineer::Pairing
   #   `[{sources: [...], tests: [...]}, ...]`; `:unmatched` is
   #   `[{entry: Integer, key: String, pattern: String}, ...]`.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:134
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:155
   def resolve_test_map(test_map, project_root:); end
 
   # `abs` relative to the first of `roots` it is under, or nil. Text only: a
@@ -11741,7 +12147,7 @@ module Mutineer::Pairing
   # @param roots [Array<String>] the project root, expanded and real.
   # @return [String, nil] root-relative path, or nil outside the root.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:379
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:400
   def root_relative(abs, roots); end
 
   # True when pairing this source looks in `scanned_dir`.
@@ -11750,7 +12156,7 @@ module Mutineer::Pairing
   # @param scanned_dir [String] relative test directory.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:825
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:870
   def source_searches_dir?(source_rel, scanned_dir); end
 
   # True when `entry` is `<name>_<piece>_test.rb` and not the exact
@@ -11760,7 +12166,7 @@ module Mutineer::Pairing
   # @param name [String] source basename without extension.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:685
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:730
   def split_entry?(entry, name); end
 
   # `<basename>_*_test.rb` files in each mirrored test directory (#87). The
@@ -11774,7 +12180,7 @@ module Mutineer::Pairing
   # @param root [String] expanded project root.
   # @return [Array<String>] relative split-test paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:622
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:667
   def split_test_files(base, lib, root); end
 
   # Split test files directly inside `dir_rel` (not in subdirectories).
@@ -11785,8 +12191,23 @@ module Mutineer::Pairing
   # @param base [String] logical source path without extension.
   # @return [Array<String>] sorted relative paths.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:647
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:692
   def split_tests_in(root, dir_rel, name, base); end
+
+  # Whether a project-relative path is inside a test folder: a `test` or
+  # `spec` folder that sits beside an `app` or `lib` folder, as in a project
+  # root, a pack, an engine or a gem (#554). A `test` folder inside an `app`
+  # or `lib` folder is a namespace, not a test folder
+  # (`lib/rails/commands/test/` beside `lib/rails/commands/app/`). Folders at
+  # or above `below` do not count, so a test folder the user typed keeps its files.
+  #
+  # @param rel [String] project-relative path of a file.
+  # @param root [String] expanded project root.
+  # @param below [String] project-relative folder the search starts under.
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:466
+  def test_folder_path?(rel, root, below: T.unsafe(nil)); end
 
   # Whether the `run` guard rejects a positional argument as a test file
   # given as a source (#293). Segments are read from the path relative to
@@ -11795,22 +12216,24 @@ module Mutineer::Pairing
   # `spec/` segment (the guard's original rule), or when it sits in the same
   # directory as a given test, which catches root-level tests. A
   # `test_*.rb` path is flagged only under the
-  # project's top-level `test/` or `spec/`, because real sources use the
-  # prefix (`lib/mutineer/test_runners.rb`, `lib/foo/test/test_app.rb`). A
+  # project's top-level `test/` or `spec/`, or inside a test folder of
+  # {test_folder_path?} (#554), because real sources use the prefix
+  # (`lib/mutineer/test_runners.rb`, `lib/foo/test/test_app.rb`). That one
+  # check reads the disk, and only for a path inside the root. A
   # source whose own test (`<stem>_test.rb`, `test_<stem>.rb`,
   # `<stem>_spec.rb`, or a split `<stem>_*_test.rb` not claimed by a longer
   # source on disk) sits beside it in the test set is not flagged. Paths
   # compare relative to the root, as in
   # {expand_sources} (the root's real path counts too, for macOS `/var` vs
   # `/private/var`), so `./a_test.rb` and `a_test.rb` match. No file content
-  # is read.
+  # is read; folders are checked to exist.
   #
   # @param path [String] positional argument as typed.
   # @param project_root [String] repository root for relative expansion.
   # @param tests [Array<String>] the explicit test files.
   # @return [Boolean] true when the argument looks like a misplaced test.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:579
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:622
   def test_given_as_source?(path, project_root:, tests:); end
 
   # Exact and split tests for one logical base. A spec stays the only file.
@@ -11821,7 +12244,7 @@ module Mutineer::Pairing
   # @param prefer [String] preferred framework name.
   # @return [Array<String>] existing test paths, exact candidate first.
   #
-  # pkg:gem/mutineer#lib/mutineer/pairing.rb:476
+  # pkg:gem/mutineer#lib/mutineer/pairing.rb:517
   def tests_at(base, lib, root, prefer); end
 
   class << self
@@ -11833,7 +12256,7 @@ module Mutineer::Pairing
     # @param prefer [String] preferred framework name.
     # @return [Array<String>] candidate test paths in preferred order.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:541
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:582
     def candidates(base, lib, prefer); end
 
     # True when a longer concern pairs with this split name.
@@ -11848,7 +12271,7 @@ module Mutineer::Pairing
     # @param entry [String] test file basename.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:729
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:774
     def claimed_by_longer_concern?(root, ns_base, entry); end
 
     # True when a longer source file on disk owns this split test. `user.rb`
@@ -11865,7 +12288,7 @@ module Mutineer::Pairing
     #   this directory. An `app/` source does not take a `test/lib/` file.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:711
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:756
     def claimed_by_longer_source?(root, base, entry, scanned_dir = T.unsafe(nil)); end
 
     # How one --test value is read. Blank is not a directory: File.expand_path
@@ -11875,7 +12298,7 @@ module Mutineer::Pairing
     # @param project_root [String] repository root.
     # @return [Symbol] :blank, :directory, :file, :glob, or :plain.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:87
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:108
     def classify_test_value(value, project_root:); end
 
     # Test files under a directory. The name rule is {TEST_NAME}. Dot entries
@@ -11887,7 +12310,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [Array<String>] root-relative paths, or absolute paths outside the root.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:201
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:222
     def directory_test_files(abs, root, roots); end
 
     # An existing file's root-relative path, or nil outside the root. Tries the
@@ -11899,7 +12322,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [String, nil] root-relative path, or nil outside the root.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:366
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:387
     def existing_relative(abs, roots); end
 
     # Expand each pattern for one map key. An empty expansion records the
@@ -11914,7 +12337,7 @@ module Mutineer::Pairing
     # @yieldreturn [Array<String>] matching file paths.
     # @return [Array<String>] cleaned, deduped, sorted paths.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:265
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:286
     def expand_map_patterns(patterns, number, key, unmatched); end
 
     # One map source pattern: Dir.glob then {expand_sources}, so a matched
@@ -11928,7 +12351,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [Array<String>] matching source paths, sorted.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:283
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:304
     def expand_map_source_pattern(pattern, root, roots); end
 
     # Glob matches for a map `tests:` pattern. A matched directory expands with
@@ -11941,7 +12364,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [Array<String>] matching test paths (may include outside-root paths).
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:340
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:361
     def expand_map_test_glob(pattern, root, roots); end
 
     # One map test pattern. Directories (typed or matched by a glob) expand
@@ -11956,7 +12379,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [Array<String>] matching test paths, sorted.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:313
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:334
     def expand_map_test_pattern(pattern, root, roots); end
 
     # Expand each positional source: a directory -> its sorted **/*.rb files
@@ -11964,13 +12387,18 @@ module Mutineer::Pairing
     # -> its path relative to project_root, so `./lib/x.rb` and an absolute
     # path pair like `lib/x.rb` (#104). A missing file, or one outside the
     # root, stays as typed. Flattened, deduped, order-stable.
+    # With `left_out:`, a directory does not yield a file inside a test folder
+    # below it ({test_folder_path?}, #554); `mutineer run` passes it, while
+    # `migrate` and the `tests:` map do not, so they read folders as before.
     #
     # @param args [Array<String>] source paths or directories.
     # @param project_root [String] repository root for relative expansion.
+    # @param left_out [Array<String>, nil] when given, receives each file a
+    #   directory left out, once, and no file that another argument kept.
     # @return [Array<String>] flattened, deduped source file list.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:50
-    def expand_sources(args, project_root:); end
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:57
+    def expand_sources(args, project_root:, left_out: T.unsafe(nil)); end
 
     # One --test value, as paths. [] means a directory or glob matched nothing.
     # A file stays as typed. A missing plain path stays as typed, so the CLI
@@ -11981,7 +12409,7 @@ module Mutineer::Pairing
     # @param project_root [String] repository root.
     # @return [Array<String>] matching paths, or [value] when it is not expanded.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:106
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:127
     def expand_test(value, project_root:); end
 
     # `Dir.children` with each name read as UTF-8, or binary when it is not (#346).
@@ -11989,7 +12417,7 @@ module Mutineer::Pairing
     # @param dir [String] directory to list.
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:189
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:210
     def fs_children(dir); end
 
     # `Dir.glob` with each path read as UTF-8, or binary when it is not (#346).
@@ -11997,7 +12425,7 @@ module Mutineer::Pairing
     # @param args [Array] arguments forwarded to {Dir.glob}.
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:181
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:202
     def fs_glob(*args, **kwargs); end
 
     # A glob match that is a file, as a stored path. Directories are dropped.
@@ -12007,7 +12435,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [String, nil] stored path, or nil when the match is not a file.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:247
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:268
     def glob_file(match, root, roots); end
 
     # A path used as a literal prefix in Dir.glob.
@@ -12015,7 +12443,7 @@ module Mutineer::Pairing
     # @param path [String] directory path, relative or absolute.
     # @return [String] the same path with pattern characters escaped.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:173
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:194
     def glob_literal(path); end
 
     # Files a glob matches from the project root. Directories are ignored.
@@ -12027,7 +12455,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [Array<String>] sorted matching file paths.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:218
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:239
     def glob_test_files(pattern, root, roots); end
 
     # The first test path {#infer_tests} would run for a source, or nil.
@@ -12040,7 +12468,7 @@ module Mutineer::Pairing
     # @param prefer [String] preferred framework name.
     # @return [String, nil] existing test path or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:401
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:422
     def infer_test(source_rel, project_root:, prefer: T.unsafe(nil)); end
 
     # Every test file convention pairs with a source. The first existing exact
@@ -12060,7 +12488,7 @@ module Mutineer::Pairing
     # @param prefer [String] preferred framework name.
     # @return [Array<String>] existing test paths, exact candidate first.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:421
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:442
     def infer_tests(source_rel, project_root:, prefer: T.unsafe(nil)); end
 
     # True when `dir_abs` is the project root or a directory inside it.
@@ -12070,7 +12498,7 @@ module Mutineer::Pairing
     # @param root_abs [String] expanded project root.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:670
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:715
     def inside_project?(dir_abs, root_abs); end
 
     # Strip the source root to a logical path (no ".rb") and flag lib/
@@ -12081,7 +12509,7 @@ module Mutineer::Pairing
     # @param source_rel [String] relative source path.
     # @return [Array(String, Boolean)] logical base path and whether it came from lib/.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:523
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:564
     def logical_path(source_rel); end
 
     # Longer basenames that own `entry`, one per prefix of its pieces.
@@ -12091,7 +12519,7 @@ module Mutineer::Pairing
     # @param entry [String] test file basename.
     # @return [Array<String>] owner basenames without extension.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:767
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:812
     def longer_owner_stems(name, entry); end
 
     # True when `entry` is the exact test, or a split test with a non-empty
@@ -12102,7 +12530,7 @@ module Mutineer::Pairing
     # @param stem [String] longer source basename without extension.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:793
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:838
     def longer_owns_entry?(entry, stem); end
 
     # True when a longer source file exists beside this logical path.
@@ -12116,7 +12544,7 @@ module Mutineer::Pairing
     # @param scanned_dir [String, nil] relative test directory being scanned.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:807
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:852
     def longer_source_exists?(root, dir, stem, scanned_dir = T.unsafe(nil)); end
 
     # Mapped test files for one source from a resolved map. Each entry whose
@@ -12128,7 +12556,7 @@ module Mutineer::Pairing
     # @param resolved [Hash{Symbol => Array}] result of {resolve_test_map}.
     # @return [Array<String>] mapped test paths in entry order.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:159
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:180
     def mapped_tests_for(source, resolved); end
 
     # Relative test directory for a logical source path. A source with no
@@ -12138,7 +12566,7 @@ module Mutineer::Pairing
     # @param base [String] logical source path without extension.
     # @return [String] relative directory.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:635
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:680
     def mirror_dir(prefix, base); end
 
     # A directory match whose basename is a test name, as a stored path.
@@ -12148,7 +12576,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [String, nil] stored path, or nil when the match is not a test file.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:233
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:254
     def named_test_file(match, root, roots); end
 
     # Namespace mirror for a concern, or nil.
@@ -12158,7 +12586,7 @@ module Mutineer::Pairing
     # @param source_rel [String] relative source path.
     # @return [String, nil] logical base without extension, or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:509
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:550
     def namespace_base(source_rel); end
 
     # `app/<dir>/concerns/<rest-dir>` for a namespace base `<dir>/<rest>`.
@@ -12167,7 +12595,7 @@ module Mutineer::Pairing
     # @return [String, nil] relative concerns directory, or nil when the base
     #   has no rest path.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:749
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:794
     def namespace_concerns_dir(ns_base); end
 
     # Namespace exact and split tests for a concern whose `concerns/` path
@@ -12180,7 +12608,7 @@ module Mutineer::Pairing
     # @param prefer [String] preferred framework name.
     # @return [Array<String>] existing test paths, exact candidate first.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:492
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:533
     def namespace_tests(ns, root, prefer); end
 
     # Splits a pack source into its pack folder and its path inside the pack.
@@ -12191,7 +12619,7 @@ module Mutineer::Pairing
     # @param source_rel [String] relative source path.
     # @return [Array(String, String), nil] e.g. `["packs/catalog", "app/models/item.rb"]`, or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:445
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:486
     def pack_split(source_rel); end
 
     # The tests the rules of {#infer_tests} find for a pack source when its
@@ -12204,7 +12632,7 @@ module Mutineer::Pairing
     # @param prefer [String] preferred framework name.
     # @return [Array<String>] project-relative test paths.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:462
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:503
     def pack_tests(source_rel, root, prefer); end
 
     # Expand every entry of a checked `test_map` into cleaned file lists.
@@ -12223,7 +12651,7 @@ module Mutineer::Pairing
     #   `[{sources: [...], tests: [...]}, ...]`; `:unmatched` is
     #   `[{entry: Integer, key: String, pattern: String}, ...]`.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:134
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:155
     def resolve_test_map(test_map, project_root:); end
 
     # `abs` relative to the first of `roots` it is under, or nil. Text only: a
@@ -12235,7 +12663,7 @@ module Mutineer::Pairing
     # @param roots [Array<String>] the project root, expanded and real.
     # @return [String, nil] root-relative path, or nil outside the root.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:379
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:400
     def root_relative(abs, roots); end
 
     # True when pairing this source looks in `scanned_dir`.
@@ -12244,7 +12672,7 @@ module Mutineer::Pairing
     # @param scanned_dir [String] relative test directory.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:825
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:870
     def source_searches_dir?(source_rel, scanned_dir); end
 
     # True when `entry` is `<name>_<piece>_test.rb` and not the exact
@@ -12254,7 +12682,7 @@ module Mutineer::Pairing
     # @param name [String] source basename without extension.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:685
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:730
     def split_entry?(entry, name); end
 
     # `<basename>_*_test.rb` files in each mirrored test directory (#87). The
@@ -12268,7 +12696,7 @@ module Mutineer::Pairing
     # @param root [String] expanded project root.
     # @return [Array<String>] relative split-test paths.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:622
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:667
     def split_test_files(base, lib, root); end
 
     # Split test files directly inside `dir_rel` (not in subdirectories).
@@ -12279,8 +12707,23 @@ module Mutineer::Pairing
     # @param base [String] logical source path without extension.
     # @return [Array<String>] sorted relative paths.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:647
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:692
     def split_tests_in(root, dir_rel, name, base); end
+
+    # Whether a project-relative path is inside a test folder: a `test` or
+    # `spec` folder that sits beside an `app` or `lib` folder, as in a project
+    # root, a pack, an engine or a gem (#554). A `test` folder inside an `app`
+    # or `lib` folder is a namespace, not a test folder
+    # (`lib/rails/commands/test/` beside `lib/rails/commands/app/`). Folders at
+    # or above `below` do not count, so a test folder the user typed keeps its files.
+    #
+    # @param rel [String] project-relative path of a file.
+    # @param root [String] expanded project root.
+    # @param below [String] project-relative folder the search starts under.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:466
+    def test_folder_path?(rel, root, below: T.unsafe(nil)); end
 
     # Whether the `run` guard rejects a positional argument as a test file
     # given as a source (#293). Segments are read from the path relative to
@@ -12289,22 +12732,24 @@ module Mutineer::Pairing
     # `spec/` segment (the guard's original rule), or when it sits in the same
     # directory as a given test, which catches root-level tests. A
     # `test_*.rb` path is flagged only under the
-    # project's top-level `test/` or `spec/`, because real sources use the
-    # prefix (`lib/mutineer/test_runners.rb`, `lib/foo/test/test_app.rb`). A
+    # project's top-level `test/` or `spec/`, or inside a test folder of
+    # {test_folder_path?} (#554), because real sources use the prefix
+    # (`lib/mutineer/test_runners.rb`, `lib/foo/test/test_app.rb`). That one
+    # check reads the disk, and only for a path inside the root. A
     # source whose own test (`<stem>_test.rb`, `test_<stem>.rb`,
     # `<stem>_spec.rb`, or a split `<stem>_*_test.rb` not claimed by a longer
     # source on disk) sits beside it in the test set is not flagged. Paths
     # compare relative to the root, as in
     # {expand_sources} (the root's real path counts too, for macOS `/var` vs
     # `/private/var`), so `./a_test.rb` and `a_test.rb` match. No file content
-    # is read.
+    # is read; folders are checked to exist.
     #
     # @param path [String] positional argument as typed.
     # @param project_root [String] repository root for relative expansion.
     # @param tests [Array<String>] the explicit test files.
     # @return [Boolean] true when the argument looks like a misplaced test.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:579
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:622
     def test_given_as_source?(path, project_root:, tests:); end
 
     # Exact and split tests for one logical base. A spec stays the only file.
@@ -12315,7 +12760,7 @@ module Mutineer::Pairing
     # @param prefer [String] preferred framework name.
     # @return [Array<String>] existing test paths, exact candidate first.
     #
-    # pkg:gem/mutineer#lib/mutineer/pairing.rb:476
+    # pkg:gem/mutineer#lib/mutineer/pairing.rb:517
     def tests_at(base, lib, root, prefer); end
   end
 end
@@ -12323,25 +12768,25 @@ end
 # Characters Dir.glob reads as a pattern. A real directory name may
 # contain them. They are escaped so the name stays a literal prefix.
 #
-# pkg:gem/mutineer#lib/mutineer/pairing.rb:167
+# pkg:gem/mutineer#lib/mutineer/pairing.rb:188
 Mutineer::Pairing::GLOB_META = T.let(T.unsafe(nil), Regexp)
 
 # A source in a Packwerk pack: `packs/<pack path>/app/...` or
 # `packs/<pack path>/lib/...` (#494). The shortest pack path wins.
 #
-# pkg:gem/mutineer#lib/mutineer/pairing.rb:436
+# pkg:gem/mutineer#lib/mutineer/pairing.rb:477
 Mutineer::Pairing::PACK_SOURCE = T.let(T.unsafe(nil), Regexp)
 
 # Characters that make a --test value a glob when no path has that name.
 # An existing file is never read as a glob, so a name may contain these.
 #
-# pkg:gem/mutineer#lib/mutineer/pairing.rb:79
+# pkg:gem/mutineer#lib/mutineer/pairing.rb:100
 Mutineer::Pairing::TEST_GLOB_MARK = T.let(T.unsafe(nil), Regexp)
 
 # Basenames that pair as tests in {candidates}: `*_test.rb`, `*_spec.rb`
 # and Minitest's `test_*.rb`, but not its `test_helper.rb` support file.
 #
-# pkg:gem/mutineer#lib/mutineer/pairing.rb:556
+# pkg:gem/mutineer#lib/mutineer/pairing.rb:597
 Mutineer::Pairing::TEST_NAME = T.let(T.unsafe(nil), Regexp)
 
 # Raised only for I/O failures while reading a source file.
@@ -12381,6 +12826,16 @@ class Mutineer::Parser
     #
     # pkg:gem/mutineer#lib/mutineer/parser.rb:59
     def invalid?(source); end
+
+    # The 1-based line of a byte offset. It counts on bytes, so an invalid byte
+    # in a UTF-8 source cannot raise (#538).
+    #
+    # @param source [String] source text.
+    # @param offset [Integer] byte offset into `source`.
+    # @return [Integer] the line number.
+    #
+    # pkg:gem/mutineer#lib/mutineer/parser.rb:104
+    def line_at(source, offset); end
 
     # Parses a file with Prism.
     #
@@ -12464,15 +12919,43 @@ end
 # pkg:gem/mutineer#lib/mutineer/project.rb:11
 class Mutineer::Project
   class << self
-    # Whether a def calls a {CALLBACK_DEFINERS} method or one of `helpers`
-    # (any receiver), or is one of `helpers` by name and calls `super`.
+    # Whether `node` calls `Struct.new`, `Data.define` or `Class.new` (also
+    # `::Struct.new`), with any arguments.
+    #
+    # @param node [Prism::Node]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:547
+    def builder_call?(node); end
+
+    # Whether a def calls one of `names` or one of `helpers` (any receiver),
+    # or is one of `helpers` by name and calls `super`.
     #
     # @param def_node [Prism::DefNode]
     # @param helpers [Set<Symbol>] the names of the file's marked defs.
+    # @param names [Array<Symbol>] the calls to look for.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:199
-    def calls_callback_definer?(def_node, helpers); end
+    # pkg:gem/mutineer#lib/mutineer/project.rb:780
+    def calls_callback_definer?(def_node, helpers, names = T.unsafe(nil)); end
+
+    # Whether a value reads nothing of the class a builder block runs on: it
+    # has no `self`, no call without a receiver, and no instance or class
+    # variable, outside a def. So `KEYS = OPTIONS.map(&:key).freeze` is free,
+    # and `ZERO = new(0)` and `REGISTRY = (@registry = [])` are not: a second
+    # run would reset state that other files filled.
+    #
+    # @param node [Prism::Node]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:516
+    def class_state_free?(node); end
+
+    # @param node [Prism::Node, nil]
+    # @return [Boolean] whether `node` reads a constant (`X` or `A::X`).
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:371
+    def constant_reference?(node); end
 
     # Whether a constant write's parent runs no code: none (`::X`), `self`, or
     # a chain of constants (`A::B`).
@@ -12480,8 +12963,52 @@ class Mutineer::Project
     # @param node [Prism::Node, nil]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:142
+    # pkg:gem/mutineer#lib/mutineer/project.rb:620
     def constant_scope?(node); end
+
+    # Whether a value holds data and no class: a {literal_argument?}, an array
+    # of data literals, a hash whose keys and values are data literals, or one
+    # of those with `.freeze`. A constant with such a value names the same data
+    # on each load, so a superclass that reads it is not stale (#533): the
+    # `i18n` gem has `class Tag < Struct.new(*SUBTAGS)` with `SUBTAGS = %i[...].freeze`.
+    #
+    # @param node [Prism::Node]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:563
+    def data_literal?(node); end
+
+    # The constant `||=` writes, at any depth, inside a `->` lambda that the
+    # file stores in a constant, in a file that names none of its stored
+    # lambdas anywhere else and whose other
+    # code makes only {load_safe_call?} calls and no {DISPATCH_NODES} (#615).
+    # The store must be a statement whose value nothing reads ({lambda_stores}),
+    # and a read of the name counts in any body, a stored lambda's too. Then no
+    # code of the file can reach the lambda while it loads: only its name or a
+    # call that finds it by a computed name (`const_get`, `send`, `method`)
+    # could, and the allow list leaves those calls out. So the
+    # load runs none of these writes, a test runs them, and a second load does
+    # not skip them. Fail closed: any other call outside a stored lambda, a
+    # `lambda` or `proc` block, and a lambda in a variable keep the `||=`
+    # {Subject#not_reloaded}. A call from another file, or from boot code
+    # before the mutant load, is not seen here: that is the reload limit for
+    # state that other files set (docs/rails-setup.md).
+    #
+    # @param program [Prism::ProgramNode] the parsed file.
+    # @return [Array<Prism::Node>] the `||=` write nodes.
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:160
+    def deferred_or_writes(program); end
+
+    # The last name of the constant `node` defines: a class or module
+    # statement, a multiple-assignment target, or a {CONSTANT_WRITES} node.
+    # Nil for any other node.
+    #
+    # @param node [Prism::Node]
+    # @return [Symbol, nil]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:672
+    def defined_constant_name(node); end
 
     # Discovers subjects from source paths.
     #
@@ -12492,6 +13019,31 @@ class Mutineer::Project
     # pkg:gem/mutineer#lib/mutineer/project.rb:17
     def discover(paths, only: T.unsafe(nil)); end
 
+    # Whether `node` is `unless defined?(X)` or `if !defined?(X)` (also
+    # `if not defined?(X)`, and inside one pair of parentheses), as a statement
+    # or as a modifier, whose statements define `X`: a constant write of any
+    # kind, a multiple-assignment target, or a `class X` or `module X`
+    # statement, at any depth (#529). The first load defined `X`, so a second
+    # load skips those statements. Names match by their last segment, so
+    # `defined?(A::X)` matches a write of `B::X`: that fails closed, to a
+    # counted `unplaceable`. A guard whose statements do not define `X`
+    # (`unless defined?(Rails)`) runs again on each load, so it does not match.
+    #
+    # @param node [Prism::UnlessNode, Prism::IfNode]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:644
+    def guarded_definition?(node); end
+
+    # Whether `node` holds a node of `type`, at any depth.
+    #
+    # @param node [Prism::Node]
+    # @param type [Class] a Prism node class.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:138
+    def holds?(node, type); end
+
     # A `Struct.new`, `Data.define` or `Class.new` call (also `::Struct`) whose
     # arguments are literals: symbols, strings, numbers, `true`, `false`,
     # `nil`, and keyword pairs of those. It may have a literal block. A
@@ -12501,40 +13053,101 @@ class Mutineer::Project
     # @param node [Prism::Node]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:112
+    # pkg:gem/mutineer#lib/mutineer/project.rb:535
     def kept_builder?(node); end
 
-    # Whether reload keeps the value of this constant write (#503). It fails
-    # closed: a write it does not keep leaves the file as written, which errors
-    # visibly with "superclass mismatch" when it builds a new class (#527).
-    # All three must hold:
+    # Whether reload keeps the class of this constant write (#503, #528). It
+    # fails closed: a write it does not keep keeps its text, and the file
+    # builds the class again on each load (#575). All three must hold:
     #
-    # - The write names a superclass of the file: a bare write (`BaseRow = ...`)
-    #   matches a bare superclass (`< BaseRow` or `< ::BaseRow`), and a path
-    #   write matches a path superclass spelled the same (`Billing::Base = ...`
-    #   with `< Billing::Base`). So `Base = ...` beside
-    #   `class User < ActiveRecord::Base` is not kept.
-    # - A path write's parent is a constant path or `self`, so the scope the
-    #   guard reads runs no code a second time.
+    # - The write is a plain `=` of a bare name (`Point = ...`) or of a path
+    #   (`Billing::Point = ...`) whose parent is absent (`::Point`), a constant
+    #   path or `self`, so the scope the guard reads runs no code a second time.
+    # - The name is not in `unkept` ({unkept_constant_names}): the file writes
+    #   it only once (a kept first write would get the value of the last one),
+    #   changes it at load only in ways that are safe to run again, and writes
+    #   it in no code that can run again ({rerun_constant_names}, #614).
     # - The value is a {kept_builder?} call, which reads nothing the file can
-    #   build again. A builder method of the file (`BaseRow = build_base`) would
+    #   build again. A builder method of the file (`Point = build_point`) would
     #   keep a class its mutant never reaches, a silent false survivor.
     #
-    # {JobPlan.kept_constant_splice} and discovery both ask here, so discovery
-    # marks every def inside a kept value {Subject#in_kept_constant}.
+    # No class statement has to name the constant: a subclass, an instance or a
+    # constant in another file keeps the class too. {JobPlan.kept_constant_splice}
+    # and discovery both ask here and {reopened_write?}, so discovery marks
+    # every def in a kept value that does not run again {Subject#not_reloaded}.
     #
     # @param node [Prism::Node]
-    # @param names [Set<Symbol, String>] {superclass_constant_names} of the file.
+    # @param unkept [Set<Symbol>] {unkept_constant_names} of the file.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:90
-    def kept_constant_write?(node, names); end
+    # pkg:gem/mutineer#lib/mutineer/project.rb:408
+    def kept_constant_write?(node, unkept); end
+
+    # The statements of `statements` that store a `->` lambda in a constant
+    # and whose value nothing reads: a statement before the last one, or any
+    # statement of the file's own top level. The last statement of a body,
+    # block or `begin` is its value, and a write inside an expression
+    # (`G = (F = -> { })`, `when (F = -> { })`) hands the lambda on, which
+    # `case` can then call through `===` with no call node
+    # ({deferred_or_writes}).
+    #
+    # @param statements [Prism::StatementsNode]
+    # @param top [Boolean] whether these are the file's top-level statements.
+    # @return [Array<Prism::ConstantWriteNode, Prism::ConstantPathWriteNode>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:227
+    def lambda_stores(statements, top); end
 
     # @param node [Prism::Node] one argument of a builder call.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:129
+    # pkg:gem/mutineer#lib/mutineer/project.rb:607
     def literal_argument?(node); end
+
+    # Whether `call` is a {LOAD_SAFE_CALLS} call or a {builder_call?}, with no
+    # block argument (`Struct.new(:a, &F)` would run `F`).
+    #
+    # @param call [Prism::CallNode]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:212
+    def load_safe_call?(call); end
+
+    # Whether the file calls one of `names` outside every def, so the call runs
+    # when the file loads.
+    #
+    # @param node [Prism::Node]
+    # @param names [Array<Symbol>]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:797
+    def load_time_call?(node, names); end
+
+    # The names of the calls inside the arguments of a call of one of `names`
+    # that runs when the file loads (outside every def), such as
+    # `quiet_condition` in `skip_callback :save, :before, :stamp, if: quiet_condition`.
+    # A block or a lambda in the arguments runs later, so it is not entered.
+    # A call counts by name with any receiver, which fails closed:
+    # `if: Proc.new { ... }` also marks a def of the file named `new`.
+    #
+    # @param node [Prism::Node]
+    # @param names [Array<Symbol>] the skip calls and the file's skip defs.
+    # @param found [Set<Symbol>] the names so far.
+    # @return [Set<Symbol>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:815
+    def load_time_skip_arguments(node, names, found = T.unsafe(nil)); end
+
+    # Whether a value calls `new` or a class builder outside a def, so a
+    # second run would give a different object (`Inner = Class.new(Error)`),
+    # and a class statement of the block that inherits from it would raise
+    # "superclass mismatch".
+    #
+    # @param node [Prism::Node]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:501
+    def makes_object?(node); end
 
     # Marks each def that calls a {CALLBACK_DEFINERS} method
     # {Subject#calls_define_callbacks}, so it is `unplaceable` under reload.
@@ -12553,37 +13166,217 @@ class Mutineer::Project
     # or options (`define_callbacks :save, **opts`), a call through `send`,
     # `public_send`, `__send__` or `method`, and a caller in another file.
     #
+    # It also marks the defs that feed a conditional skip the reload can drop
+    # {Subject#makes_load_time_skip} (#543): every def that calls a
+    # {CALLBACK_SKIPPERS} method (any receiver), or such a def of the file by
+    # name or through `super`, when the file calls one of those defs outside
+    # every def ({load_time_call?}); and every def of the file whose name a
+    # load-time skip call has in its arguments ({load_time_skip_arguments}),
+    # including a skip call inside such a load-time skipper def.
+    # During a reload {ReloadGuards::CallbackReskipping} drops a conditional
+    # skip that the first load already applied, so a mutant in such a def would
+    # never reach Rails. A file that runs no such skip at load marks none, so a
+    # concern's `allow_unauthenticated_access` keeps its verdicts. Still
+    # unmarked (#578): a call through `send`, `public_send`, `__send__` or
+    # `method`, and a caller in another file.
+    #
     # @param subjects [Array<Mutineer::Subject>] subjects from one source file.
     # @param program [Prism::ProgramNode] the complete parsed file.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:174
+    # pkg:gem/mutineer#lib/mutineer/project.rb:723
     def mark_callback_definers!(subjects, program); end
 
+    # The constant `||=` writes in `node`, at any depth.
+    #
+    # @param node [Prism::Node]
+    # @return [Array<Prism::Node>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:239
+    def or_writes(node); end
+
+    # @param path [Prism::Node] a class or module statement's constant path.
+    # @return [Array<Symbol>] each constant name on it (`A::B` gives `A` and `B`).
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:360
+    def path_names(path); end
+
+    # What a load of the file can build again (#533): the names of the file's
+    # defs, and the last names of the constants it writes with a value that is
+    # neither a {data_literal?} nor kept by reload ({kept_constant_write?}). A
+    # multiple-assignment target always counts. {JobPlan.reads_rebuilt?} leaves
+    # a superclass that reads one of them as written.
+    #
+    # @param program [Prism::ProgramNode] the parsed file.
+    # @param unkept [Set<Symbol>] {unkept_constant_names} of the file.
+    # @return [Array(Set<Symbol>, Set<Symbol>)] the def names and the constant names.
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:583
+    def rebuilt_names(program, unkept = T.unsafe(nil)); end
+
+    # Whether reload keeps this constant's class and runs its builder block
+    # again on it (#528): a {kept_constant_write?} whose value has a block that
+    # {rerunnable_block?} accepts. Discovery and {JobPlan.kept_constant_splice}
+    # both ask here.
+    #
+    # @param node [Prism::Node]
+    # @param unkept [Set<Symbol>] {unkept_constant_names} of the file.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:427
+    def reopened_write?(node, unkept); end
+
+    # The last names of the constants the file writes more than once, with
+    # any kind of write ({CONSTANT_WRITES} or a multiple-assignment target).
+    # Reload does not keep such a constant (#528): a kept first write would get
+    # the value of the last write, which changes what a line between the two
+    # sees. Part of {unkept_constant_names}.
+    #
+    # @param program [Prism::ProgramNode] the parsed file.
+    # @return [Set<Symbol>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:39
+    def repeated_constant_names(program); end
+
+    # The children of `node` that can run more than once in one run of
+    # `node`: a `while` or `until` loop's condition and body, a `for` loop's
+    # body (its collection runs once), and the body and rescue of a `begin`
+    # or a `rescue` modifier whose own rescue has a `retry` (an `else` or an
+    # `ensure` runs once).
+    #
+    # @param node [Prism::Node]
+    # @return [Array<Prism::Node>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:107
+    def rerun_children(node); end
+
+    # The last names of the constants the file writes in code that can run
+    # again, at any depth (#614): inside a lambda, a block that is not the
+    # block of a {builder_call?} or that has a `redo` at any depth, the
+    # condition or body of a `while` or `until` loop, the body of a `for`
+    # loop, or the body and rescue of a `begin` or a `rescue` modifier whose
+    # own rescue has a `retry`, not its `else` or `ensure` ({rerun_children}).
+    # Such a write may run after the load, once on each call, or more than
+    # once in one load, and builds a new class each time. A kept class would
+    # make each run after the first return the first class, a silent false
+    # kill. It fails closed: a block that runs once while the file loads
+    # (`tap`) counts too, and its write keeps its text (#622). None of the
+    # 858 kept constants of the gem corpus is in such code. A class
+    # statement's superclass in such code is still kept (#620). Part of
+    # {unkept_constant_names}.
+    #
+    # @param program [Prism::ProgramNode] the parsed file.
+    # @return [Set<Symbol>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:83
+    def rerun_constant_names(program); end
+
+    # Whether a builder block can run a second time on the class it built and
+    # give the same class (#528). It has no parameter of any kind (`|k|`, `_1`
+    # or `it` would be the class, and `k.instance_method(:x)` reads its earlier
+    # state), and its body passes {rerunnable_body?}.
+    #
+    # @param block [Prism::BlockNode]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:443
+    def rerunnable_block?(block); end
+
+    # Whether each statement of a builder block's body is safe to run again on
+    # the same class: a def on the class or `self` not named in {HOOK_DEFS}; a {RERUN_SAFE_CALLS}
+    # call with no receiver, no block, and def or literal arguments; a
+    # constant write whose value is a {kept_builder?}, or is
+    # {class_state_free?} and not {makes_object?}; or a `class`, `module` or
+    # `class << self` statement whose own body passes the same test. Anything
+    # else can read the earlier state of the class (`alias_method`, `include`,
+    # whose `included` hook Ruby runs again, `ORIG = instance_method(:x)`), so
+    # it makes the answer false, as does a body with `rescue` or `ensure`.
+    #
+    # @param body [Prism::Node, nil]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:459
+    def rerunnable_body?(body); end
+
+    # The last names of the constants that the file may change in a way that
+    # is not safe to run again on a kept class (#528). It fails closed: a
+    # constant is in the Set when the file names it anywhere other than as
+    # the receiver of a {RESHAPE_SAFE_CALLS} call (`X.new`), the parent of a
+    # path (`X::ORIGIN`), the target of a path write, an argument of a class builder (`Class.new(X)`), a
+    # superclass (`class Row < X`), or a `class X`, `module X` or `class << X`
+    # statement whose body passes {rerunnable_body?}. So `X.freeze`,
+    # `X.class_eval`, `Alias = X` and `[X].each` count, also inside a def,
+    # which the file may call at load, as does such a statement with
+    # `alias_method :raw_x, :x`, which would wrap the wrapper of the first load
+    # so that `x` calls itself. Such a statement on a path (`class X::Q`) counts
+    # each name of the path. Names match by their last part. A file that makes
+    # an {INDIRECT_RESHAPE_CALLS} call with a receiver counts every constant it
+    # writes, as does a file with a {STRING_EVALS} call with arguments, a
+    # `send` with a computed name (anywhere, since it may run `eval`), or a
+    # `class << expr` statement whose body is unsafe. A literal name in
+    # `send(:alias_method)` or `method(:alias_method)` counts as that call
+    # ({sent_name}). Such a constant is built again on each load, as before
+    # #528. A change made in another file is not seen here:
+    # {ReloadGuards.reopened_constant} raises when a rerun replaces it (#585).
+    #
+    # @param program [Prism::ProgramNode] the parsed file.
+    # @return [Set<Symbol>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:279
+    def reshaped_constant_names(program); end
+
+    # Whether `node` holds a `retry` that belongs to the rescue it is in: a
+    # `retry` in the rescue of a nested `begin` or `rescue` modifier retries
+    # that one, so it is not searched.
+    #
+    # @param node [Prism::Node]
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:124
+    def retries?(node); end
+
+    # @param node [Prism::Node, nil] a def's receiver or a `class << expr` expression.
+    # @return [Boolean] whether it is absent or `self`.
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:483
+    def self_or_none?(node); end
+
+    # The method a call runs: its own name, or the literal symbol or string
+    # it passes to `send`, `public_send` or `__send__`
+    # (`k.send(:alias_method, ...)`), or to a {METHOD_READS} call
+    # (`k.method(:alias_method)`). A computed name, or a `send` of a `send`
+    # or of a {METHOD_READS} call, gives nil, which may be any method, so the
+    # caller fails closed.
+    #
+    # @param call [Prism::CallNode]
+    # @return [Symbol, nil]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:345
+    def sent_name(call); end
+
     # Whether `node` is one pair of parentheses around one statement. Discovery
-    # ({superclass_constant_names}) and the reload text ({JobPlan.kept_target})
-    # both look through such parentheses with this one test, so they agree.
+    # ({guarded_definition?}) and the reload text ({JobPlan.kept_target}) look
+    # through such parentheses with this one test.
     #
     # @param node [Prism::Node, nil]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:64
+    # pkg:gem/mutineer#lib/mutineer/project.rb:381
     def sole_statement_parentheses?(node); end
 
-    # Each class statement's superclass that is a constant, inside any
-    # parentheses: the name for a bare constant (`:BaseRow` for
-    # `class Row < BaseRow` and for `class Row < ::BaseRow`), and the text as
-    # written for a path (`"Billing::BaseRow"`, `"::BaseRow"`). Reload keeps the value of a constant assignment
-    # that {kept_constant_write?} matches to one of these, and discovery marks
-    # a def inside that value (#503). Both read the names here, so discovery
-    # marks at least every value the reload text keeps
-    # ({JobPlan.keep_live_superclasses}).
+    # The last names of the constants reload must not keep (#528): the names
+    # the file writes more than once ({repeated_constant_names}), the names it
+    # can change again ({reshaped_constant_names}), and the names it writes in
+    # code that can run again ({rerun_constant_names}, #614). Discovery
+    # ({SubjectVisitor}), {rebuilt_names} and the reload text
+    # ({JobPlan.keep_live_superclasses}) all read this Set from the original
+    # text, so a mutant cannot change which constants are kept.
     #
     # @param program [Prism::ProgramNode] the parsed file.
-    # @return [Set<Symbol, String>]
+    # @return [Set<Symbol>]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:41
-    def superclass_constant_names(program); end
+    # pkg:gem/mutineer#lib/mutineer/project.rb:62
+    def unkept_constant_names(program); end
 
     private
 
@@ -12600,8 +13393,18 @@ class Mutineer::Project
     # @return [Array, nil] source line and names (a nil line means an indirect
     #   callable body), or nil for a call outside this built-in family.
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:269
+    # pkg:gem/mutineer#lib/mutineer/project.rb:890
     def created_method_locations(node); end
+
+    # The defs that call one of `names`, or a def found so far by name or
+    # through `super`, through any chain of such calls.
+    #
+    # @param defs [Array<Prism::DefNode>] every def of the file.
+    # @param names [Array<Symbol>] {CALLBACK_DEFINERS} or {CALLBACK_SKIPPERS}.
+    # @return [Set<Prism::DefNode>]
+    #
+    # pkg:gem/mutineer#lib/mutineer/project.rb:759
+    def defs_that_call(defs, names); end
 
     # Keeps hook defs unplaceable when the raw AST can define another method
     # with the same name and source line. Count all defs, including bodies that
@@ -12617,7 +13420,7 @@ class Mutineer::Project
     # @param program [Prism::ProgramNode] the complete parsed file.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:223
+    # pkg:gem/mutineer#lib/mutineer/project.rb:844
     def exclude_ambiguous_hook_defs!(subjects, program); end
 
     # A literal method name, or nil when it depends on a runtime value.
@@ -12625,7 +13428,7 @@ class Mutineer::Project
     # @param node [Prism::Node, nil] name argument.
     # @return [Symbol, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:303
+    # pkg:gem/mutineer#lib/mutineer/project.rb:924
     def literal_method_name(node); end
 
     # The call statements that run each time the file loads, in order: each one
@@ -12638,7 +13441,7 @@ class Mutineer::Project
     # @param program [Prism::ProgramNode] the parsed file.
     # @return [Set<Prism::CallNode>] compared by identity.
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:317
+    # pkg:gem/mutineer#lib/mutineer/project.rb:938
     def plain_path_calls(program); end
 
     # True when the node holds a `return` that is not inside a def, a block or a
@@ -12647,7 +13450,7 @@ class Mutineer::Project
     # @param node [Prism::Node] node to search.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/project.rb:338
+    # pkg:gem/mutineer#lib/mutineer/project.rb:959
     def top_level_return?(node); end
   end
 end
@@ -12657,35 +13460,116 @@ end
 # During a reload {ReloadGuards::CallbackRedefinition} skips a chain the
 # class already has, with the options the call gives (#504).
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:152
+# pkg:gem/mutineer#lib/mutineer/project.rb:687
 Mutineer::Project::CALLBACK_DEFINERS = T.let(T.unsafe(nil), Array)
+
+# The calls that skip an ActiveSupport callback. A conditional one is a
+# repeat on a mutant load (#543): {ReloadGuards::CallbackReskipping}.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:751
+Mutineer::Project::CALLBACK_SKIPPERS = T.let(T.unsafe(nil), Array)
+
+# Every Prism node that writes a constant, by name or by path, with `=`,
+# `||=`, `&&=` or an operator.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:628
+Mutineer::Project::CONSTANT_WRITES = T.let(T.unsafe(nil), Array)
+
+# The nodes that call a method without a {Prism::CallNode} of their own
+# (`x.y ||= 1`, `h[k] += 1`, `a.b, c = 1, 2`, `super`), and `alias`,
+# which can make an allowed name call any method. A file with one
+# places no `||=` of a stored lambda ({deferred_or_writes}).
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:202
+Mutineer::Project::DISPATCH_NODES = T.let(T.unsafe(nil), Array)
+
+# The hook methods Ruby calls while a class body runs. A second run of a
+# block that defines one would call it for defs that a fresh class ran
+# before the hook existed, so such a block does not run again.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:490
+Mutineer::Project::HOOK_DEFS = T.let(T.unsafe(nil), Array)
+
+# The calls that can wrap or reopen a class reached without its name
+# (`ORIGIN.class.class_eval { alias_method ... }`). A file that makes one
+# with a receiver keeps none of its constants ({reshaped_constant_names}).
+# `include`, `prepend` and `extend` count, because Ruby runs a module's
+# hook again on each call, and a hook can wrap a method.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:253
+Mutineer::Project::INDIRECT_RESHAPE_CALLS = T.let(T.unsafe(nil), Array)
 
 # The class builders a kept value may call, by receiver name.
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:102
+# pkg:gem/mutineer#lib/mutineer/project.rb:525
 Mutineer::Project::KEPT_BUILDERS = T.let(T.unsafe(nil), Hash)
 
 # The literal nodes {kept_builder?} accepts as an argument.
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:124
+# pkg:gem/mutineer#lib/mutineer/project.rb:602
 Mutineer::Project::LITERALS = T.let(T.unsafe(nil), Array)
+
+# The calls a file may make outside its stored lambdas and still have
+# their `||=` placed ({deferred_or_writes}). None of them calls a method
+# by a name it computes.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:195
+Mutineer::Project::LOAD_SAFE_CALLS = T.let(T.unsafe(nil), Array)
+
+# The calls that return a method by name for a later `call`
+# (`k.method(:alias_method).call(...)`).
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:334
+Mutineer::Project::METHOD_READS = T.let(T.unsafe(nil), Array)
+
+# The nodes that read a constant by its name ({deferred_or_writes}).
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:189
+Mutineer::Project::NAME_READ_NODES = T.let(T.unsafe(nil), Array)
+
+# The calls a builder block may make, beside its defs, and still run again
+# on the class it built: each sets the same thing on a second run.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:433
+Mutineer::Project::RERUN_SAFE_CALLS = T.let(T.unsafe(nil), Array)
+
+# The calls on a constant that leave its class as it is, so a file may
+# make them and still have the constant kept.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:246
+Mutineer::Project::RESHAPE_SAFE_CALLS = T.let(T.unsafe(nil), Array)
+
+# The calls that run a method named by their first argument.
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:330
+Mutineer::Project::SEND_CALLS = T.let(T.unsafe(nil), Array)
+
+# The calls whose string argument can name and change any class, with or
+# without a receiver (`instance_eval("Point.alias_method ...")`).
+#
+# pkg:gem/mutineer#lib/mutineer/project.rb:327
+Mutineer::Project::STRING_EVALS = T.let(T.unsafe(nil), Array)
 
 # Walks an AST, maintaining a namespace stack, emitting Subjects.
 # Nested inside Project to signal its private role.
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:348
+# pkg:gem/mutineer#lib/mutineer/project.rb:969
 class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # Builds a subject visitor.
   #
   # @param file [String] source file path being visited.
   # @param plain_calls [Set<Prism::CallNode>] the file's call statements on a
   #   plain path (see {Project.plain_path_calls}); only these hook calls can be placed.
-  # @param kept_names [Set<Symbol, String>] the file's superclass constants (see
-  #   {Project.superclass_constant_names}); a def in the value of a constant
-  #   write that {Project.kept_constant_write?} matches is {Subject#in_kept_constant}.
+  # @param unkept [Set<Symbol>] the constants reload does not keep
+  #   (see {Project.unkept_constant_names}); a def in a kept value that
+  #   does not run again ({Project.kept_constant_write?} and not
+  #   {Project.reopened_write?}) is {Subject#not_reloaded}.
+  # @param after_load [Array<Prism::Node>] the constant `||=` writes the
+  #   load does not run (see {Project.deferred_or_writes}); their values
+  #   are not {Subject#not_reloaded} for being a `||=` (#615).
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:390
-  def initialize(file, plain_calls = T.unsafe(nil), kept_names = T.unsafe(nil)); end
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1015
+  def initialize(file, plain_calls = T.unsafe(nil), unkept = T.unsafe(nil), after_load = T.unsafe(nil)); end
 
   # Promote `module_function :name` / `module_function def name` subjects to
   # singleton after the full walk — the naming call may appear before or after
@@ -12694,10 +13578,10 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   #
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:428
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1054
   def promote_module_functions!; end
 
-  # pkg:gem/mutineer#lib/mutineer/project.rb:380
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1001
   def subjects; end
 
   # A block that does not build a class may run with any `self` (`class_eval`,
@@ -12707,7 +13591,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::BlockNode, Prism::LambdaNode] block or lambda node.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:537
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1163
   def visit_block_node(node); end
 
   # Track `module_function` so its methods are recorded as singletons (#20) —
@@ -12726,7 +13610,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::CallNode] call node.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:486
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1112
   def visit_call_node(node); end
 
   # Visits class nodes and tracks namespace nesting. A def inside the
@@ -12737,37 +13621,40 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::ClassNode] class node.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:447
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1073
   def visit_class_node(node); end
 
-  # pkg:gem/mutineer#lib/mutineer/project.rb:577
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1212
   def visit_constant_and_write_node(node); end
 
-  # pkg:gem/mutineer#lib/mutineer/project.rb:576
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1211
   def visit_constant_or_write_node(node); end
 
-  # pkg:gem/mutineer#lib/mutineer/project.rb:579
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1214
   def visit_constant_path_and_write_node(node); end
 
-  # pkg:gem/mutineer#lib/mutineer/project.rb:578
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1213
   def visit_constant_path_or_write_node(node); end
 
-  # pkg:gem/mutineer#lib/mutineer/project.rb:575
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1210
   def visit_constant_path_write_node(node); end
 
   # Names the class a builder block assigned to this constant builds (see {#builds_class?}).
   #
   # `=`, `||=` and `&&=` store the class, so each names it; `+=` stores what `+`
-  # returns, so its builder is left unnamed. A plain `=` of a name a class
-  # statement in the file inherits from marks each def in its value
-  # {Subject#in_kept_constant}, because reload keeps that value (#503).
+  # returns, so its builder is left unnamed. A literal builder constant that
+  # reload keeps without running its block again marks each def in its value
+  # {Subject#not_reloaded} (#503, #528); one whose block runs again
+  # ({Project.reopened_write?}) does not. So does a constant `||=`: the first
+  # load set the constant, so a second load skips the value (#529). A `||=`
+  # the load does not run ({Project.deferred_or_writes}) marks nothing (#615).
   #
   # @param node [Prism::ConstantWriteNode, Prism::ConstantPathWriteNode, Prism::ConstantOrWriteNode,
   #   Prism::ConstantAndWriteNode, Prism::ConstantPathOrWriteNode, Prism::ConstantPathAndWriteNode]
   #   constant assignment.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:559
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1188
   def visit_constant_write_node(node); end
 
   # Records a discovered method definition.
@@ -12775,10 +13662,13 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::DefNode] method definition node.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:606
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1265
   def visit_def_node(node); end
 
-  # pkg:gem/mutineer#lib/mutineer/project.rb:546
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1238
+  def visit_if_node(node); end
+
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1172
   def visit_lambda_node(node); end
 
   # Visits module nodes and tracks namespace nesting.
@@ -12786,7 +13676,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::ModuleNode] module node.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:467
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1093
   def visit_module_node(node); end
 
   # Methods inside `class << self` are class methods of the enclosing
@@ -12798,8 +13688,21 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::SingletonClassNode] singleton-class node.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:589
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1248
   def visit_singleton_class_node(node); end
+
+  # Marks each def in the statements of `unless defined?(X)` or
+  # `if !defined?(X)` that write or open `X` {Subject#not_reloaded}
+  # ({Project.guarded_definition?}): the first load defined `X`, so a second
+  # load skips those statements (#529). The predicate and an `else` branch
+  # are visited as usual. The walk names no Prism field that differs between
+  # Prism 1 and Prism 2.
+  #
+  # @param node [Prism::UnlessNode, Prism::IfNode] the conditional.
+  # @return [void]
+  #
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1225
+  def visit_unless_node(node); end
 
   private
 
@@ -12818,7 +13721,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::Node] constant assignment.
   # @return [Array(String, Array<String>, Boolean)] owner, namespace, unknown.
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:759
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1419
   def assigned_owner(node); end
 
   # The value an assignment stores: the last statement inside parentheses or a
@@ -12827,7 +13730,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::Node] assigned expression.
   # @return [Prism::Node, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:826
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1486
   def assigned_value(node); end
 
   # True when the node is `Data.define`, `Struct.new`, `Class.new` or `Module.new` with a block.
@@ -12835,7 +13738,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::Node, nil] node.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:843
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1503
   def builds_class?(node); end
 
   # Sorts an ActiveSupport::Concern block by where redefine can load its defs.
@@ -12861,7 +13764,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @return [Symbol, nil] `:class_methods` when redefine can name the module,
   #   `:owner_unknown` for any other Concern block, or nil for any other call.
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:870
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1530
   def concern_block(node); end
 
   # Extracts a constant name from a Prism constant node.
@@ -12870,7 +13773,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::Node] constant node.
   # @return [String, nil] constant name.
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:995
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1655
   def extract_constant_name(node); end
 
   # True for an `included` or `prepended` block of a module that ran `extend
@@ -12885,7 +13788,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::CallNode] a call {#concern_block} sorted as a concern block.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:889
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1549
   def hook_block?(node); end
 
   # The module a `module_function` call and a def are matched by: its joined
@@ -12901,7 +13804,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   #
   # @return [String, Object]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:649
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1309
   def module_key; end
 
   # The owner for a resolved namespace, root-anchored so the redefine
@@ -12910,7 +13813,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param namespace [Array<String>] resolved namespace.
   # @return [Array(String, Array<String>, Boolean)]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:817
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1477
   def named_owner(namespace); end
 
   # True when a namespace segment is a constant name, or a singleton class
@@ -12920,7 +13823,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param segment [String] namespace segment.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:672
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1332
   def named_segment?(segment); end
 
   # The hook call and the names its block calls outside its def bodies, when
@@ -12937,7 +13840,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::CallNode] the hook call.
   # @return [Array(Prism::CallNode, Set<Symbol>), Array(nil, Set<Symbol>)]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:906
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1566
   def placeable_hook(node); end
 
   # Runs the block and then restores every {SCOPE_STATE} variable, so a
@@ -12946,7 +13849,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @yield the nested visit.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:738
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1398
   def preserving_scope; end
 
   # The hook call of the block this def sits in directly, when reload can
@@ -12960,7 +13863,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::DefNode] the def being recorded.
   # @return [Prism::CallNode, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:941
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1601
   def reload_hook_call_for(node); end
 
   # True when a constant path starts with `::` (e.g. `::X` or `::A::B`).
@@ -12968,7 +13871,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::Node] constant path node.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:985
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1645
   def root_anchored?(node); end
 
   # True when a constant path starts with `self` (e.g. `self::X`).
@@ -12976,7 +13879,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param node [Prism::Node] constant path node.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:976
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1636
   def self_rooted?(node); end
 
   # Names the singleton class that owns the constants written here: `class << self`
@@ -12989,7 +13892,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   #
   # @return [String] e.g. `#<Class:App>`, or `#<Class:#<Class:App>>` two deep.
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:803
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1463
   def singleton_name; end
 
   # Runs the block with the defs it visits owned by the class a builder block builds.
@@ -13002,7 +13905,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @yield the builder call visit.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:959
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1619
   def with_block_owner(owner, anonymous); end
 
   # Runs the block with `path` pushed as the current namespace. A
@@ -13032,7 +13935,7 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @yield the class or module body visit.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:703
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1363
   def with_namespace(path); end
 
   # True when any segment of the namespace is a {WrittenName}.
@@ -13040,33 +13943,33 @@ class Mutineer::Project::SubjectVisitor < ::Prism::Visitor
   # @param namespace [Array<String>] namespace segments.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:662
+  # pkg:gem/mutineer#lib/mutineer/project.rb:1322
   def written?(namespace); end
 end
 
 # Calls whose block is the body of the class they build: receiver name => method.
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:350
+# pkg:gem/mutineer#lib/mutineer/project.rb:971
 Mutineer::Project::SubjectVisitor::CLASS_BUILDERS = T.let(T.unsafe(nil), Hash)
 
 # ActiveSupport::Concern calls whose block another module or class runs (see {#concern_block}).
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:353
+# pkg:gem/mutineer#lib/mutineer/project.rb:974
 Mutineer::Project::SubjectVisitor::CONCERN_BLOCKS = T.let(T.unsafe(nil), Array)
 
 # A constant name, or a path of them; Ruby allows Unicode in both.
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:359
+# pkg:gem/mutineer#lib/mutineer/project.rb:980
 Mutineer::Project::SubjectVisitor::CONSTANT_PATH = T.let(T.unsafe(nil), Regexp)
 
 # Calls whose first argument names a method they reach (see {#placeable_hook}).
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:356
+# pkg:gem/mutineer#lib/mutineer/project.rb:977
 Mutineer::Project::SubjectVisitor::NAME_TAKERS = T.let(T.unsafe(nil), Array)
 
 # Visitor state a class/module body or builder block sets for what it contains.
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:729
+# pkg:gem/mutineer#lib/mutineer/project.rb:1389
 Mutineer::Project::SubjectVisitor::SCOPE_STATE = T.let(T.unsafe(nil), Array)
 
 # A name that reads like a constant name but may not be one (#216). It is
@@ -13077,17 +13980,17 @@ Mutineer::Project::SubjectVisitor::SCOPE_STATE = T.let(T.unsafe(nil), Array)
 # {#singleton_name}, {#with_namespace}, {#assigned_owner}), and `scope`, the
 # def or block whose `self` the name is under, or a new object when unknown.
 #
-# pkg:gem/mutineer#lib/mutineer/project.rb:368
+# pkg:gem/mutineer#lib/mutineer/project.rb:989
 class Mutineer::Project::SubjectVisitor::WrittenName < ::String
   # @param name [String] the name as built.
   # @param scope [Object] the def or block node whose `self` the name is under.
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:374
+  # pkg:gem/mutineer#lib/mutineer/project.rb:995
   def initialize(name, scope = T.unsafe(nil)); end
 
   # @return [Object] the def or block node whose `self` the name is under.
   #
-  # pkg:gem/mutineer#lib/mutineer/project.rb:370
+  # pkg:gem/mutineer#lib/mutineer/project.rb:991
   def scope; end
 end
 
@@ -13580,7 +14483,7 @@ Mutineer::ReachProbe::KEY_FORMAT = T.let(T.unsafe(nil), Regexp)
 # Stdlib only: the app-side daemon loads this file without the rest of
 # mutineer.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:20
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:22
 module Mutineer::Redaction
   private
 
@@ -13590,7 +14493,7 @@ module Mutineer::Redaction
   # @param url [String]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:404
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:406
   def authority(url); end
 
   # True when this password form is hidden outside a URL. A one-character
@@ -13599,7 +14502,7 @@ module Mutineer::Redaction
   # @param form [String]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:311
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:313
   def blanket_form?(form); end
 
   # The userinfo readings of `url`. See {text}.
@@ -13607,7 +14510,7 @@ module Mutineer::Redaction
   # @param url [String]
   # @return [Array<Array(String, String)>]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:177
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:179
   def credential_parts(url); end
 
   # Split DATABASE_URL into its `scheme://user:` head and its raw password.
@@ -13618,7 +14521,7 @@ module Mutineer::Redaction
   # @param url [String]
   # @return [Array(String, String), nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:387
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:389
   def database_url_parts(url); end
 
   # An exception as `Class: message`, redacted. Each part is redacted on its
@@ -13630,7 +14533,7 @@ module Mutineer::Redaction
   # @param error [Exception]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:374
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:376
   def describe(error); end
 
   # Extra DATABASE_URL values, besides `env` in {text}. The CLI and the
@@ -13639,7 +14542,7 @@ module Mutineer::Redaction
   #
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:83
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:85
   def extra_urls; end
 
   # Replace {extra_urls}. Blank values are dropped. Frozen, so a caller
@@ -13648,7 +14551,7 @@ module Mutineer::Redaction
   # @param urls [Array<String>]
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:92
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:94
   def extra_urls=(urls); end
 
   # Password forms that contain a newline. Cached for the current
@@ -13656,7 +14559,7 @@ module Mutineer::Redaction
   #
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:272
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:274
   def newline_forms; end
 
   # Byte index where a password form that contains a newline is not safe to
@@ -13667,7 +14570,7 @@ module Mutineer::Redaction
   # @param buffer [String]
   # @return [Integer]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:220
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:222
   def newline_pending_index(buffer); end
 
   # True when `raw` must not be blanked outside a URL or a `password=`
@@ -13679,7 +14582,7 @@ module Mutineer::Redaction
   # @param database [String, nil]
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:299
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:301
   def outside_url_visible?(raw, user:, host:, database:); end
 
   # The password as it may appear in a message: raw, percent-decoded, and
@@ -13689,8 +14592,19 @@ module Mutineer::Redaction
   # @param raw [String]
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:427
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:429
   def password_forms(raw); end
+
+  # Percent-decode `text` as `URI.decode_www_form_component` does, but keep
+  # `+`, which a URL password holds literally. Written out so this file
+  # loads no gem (#611).
+  #
+  # @param text [String]
+  # @return [String] UTF-8, possibly invalid; the caller scrubs it.
+  # @raise [ArgumentError] on a `%` not followed by two hex digits.
+  #
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:468
+  def percent_decode(text); end
 
   # The raw value of each `password=` query parameter, which Rails and libpq
   # both accept in place of a `user:password@` pair. Every one, because
@@ -13699,7 +14613,7 @@ module Mutineer::Redaction
   # @param url [String]
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:417
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:419
   def query_passwords(url); end
 
   # Hide what follows each `head` while it matches the start of `secret`,
@@ -13711,7 +14625,7 @@ module Mutineer::Redaction
   # @param secret [String]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:446
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:448
   def redact_prefixes(text, head, secret); end
 
   # Replace one `password=` query value and keep the parameter name. `form`
@@ -13722,7 +14636,7 @@ module Mutineer::Redaction
   # @param form [String]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:325
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:327
   def redact_query_value(text, form); end
 
   # Replace `form` in `text` only where it is a whole token: no ASCII word
@@ -13735,7 +14649,7 @@ module Mutineer::Redaction
   # @param form [String] one form of the password.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:360
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:362
   def redact_word(text, form); end
 
   # Every DATABASE_URL this call should treat as a credential. Blank values
@@ -13745,7 +14659,7 @@ module Mutineer::Redaction
   # @param urls [Array<String>]
   # @return [Array<String>]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:169
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:171
   def source_urls(env, urls); end
 
   # The prefix of `buffer` that can be redacted now, and the rest to keep.
@@ -13757,7 +14671,7 @@ module Mutineer::Redaction
   # @param flush [Boolean] emit everything, including a partial tail.
   # @return [Array(String, String)]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:254
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:256
   def take_redactable(buffer, flush:); end
 
   # Hide the password in any URL, and each DATABASE_URL password (from its
@@ -13778,7 +14692,7 @@ module Mutineer::Redaction
   # @param urls [Array<String>] more credential URLs, besides {extra_urls}.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:113
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:115
   def text(text, env: T.unsafe(nil), urls: T.unsafe(nil)); end
 
   # Username, host, and database name of `url`, or nils when that part is
@@ -13790,7 +14704,7 @@ module Mutineer::Redaction
   # @param url [String]
   # @return [Array(String, String, String)] username, host, and database name; a missing part is nil.
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:189
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:191
   def url_labels(url); end
 
   # A UTF-8 copy of `str` that every pattern here can match. Valid UTF-8 and
@@ -13803,7 +14717,7 @@ module Mutineer::Redaction
   # @param str [String]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/redaction.rb:342
+  # pkg:gem/mutineer#lib/mutineer/redaction.rb:344
   def utf8(str); end
 
   class << self
@@ -13813,7 +14727,7 @@ module Mutineer::Redaction
     # @param url [String]
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:404
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:406
     def authority(url); end
 
     # True when this password form is hidden outside a URL. A one-character
@@ -13822,7 +14736,7 @@ module Mutineer::Redaction
     # @param form [String]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:311
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:313
     def blanket_form?(form); end
 
     # The userinfo readings of `url`. See {text}.
@@ -13830,7 +14744,7 @@ module Mutineer::Redaction
     # @param url [String]
     # @return [Array<Array(String, String)>]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:177
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:179
     def credential_parts(url); end
 
     # Split DATABASE_URL into its `scheme://user:` head and its raw password.
@@ -13841,7 +14755,7 @@ module Mutineer::Redaction
     # @param url [String]
     # @return [Array(String, String), nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:387
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:389
     def database_url_parts(url); end
 
     # An exception as `Class: message`, redacted. Each part is redacted on its
@@ -13853,7 +14767,7 @@ module Mutineer::Redaction
     # @param error [Exception]
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:374
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:376
     def describe(error); end
 
     # Extra DATABASE_URL values, besides `env` in {text}. The CLI and the
@@ -13862,7 +14776,7 @@ module Mutineer::Redaction
     #
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:83
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:85
     def extra_urls; end
 
     # Replace {extra_urls}. Blank values are dropped. Frozen, so a caller
@@ -13871,7 +14785,7 @@ module Mutineer::Redaction
     # @param urls [Array<String>]
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:92
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:94
     def extra_urls=(urls); end
 
     # Password forms that contain a newline. Cached for the current
@@ -13879,7 +14793,7 @@ module Mutineer::Redaction
     #
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:272
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:274
     def newline_forms; end
 
     # Byte index where a password form that contains a newline is not safe to
@@ -13890,7 +14804,7 @@ module Mutineer::Redaction
     # @param buffer [String]
     # @return [Integer]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:220
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:222
     def newline_pending_index(buffer); end
 
     # True when `raw` must not be blanked outside a URL or a `password=`
@@ -13902,7 +14816,7 @@ module Mutineer::Redaction
     # @param database [String, nil]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:299
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:301
     def outside_url_visible?(raw, user:, host:, database:); end
 
     # The password as it may appear in a message: raw, percent-decoded, and
@@ -13912,8 +14826,19 @@ module Mutineer::Redaction
     # @param raw [String]
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:427
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:429
     def password_forms(raw); end
+
+    # Percent-decode `text` as `URI.decode_www_form_component` does, but keep
+    # `+`, which a URL password holds literally. Written out so this file
+    # loads no gem (#611).
+    #
+    # @param text [String]
+    # @return [String] UTF-8, possibly invalid; the caller scrubs it.
+    # @raise [ArgumentError] on a `%` not followed by two hex digits.
+    #
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:468
+    def percent_decode(text); end
 
     # The raw value of each `password=` query parameter, which Rails and libpq
     # both accept in place of a `user:password@` pair. Every one, because
@@ -13922,7 +14847,7 @@ module Mutineer::Redaction
     # @param url [String]
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:417
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:419
     def query_passwords(url); end
 
     # Hide what follows each `head` while it matches the start of `secret`,
@@ -13934,7 +14859,7 @@ module Mutineer::Redaction
     # @param secret [String]
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:446
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:448
     def redact_prefixes(text, head, secret); end
 
     # Replace one `password=` query value and keep the parameter name. `form`
@@ -13945,7 +14870,7 @@ module Mutineer::Redaction
     # @param form [String]
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:325
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:327
     def redact_query_value(text, form); end
 
     # Replace `form` in `text` only where it is a whole token: no ASCII word
@@ -13958,7 +14883,7 @@ module Mutineer::Redaction
     # @param form [String] one form of the password.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:360
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:362
     def redact_word(text, form); end
 
     # Every DATABASE_URL this call should treat as a credential. Blank values
@@ -13968,7 +14893,7 @@ module Mutineer::Redaction
     # @param urls [Array<String>]
     # @return [Array<String>]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:169
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:171
     def source_urls(env, urls); end
 
     # The prefix of `buffer` that can be redacted now, and the rest to keep.
@@ -13980,7 +14905,7 @@ module Mutineer::Redaction
     # @param flush [Boolean] emit everything, including a partial tail.
     # @return [Array(String, String)]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:254
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:256
     def take_redactable(buffer, flush:); end
 
     # Hide the password in any URL, and each DATABASE_URL password (from its
@@ -14001,7 +14926,7 @@ module Mutineer::Redaction
     # @param urls [Array<String>] more credential URLs, besides {extra_urls}.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:113
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:115
     def text(text, env: T.unsafe(nil), urls: T.unsafe(nil)); end
 
     # Username, host, and database name of `url`, or nils when that part is
@@ -14013,7 +14938,7 @@ module Mutineer::Redaction
     # @param url [String]
     # @return [Array(String, String, String)] username, host, and database name; a missing part is nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:189
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:191
     def url_labels(url); end
 
     # A UTF-8 copy of `str` that every pattern here can match. Valid UTF-8 and
@@ -14026,7 +14951,7 @@ module Mutineer::Redaction
     # @param str [String]
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/redaction.rb:342
+    # pkg:gem/mutineer#lib/mutineer/redaction.rb:344
     def utf8(str); end
   end
 end
@@ -14039,7 +14964,7 @@ end
 # passes still hide the value. Matched exactly, in this case: `Password`
 # is still hidden.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:67
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:69
 Mutineer::Redaction::COMMON_WORDS = T.let(T.unsafe(nil), Array)
 
 # An escape or prefix that glues a word character to the left of a
@@ -14050,31 +14975,31 @@ Mutineer::Redaction::COMMON_WORDS = T.let(T.unsafe(nil), Array)
 # (`mysql -ps3cret`, `["-ps3cret"]`). A form right after one is still a
 # whole token.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:59
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:61
 Mutineer::Redaction::ESCAPE = T.let(T.unsafe(nil), String)
 
 # What {text} returns when it fails: never the input, which may hold the
 # password.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:45
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:47
 Mutineer::Redaction::FAILED = T.let(T.unsafe(nil), String)
 
 # Where a `password=` query value ends in a message: the next query
 # delimiter, or the quote or bracket that closed the URL.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:74
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:76
 Mutineer::Redaction::QUERY_VALUE_END = T.let(T.unsafe(nil), Regexp)
 
 # What replaces a hidden password.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:42
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:44
 Mutineer::Redaction::REDACTED = T.let(T.unsafe(nil), String)
 
 # The longest password form hidden only as a whole token whatever its
 # characters. A longer form with a non-word character is hidden wherever
 # it appears, because its edges are no reliable token boundary.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:51
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:53
 Mutineer::Redaction::SHORT_FORM = T.let(T.unsafe(nil), Integer)
 
 # The password in a `scheme://user:password@host` URL. It ends at the last
@@ -14091,12 +15016,12 @@ Mutineer::Redaction::SHORT_FORM = T.let(T.unsafe(nil), Integer)
 # query, or has an `@` in them (`?n=ci@corp`). A DATABASE_URL password
 # is still hidden by the prefix and blanket passes.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:34
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:36
 Mutineer::Redaction::URL_PASSWORD = T.let(T.unsafe(nil), Regexp)
 
 # An ASCII word character, the edge a whole-token match must not touch.
 #
-# pkg:gem/mutineer#lib/mutineer/redaction.rb:47
+# pkg:gem/mutineer#lib/mutineer/redaction.rb:49
 Mutineer::Redaction::WORD_CHAR = T.let(T.unsafe(nil), String)
 
 # Lets the reload strategy run a Rails class body a second time.
@@ -14106,14 +15031,17 @@ Mutineer::Redaction::WORD_CHAR = T.let(T.unsafe(nil), String)
 #
 # - `enum` raises because the enum's methods already exist (#378).
 # - `skip_callback` (and `skip_before_action`, which calls it) raises because
-#   the first run already removed the callback (#384).
+#   the first run already removed the callback (#384). A conditional skip
+#   (`if:` or `unless:`, also `only:` and `except:`) does not raise: it adds
+#   its condition to the callback a second time (#543).
 # - `define_callbacks` (and `define_model_callbacks`, which calls it) gives
 #   the class and every subclass a new empty chain, so a callback that an
 #   included concern or a subclass in another file added is lost (#504).
 #
 # While {.during_load} runs, an `enum` the class had before the load skips
 # its conflict check, `skip_callback` does not raise for a callback the
-# first run already removed (see {CallbackReskipping}), and
+# first run already removed, and drops a conditional skip the first run
+# already applied (see {CallbackReskipping}), and
 # `define_callbacks` skips a chain the class defined before the load (see
 # {CallbackRedefinition}).
 # The original file ran the same macros once with the full checks, so the
@@ -14139,7 +15067,7 @@ Mutineer::Redaction::WORD_CHAR = T.let(T.unsafe(nil), String)
 #
 # Stdlib-only, so the app-side daemon can load it.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:45
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:48
 module Mutineer::ReloadGuards
   class << self
     # The file each mutant load appends to, one `class name<TAB>source
@@ -14150,7 +15078,7 @@ module Mutineer::ReloadGuards
     #
     # @return [String, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:205
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:363
     def callback_growth_log; end
 
     # The file each mutant load appends to, one `class name<TAB>source
@@ -14161,7 +15089,7 @@ module Mutineer::ReloadGuards
     #
     # @return [String, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:205
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:363
     def callback_growth_log=(_arg0); end
 
     # `defined?` does not load an autoloaded constant, but using it does.
@@ -14169,7 +15097,7 @@ module Mutineer::ReloadGuards
     # @return [Boolean] true when `ActiveSupport::Callbacks` is loaded, not
     #   only set to autoload.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1143
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1351
     def callbacks_loaded?; end
 
     # Whether `klass` itself owns chain `name` before this load: Rails'
@@ -14187,8 +15115,18 @@ module Mutineer::ReloadGuards
     # @param name [Symbol, String] the chain name.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1093
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1251
     def chain_existed?(klass, name); end
+
+    # Raises when a builder block that ran again during this load changed a
+    # visibility that the rest of the file did not set back ({reopened_constant}),
+    # now that the whole mutant file has loaded. Another file set it (#585).
+    #
+    # @raise [RuntimeError] naming each lost visibility, so the mutant scores `error`.
+    # @return [void]
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:235
+    def check_reruns!; end
 
     # Loads the original file if the app autoloads it, then runs the block that
     # loads the mutant with the guards on. After the block, removes the
@@ -14199,7 +15137,7 @@ module Mutineer::ReloadGuards
     # @yield the mutant's load.
     # @return [Object] what the block returns.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:167
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:318
     def during_load(source_file, mutant_path = T.unsafe(nil)); end
 
     # Whether `klass` had the enum before this load. Rails records a new enum
@@ -14210,8 +15148,33 @@ module Mutineer::ReloadGuards
     # @param enum_name [Symbol, String] the enum being declared.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1074
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1232
     def enum_existed?(klass, enum_name); end
+
+    # Whether a method's file is neither the source file nor the mutant file
+    # of the current load. A nil file (no Ruby source) is not foreign.
+    #
+    # @param file [String, nil] a real path from {method_states}.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:299
+    def foreign_file?(file); end
+
+    # The kind and filters of a conditional skip, less each filter that the
+    # first load already applied (#543), or nil when no filter is left. A
+    # filter is dropped when {skipped_before_load?} is true for the class and
+    # is not false for any of its descendants. A filter with no such callback
+    # in the class stays, so Rails still raises for a wrong name. A class that
+    # did not exist before the load, a call with no filter, and a load with no
+    # ActiveSupport snapshot give `args` back as it is.
+    #
+    # @param klass [Class] the class calling `skip_callback`.
+    # @param name [Symbol, String] the callback chain, such as `:save`.
+    # @param args [Array] the optional kind, then the filters.
+    # @return [Array, nil] the kind and the filters left, or nil.
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1294
+    def fresh_conditional_skips(klass, name, args); end
 
     # Runs one step of the callback-growth check (#479). The check only
     # reports, so an error in it must not fail the load or change the
@@ -14221,7 +15184,7 @@ module Mutineer::ReloadGuards
     # @yield the step.
     # @return [Object, nil] what the step returns, or nil when it raised.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:190
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:348
     def growth_check; end
 
     # Prepends the guards once, onto the Rails modules this process has loaded.
@@ -14230,18 +15193,19 @@ module Mutineer::ReloadGuards
     #
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1129
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1337
     def install!; end
 
-    # The value a reloaded constant assignment keeps (#503).
+    # The value a reloaded constant assignment keeps (#503, #528).
     #
-    # `BaseRow = Struct.new(:v)` builds a new class each time Ruby runs it, so
-    # a class statement in the same file that inherits from `BaseRow` raised
-    # "superclass mismatch" on a second load. The reload text wraps such a
-    # value in a call to this method ({JobPlan.keep_live_superclasses}). When
-    # `scope` already has a class `name`, this returns it, so every class,
-    # subclass and instance keeps pointing at one class. Otherwise it runs the
-    # block, as the original text would.
+    # `Point = Struct.new(:x)` builds a new class each time Ruby runs it, so a
+    # class statement in the same file that inherits from `Point` raised
+    # "superclass mismatch" on a second load, and a subclass or an instance in
+    # another file kept the old class. The reload text wraps such a value in a
+    # call to this method ({JobPlan.keep_live_superclasses}). When `scope`
+    # already has a class `name`, this returns it, so every class, subclass
+    # and instance keeps pointing at one class. Otherwise it runs the block, as
+    # the original text would.
     #
     # @param scope [Module, nil] the module the constant is assigned in; nil
     #   at the top level.
@@ -14249,7 +15213,7 @@ module Mutineer::ReloadGuards
     # @yieldreturn [Object] the value the original text builds.
     # @return [Object]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:143
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:160
     def kept_constant(scope, name); end
 
     # The superclass a reloaded class statement reopens with (#492).
@@ -14268,7 +15232,7 @@ module Mutineer::ReloadGuards
     # @yieldreturn [Class] the superclass the original text builds.
     # @return [Class]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:119
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:135
     def kept_superclass(scope, name); end
 
     # Asks each Rails autoloader for the constant `source_file` defines. A
@@ -14281,14 +15245,14 @@ module Mutineer::ReloadGuards
     # @param source_file [String] the file the mutant replaces.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1163
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1371
     def load_original(source_file); end
 
     # True while a mutant file loads.
     #
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:155
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:306
     def loading?; end
 
     # Appends one line for each class to {callback_growth_log}. The name
@@ -14300,15 +15264,83 @@ module Mutineer::ReloadGuards
     # @param source_file [String] the file the mutant replaces.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:216
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:374
     def log_callback_growth(classes, source_file); end
+
+    # The changes from another file that a second run of a builder block
+    # undid on `mod` (#585). The block's own defs come from the source or
+    # the mutant file and keep their names, and a mutant adds no method. So a
+    # replaced method whose file is another file's or that was an alias, and
+    # a method the run added again (another file removed it), each count.
+    #
+    # @param mod [Module]
+    # @param before [Hash] {method_states} before the run.
+    # @param after [Hash] {method_states} after the run.
+    # @return [Array<String>] one description for each lost change.
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:280
+    def lost_changes(mod, before, after); end
+
+    # Each method of `mod` itself, by name: the real path of the file that
+    # defines its code (nil for a method with no Ruby source, such as a
+    # `Struct` member), its original name, which differs for an alias, and its
+    # visibility.
+    #
+    # @param mod [Module]
+    # @return [Hash{Symbol => Array(String, Symbol, Symbol)}]
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:259
+    def method_states(mod); end
 
     # @param target [Module] the Rails module.
     # @param guard [Module] the guard to put in front of it.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1150
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1358
     def prepend_once(target, guard); end
+
+    # @param name [Symbol] the kept constant.
+    # @param lost [Array<String>] each lost change.
+    # @raise [RuntimeError] always, so the mutant scores `error`.
+    # @return [void]
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:246
+    def raise_lost(name, lost); end
+
+    # The class a reloaded builder constant keeps, with its builder block run
+    # again on it (#528).
+    #
+    # The reload text turns `Point = Struct.new(:x) do ... end` into a call to
+    # this method when the block is safe to run again
+    # ({Project.rerunnable_block?}): `builder` is the builder call, and the
+    # block stays where it was, so line numbers do not move. It takes the class
+    # from {kept_constant}, runs the block on it with `class_exec`, and returns
+    # it, so the mutated methods land on the class that other files hold.
+    # `Struct.new`, `Data.define` and `Class.new` also run their block on the
+    # new class after they build it, so with no live class this gives what the
+    # original text gives.
+    #
+    # Another file can change the live class (`class Point` with
+    # `alias_method :raw_y, :y` and a new `def y`). A second run of the block
+    # undoes that change, and a test that expects it would fail for every
+    # mutant, a false kill (#585). So when the run replaces a method from
+    # another file or an alias, or adds back a method another file removed
+    # ({lost_changes}), in the class, a class or module statement in the
+    # block, or the singleton class of either, this raises, and the mutant scores
+    # `error`. A visibility the run changed is checked once the whole file
+    # has loaded ({check_reruns!}), because a later line of the same file may
+    # set it again (`class Point; private :y; end`).
+    #
+    # @param scope [Module, nil] the module the constant is assigned in; nil
+    #   at the top level.
+    # @param name [Symbol] the constant name.
+    # @param builder [Proc] builds the class, as the original text would.
+    # @yield the builder block, run on the class.
+    # @raise [RuntimeError] naming each lost change.
+    # @return [Class]
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:200
+    def reopened_constant(scope, name, builder, &body); end
 
     # True when every filter of this skip is a method `klass` has, or a callback
     # of that kind on chain `name` that the superclass still has. The kind is
@@ -14320,14 +15352,28 @@ module Mutineer::ReloadGuards
     # @param args [Array] the optional kind, then the filters.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1112
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1270
     def repeated_skip?(klass, name, *args); end
+
+    # Whether `target`'s callback of this kind and filter is the same object
+    # as an entry of its chain from before the load: true when it is, false
+    # when it is another object (the load added it again), and nil when the
+    # target has no such callback.
+    #
+    # @param target [Class] the class or a descendant.
+    # @param name [Symbol] the callback chain.
+    # @param kind [Symbol] `:before`, `:after` or `:around`.
+    # @param filter [Object] the callback's filter.
+    # @return [Boolean, nil]
+    #
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1323
+    def skipped_before_load?(target, name, kind, filter); end
   end
 end
 
 # The callback kinds `skip_callback` takes before its filters.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1101
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1259
 Mutineer::ReloadGuards::CALLBACK_KINDS = T.let(T.unsafe(nil), Array)
 
 # Skips a repeated `define_callbacks`, during a mutant load only (#504).
@@ -14342,13 +15388,13 @@ Mutineer::ReloadGuards::CALLBACK_KINDS = T.let(T.unsafe(nil), Array)
 # discovery marks such a def `unplaceable` under reload
 # ({Subject#calls_define_callbacks}).
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:91
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:107
 module Mutineer::ReloadGuards::CallbackRedefinition
   # @param names [Array<Symbol, String, Hash>] the chain names, then
   #   optional options.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:95
+  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:111
   def define_callbacks(*names); end
 end
 
@@ -14360,38 +15406,47 @@ end
 # has. A skip that names neither keeps Rails' check and still raises
 # (scored `error`), so a typo is not hidden.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:67
+# A conditional skip (`if:` or `unless:`, with no block) does not remove
+# the callback: Rails adds the condition to it. A repeat would add the
+# condition a second time, so the condition would run twice (#543). Such a
+# filter is dropped when the class, and each descendant that has the
+# callback, still has the callback object from before the load: the first
+# load's skip already made that entry what it is
+# ({ReloadGuards.fresh_conditional_skips}). When one of them has a new
+# entry, the load added the callback again, so Rails runs the skip.
+#
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:79
 module Mutineer::ReloadGuards::CallbackReskipping
   # @param name [Symbol] the callback chain, such as `:save`.
   # @param filter_list [Array] the kind, the filters, and options.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:71
+  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:83
   def skip_callback(name, *filter_list, &block); end
 end
 
 # Skips the conflict check for an enum the class defined before the mutant
 # load began, during that load only.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:48
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:51
 module Mutineer::ReloadGuards::EnumRedeclaration
   private
 
   # @param enum_name [Symbol, String] the enum being declared.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:53
+  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:56
   def detect_enum_conflict!(enum_name, *); end
 end
 
 # `Module#name`, unbound, for a class that defines its own `name`.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:229
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:387
 Mutineer::ReloadGuards::MODULE_NAME = T.let(T.unsafe(nil), UnboundMethod)
 
 # `Module#to_s`, unbound, the label of a class with no name.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:232
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:390
 Mutineer::ReloadGuards::MODULE_TO_S = T.let(T.unsafe(nil), UnboundMethod)
 
 # Puts back one copy of each callback and validator that a second run of a
@@ -14429,7 +15484,7 @@ Mutineer::ReloadGuards::MODULE_TO_S = T.let(T.unsafe(nil), UnboundMethod)
 # added or skipped, so a class whose chain objects all stay the same was
 # not changed by the load and is skipped.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:268
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:426
 module Mutineer::ReloadGuards::RepeatedCallbacks
   class << self
     # The block's code, with locations removed, or nil when Ruby cannot
@@ -14444,7 +15499,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param reloaded [Array<String>] real paths of the source and mutant files.
     # @return [Array, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:908
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1066
     def block_code(block, reloaded); end
 
     # Where a block sits in the code: the file and Ruby's label for it, such
@@ -14462,7 +15517,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   mutant of that body then shares the key of the block it replaced.
     # @return [Array]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:864
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1022
     def block_key(block, reloaded, code: T.unsafe(nil)); end
 
     # Pairs the entries no exact match took, by {.key}, but only for a key
@@ -14477,7 +15532,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   of the key, so a mutant of that body still pairs.
     # @return [Array<Array(Object, Object)>] each old entry and the new entry that replaces it.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:444
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:602
     def by_key(added, pool, reloaded, code: T.unsafe(nil)); end
 
     # The block's receiver and the values it captured, or nil when Ruby
@@ -14487,20 +15542,20 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param block [Proc]
     # @return [Array, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:843
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1001
     def captured(block); end
 
     # @param callback [Object] an ActiveSupport callback.
     # @return [ChainView] that callback's chain name and config.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:644
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:802
     def chain_view(callback); end
 
     # @param data [Array] one `InstructionSequence#to_a` array.
     # @param paths [Array<String>] paths to treat as the reloaded file.
     # @return [Array]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:927
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1085
     def code_identity(data, paths); end
 
     # @param item [Object] one `if:` or `unless:` condition.
@@ -14508,7 +15563,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param code [Boolean] see {block_key}.
     # @return [Object]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1031
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1189
     def condition_item_key(item, reloaded, code: T.unsafe(nil)); end
 
     # @param callback [Object] an ActiveSupport callback.
@@ -14518,14 +15573,14 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   condition uses {.block_key}, so a captured value that changes on
     #   each load does not hide the repeat.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1021
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1179
     def condition_key(callback, reloaded, code: T.unsafe(nil)); end
 
     # @param callback [Object] an ActiveSupport callback.
     # @return [Array] its `if:` and `unless:` conditions, as ActiveSupport
     #   keeps them (empty lists when it keeps none).
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:731
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:889
     def conditions(callback); end
 
     # @param entry [Object] an old ActiveSupport callback.
@@ -14533,7 +15588,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @return [Boolean] true when Rails drops `entry` on appending `other`:
     #   both name the same method, with the same kind.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:709
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:867
     def displaced?(entry, other); end
 
     # Pairs a new callback that names a method with the old one it
@@ -14548,7 +15603,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param now [Array] the chain's entries after the load.
     # @return [Array<Array(Object, Object)>] each old entry and the new entry that replaces it.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:398
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:556
     def displaced_pairs(added, pool, now); end
 
     # True when two values would make the same callback or validator. Each
@@ -14574,7 +15629,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   `:open` while it is being compared, by object id.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:760
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:918
     def equivalent?(left, right, reloaded, depth = T.unsafe(nil), seen = T.unsafe(nil)); end
 
     # Pairs new entries with the old entries that are the same ({.same?}),
@@ -14588,7 +15643,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param reloaded [Array<String>] real paths of the source and mutant files.
     # @return [Array<Array(Object, Object)>] each old entry and the new entry that replaces it.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:417
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:575
     def exact_pairs(added, pool, reloaded); end
 
     # The conditions `skip_callback` appended after `parent`'s. {merged_from?}
@@ -14599,7 +15654,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @return [Array(Array, Array)] the extra `if` conditions and the extra
     #   `unless` conditions.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:632
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:790
     def extra_conditions(entry, parent); end
 
     # The classes that have more own entries in a chain after the load than
@@ -14613,7 +15668,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param sizes [Hash{Class => Hash{Symbol => Integer}}] from {.sizes}.
     # @return [Array<Class>]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:304
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:462
     def grown_classes(sizes); end
 
     # A set that compares by identity. Building it first keeps entries that
@@ -14622,21 +15677,21 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param list [Array]
     # @return [Set]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1052
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1210
     def identity_set(list); end
 
     # @param node [Array] one array from an instruction sequence.
     # @return [Boolean] true when `node` is a list of instructions rather
     #   than one instruction's operands.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:971
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1129
     def instruction_body?(node); end
 
     # @param object [Object] one `if:` or `unless:` condition.
     # @return [Boolean] true for nil, true, false, a Symbol, or an Integer.
     #   Those are the same object wherever they are written. A Proc is not.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:608
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:766
     def interned_condition?(object); end
 
     # A real instruction sequence, not an array a callback happened to
@@ -14647,7 +15702,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param node [Array]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:964
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1122
     def iseq_node?(node); end
 
     # What two entries share when they are copies of one macro call, apart
@@ -14662,7 +15717,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param code [Boolean] see {block_key}.
     # @return [Array]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:986
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1144
     def key(callback, reloaded, code: T.unsafe(nil)); end
 
     # The nearest old callback that `swap` maps to `stray` and that {restored}
@@ -14674,7 +15729,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param swap [Hash{Object => Object}] each old entry to its new entry.
     # @return [Object, nil] that old callback, or nil when `entry` is not its merge.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:567
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:725
     def merge_source(entry, stray, swap); end
 
     # The reloaded callback `entry` was merged from, when several ancestors
@@ -14686,7 +15741,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param swap [Hash{Object => Object}] each old entry to its new entry.
     # @return [Object, nil] the stray to rebuild from, or nil.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:583
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:741
     def merge_stray(entry, stray, swap); end
 
     # @param entry [Object] a callback left by `skip_callback`.
@@ -14699,13 +15754,13 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   either. A symbol-only parent condition stays on the old copy.
     #   No issue tracks that limit yet.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:596
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:754
     def merged_from?(entry, parent); end
 
     # @param filter [Object] a callback filter that is not a symbol, module or proc.
     # @return [Array] its class, attributes and option names.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:998
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1156
     def object_key(filter); end
 
     # Option names, nested, without the values. A method the mutant changed
@@ -14714,20 +15769,20 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param value [Object] a validator's options, or a nested value.
     # @return [Array, nil] nil when `value` is not a Hash.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1009
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1167
     def option_shape(value); end
 
     # @param entries [Array] a class's chain entries.
     # @param parent_entries [Array] its parent's entries in the same chain.
     # @return [Integer] the entries that are not the same object as one of the parent's.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:317
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:475
     def own_count(entries, parent_entries); end
 
     # @param klass [Class]
     # @return [Array<Class>] `klass` and its ancestors, furthest first.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:695
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:853
     def owners(klass); end
 
     # @param list [Array]
@@ -14735,13 +15790,13 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @return [Boolean] true when each of `parent` is that object of `list`.
     #   A shorter `list` does not start with `parent`.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:659
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:817
     def prefix?(list, parent); end
 
     # @param file [String]
     # @return [String] the real path, so a symlinked path still matches.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1058
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1216
     def real_path(file); end
 
     # Keeps one copy of each entry the load added again.
@@ -14751,7 +15806,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   block from either one counts as a block from the same file.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:328
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:486
     def remove(before, files); end
 
     # A paired new entry whose old entry this chain did not have came from an
@@ -14772,7 +15827,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param swap [Hash{Object => Object}] each old entry to its new entry.
     # @return [Array] `old` with each new entry swapped in, then the other new entries.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:506
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:664
     def reorder(old, now, swap); end
 
     # Pairs each entry the load added to `klass`'s own chains with the old
@@ -14790,7 +15845,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @return [Hash{Symbol => Array<Array(Object, Object)>}] for each chain
     #   name, each old entry and the new entry that replaces it.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:365
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:523
     def replacements(klass, old, reloaded); end
 
     # Rebuilds each changed chain in its order from before the load, with
@@ -14803,7 +15858,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   each class and chain name, with the old and new entries paired there.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:461
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:619
     def restore(changed, old, by_chain); end
 
     # The callback to put back when Rails dropped `entry` as a duplicate of
@@ -14828,7 +15883,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param swap [Hash{Object => Object}] each old entry to its new entry.
     # @return [Object] `entry`, or the rebuilt callback.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:547
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:705
     def restored(entry, stray, swap); end
 
     # True when two entries come from the same macro call with the same
@@ -14842,7 +15897,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param seen [Hash] answers already found ({.equivalent?}).
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:723
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:881
     def same?(old_entry, new_entry, reloaded, seen = T.unsafe(nil)); end
 
     # @param left [Proc]
@@ -14855,7 +15910,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   `method(:x).to_proc` still matches only through its source and the
     #   receiver it captured.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:814
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:972
     def same_block?(left, right, reloaded, same); end
 
     # @param left [Proc]
@@ -14865,14 +15920,14 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   itself is not a level, so blocks that capture each other in a loop
     #   reach the pair already being compared before the depth limit.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:829
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:987
     def same_captures?(left, right, same); end
 
     # @param now [Hash{Symbol => Object}] a class's chains after the load.
     # @param before [Hash{Symbol => Object}] its chains before the load.
     # @return [Boolean] true when every chain is the same object as before.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:347
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:505
     def same_chains?(now, before); end
 
     # @param left [Object] a callback.
@@ -14880,14 +15935,14 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @return [Boolean] true when both condition lists hold the same objects,
     #   in order.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:619
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:777
     def same_conditions?(left, right); end
 
     # @param list [Array]
     # @param parent [Array]
     # @return [Boolean] true when `list` and `parent` are the same objects, in order.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:651
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:809
     def same_list?(list, parent); end
 
     # `BasicObject#equal?`, so a proxy condition cannot answer for its target.
@@ -14897,7 +15952,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param right [Object]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:669
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:827
     def same_object?(left, right); end
 
     # @param left [Object]
@@ -14909,7 +15964,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   skipped. No shared variables is not a match: a symbol or a number
     #   has none, and those compare by value.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:956
     def same_state?(left, right, same); end
 
     # Each class's own entries in each chain, counted before the load: the
@@ -14920,14 +15975,14 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     # @param before [Hash{Class => Hash{Symbol => Object}}] a {.snapshot}.
     # @return [Hash{Class => Hash{Symbol => Integer}}]
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:287
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:445
     def sizes(before); end
 
     # Every loaded class with ActiveSupport callbacks, with its chain objects.
     #
     # @return [Hash{Class => Hash{Symbol => Object}}] empty without ActiveSupport.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:272
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:430
     def snapshot; end
 
     # @param node [Object] one node of an instruction sequence.
@@ -14937,7 +15992,7 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   one in the middle of a `rescue` or `ensure` body. An integer that
     #   is an operand, such as `[:getlocal_WC_0, 3]`, stays.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:938
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1096
     def strip_code(node, paths); end
 
     # Pairs for `name` on `klass` and on each of its ancestors. Rails appends
@@ -14951,21 +16006,21 @@ module Mutineer::ReloadGuards::RepeatedCallbacks
     #   see {restore}.
     # @return [Hash{Object => Object}] each old entry to its new entry.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:685
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:843
     def swap_for(klass, name, by_chain); end
 
     # @param block [Proc]
     # @return [String, nil] the symbol text, such as `":normalize"`, or nil
     #   when `block` is not a `Symbol#to_proc`.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:884
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1042
     def symbol_proc_text(block); end
 
     # @param list [Array]
     # @param others [Array]
     # @return [Array] the entries of `list` that are not in `others`, by identity.
     #
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1042
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1200
     def without(list, others); end
   end
 end
@@ -14973,69 +16028,69 @@ end
 # The `name` and `config` `ActiveSupport::Callbacks::Callback.build` reads
 # off a chain. {chain_view} builds one from a callback.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
 class Mutineer::ReloadGuards::RepeatedCallbacks::ChainView < ::Struct
-  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
   def config; end
 
-  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
   def config=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
   def name; end
 
-  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+  # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
   def name=(_); end
 
   class << self
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
     def [](*_arg0); end
 
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
     def inspect; end
 
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
     def keyword_init?; end
 
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
     def members; end
 
-    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:640
+    # pkg:gem/mutineer#lib/mutineer/reload_guards.rb:798
     def new(*_arg0); end
   end
 end
 
 # How deep {.equivalent?} looks into objects before it gives up.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:736
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:894
 Mutineer::ReloadGuards::RepeatedCallbacks::EQUIVALENT_DEPTH = T.let(T.unsafe(nil), Integer)
 
 # `Kernel#instance_of?`, unbound, for the same reason.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:785
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:943
 Mutineer::ReloadGuards::RepeatedCallbacks::INSTANCE_OF = T.let(T.unsafe(nil), UnboundMethod)
 
 # Magic `InstructionSequence#to_a` starts with. A different format has
 # no code identity, so the block matches by file and label only.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:890
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1048
 Mutineer::ReloadGuards::RepeatedCallbacks::ISEQ_FORMAT = T.let(T.unsafe(nil), String)
 
 # Fields of an instruction sequence that stay the same when the same
 # block is compiled again. Node ids and code locations change on every
 # load, so they are left out.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:895
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1053
 Mutineer::ReloadGuards::RepeatedCallbacks::ISEQ_MISC_KEYS = T.let(T.unsafe(nil), Array)
 
 # `Kernel#class`, unbound, for the same reason.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:788
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:946
 Mutineer::ReloadGuards::RepeatedCallbacks::KERNEL_CLASS = T.let(T.unsafe(nil), UnboundMethod)
 
 # `BasicObject#equal?`, unbound, so a proxy cannot answer for its target.
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:782
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:940
 Mutineer::ReloadGuards::RepeatedCallbacks::SAME_OBJECT = T.let(T.unsafe(nil), UnboundMethod)
 
 # CRuby prints `Symbol#to_proc` as `#<Proc:0xaddr(&:name) (lambda)>`.
@@ -15043,7 +16098,7 @@ Mutineer::ReloadGuards::RepeatedCallbacks::SAME_OBJECT = T.let(T.unsafe(nil), Un
 # of these procs, so a later `&:other` can make the next `&:name` a
 # new object; the text still matches (#413).
 #
-# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:879
+# pkg:gem/mutineer#lib/mutineer/reload_guards.rb:1037
 Mutineer::ReloadGuards::RepeatedCallbacks::SYMBOL_PROC = T.let(T.unsafe(nil), Regexp)
 
 # Renders an AggregateResult: the summary block, mutation score, and per-file
@@ -15054,7 +16109,7 @@ Mutineer::ReloadGuards::RepeatedCallbacks::SYMBOL_PROC = T.let(T.unsafe(nil), Re
 # `source_map` is { file_path => raw source string }, used to extract the
 # containing source line for each survivor diff.
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:17
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:20
 class Mutineer::Reporter
   # @param aggregate [Mutineer::AggregateResult] the run's results.
   # @param source_map [Hash{String => String}] source file path => source text.
@@ -15065,7 +16120,7 @@ class Mutineer::Reporter
   # @param fail_fast [Boolean] when true, unpaired mutants stay out of the
   #   unrun share and the human scope percentage.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:63
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:66
   def initialize(aggregate, source_map, matrix: T.unsafe(nil), unpaired: T.unsafe(nil), fail_fast: T.unsafe(nil)); end
 
   # 0 pass / 1 below threshold or untestable-with-errors. Usage errors (exit 2)
@@ -15074,7 +16129,7 @@ class Mutineer::Reporter
   # errored, timed out, or uncapturable, fail the gate so a broken harness
   # cannot green CI under --threshold.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:243
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:251
   def exit_code(threshold:); end
 
   # Renders the human report.
@@ -15089,7 +16144,7 @@ class Mutineer::Reporter
   # @param verbose [Boolean] also list each errored mutant and its cause (#480).
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:215
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:223
   def human_report(out, err, threshold, declined: T.unsafe(nil), scoped: T.unsafe(nil), subjects: T.unsafe(nil), unmutated: T.unsafe(nil), verbose: T.unsafe(nil)); end
 
   # Single entry point. Branches on `format` ("human" | "json" | "html") and
@@ -15121,9 +16176,13 @@ class Mutineer::Reporter
   # grew after a reload, from {Runner.execute}. Only the JSON report records
   # it (`summary.callback_growth`, sorted). Left out, or nil when the run made
   # no log, JSON has `callback_growth: null`.
+  # `tests_narrowed` (#552) is true when `since_paired_tests` gave the run
+  # fewer test files than pairing found, from {Runner.execute} or
+  # {DaemonBackend.execute}. Only the JSON report records it
+  # (`summary.tests_narrowed`). Left out, it is false.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:103
-  def report(out: T.unsafe(nil), err: T.unsafe(nil), threshold: T.unsafe(nil), format: T.unsafe(nil), output: T.unsafe(nil), baseline: T.unsafe(nil), scoped: T.unsafe(nil), legacy_id_matches: T.unsafe(nil), unmatched_ignores: T.unsafe(nil), declined: T.unsafe(nil), subjects: T.unsafe(nil), unmutated_subjects: T.unsafe(nil), copies: T.unsafe(nil), timing: T.unsafe(nil), callback_growth: T.unsafe(nil), verbose: T.unsafe(nil)); end
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:110
+  def report(out: T.unsafe(nil), err: T.unsafe(nil), threshold: T.unsafe(nil), format: T.unsafe(nil), output: T.unsafe(nil), baseline: T.unsafe(nil), scoped: T.unsafe(nil), legacy_id_matches: T.unsafe(nil), unmatched_ignores: T.unsafe(nil), declined: T.unsafe(nil), subjects: T.unsafe(nil), unmutated_subjects: T.unsafe(nil), copies: T.unsafe(nil), timing: T.unsafe(nil), callback_growth: T.unsafe(nil), verbose: T.unsafe(nil), tests_narrowed: T.unsafe(nil)); end
 
   # Errors are out of the score, so a run with no --threshold passes however
   # many mutants errored. Say so, and say what --threshold would enforce.
@@ -15132,7 +16191,7 @@ class Mutineer::Reporter
   # @param err [IO] error stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:159
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:167
   def warn_errors_without_gate(err); end
 
   # Warns when the unrun mutants (unplaceable plus skipped invalid) are more
@@ -15144,7 +16203,7 @@ class Mutineer::Reporter
   # @param err [IO] error stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:177
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:185
   def warn_unrun_share(err); end
 
   private
@@ -15156,7 +16215,7 @@ class Mutineer::Reporter
   # @param copies [Hash, nil] kept id => dropped ids.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1218
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1250
   def apply_copies(copies); end
 
   # Adds `copies` when this mutant has dropped repeats (#374). Absent when
@@ -15167,7 +16226,7 @@ class Mutineer::Reporter
   # @param id [String, nil] the kept mutant's id.
   # @return [Hash] `row`.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1206
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1238
   def attach_copies(row, id); end
 
   # Adds the diff keys that depend on the source to a row that has `diff`.
@@ -15183,7 +16242,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] the mutant result.
   # @return [Hash] `row`.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:880
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:890
   def attach_diff(row, result); end
 
   # Mutants that were actually run. Deliberately not `total`: no_coverage,
@@ -15199,21 +16258,21 @@ class Mutineer::Reporter
   # @api private
   # @return [Integer] killed + survived + no-verdict.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1395
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1427
   def attempted_count; end
 
   # The same delta facts the human report prints, for dashboards. new_survivors
   # reuse the mutant_json shape (subject/file/line/operator/token/id) and sort
   # byte-stably so output does not depend on --jobs finish order.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:780
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:790
   def baseline_json(delta); end
 
   # The --baseline delta, appended after the normal report. Names every NEW
   # survivor (subject (file:line) operator) and the score delta when it dropped,
   # then a one-line REGRESSION/OK verdict so CI logs show which gate fired.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1553
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1585
   def baseline_section(out, delta); end
 
   # Human-readable counts of the states that produced no verdict. Used by both
@@ -15222,7 +16281,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1521
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1553
   def broken_counts_detail; end
 
   # True when nil score is due to errors/timeouts/uncapturable (gate must fail).
@@ -15230,7 +16289,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1358
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1390
   def broken_nil_score?; end
 
   # Mutants that were attempted but produced no verdict, over everything
@@ -15240,7 +16299,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Boolean] true when too much of the run failed to produce a verdict.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1369
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1401
   def broken_share_exceeded?; end
 
   # The one builder of both patches, so the header, the hunk ranges and the
@@ -15254,7 +16313,7 @@ class Mutineer::Reporter
   # @return [String, nil] the patch, or nil when the result has no subject
   #   or mutation (a stub result).
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:946
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:956
   def build_patch(result, &piece); end
 
   # The callback growth rows as `{ class, file }` objects, sorted by file
@@ -15264,7 +16323,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Array<Hash>, nil] nil when the caller gave no rows.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:819
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:829
   def callback_growth_json; end
 
   # The HTML line of dropped-copy ids, or "" when there are none.
@@ -15273,7 +16332,7 @@ class Mutineer::Reporter
   # @param copies [Array<String>, nil]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1263
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1295
   def copies_html(copies); end
 
   # True when the change can be shown as bytes with no credential in it:
@@ -15286,7 +16345,7 @@ class Mutineer::Reporter
   # @param patch [String] the exact byte patch.
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:907
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:917
   def credential_free?(diff, patch); end
 
   # The `-` or `+` lines of one side. A line with no newline is the file's
@@ -15297,7 +16356,7 @@ class Mutineer::Reporter
   # @param lines [Array<String>] the side's lines, with their endings.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1025
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1057
   def diff_body(sign, lines); end
 
   # The encoding the {#survivor_json} diff was transcoded from: the source's
@@ -15313,7 +16372,7 @@ class Mutineer::Reporter
   # @param blocks [Array<String>] the original and mutated blocks of the diff.
   # @return [String, nil] the Ruby encoding name, e.g. "EUC-JP".
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:992
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1024
   def diff_encoding(source, *blocks); end
 
   # Builds a line-aligned diff for a mutation whose byte range may span several
@@ -15321,7 +16380,7 @@ class Mutineer::Reporter
   # mutation's 1-based start line, the full original line-block it touches, the
   # spliced mutated block, and a single-line token label for the header.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1147
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1179
   def diff_for(m, source); end
 
   # Dropped repeats of mutants this report lists. A skipped mutant has no
@@ -15331,7 +16390,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Integer]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1228
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1260
   def dropped_count; end
 
   # Writes the errored-mutants block: one entry per errored mutant, with
@@ -15341,7 +16400,7 @@ class Mutineer::Reporter
   # @param out [IO] output stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1607
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1639
   def errored(out); end
 
   # The cause of an errored row, or {ERRORED_NO_CAUSE} when it has none.
@@ -15351,7 +16410,7 @@ class Mutineer::Reporter
   # @param row [Hash] one {#errored_rows} row.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1636
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1668
   def errored_cause(row); end
 
   # Errored mutants, each with its id and the cause the run recorded
@@ -15360,7 +16419,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String] HTML, or "" when no mutant errored.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:578
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:588
   def errored_html; end
 
   # `file:line` of an errored row, or a note when the error came before a
@@ -15370,7 +16429,7 @@ class Mutineer::Reporter
   # @param row [Hash] one {#errored_rows} row.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1647
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1679
   def errored_place(row); end
 
   # The errored mutants as {#no_verdict_json} rows, in file and line order.
@@ -15378,12 +16437,12 @@ class Mutineer::Reporter
   # @api private
   # @return [Array<Hash>]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1625
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1657
   def errored_rows; end
 
   # HTML-escapes any text destined for the document (stdlib CGI).
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:775
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:785
   def esc(text); end
 
   # Each byte of `bytes` as `\xNN`.
@@ -15392,19 +16451,19 @@ class Mutineer::Reporter
   # @param bytes [String]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1716
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1748
   def escaped_bytes(bytes); end
 
   # The same patch as {#unified_diff}, with each side line in the file's own
   # bytes (#518), so `git apply` accepts it for any source encoding. The
-  # path keeps the UTF-8 text `diff` shows (#532).
+  # path is in its own bytes too (#532).
   #
   # @api private
   # @param result [Mutineer::Result] the mutant result.
   # @return [String, nil] the patch, or nil when the result has no subject
   #   or mutation.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:932
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:942
   def exact_patch(result); end
 
   # One self-contained HTML file (inline CSS, no external assets): the overall
@@ -15419,7 +16478,7 @@ class Mutineer::Reporter
   # @param scoped [Boolean] the run was diff-scoped (`--since`); declined keeps
   #   its full-run count and the HTML label says so.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:426
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:436
   def html_report(declined: T.unsafe(nil), subjects: T.unsafe(nil), unmutated: T.unsafe(nil), scoped: T.unsafe(nil)); end
 
   # One side of a unified diff hunk header: `start` for one line, else
@@ -15430,7 +16489,7 @@ class Mutineer::Reporter
   # @param lines [Array<String>] the block's lines.
   # @return [String] the range, e.g. "3", "3,2" or "2,0".
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1036
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1068
   def hunk_range(start_line, lines); end
 
   # Ignored mutants, each with its id and its reason when the user gave one.
@@ -15438,7 +16497,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String] HTML, or "" when none were ignored.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:554
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:564
   def ignored_html; end
 
   # One ignored mutant. `reason` is present only when the user wrote one.
@@ -15447,7 +16506,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] an ignored result.
   # @return [Hash]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1047
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1079
   def ignored_json(result); end
 
   # Canonical machine-readable schema. survivors/no_coverage are sorted by
@@ -15475,7 +16534,7 @@ class Mutineer::Reporter
   #   `summary.unmutated_subjects` count and top-level `unmutated_subjects[]`);
   #   nil (JSON null for both) when not supplied.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:288
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:296
   def json_report(baseline = T.unsafe(nil), scoped: T.unsafe(nil), legacy_id_matches: T.unsafe(nil), unmatched_ignores: T.unsafe(nil), declined: T.unsafe(nil), subjects: T.unsafe(nil), unmutated_subjects: T.unsafe(nil)); end
 
   # A JSON document with every string as UTF-8 (#346). A path whose bytes
@@ -15486,7 +16545,7 @@ class Mutineer::Reporter
   # @param value [Object] a document built from Hash, Array, String and scalars.
   # @return [Object] the same shape, its strings passed through {#utf8_text}.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1727
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1759
   def json_safe(value); end
 
   # Lean mutant identity shared by run-report lists and `--dry-run --format json`.
@@ -15497,7 +16556,7 @@ class Mutineer::Reporter
   # @param id [String, nil] the stable mutant id.
   # @return [Hash] subject, file, line, operator, token, and id.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1073
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1105
   def lean_mutant_json(subject, mutation, id); end
 
   # The counts sentence both matrix renderers open with.
@@ -15505,7 +16564,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:758
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:768
   def matrix_counts_line; end
 
   # The kill-matrix section of the HTML report: the counts, then the blind and
@@ -15514,7 +16573,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String] HTML.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:599
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:609
   def matrix_html; end
 
   # Every incomplete row of the HTML kill-matrix section.
@@ -15522,7 +16581,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String] HTML.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:616
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:626
   def matrix_incomplete_html; end
 
   # The warning both matrix renderers give when a row is incomplete.
@@ -15530,7 +16589,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:768
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:778
   def matrix_incomplete_note; end
 
   # The human report's warning about incomplete rows, with the first
@@ -15540,7 +16599,7 @@ class Mutineer::Reporter
   # @param out [IO] output stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:704
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:714
   def matrix_incomplete_section(out); end
 
   # The JSON `matrix` block: every test with its kill count, one row per
@@ -15551,7 +16610,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Hash] the matrix JSON object.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:628
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:638
   def matrix_json; end
 
   # One titled list of tests in the human kill-matrix section, cut at
@@ -15563,7 +16622,7 @@ class Mutineer::Reporter
   # @param tests [Array<Array(String, String, String)>] `[file, name, id]` tests.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:746
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:756
   def matrix_list(out, title, tests); end
 
   # One mutant's row under `matrix.mutants`.
@@ -15573,7 +16632,7 @@ class Mutineer::Reporter
   # @param index [Hash{Array => Integer}] test => its index in `matrix.tests`.
   # @return [Hash] the row JSON object.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:669
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:679
   def matrix_row_json(result, index); end
 
   # A row's label: subject, place, operator, status and id.
@@ -15582,7 +16641,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] a result with a {Kills} row.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:718
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:728
   def matrix_row_label(result); end
 
   # The kill-matrix section of the human report.
@@ -15591,7 +16650,7 @@ class Mutineer::Reporter
   # @param out [IO] output stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:685
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:695
   def matrix_section(out); end
 
   # The fields that name one mutant, for the lists that point at mutants:
@@ -15603,7 +16662,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] the mutant result.
   # @return [Hash] subject, file, line, operator, token, and id.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1062
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1094
   def mutant_json(result); end
 
   # A lean mutant row plus the same `diff` a survivor gets (#498): for the
@@ -15615,7 +16674,7 @@ class Mutineer::Reporter
   # @return [Hash] {#mutant_json} with `diff`; `diff` is nil when the result
   #   has no subject or mutation.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:858
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:868
   def mutant_with_diff_json(result, seconds: T.unsafe(nil)); end
 
   # Mutants that were attempted and produced no verdict, whatever the reason.
@@ -15623,7 +16682,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Integer] errored + timed out + uncapturable.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1379
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1411
   def no_verdict_count; end
 
   # An entry under the JSON `no_verdict:` key: an attempted mutant with no verdict.
@@ -15637,7 +16696,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] an errored, timed-out or uncapturable result.
   # @return [Hash] no-verdict JSON object.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1176
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1208
   def no_verdict_json(result); end
 
   # The sentence both the verdict line and the stderr note are built from, so a
@@ -15646,8 +16705,23 @@ class Mutineer::Reporter
   # @api private
   # @return [String] e.g. "90 of 100 attempted mutants produced no verdict (90.0%, limit 10%)".
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1510
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1542
   def no_verdict_ratio; end
+
+  # One header path of a patch. A name with a tab, newline, quote, backslash or
+  # other control byte is written in Git's quoted form, because Git reads an
+  # unquoted header only up to a tab and cannot parse one with a newline (#532).
+  # The escapes are made on the name's own bytes, so `piece` then shows any
+  # invalid byte as it shows it everywhere else.
+  #
+  # @api private
+  # @param side [String] "a" or "b".
+  # @param raw [String] the file name as the report has it.
+  # @yieldparam text [String] a name to turn into the patch's text.
+  # @return [String] the header path.
+  #
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:987
+  def patch_path(side, raw, &piece); end
 
   # One line per source after the global summary, so a multi-source run shows
   # which file is weak. Omitted for a single-source run: the global summary
@@ -15656,12 +16730,12 @@ class Mutineer::Reporter
   # @param out [IO] output stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1535
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1567
   def per_source(out); end
 
   # The per-source breakdown table.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:509
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:519
   def per_source_html(per_source); end
 
   # Builds per-source JSON.
@@ -15671,7 +16745,7 @@ class Mutineer::Reporter
   # @param agg [Mutineer::AggregateResult] source aggregate.
   # @return [Hash] per-source JSON object.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:805
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:815
   def per_source_json(file, agg); end
 
   # Source text, a method name or a file path made safe for a terminal (#163):
@@ -15686,7 +16760,7 @@ class Mutineer::Reporter
   # @param text [String] source text.
   # @return [String] the text with control characters and invalid bytes escaped.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1687
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1719
   def printable(text); end
 
   # The encoding {#diff_encoding} names for a result's diff, or nil when the
@@ -15696,7 +16770,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] the mutant result.
   # @return [String, nil] the Ruby encoding name, e.g. "EUC-JP".
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:971
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1003
   def result_diff_encoding(result); end
 
   # The 1-based line of a result's mutation, or nil without one (a pre-fork
@@ -15706,7 +16780,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] any result.
   # @return [Integer, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:730
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:740
   def result_line(result); end
 
   # Writes the score line.
@@ -15715,7 +16789,7 @@ class Mutineer::Reporter
   # @param err [IO] error stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1334
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1366
   def score_line(out, err); end
 
   # One side of the diff as the file holds it: the {#diff_for} block plus the
@@ -15729,7 +16803,7 @@ class Mutineer::Reporter
   # @param at_eof [Boolean] no newline follows the block in the file.
   # @return [Array<String>] its lines, with their endings.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1012
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1044
   def side_lines(block, at_eof); end
 
   # The source text of `file`: the run's copy when it has one, else the file
@@ -15739,7 +16813,7 @@ class Mutineer::Reporter
   # @param file [String] source file path.
   # @return [String] source text.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1674
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1706
   def source_for(file); end
 
   # Writes the summary block.
@@ -15754,7 +16828,7 @@ class Mutineer::Reporter
   #   mutate; nil when unknown, which leaves out the `No mutants:` row.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1281
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1313
   def summary(out, declined: T.unsafe(nil), scoped: T.unsafe(nil), subjects: T.unsafe(nil), unmutated: T.unsafe(nil)); end
 
   # The summary counts block for the HTML header.
@@ -15765,7 +16839,7 @@ class Mutineer::Reporter
   # @param scoped [Boolean] when true, the declined label notes it is not
   #   narrowed by `--since` (same wording as the human report).
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:485
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:495
   def summary_html(declined: T.unsafe(nil), subjects: T.unsafe(nil), unmutated: T.unsafe(nil), scoped: T.unsafe(nil)); end
 
   # Writes one survivor entry.
@@ -15775,7 +16849,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] survivor result.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1657
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1689
   def survivor(out, file, result); end
 
   # Builds survivor JSON.
@@ -15784,7 +16858,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] survivor result.
   # @return [Hash] survivor JSON object.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:829
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:839
   def survivor_json(result); end
 
   # Writes the survivors block.
@@ -15792,13 +16866,13 @@ class Mutineer::Reporter
   # @param out [IO] output stream.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1587
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1619
   def survivors(out); end
 
   # The surviving-mutants list, each with subject, location, operator, stable
   # id, and a colorized diff. All text is HTML-escaped.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:529
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:539
   def survivors_html(survivors); end
 
   # One test as JSON: its file, display name and id.
@@ -15807,7 +16881,7 @@ class Mutineer::Reporter
   # @param test [Array(String, String, String)] a `[file, name, id]` test.
   # @return [Hash]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:646
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:656
   def test_json(test); end
 
   # A test's name for people: the display name, plus the id when it differs
@@ -15818,7 +16892,7 @@ class Mutineer::Reporter
   # @param test [Array(String, String, String)] a `[file, name, id]` test.
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:658
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:668
   def test_label(test); end
 
   # Orders mutants in one file: by offset, then operator and replacement, so
@@ -15827,7 +16901,7 @@ class Mutineer::Reporter
   # @param result [Mutineer::Result] a result with a mutation.
   # @return [Array] the sort key.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1578
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1610
   def tie_key(result); end
 
   # The human `Time:` line (#495): total seconds, then each phase, `n/a` for
@@ -15836,7 +16910,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1322
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1354
   def time_line; end
 
   # The unified diff of one mutant, with no context lines.
@@ -15846,7 +16920,7 @@ class Mutineer::Reporter
   # @return [String, nil] the diff, or nil when the result has no subject or
   #   mutation (a stub result).
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:920
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:930
   def unified_diff(result); end
 
   # The HTML table of sources with no paired test. Empty when none were skipped.
@@ -15854,7 +16928,7 @@ class Mutineer::Reporter
   # @api private
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1489
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1521
   def unpaired_html; end
 
   # True when unpaired mutants join the unrun share and the human percentage.
@@ -15863,7 +16937,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Boolean]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1427
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1459
   def unpaired_in_share?; end
 
   # The human Unpaired line. The percentage is omitted under `--fail-fast`,
@@ -15873,7 +16947,7 @@ class Mutineer::Reporter
   # @param scoped [Boolean] the run was diff-scoped (`--since`).
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1453
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1485
   def unpaired_line(scoped); end
 
   # Known unpaired mutant counts. A nil count is left out.
@@ -15881,7 +16955,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Integer]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1435
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1467
   def unpaired_mutant_count; end
 
   # Unpaired mutants over the scope denominator.
@@ -15890,7 +16964,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Float, nil]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1473
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1505
   def unpaired_scope_share; end
 
   # `unpaired_sources[]` sorted by file. A nil count stays nil, so JSON writes null.
@@ -15898,7 +16972,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Array<Hash>]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1443
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1475
   def unpaired_sources_json; end
 
   # Unrun mutants in the share. `--fail-fast` leaves unpaired mutants out.
@@ -15906,7 +16980,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Integer]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1416
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1448
   def unrun_for_share; end
 
   # Whether the unrun mutants are more than {BROKEN_FLOOR} and more than
@@ -15916,7 +16990,7 @@ class Mutineer::Reporter
   # @api private
   # @return [Boolean] true when the unrun-share warning applies.
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1405
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1437
   def unrun_share_exceeded?; end
 
   # `text` as valid UTF-8. A valid string in another encoding is
@@ -15926,7 +17000,7 @@ class Mutineer::Reporter
   # @param text [String]
   # @return [String]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1697
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1729
   def utf8_text(text); end
 
   # Writes the final verdict line.
@@ -15935,7 +17009,7 @@ class Mutineer::Reporter
   # @param threshold [Float] score threshold.
   # @return [void]
   #
-  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1741
+  # pkg:gem/mutineer#lib/mutineer/reporter.rb:1773
   def verdict(out, threshold); end
 
   class << self
@@ -15945,7 +17019,7 @@ class Mutineer::Reporter
     # @param ids [Array<String>, nil] kept ids to keep.
     # @return [Hash{String => Array<String>}]
     #
-    # pkg:gem/mutineer#lib/mutineer/reporter.rb:1241
+    # pkg:gem/mutineer#lib/mutineer/reporter.rb:1273
     def copies_for(copies, ids = T.unsafe(nil)); end
 
     # How many dropped ids `copies` holds. With `ids`, only those kept mutants.
@@ -15954,7 +17028,7 @@ class Mutineer::Reporter
     # @param ids [Array<String>, nil] kept ids to count; nil counts every list.
     # @return [Integer]
     #
-    # pkg:gem/mutineer#lib/mutineer/reporter.rb:1254
+    # pkg:gem/mutineer#lib/mutineer/reporter.rb:1286
     def dropped_count_for(copies, ids = T.unsafe(nil)); end
 
     # JSON for `--dry-run --format json`: every valid candidate with its stable
@@ -15976,7 +17050,7 @@ class Mutineer::Reporter
     #   an ignored mutant, which this document does not list.
     # @return [String] JSON text.
     #
-    # pkg:gem/mutineer#lib/mutineer/reporter.rb:1113
+    # pkg:gem/mutineer#lib/mutineer/reporter.rb:1145
     def dry_run_json(jobs, source_map, declined: T.unsafe(nil), skipped_invalid: T.unsafe(nil), ignored: T.unsafe(nil), unmatched_ignores: T.unsafe(nil), copies: T.unsafe(nil)); end
   end
 end
@@ -15985,7 +17059,7 @@ end
 # yields 8 mutants, one timeout is 12.5%. README recommends exactly that
 # workflow, so one bad mutant never fails the gate on its own, at any size.
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:27
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:30
 Mutineer::Reporter::BROKEN_FLOOR = T.let(T.unsafe(nil), Integer)
 
 # Share of attempted mutants that may produce no verdict before `--threshold`
@@ -15993,34 +17067,34 @@ Mutineer::Reporter::BROKEN_FLOOR = T.let(T.unsafe(nil), Integer)
 # a mostly-broken run is not a score. Deliberately not a flag: no one has needed
 # a different number yet.
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:22
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:25
 Mutineer::Reporter::BROKEN_SHARE_LIMIT = T.let(T.unsafe(nil), Float)
 
 # Shown for an errored mutant whose run recorded no cause (#480).
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:53
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:56
 Mutineer::Reporter::ERRORED_NO_CAUSE = T.let(T.unsafe(nil), String)
 
 # How many blind or redundant tests the human report lists before it points
 # to `--format json` for the rest.
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:51
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:54
 Mutineer::Reporter::MATRIX_LIST_LIMIT = T.let(T.unsafe(nil), Integer)
 
 # The warning both matrix renderers give under the redundant tests.
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:47
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:50
 Mutineer::Reporter::MATRIX_REDUNDANT_NOTE = T.let(T.unsafe(nil), String)
 
 # The JSON report's `schema_version` (see docs/json-schema.md).
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:39
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:42
 Mutineer::Reporter::SCHEMA_VERSION = T.let(T.unsafe(nil), String)
 
 # The unrun-share hint for mutants in sources with no paired test.
 # The CLI keeps a shorter copy for the empty-run message.
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:43
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:46
 Mutineer::Reporter::UNPAIRED_SHARE_HINT = T.let(T.unsafe(nil), String)
 
 # Share of the mutants a run tried to score that may go unrun (unplaceable,
@@ -16031,7 +17105,7 @@ Mutineer::Reporter::UNPAIRED_SHARE_HINT = T.let(T.unsafe(nil), String)
 # 0.12% with the default operators and at most 2.8% with all 21, so 10% stays.
 # With its unpaired mutants the share was 15.2%. That warning is correct.
 #
-# pkg:gem/mutineer#lib/mutineer/reporter.rb:36
+# pkg:gem/mutineer#lib/mutineer/reporter.rb:39
 Mutineer::Reporter::UNRUN_SHARE_LIMIT = T.let(T.unsafe(nil), Float)
 
 # Immutable outcome of running one mutant. Ten distinct states:
@@ -16063,10 +17137,15 @@ Mutineer::Reporter::UNRUN_SHARE_LIMIT = T.let(T.unsafe(nil), Float)
 #                  listed in docs/json-schema.md). A method inside the block
 #                  of a class statement's superclass call is one too
 #                  (`class X < Struct.new(:a) do ... end`, #492), and so
-#                  is a method inside the value of a superclass constant
-#                  the same file assigns (`BaseRow = Struct.new(:v) do
-#                  ... end` with `class Row < BaseRow`, #503), and so is
-#                  a method that calls `define_callbacks` (#504).
+#                  is a method inside the block of a kept class builder
+#                  constant that reload does not run again (`Point =
+#                  Struct.new(:x) do ... end` with an `alias_method` in the
+#                  block, #528), and so is a method a second load does not
+#                  define again (the value of a constant `||=`, or code
+#                  under `unless defined?(X)` that defines `X`, #529), and
+#                  so is a method that calls `define_callbacks` (#504), or
+#                  that makes or feeds a `skip_callback` the file runs while
+#                  it loads (#543).
 #                  Excluded from the denominator and, unlike uncapturable,
 #                  from the no-verdict gate: nothing is broken.
 #                  `--test-command` runs these mutants.
@@ -16116,106 +17195,106 @@ Mutineer::Reporter::UNRUN_SHARE_LIMIT = T.let(T.unsafe(nil), Float)
 # same code. Nothing persists a marshaled Result (reports, baselines and the
 # coverage cache are JSON), so a new field needs no Marshal compatibility.
 #
-# pkg:gem/mutineer#lib/mutineer/result.rb:85
+# pkg:gem/mutineer#lib/mutineer/result.rb:90
 class Mutineer::Result < ::Data
-  # pkg:gem/mutineer#lib/mutineer/result.rb:97
+  # pkg:gem/mutineer#lib/mutineer/result.rb:102
   def initialize(status:, details: T.unsafe(nil), subject: T.unsafe(nil), mutation: T.unsafe(nil), id: T.unsafe(nil), kills: T.unsafe(nil), reason: T.unsafe(nil), seconds: T.unsafe(nil)); end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def details; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:159
+  # pkg:gem/mutineer#lib/mutineer/result.rb:164
   def error?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def id; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:173
+  # pkg:gem/mutineer#lib/mutineer/result.rb:178
   def ignored?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:155
+  # pkg:gem/mutineer#lib/mutineer/result.rb:160
   def killed?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def kills; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def mutation; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:165
+  # pkg:gem/mutineer#lib/mutineer/result.rb:170
   def no_coverage?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:171
+  # pkg:gem/mutineer#lib/mutineer/result.rb:176
   def ran_at_load?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def reason; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def seconds; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:163
+  # pkg:gem/mutineer#lib/mutineer/result.rb:168
   def skipped?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def status; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:85
+  # pkg:gem/mutineer#lib/mutineer/result.rb:90
   def subject; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:157
+  # pkg:gem/mutineer#lib/mutineer/result.rb:162
   def survived?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:161
+  # pkg:gem/mutineer#lib/mutineer/result.rb:166
   def timeout?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:167
+  # pkg:gem/mutineer#lib/mutineer/result.rb:172
   def uncapturable?; end
 
-  # pkg:gem/mutineer#lib/mutineer/result.rb:169
+  # pkg:gem/mutineer#lib/mutineer/result.rb:174
   def unplaceable?; end
 
   class << self
-    # pkg:gem/mutineer#lib/mutineer/result.rb:85
+    # pkg:gem/mutineer#lib/mutineer/result.rb:90
     def [](*_arg0); end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:116
+    # pkg:gem/mutineer#lib/mutineer/result.rb:121
     def error(details = T.unsafe(nil)); end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:152
+    # pkg:gem/mutineer#lib/mutineer/result.rb:157
     def ignored; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:85
+    # pkg:gem/mutineer#lib/mutineer/result.rb:90
     def inspect; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:105
+    # pkg:gem/mutineer#lib/mutineer/result.rb:110
     def killed; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:85
+    # pkg:gem/mutineer#lib/mutineer/result.rb:90
     def members; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:85
+    # pkg:gem/mutineer#lib/mutineer/result.rb:90
     def new(*_arg0); end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:132
+    # pkg:gem/mutineer#lib/mutineer/result.rb:137
     def no_coverage; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:147
+    # pkg:gem/mutineer#lib/mutineer/result.rb:152
     def ran_at_load; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:127
+    # pkg:gem/mutineer#lib/mutineer/result.rb:132
     def skipped(details = T.unsafe(nil)); end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:110
+    # pkg:gem/mutineer#lib/mutineer/result.rb:115
     def survived; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:121
+    # pkg:gem/mutineer#lib/mutineer/result.rb:126
     def timeout; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:137
+    # pkg:gem/mutineer#lib/mutineer/result.rb:142
     def uncapturable; end
 
-    # pkg:gem/mutineer#lib/mutineer/result.rb:142
+    # pkg:gem/mutineer#lib/mutineer/result.rb:147
     def unplaceable; end
   end
 end
@@ -16254,7 +17333,7 @@ class Mutineer::Runner
     # before the app boots. Otherwise it boots development and nothing is measured.
     # An explicitly-set RAILS_ENV is always respected.
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:483
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:500
     def ensure_rails_env(config); end
 
     # Full orchestration: resolve operators, discover subjects, build the
@@ -16293,7 +17372,7 @@ class Mutineer::Runner
     # @return [Array(Mutineer::AggregateResult, Hash<String,String>, Hash)] aggregate,
     #   source map, and the {JobPlan.collect_jobs} extras.
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:355
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:364
     def execute_external(config, operator_classes); end
 
     # Loads the class or module of every subject in the booted parent, before
@@ -16307,7 +17386,7 @@ class Mutineer::Runner
     # @param config [Mutineer::Config] run configuration.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:467
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:484
     def preload_owners(config); end
 
     # Rewrites the test files of a result's {Kills} row relative to the project
@@ -16319,7 +17398,7 @@ class Mutineer::Runner
     # @param root [String] project root.
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:591
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:608
     def relative_kills(result, root); end
 
     # Runs a single mutation through isolation.
@@ -16337,7 +17416,7 @@ class Mutineer::Runner
     #   attach the {Kills} row, with project-relative test files.
     # @return [Mutineer::Result] mutant result.
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:505
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:522
     def run(mutation, source_file:, coverage_map: T.unsafe(nil), subject: T.unsafe(nil), strategy: T.unsafe(nil), timeout: T.unsafe(nil), rails: T.unsafe(nil), framework: T.unsafe(nil), matrix: T.unsafe(nil)); end
 
     # Runs one mutant through the external backend: apply the whole-file mutation
@@ -16348,10 +17427,11 @@ class Mutineer::Runner
     #
     # @param check_summary [Boolean, :line] passed to {ExternalBackend.run}.
     # @param clean_summaries [Integer] passed to {ExternalBackend.run}.
+    # @param extra_load_dirs [Array<String>] passed to {ExternalBackend.run}.
     # @return [Mutineer::Result] verdict for this mutant.
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:444
-    def run_external(subject, mutation, command, abs_tests, timeout:, verbose:, check_summary:, clean_summaries: T.unsafe(nil)); end
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:460
+    def run_external(subject, mutation, command, abs_tests, timeout:, verbose:, check_summary:, clean_summaries: T.unsafe(nil), extra_load_dirs: T.unsafe(nil)); end
 
     # Makes every {Kills} row refer to one shared, frozen array per test. Each
     # row arrives with its own copy of every test it ran, and a large matrix
@@ -16367,7 +17447,7 @@ class Mutineer::Runner
     # @param results [Array<Mutineer::Result>] mutant results.
     # @return [Array<Mutineer::Result>]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:614
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:631
     def share_tests(results); end
 
     # A `--matrix` error that carries no {Kills} row (the worker crashed, or its
@@ -16377,7 +17457,7 @@ class Mutineer::Runner
     # @param result [Mutineer::Result] a worker's result.
     # @return [Mutineer::Result]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:338
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:347
     def unreported_row(result); end
 
     private
@@ -16392,7 +17472,7 @@ class Mutineer::Runner
     # @param project_root [String] the run's project root.
     # @return [Array<Array(String, String)>, nil] each class name and its file.
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:654
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:671
     def callback_growth(growth_log, checks_growth, project_root); end
 
     # Checks that the boot file and every --require file exist, so a missing
@@ -16403,7 +17483,7 @@ class Mutineer::Runner
     # @raise [Errno::ENOENT] when a file does not exist.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:686
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:703
     def check_boot_files!(config); end
 
     # Pure, injectable predicate: true when a transactional-fixture transaction is
@@ -16411,7 +17491,7 @@ class Mutineer::Runner
     # whenever the transaction exists, regardless of when it opened. Any probe
     # error degrades safe to false -> caller clears (existing behaviour).
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:765
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:782
     def fixture_transaction_open?(base); end
 
     # Installs the RSpec seed watcher in this process when the run uses
@@ -16423,7 +17503,7 @@ class Mutineer::Runner
     # @param config [Mutineer::Config]
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:699
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:716
     def prepare_rspec_seed!(config); end
 
     # The absolute path of a project file `require` can load: as given, or
@@ -16436,7 +17516,7 @@ class Mutineer::Runner
     # @raise [ArgumentError] when Ruby cannot expand the path.
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:670
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:687
     def project_file!(root, path); end
 
     # Reconnects ActiveRecord in a forked child when available.
@@ -16444,7 +17524,7 @@ class Mutineer::Runner
     # @api private
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:630
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:647
     def reconnect_active_record; end
 
     # Require one project file in the tool process. A failure becomes a
@@ -16462,7 +17542,7 @@ class Mutineer::Runner
     # @raise [ProjectLoadError] when the file raises while it loads.
     # @return [void]
     #
-    # pkg:gem/mutineer#lib/mutineer/runner.rb:732
+    # pkg:gem/mutineer#lib/mutineer/runner.rb:749
     def require_project_file(root, path, on_name_error: T.unsafe(nil)); end
   end
 end
@@ -16471,7 +17551,7 @@ end
 # `require:` files load after the sources, so they cannot define names the
 # source needs while it loads (#376, #217).
 #
-# pkg:gem/mutineer#lib/mutineer/runner.rb:713
+# pkg:gem/mutineer#lib/mutineer/runner.rb:730
 Mutineer::Runner::SOURCE_NEEDS_BOOT_HINT = T.let(T.unsafe(nil), String)
 
 # Deprecated internal strategy names, mapped to their canonical equivalents.
@@ -16483,7 +17563,7 @@ Mutineer::STRATEGY_ALIASES = T.let(T.unsafe(nil), Hash)
 # aborts before scoring — a broken environment must never be reported as strong
 # tests. The CLI maps this to a runtime error (exit 1), not a usage error.
 #
-# pkg:gem/mutineer#lib/mutineer/external_backend.rb:16
+# pkg:gem/mutineer#lib/mutineer/external_backend.rb:17
 class Mutineer::SmokeCheckError < ::StandardError; end
 
 # Bytes to write for a mutant file so they match its magic comment.
@@ -16617,7 +17697,7 @@ Mutineer::SourceBytes::HEADER_BYTES = T.let(T.unsafe(nil), Integer)
 # nearest marked ancestor of the position is the statement. The caller reads
 # the counts on the lines of the statement; a line Ruby does not count has none.
 #
-# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:11
+# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:13
 module Mutineer::StatementLines
   class << self
     # The text after `location` on its last line.
@@ -16626,7 +17706,7 @@ module Mutineer::StatementLines
     # @param location [Prism::Location]
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:324
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:326
     def after(source, location); end
 
     # The text before `location` on its first line.
@@ -16635,7 +17715,7 @@ module Mutineer::StatementLines
     # @param location [Prism::Location]
     # @return [String]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:315
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:317
     def before(source, location); end
 
     # Lines of each statement that holds a block or a lambda literal around
@@ -16651,7 +17731,7 @@ module Mutineer::StatementLines
     # @param offset [Integer] byte offset of the position.
     # @return [Array<Integer>]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:160
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:162
     def enclosing_block_lines(def_node, source, offset); end
 
     # @param def_node [Prism::DefNode] the method that holds the position.
@@ -16672,7 +17752,7 @@ module Mutineer::StatementLines
     #   counts when the file loads, and `x if done; y(` counts when `y` does
     #   not run.
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:29
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:31
     def for(def_node, source, offset, loose: T.unsafe(nil)); end
 
     # Whether `node` is the first statement in parentheses or `begin ... end`,
@@ -16683,7 +17763,7 @@ module Mutineer::StatementLines
     # @param node [Prism::Node]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:219
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:221
     def grouped_first?(grand, parent, node); end
 
     # The last line of `node` and its children. A heredoc body ends below the
@@ -16692,7 +17772,7 @@ module Mutineer::StatementLines
     # @param node [Prism::Node]
     # @return [Integer]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:288
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:290
     def last_line(node); end
 
     # Whether `node` is a modifier whose body comes before its keyword, such
@@ -16702,7 +17782,7 @@ module Mutineer::StatementLines
     # @param node [Prism::Node, nil] the parent of the body that holds the statement.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:298
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:300
     def modifier?(node); end
 
     # The nodes from `node` down to the deepest one that holds the offset. A
@@ -16713,7 +17793,7 @@ module Mutineer::StatementLines
     # @param offset [Integer] byte offset.
     # @return [Array<Prism::Node>, nil] nil when no node in the subtree holds it.
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:274
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:276
     def path_to(node, offset); end
 
     # Whether the code at `offset` runs each time the method runs: it is in
@@ -16728,7 +17808,7 @@ module Mutineer::StatementLines
     # @param offset [Integer] byte offset of the position.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:200
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:202
     def runs_with_method?(def_node, offset); end
 
     # Lines of the statement that {for} drops because they share the line with
@@ -16749,7 +17829,7 @@ module Mutineer::StatementLines
     # @param offset [Integer] byte offset of the position.
     # @return [Array<Integer>] the dropped lines, or an empty array.
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:57
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:59
     def shared_lines(def_node, source, offset); end
 
     # Whether `child` runs only sometimes when `parent` runs. Besides the
@@ -16764,7 +17844,7 @@ module Mutineer::StatementLines
     # @param child [Prism::Node]
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:248
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:250
     def sometimes?(parent, child); end
 
     # Lines of the nearest {STORED_METHOD_CALLS} call that holds `offset`: the
@@ -16778,7 +17858,7 @@ module Mutineer::StatementLines
     # @param offset [Integer] byte offset of the position.
     # @return [Array<Integer>]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:136
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:138
     def stored_method_lines(def_node, source, offset); end
 
     private
@@ -16793,7 +17873,7 @@ module Mutineer::StatementLines
     # @param offset [Integer] byte offset of the call.
     # @return [Array<Integer>]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:178
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:180
     def call_statement_lines(def_node, source, offset); end
 
     # Whether the statement at `index` runs only sometimes when its parent runs.
@@ -16802,7 +17882,7 @@ module Mutineer::StatementLines
     # @param index [Integer] index of the statement on `path`.
     # @return [Boolean]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:93
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:95
     def conditional_code?(path, index); end
 
     # The statement that holds `offset`, or nil when none does. With
@@ -16814,7 +17894,7 @@ module Mutineer::StatementLines
     # @param conditional [Boolean] drop code that runs only sometimes.
     # @return [Prism::Node, nil]
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:76
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:78
     def statement_at(def_node, offset, conditional:); end
 
     # `lines` with a first or last line removed when that line holds other code.
@@ -16826,7 +17906,7 @@ module Mutineer::StatementLines
     # @param lines [Array<Integer>] the statement's lines; modified in place.
     # @return [Array<Integer>] `lines`.
     #
-    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:111
+    # pkg:gem/mutineer#lib/mutineer/statement_lines.rb:113
     def strict_lines(source, location, lines); end
   end
 end
@@ -16834,7 +17914,7 @@ end
 # Nodes whose code can run any number of times, or not at all, when the
 # statement that holds them runs.
 #
-# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:226
+# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:228
 Mutineer::StatementLines::NESTED = T.let(T.unsafe(nil), Array)
 
 # Nodes whose code runs only when a branch, a match or an exception picks
@@ -16843,7 +17923,7 @@ Mutineer::StatementLines::NESTED = T.let(T.unsafe(nil), Array)
 # `defined?` (its operand never runs). A statement in their bodies is a statement of its own, found
 # deeper on the path.
 #
-# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:234
+# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:236
 Mutineer::StatementLines::SOMETIMES = T.let(T.unsafe(nil), Array)
 
 # Calls that store a block as a method. The block does not run when the
@@ -16852,7 +17932,7 @@ Mutineer::StatementLines::SOMETIMES = T.let(T.unsafe(nil), Array)
 # too, and the syntax does not say so. {enclosing_block_lines} gives the
 # lines of such a call, and the reach probe gives the verdict (#493).
 #
-# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:124
+# pkg:gem/mutineer#lib/mutineer/statement_lines.rb:126
 Mutineer::StatementLines::STORED_METHOD_CALLS = T.let(T.unsafe(nil), Array)
 
 # One discoverable method and its AST node.
@@ -16881,129 +17961,146 @@ Mutineer::StatementLines::STORED_METHOD_CALLS = T.let(T.unsafe(nil), Array)
 # `in_superclass_block` is true for a def inside a class statement's
 # superclass expression, such as `class X < Struct.new(:a) do ... end`. A
 # reload keeps the live superclass, so that block does not run again (#492).
-# `in_kept_constant` is true for a def inside the value of a constant
-# assignment that a class statement in the same file inherits from
-# ({Project.kept_constant_write?}), such as `BaseRow = Struct.new(:v) do ... end` with
-# `class Row < BaseRow`. A reload keeps that constant's class, so the value
-# does not run again (#503).
+# `not_reloaded` is true for a def that a second load of its file does not
+# define again, so reload cannot place a mutant in it. It is set for a def
+# inside the block of a literal class builder constant whose class reload
+# keeps ({Project.kept_constant_write?}) and whose block it does not run again
+# ({Project.reopened_write?}), such as `Point = Struct.new(:x) do ... end`
+# with an `alias_method` in the block (#503, #528); for a def inside the
+# value of a constant `||=` write; and for a def inside the statements of
+# `unless defined?(X)` or `if !defined?(X)` that write or open `X`
+# ({Project.guarded_definition?}). The first load set the constant, so the
+# second load skips that code (#529).
 # `calls_define_callbacks` is true for a def that calls `define_callbacks`
 # or `define_model_callbacks` anywhere in its body (a nested def or block
 # too), or calls another such def of the same file by name or through
 # `super`, through any chain of such calls ({Project.mark_callback_definers!}). A reload skips a chain the class
 # already has, so a mutant there never reaches Rails (#504).
+# `makes_load_time_skip` is true for a def that calls `skip_callback` or a
+# `skip_*_action` (or such a def of the same file), when the file runs one of
+# those defs while it loads, and for a def whose name a load-time skip call
+# has in its arguments ({Project.mark_callback_definers!}). A reload drops a
+# conditional skip the first load already applied, so a mutant there would
+# never reach Rails (#543).
 #
-# pkg:gem/mutineer#lib/mutineer/subject.rb:40
+# pkg:gem/mutineer#lib/mutineer/subject.rb:51
 class Mutineer::Subject < ::Struct
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def block_owner; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def block_owner=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:81
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:94
   def body_loc; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def calls_define_callbacks; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def calls_define_callbacks=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def def_node; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def def_node=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def enclosing_subject; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def enclosing_subject=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def file; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def file=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def hook_block; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def hook_block=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
-  def in_kept_constant; end
-
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
-  def in_kept_constant=(_); end
-
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def in_superclass_block; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def in_superclass_block=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def lexical; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def lexical=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:54
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:65
   def lexical_namespace; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
+  def makes_load_time_skip; end
+
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
+  def makes_load_time_skip=(_); end
+
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def name; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def name=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def namespace; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def namespace=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
+  def not_reloaded; end
+
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
+  def not_reloaded=(_); end
+
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def owner_unknown; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def owner_unknown=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:46
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:57
   def qualified_name; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def reload_hook_call; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def reload_hook_call=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def singleton; end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:51
   def singleton=(_); end
 
-  # pkg:gem/mutineer#lib/mutineer/subject.rb:71
+  # pkg:gem/mutineer#lib/mutineer/subject.rb:84
   def unplaceable?(strategy); end
 
   class << self
-    # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+    # pkg:gem/mutineer#lib/mutineer/subject.rb:51
     def [](*_arg0); end
 
-    # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+    # pkg:gem/mutineer#lib/mutineer/subject.rb:51
     def inspect; end
 
-    # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+    # pkg:gem/mutineer#lib/mutineer/subject.rb:51
     def keyword_init?; end
 
-    # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+    # pkg:gem/mutineer#lib/mutineer/subject.rb:51
     def members; end
 
-    # pkg:gem/mutineer#lib/mutineer/subject.rb:40
+    # pkg:gem/mutineer#lib/mutineer/subject.rb:51
     def new(*_arg0); end
   end
 end
@@ -17564,6 +18661,231 @@ Mutineer::Triage::USAGE = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/mutineer#lib/mutineer/version.rb:5
 Mutineer::VERSION = T.let(T.unsafe(nil), String)
+
+# Reads the state of the git work tree that holds a project root, for the
+# coverage cache (#595). It lists paths. It never reads hunks: that is
+# {ChangedLines}. Every method fails closed: a git failure is `nil`, never
+# "no change". It needs only the standard library, so the daemon can load it
+# before the app boots.
+#
+# pkg:gem/mutineer#lib/mutineer/work_tree.rb:13
+module Mutineer::WorkTree
+  private
+
+  # The paths below `root` that can differ from `commit` now: changed, added
+  # or deleted tracked files (staged or not), untracked files that git does
+  # not ignore, and every file that git was told not to look at
+  # (assume-unchanged or skip-worktree), on disk or not: git reports no edit
+  # to such a file, and no removal by a sparse checkout. A changed submodule is its path. An
+  # untracked nested repository is its folder, with a trailing slash.
+  #
+  # @param commit [String] commit id.
+  # @param root [String] project root.
+  # @return [Array<String>, nil] paths relative to `root`, or nil when git
+  #   fails or `commit` is not a full commit id ({COMMIT_ID}).
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:133
+  def changed_since(commit, root); end
+
+  # True when `commit` is a full commit id ({COMMIT_ID}) of a commit in
+  # the clone of `root`.
+  #
+  # @param commit [String] commit id.
+  # @param root [String] project root.
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:115
+  def commit?(commit, root); end
+
+  # Fingerprint of a work-tree path: its mode and content. It is not the
+  # value of `CoverageMap#file_fingerprint`: never compare the two. A
+  # symlink is a hash of its target, so the value is ASCII whatever the
+  # target's encoding. Nil never matches: a folder (a submodule or a nested
+  # repository), a file that cannot be read, or a name that cannot be
+  # joined to the root.
+  #
+  # @param root [String] project root.
+  # @param rel [String] path relative to `root`.
+  # @return [String, nil]
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:72
+  def fingerprint(root, rel); end
+
+  # Runs git in `root` with {GIT_ENV}: the repository variables unset and
+  # optional locks off.
+  #
+  # @param root [String] project root.
+  # @param args [Array<String>] git arguments.
+  # @return [Array(String, Process::Status), Array(String, nil)] stdout and
+  #   the status, or an empty string and nil when git cannot start.
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:173
+  def git(root, *args); end
+
+  # The commit that is checked out in the work tree of `root`.
+  #
+  # @param root [String] project root.
+  # @return [String, nil] the commit id. Nil when {inside?} is false, when
+  #   the work tree has no commit, or when git fails.
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:89
+  def head(root); end
+
+  # True when `root` is in a git work tree and git does not ignore it.
+  #
+  # @param root [String] project root.
+  # @return [Boolean]
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:101
+  def inside?(root); end
+
+  # `rel` in a form JSON can hold: `rel` itself when it is valid UTF-8 or
+  # ASCII, else a UTF-8 copy with each invalid byte as `?`. A caller that gets a
+  # copy back treats the path as one that cannot be fingerprinted.
+  # (`rel.b.scrub` would do nothing: every byte is valid in binary.)
+  #
+  # @param rel [String] a path as {changed_since} gives it.
+  # @return [String]
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:56
+  def json_name(rel); end
+
+  # Runs one git command that prints NUL-separated paths.
+  #
+  # @param root [String] project root.
+  # @param args [Array<String>] git arguments.
+  # @return [Array<String>, nil] the paths, or nil when git fails.
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:159
+  def list(root, *args); end
+
+  # The work-tree record the coverage cache saves: the commit that is
+  # checked out and a fingerprint of each path that differs from it.
+  #
+  # @param root [String] project root.
+  # @return [Hash] `"commit"` (String, or nil when git gives none) and
+  #   `"dirty"` (path relative to `root` => fingerprint, or nil for a path
+  #   that never matches).
+  #
+  # pkg:gem/mutineer#lib/mutineer/work_tree.rb:37
+  def record(root); end
+
+  class << self
+    # The paths below `root` that can differ from `commit` now: changed, added
+    # or deleted tracked files (staged or not), untracked files that git does
+    # not ignore, and every file that git was told not to look at
+    # (assume-unchanged or skip-worktree), on disk or not: git reports no edit
+    # to such a file, and no removal by a sparse checkout. A changed submodule is its path. An
+    # untracked nested repository is its folder, with a trailing slash.
+    #
+    # @param commit [String] commit id.
+    # @param root [String] project root.
+    # @return [Array<String>, nil] paths relative to `root`, or nil when git
+    #   fails or `commit` is not a full commit id ({COMMIT_ID}).
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:133
+    def changed_since(commit, root); end
+
+    # True when `commit` is a full commit id ({COMMIT_ID}) of a commit in
+    # the clone of `root`.
+    #
+    # @param commit [String] commit id.
+    # @param root [String] project root.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:115
+    def commit?(commit, root); end
+
+    # Fingerprint of a work-tree path: its mode and content. It is not the
+    # value of `CoverageMap#file_fingerprint`: never compare the two. A
+    # symlink is a hash of its target, so the value is ASCII whatever the
+    # target's encoding. Nil never matches: a folder (a submodule or a nested
+    # repository), a file that cannot be read, or a name that cannot be
+    # joined to the root.
+    #
+    # @param root [String] project root.
+    # @param rel [String] path relative to `root`.
+    # @return [String, nil]
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:72
+    def fingerprint(root, rel); end
+
+    # Runs git in `root` with {GIT_ENV}: the repository variables unset and
+    # optional locks off.
+    #
+    # @param root [String] project root.
+    # @param args [Array<String>] git arguments.
+    # @return [Array(String, Process::Status), Array(String, nil)] stdout and
+    #   the status, or an empty string and nil when git cannot start.
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:173
+    def git(root, *args); end
+
+    # The commit that is checked out in the work tree of `root`.
+    #
+    # @param root [String] project root.
+    # @return [String, nil] the commit id. Nil when {inside?} is false, when
+    #   the work tree has no commit, or when git fails.
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:89
+    def head(root); end
+
+    # True when `root` is in a git work tree and git does not ignore it.
+    #
+    # @param root [String] project root.
+    # @return [Boolean]
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:101
+    def inside?(root); end
+
+    # `rel` in a form JSON can hold: `rel` itself when it is valid UTF-8 or
+    # ASCII, else a UTF-8 copy with each invalid byte as `?`. A caller that gets a
+    # copy back treats the path as one that cannot be fingerprinted.
+    # (`rel.b.scrub` would do nothing: every byte is valid in binary.)
+    #
+    # @param rel [String] a path as {changed_since} gives it.
+    # @return [String]
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:56
+    def json_name(rel); end
+
+    # Runs one git command that prints NUL-separated paths.
+    #
+    # @param root [String] project root.
+    # @param args [Array<String>] git arguments.
+    # @return [Array<String>, nil] the paths, or nil when git fails.
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:159
+    def list(root, *args); end
+
+    # The work-tree record the coverage cache saves: the commit that is
+    # checked out and a fingerprint of each path that differs from it.
+    #
+    # @param root [String] project root.
+    # @return [Hash] `"commit"` (String, or nil when git gives none) and
+    #   `"dirty"` (path relative to `root` => fingerprint, or nil for a path
+    #   that never matches).
+    #
+    # pkg:gem/mutineer#lib/mutineer/work_tree.rb:37
+    def record(root); end
+  end
+end
+
+# A full commit id (SHA-1 or SHA-256). A saved record is read from a file
+# a person can edit, so any other value, such as `--output=<path>`, never
+# reaches git as an argument.
+#
+# pkg:gem/mutineer#lib/mutineer/work_tree.rb:26
+Mutineer::WorkTree::COMMIT_ID = T.let(T.unsafe(nil), Regexp)
+
+# Variables that point git at another repository, work tree or index.
+# Every git command here runs without them (unset), so the answer is
+# about the project root and nothing else.
+# GIT_OPTIONAL_LOCKS=0 keeps `git diff` from taking the index lock, so a
+# git command the user runs at the same time does not fail.
+#
+# pkg:gem/mutineer#lib/mutineer/work_tree.rb:19
+Mutineer::WorkTree::GIT_ENV = T.let(T.unsafe(nil), Hash)
 
 # Fixed-size fork pool. `run` forks up to `size` children at once; each child
 # runs the block on one work item, marshals its Result to a private pipe, and
