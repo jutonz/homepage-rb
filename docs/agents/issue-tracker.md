@@ -11,12 +11,13 @@ Tooling: the `linear` CLI (v2.6). Run `linear <command> --help` for flags.
 - **Title** — Linear issue title
 - **State**: `Backlog` → `Ready` → `In Progress` → `In Review` → `Done`
   (`Canceled` / `Duplicate` also exist)
-- **Labels**: `Bug`, `Feature`, `Improvement` — workspace-wide labels
-  available to HPRB. HPRB has no team-specific labels. Confirm the current
-  list with `linear label list --team HPRB`.
-- **Triage**: a ticket ready for an agent goes in `Backlog` with `Bug` or
-  `Improvement`. HPRB has no `ready-for-agent` label, so a skill that asks
-  for one gets this pair.
+- **Labels**: `Bug`, `Feature`, `Improvement`, `needs-triage` —
+  workspace-wide labels available to HPRB — and `ready-for-agent`, an HPRB
+  team label. Confirm the current list with
+  `linear label list --team HPRB`.
+- **Triage**: a ticket ready for an agent carries `ready-for-agent`. Add it
+  with `linear issue update HPRB-123 --add-label ready-for-agent`, and keep
+  the ticket's state.
 
 ## Conventions
 
