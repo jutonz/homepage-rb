@@ -7,35 +7,57 @@ compiles a subset of Ruby to C, and then the system `cc` compiles the C
 to a native executable. The executable holds no Ruby runtime.
 
 This file records what a spike on 2026-11-24 proved, and the traps it
-found. Read it before you bump the Spinel pin or add a `require` to the
+found. Read it before you change the Spinel pin or add a `require` to the
 CLI.
 
 ## Which Spinel
 
-Pin Spinel to master commit
-`d64ba6affba325245c7e5a530f7338d6daa3c03a` (2026-11-24). The pin lives in
-`cli/.spinel-commit`, and `cli/bin/install-spinel` and the CI workflow
-read it. Do not use the release `2026.10.25`.
+Pin Spinel to a Spinel release. The pin file `cli/.spinel-version` holds
+the Spinel release name. `cli/bin/install-spinel` and the CI workflow
+read that file, so read it for the current value.
 
-- The release's `net/http` has no `body_stream`, no `Net::WriteTimeout`,
-  and no `write_timeout:`. A streamed upload compiles without error and
-  then raises `NoMethodError: body_stream=` at run time.
-- The release also emits invalid C for the bundled `JSON.dump` when a
-  program requires `json`, `net/http`, `openssl`, and `optparse`
-  together. Master fixes this.
-- `body_stream` landed on master on 2026-11-20. Move the pin to a
-  release when a release includes it.
+On 2026-11-24, the pin was the master commit `d64ba6a`. The newest
+Spinel release then, `2026.10.25`, lacked what the CLI needed:
 
-Master changes fast: 7,646 commits came between the release and the
-pin. Bump the pin on purpose, and only when the native smoke tests
-pass.
+- That release's `net/http` had no `body_stream`, no
+  `Net::WriteTimeout`, and no `write_timeout:`. A streamed upload
+  compiled without error and then raised `NoMethodError: body_stream=`
+  at run time.
+- That release also emitted invalid C for the bundled `JSON.dump` when a
+  program required `json`, `net/http`, `openssl`, and `optparse`
+  together.
+
+On 2026-12-08, the pin moved to the Spinel release `2026.11.29`, which
+includes both fixes. A return to a master pin needs a new ADR.
+
+## Upgrade Spinel
+
+1. Read the release notes of the new Spinel release. Look for removed
+   flags and for forms that Spinel now refuses.
+2. Write the new Spinel release name in `cli/.spinel-version`.
+3. Build Spinel, `hprb`, and the certificate probe, and run the parity
+   suite and the probe on your machine. Run these commands from the
+   repository root:
+
+   ```sh
+   cli/bin/install-spinel "$HOME/spinel"
+   export SPINEL_PREFIX="$HOME/spinel"
+   cli/bin/build
+   cli/bin/build parity/cert_probe.rb build/cert_probe
+   ruby cli/parity/run.rb
+   ruby cli/parity/cert_probe_run.rb cli/build/cert_probe
+   ```
+4. Raise the patch number in `cli/lib/hprb/version.rb`, and in the
+   version specs.
+5. Open a pull request. The macOS parity job decides if the upgrade
+   is good.
 
 ## Build Spinel
 
 ```sh
 git clone https://github.com/matz/spinel.git
 cd spinel
-git checkout d64ba6affba325245c7e5a530f7338d6daa3c03a
+git checkout "$(cat /path/to/homepage-rb/cli/.spinel-version)"
 make deps
 make -j8
 make install PREFIX="$PREFIX"
@@ -44,7 +66,9 @@ make install PREFIX="$PREFIX"
 - `make deps` downloads the `prism` gem from rubygems.org.
 - The Makefile finds a keg-only Homebrew `openssl@3` through
   `brew --prefix openssl@3`. The `openssl` package exists only if the
-  libssl headers are present when you build Spinel.
+  libssl headers are present when you build Spinel. Without them, the
+  Makefile drops the package and prints no message. The `hprb` build
+  then fails on the missing `sp_openssl.o`.
 - Spinel is not a gem and has no prebuilt binaries. You must build it
   from source.
 
@@ -55,8 +79,9 @@ spinel exe/hprb.rb -o build/hprb
 ```
 
 Spinel resolves `require` and `require_relative` at compile time, so the
-command needs no `-I`. A compile of `hprb` takes about 10 seconds of wall
-time and 33 seconds of CPU time.
+command needs no `-I`. At 2026.11.29, a compile of `hprb` with `spinel`
+takes about 13 seconds of wall time and 37 seconds of CPU time. A build
+through `cli/bin/build` takes about 37 seconds of wall time.
 
 - Write `--jobs=1`. The form `--jobs 1` produces no binary.
 - `--cc="cc -Wno-error=..."` does not turn a C error into a warning.
@@ -90,11 +115,12 @@ cc -O2 -ffp-contract=off -falign-functions=64 -falign-loops=64 \
   `require` needs no script change. For the `hprb` CLI the list has no
   `sp_stringio.o`.
 - `-Wl,-dead_strip` does not come from `--print-build`. It removes unused
-  code: without it the binary grows from 7.7 MB to 9.0 MB.
+  code: at the first pin, without it the binary grew from 7.7 MB to
+  9.0 MB.
   `-ffunction-sections` and `-fdata-sections` change the size by 8 bytes
   here, so `cli/bin/build` leaves them out.
-- The static binary is 7.9 MB (7.0 MB stripped) and links only
-  `libSystem`. The dynamic binary is 3.9 MB.
+- At 2026.11.29, the static binary is 8.0 MB (7.1 MB stripped) and links
+  only `libSystem`. The dynamic binary is 4.2 MB.
 
 ## Certificates
 
@@ -213,15 +239,16 @@ CRuby.
 `NameError` at startup. In the spike, an undefined constant in a
 top-level array made every command fail.
 
-**Type inference can fail to converge.** The release printed "type
-inference did not converge in 128 rounds" when it compiled a method that
-took both a `Net::HTTP::Get` and a `Net::HTTP::Post`. At the pin
-`d64ba6af`, a private method that takes `Get`, `Post` and `Patch` still
+**Type inference can fail to converge.** Spinel prints "type inference
+did not converge in 128 rounds" when it compiles a method that takes
+both a `Net::HTTP::Get` and a `Net::HTTP::Post`. This happens at
+2026.11.29 too, and the binary still works. At the master pin
+`d64ba6a`, a private method that takes `Get`, `Post` and `Patch` also
 printed the warning. `Client#patch` builds its request inline, as `post`
-does, and the build prints no warning.
+does, and the `hprb` build prints no warning.
 
-**The generated C is large.** `hprb.c` is 11.8 MB. A C error prints
-very long lines, so search the output for `error:`.
+**The generated C is large.** At 2026.11.29, `hprb.c` is 10.0 MB. A C
+error prints very long lines, so search the output for `error:`.
 
 ## Tools
 

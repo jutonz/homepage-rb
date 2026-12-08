@@ -32,7 +32,7 @@ jobs:
       - name: Name the Spinel cache key
         id: pin
         run: |
-          pin="$(cat cli/.spinel-commit)"
+          pin="$(cat cli/.spinel-version)"
           echo "key=spinel-$pin-$RUNNER_OS-$RUNNER_ARCH" >> "$GITHUB_OUTPUT"
       - name: Cache Spinel
         id: spinel

@@ -6,7 +6,7 @@ case "$PREFIX" in
   /*) ;;
   *) PREFIX="$PWD/$PREFIX" ;;
 esac
-PIN="$(cat "$(dirname "$0")/../.spinel-commit")"
+PIN="$(cat "$(dirname "$0")/../.spinel-version")"
 SRC="$(mktemp -d)"
 trap 'rm -rf "${SRC:?}"' EXIT
 
