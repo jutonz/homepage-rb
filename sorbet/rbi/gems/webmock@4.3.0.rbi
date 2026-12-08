@@ -8,6 +8,9 @@
 # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http_response.rb:18
 module Net::WebMockHTTPResponse
   # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http_response.rb:19
+  def body=(body); end
+
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http_response.rb:24
   def read_body(dest = T.unsafe(nil), &block); end
 
   private
@@ -18,61 +21,61 @@ module Net::WebMockHTTPResponse
   # without reading, so apply the encoding the first time the body is read
   # or when the request block returns, and ignore later changes to it.
   #
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http_response.rb:47
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http_response.rb:57
   def webmock_apply_body_encoding; end
 end
 
-# pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:265
+# pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:267
 class StubSocket
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:269
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:271
   def initialize(*args); end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:277
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:279
   def close; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:273
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:275
   def closed?; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:267
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:269
   def continue_timeout; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:267
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:269
   def continue_timeout=(_arg0); end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:285
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:287
   def io; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:267
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:269
   def read_timeout; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:267
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:269
   def read_timeout=(_arg0); end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:282
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:284
   def readuntil(*args); end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:267
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:269
   def write_timeout; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:267
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:269
   def write_timeout=(_arg0); end
 end
 
-# pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:289
+# pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:291
 class StubSocket::StubIO
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:294
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:296
   def cipher; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:291
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:293
   def peer_cert; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:292
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:294
   def peeraddr; end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:290
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:292
   def setsockopt(*args); end
 
-  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:293
+  # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:295
   def ssl_version; end
 end
 
@@ -120,16 +123,16 @@ module WebMock
     # pkg:gem/webmock#lib/webmock/webmock.rb:30
     def disable!(options = T.unsafe(nil)); end
 
-    # pkg:gem/webmock#lib/webmock/webmock.rb:53
+    # pkg:gem/webmock#lib/webmock/webmock.rb:54
     def disable_net_connect!(options = T.unsafe(nil), &block); end
 
-    # pkg:gem/webmock#lib/webmock/webmock.rb:81
+    # pkg:gem/webmock#lib/webmock/webmock.rb:83
     def disallow_net_connect!(options = T.unsafe(nil), &block); end
 
     # pkg:gem/webmock#lib/webmock/webmock.rb:38
     def enable!(options = T.unsafe(nil)); end
 
-    # pkg:gem/webmock#lib/webmock/webmock.rb:80
+    # pkg:gem/webmock#lib/webmock/webmock.rb:82
     def enable_net_connect!(options = T.unsafe(nil), &block); end
 
     # pkg:gem/webmock#lib/webmock/webmock.rb:206
@@ -144,7 +147,7 @@ module WebMock
     # pkg:gem/webmock#lib/webmock/webmock.rb:5
     def included(clazz); end
 
-    # pkg:gem/webmock#lib/webmock/webmock.rb:84
+    # pkg:gem/webmock#lib/webmock/webmock.rb:86
     def net_connect_allowed?(uri = T.unsafe(nil)); end
 
     # Whether WebMock's own settings allow a real connection. VCR, for one,
@@ -152,13 +155,13 @@ module WebMock
     # one in a global stub, so a connection that no stub sees, such as one
     # taken from an async-http connection pool, is checked with this.
     #
-    # pkg:gem/webmock#lib/webmock/webmock.rb:92
+    # pkg:gem/webmock#lib/webmock/webmock.rb:94
     def net_connect_allowed_by_settings?(uri = T.unsafe(nil)); end
 
     # pkg:gem/webmock#lib/webmock/webmock.rb:114
     def net_connect_explicit_allowed?(allowed, uri = T.unsafe(nil)); end
 
-    # pkg:gem/webmock#lib/webmock/webmock.rb:104
+    # pkg:gem/webmock#lib/webmock/webmock.rb:107
     def net_http_connect_on_start?(uri); end
 
     # pkg:gem/webmock#lib/webmock/webmock.rb:202
@@ -204,7 +207,7 @@ module WebMock
     # An allow list changed in place stays changed, and blocks overlapping in
     # different threads can restore each other's settings in the wrong order.
     #
-    # pkg:gem/webmock#lib/webmock/webmock.rb:69
+    # pkg:gem/webmock#lib/webmock/webmock.rb:71
     def restoring_net_connect_settings; end
   end
 end
@@ -459,27 +462,33 @@ class WebMock::Config
   def allow_net_connect=(_arg0); end
 
   # pkg:gem/webmock#lib/webmock/config.rb:15
-  def net_http_connect_on_start; end
+  def disallow; end
 
   # pkg:gem/webmock#lib/webmock/config.rb:15
+  def disallow=(_arg0); end
+
+  # pkg:gem/webmock#lib/webmock/config.rb:16
+  def net_http_connect_on_start; end
+
+  # pkg:gem/webmock#lib/webmock/config.rb:16
   def net_http_connect_on_start=(_arg0); end
 
-  # pkg:gem/webmock#lib/webmock/config.rb:17
+  # pkg:gem/webmock#lib/webmock/config.rb:18
   def query_values_notation; end
 
-  # pkg:gem/webmock#lib/webmock/config.rb:17
+  # pkg:gem/webmock#lib/webmock/config.rb:18
   def query_values_notation=(_arg0); end
 
-  # pkg:gem/webmock#lib/webmock/config.rb:18
+  # pkg:gem/webmock#lib/webmock/config.rb:19
   def show_body_diff; end
 
-  # pkg:gem/webmock#lib/webmock/config.rb:18
+  # pkg:gem/webmock#lib/webmock/config.rb:19
   def show_body_diff=(_arg0); end
 
-  # pkg:gem/webmock#lib/webmock/config.rb:16
+  # pkg:gem/webmock#lib/webmock/config.rb:17
   def show_stubbing_instructions; end
 
-  # pkg:gem/webmock#lib/webmock/config.rb:16
+  # pkg:gem/webmock#lib/webmock/config.rb:17
   def show_stubbing_instructions=(_arg0); end
 
   class << self
@@ -501,18 +510,18 @@ class WebMock::Deprecation
   end
 end
 
-# pkg:gem/webmock#lib/webmock/response.rb:188
+# pkg:gem/webmock#lib/webmock/response.rb:228
 class WebMock::DynamicResponse < ::WebMock::Response
-  # pkg:gem/webmock#lib/webmock/response.rb:191
+  # pkg:gem/webmock#lib/webmock/response.rb:231
   def initialize(responder); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:195
+  # pkg:gem/webmock#lib/webmock/response.rb:235
   def evaluate(request_signature); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:189
+  # pkg:gem/webmock#lib/webmock/response.rb:229
   def responder; end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:189
+  # pkg:gem/webmock#lib/webmock/response.rb:229
   def responder=(_arg0); end
 end
 
@@ -856,7 +865,7 @@ class WebMock::MethodPattern
   def to_s; end
 end
 
-# pkg:gem/webmock#lib/webmock/webmock.rb:62
+# pkg:gem/webmock#lib/webmock/webmock.rb:64
 WebMock::NET_CONNECT_SETTINGS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/webmock#lib/webmock/errors.rb:5
@@ -865,10 +874,10 @@ class WebMock::NetConnectNotAllowedError < ::Exception
   def initialize(request_signature); end
 end
 
-# pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:299
+# pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:301
 module WebMock::NetHTTPUtility
   class << self
-    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:395
+    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:397
     def check_right_http_connection; end
 
     # The body Net::HTTPGenericRequest#send_request_with_body_data sends for
@@ -877,13 +886,13 @@ module WebMock::NetHTTPUtility
     # given as another Enumerable, which may be read only once, gets no body,
     # as before.
     #
-    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:379
+    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:381
     def form_body(request, form); end
 
-    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:386
+    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:388
     def get_uri(net_http, path = T.unsafe(nil)); end
 
-    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:399
+    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:401
     def puts_warning_for_right_http_if_needed; end
 
     # Net::HTTP reads a body stream with IO.copy_stream, which always passes
@@ -891,10 +900,10 @@ module WebMock::NetHTTPUtility
     # read in chunks. A stream that answers #read only through method_missing
     # is read without a length, as before.
     #
-    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:344
+    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:346
     def read_body_stream(stream); end
 
-    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:301
+    # pkg:gem/webmock#lib/webmock/http_lib_adapters/net_http.rb:303
     def request_signature_from_request(net_http, request, body = T.unsafe(nil)); end
   end
 end
@@ -1340,22 +1349,22 @@ class WebMock::RequestStub
   # pkg:gem/webmock#lib/webmock/request_stub.rb:8
   def initialize(method, uri); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:84
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:87
   def and_raise(*exceptions); end
 
   # pkg:gem/webmock#lib/webmock/request_stub.rb:32
   def and_return(*response_hashes, &block); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:64
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:67
   def and_return_json(*response_hashes); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:90
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:93
   def and_timeout; end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:103
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:106
   def has_responses?; end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:121
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:124
   def matches?(request_signature); end
 
   # pkg:gem/webmock#lib/webmock/request_stub.rb:6
@@ -1364,19 +1373,19 @@ class WebMock::RequestStub
   # pkg:gem/webmock#lib/webmock/request_stub.rb:6
   def request_pattern=(_arg0); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:92
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:95
   def response; end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:107
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:110
   def then; end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:111
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:114
   def times(number); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:66
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:69
   def to_rack(app, options = T.unsafe(nil)); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:70
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:73
   def to_raise(*exceptions); end
 
   # pkg:gem/webmock#lib/webmock/request_stub.rb:19
@@ -1385,10 +1394,10 @@ class WebMock::RequestStub
   # pkg:gem/webmock#lib/webmock/request_stub.rb:34
   def to_return_json(*response_hashes); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:125
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:128
   def to_s; end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:86
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:89
   def to_timeout; end
 
   # pkg:gem/webmock#lib/webmock/request_stub.rb:14
@@ -1396,14 +1405,14 @@ class WebMock::RequestStub
 
   private
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:158
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:161
   def json_response_body(body); end
 
-  # pkg:gem/webmock#lib/webmock/request_stub.rb:153
+  # pkg:gem/webmock#lib/webmock/request_stub.rb:156
   def require_args!(values, method, noun); end
 
   class << self
-    # pkg:gem/webmock#lib/webmock/request_stub.rb:129
+    # pkg:gem/webmock#lib/webmock/request_stub.rb:132
     def from_request_signature(signature); end
   end
 end
@@ -1413,22 +1422,28 @@ class WebMock::Response
   # pkg:gem/webmock#lib/webmock/response.rb:18
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:106
+  # pkg:gem/webmock#lib/webmock/response.rb:135
   def ==(other); end
 
   # pkg:gem/webmock#lib/webmock/response.rb:40
   def body; end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:44
+  # pkg:gem/webmock#lib/webmock/response.rb:65
   def body=(body); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:97
+  # pkg:gem/webmock#lib/webmock/response.rb:48
+  def body_chunks; end
+
+  # pkg:gem/webmock#lib/webmock/response.rb:55
+  def body_chunks_permitted?(method); end
+
+  # pkg:gem/webmock#lib/webmock/response.rb:126
   def evaluate(request_signature); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:67
+  # pkg:gem/webmock#lib/webmock/response.rb:89
   def exception; end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:71
+  # pkg:gem/webmock#lib/webmock/response.rb:93
   def exception=(exception); end
 
   # pkg:gem/webmock#lib/webmock/response.rb:29
@@ -1437,48 +1452,54 @@ class WebMock::Response
   # pkg:gem/webmock#lib/webmock/response.rb:33
   def headers=(headers); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:87
+  # pkg:gem/webmock#lib/webmock/response.rb:109
   def options=(options); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:79
+  # pkg:gem/webmock#lib/webmock/response.rb:101
   def raise_error_if_any; end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:83
+  # pkg:gem/webmock#lib/webmock/response.rb:105
   def should_timeout; end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:50
+  # pkg:gem/webmock#lib/webmock/response.rb:72
   def status; end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:54
+  # pkg:gem/webmock#lib/webmock/response.rb:76
   def status=(status); end
 
   private
 
-  # pkg:gem/webmock#lib/webmock/response.rb:150
+  # pkg:gem/webmock#lib/webmock/response.rb:190
   def assert_valid_body!; end
+
+  # pkg:gem/webmock#lib/webmock/response.rb:148
+  def body_chunks=(chunks); end
 
   # A Symbol, a String that isn't digits or a Float, given as the status or
   # as the code of a pair, reaches clients as a broken status, so it is
   # deprecated. Anything else is kept as given, as before, since some
   # clients read other values, such as an Enumerator, as they should.
   #
-  # pkg:gem/webmock#lib/webmock/response.rb:127
+  # pkg:gem/webmock#lib/webmock/response.rb:167
   def check_status(status); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:163
+  # pkg:gem/webmock#lib/webmock/response.rb:60
+  def initialize_copy(original); end
+
+  # pkg:gem/webmock#lib/webmock/response.rb:203
   def read_raw_response(io); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:119
+  # pkg:gem/webmock#lib/webmock/response.rb:159
   def status_code?(value); end
 
-  # pkg:gem/webmock#lib/webmock/response.rb:142
+  # pkg:gem/webmock#lib/webmock/response.rb:182
   def stringify_body!; end
 end
 
-# pkg:gem/webmock#lib/webmock/response.rb:184
+# pkg:gem/webmock#lib/webmock/response.rb:224
 class WebMock::Response::InvalidBody < ::StandardError; end
 
-# pkg:gem/webmock#lib/webmock/response.rb:116
+# pkg:gem/webmock#lib/webmock/response.rb:156
 WebMock::Response::WARNED_STATUSES = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/webmock#lib/webmock/response.rb:7
@@ -1845,32 +1866,25 @@ end
 # pkg:gem/webmock#lib/webmock/util/headers.rb:7
 class WebMock::Util::Headers
   class << self
-    # pkg:gem/webmock#lib/webmock/util/headers.rb:76
+    # pkg:gem/webmock#lib/webmock/util/headers.rb:78
     def basic_auth_header(*credentials); end
 
-    # pkg:gem/webmock#lib/webmock/util/headers.rb:72
+    # pkg:gem/webmock#lib/webmock/util/headers.rb:74
     def decode_userinfo_from_header(header); end
 
     # pkg:gem/webmock#lib/webmock/util/headers.rb:13
     def normalize_headers(headers); end
 
-    # pkg:gem/webmock#lib/webmock/util/headers.rb:81
+    # pkg:gem/webmock#lib/webmock/util/headers.rb:83
     def normalize_name(name); end
 
-    # The headers of a response. normalize_headers sorts repeated values, so
-    # the order they are given in doesn't matter for matching, but of two
-    # cookies with the same name a client keeps the last one, so Set-Cookie
-    # values are put back in the order given. normalize_headers is called
-    # with the headers alone, as before, since some test suites replace it
-    # with a method that takes one argument.
-    #
     # pkg:gem/webmock#lib/webmock/util/headers.rb:32
     def normalize_response_headers(headers); end
 
-    # pkg:gem/webmock#lib/webmock/util/headers.rb:57
+    # pkg:gem/webmock#lib/webmock/util/headers.rb:59
     def pp_headers_string(headers); end
 
-    # pkg:gem/webmock#lib/webmock/util/headers.rb:43
+    # pkg:gem/webmock#lib/webmock/util/headers.rb:45
     def sorted_headers_string(headers); end
   end
 end
@@ -1880,6 +1894,13 @@ WebMock::Util::Headers::JOIN = T.let(T.unsafe(nil), String)
 
 # pkg:gem/webmock#lib/webmock/util/headers.rb:10
 WebMock::Util::Headers::NONSTANDARD_HEADER_DELIMITER = T.let(T.unsafe(nil), String)
+
+# Request matching sorts repeated values. In responses the last cookie
+# of the same name wins, and transfer codings apply in the order given.
+# Some suites replace normalize_headers with a one-argument method.
+#
+# pkg:gem/webmock#lib/webmock/util/headers.rb:29
+WebMock::Util::Headers::ORDERED_RESPONSE_HEADERS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/webmock#lib/webmock/util/headers.rb:9
 WebMock::Util::Headers::STANDARD_HEADER_DELIMITER = T.let(T.unsafe(nil), String)
