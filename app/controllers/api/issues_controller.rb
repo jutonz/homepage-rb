@@ -41,9 +41,15 @@ module Api
 
     def create
       issue = authorize(current_user.issues.new(create_attributes))
-      if issue.save_with_number
+      resolved = ::Issues::LabelNamesQuery.call(
+        labels: ::Issues::LabelPolicy.scope_for(current_user),
+        names: params.fetch(:labels, [])
+      )
+      if resolved.errors.empty? && issue.save_with_labels(resolved.labels)
         render(json: {issue: entry(issue)}, status: :created)
       else
+        issue.validate
+        resolved.errors.each { issue.errors.add(:base, it) }
         render(
           json: {errors: issue.errors.full_messages},
           status: :unprocessable_content

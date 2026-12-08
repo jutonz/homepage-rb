@@ -235,6 +235,174 @@ RSpec.describe Api::IssuesController do
       expect(Issue.pluck(:id)).to contain_exactly(issue.id, other.id)
     end
 
+    it "attaches labels by name in name order and ignores case and space" do
+      user = create(:user)
+      project = create(:issues_project, :infra, user:)
+      create(:issue, user:, project:)
+      bug = create(:issues_label, user:, name: "Bug")
+      chore = create(:issues_label, user:, name: "Chore")
+      theirs = create(:issues_label, name: "Bug")
+      count = Issues::Label.count
+
+      post(
+        api_issues_path,
+        params: {
+          project: "INFRA", title: "L", labels: ["Chore", " BUG ", "bug"]
+        },
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response.dig("issue", "labels")).to eql(%w[Bug Chore])
+      expect(json_response["issue"].keys).to eql(%w[
+        identifier title status project_key pr_url description labels
+      ])
+      expect(Issue.find_by!(title: "L").labels.to_a).to eql([bug, chore])
+      expect(Issue.find_by!(title: "L").number).to eql(2)
+      expect(theirs.reload.name).to eql("Bug")
+      expect(Issues::IssueLabel.where(label: theirs)).to be_empty
+      expect(Issues::Label.count).to eql(count)
+    end
+
+    it "refuses labels: nil with 422 and no issue" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+      create(:issues_label, user:, name: "Bug")
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "N", labels: nil},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Labels must be an array of names"]}
+      )
+      expect(Issue.count).to eql(0)
+    end
+
+    it "creates with no labels when labels is omitted" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+      create(:issues_label, user:, name: "Bug")
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "N"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response.dig("issue", "labels")).to eql([])
+      expect(Issue.find_by!(title: "N").labels).to be_empty
+    end
+
+    {["Bug", nil] => ["Bug"], [nil] => []}.each do |sent, expected|
+      it "drops a null inside labels #{sent.inspect} before resolving" do
+        user = create(:user)
+        create(:issues_project, :infra, user:)
+        create(:issues_label, user:, name: "Bug")
+
+        post(
+          api_issues_path,
+          params: {project: "INFRA", title: "A", labels: sent},
+          headers: api_headers_for(user),
+          as: :json
+        )
+
+        expect(response).to have_http_status(:created)
+        expect(json_response.dig("issue", "labels")).to eql(expected)
+      end
+    end
+
+    it "lists unknown labels once each and saves nothing" do
+      user = create(:user)
+      project = create(:issues_project, :infra, user:)
+      create(:issue, user:, project:)
+      create(:issues_label, user:, name: "Bug")
+      create(:issues_label, name: "Theirs")
+      count = Issues::Label.count
+
+      post(
+        api_issues_path,
+        params: {
+          project: "INFRA", title: "U",
+          labels: ["Bug", "  Bgu ", "BGU", "Theirs", "Zed"]
+        },
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql({"errors" => [
+        "Unknown Label: Bgu", "Unknown Label: Theirs", "Unknown Label: Zed"
+      ]})
+      expect(Issue.count).to eql(1)
+      expect(Issues::IssueLabel.count).to eql(0)
+      expect(Issues::Label.count).to eql(count)
+      expect(project.reload.last_issue_number).to eql(1)
+    end
+
+    it "lists issue errors before label errors" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "", labels: ["Bgu"]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql({"errors" => [
+        "Title can't be blank", "Unknown Label: Bgu"
+      ]})
+      expect(Issue.count).to eql(0)
+    end
+
+    ["Bug", {"a" => "Bug"}, [{"a" => 1}], ["Bgu", 1]].each do |labels|
+      it "refuses the malformed labels #{labels.inspect}" do
+        user = create(:user)
+        create(:issues_project, :infra, user:)
+        create(:issues_label, user:, name: "Bug")
+
+        post(
+          api_issues_path,
+          params: {project: "INFRA", title: "", labels:},
+          headers: api_headers_for(user),
+          as: :json
+        )
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response).to eql({"errors" => [
+          "Title can't be blank", "Labels must be an array of names"
+        ]})
+        expect(Issue.count).to eql(0)
+        expect(Issues::Label.count).to eql(1)
+      end
+    end
+
+    it "keeps the project 404 when labels are also unknown" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+
+      post(
+        api_issues_path,
+        params: {project: "NOPE", title: "T", labels: ["Bgu"]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Project not found"})
+      expect(Issue.count).to eql(0)
+    end
+
     it "takes a status key" do
       user = create(:user)
       create(:issues_project, :infra, user:)
