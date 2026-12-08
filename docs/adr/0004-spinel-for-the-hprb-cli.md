@@ -14,11 +14,11 @@ test it with RSpec, like the rest of this repository.
 
 ## Decision
 
-**Compile `cli/` with Spinel at a pinned master commit, and link OpenSSL
-statically.** The pin lives in `cli/.spinel-commit`. `cli/bin/build`
+**Compile `cli/` with Spinel at a pinned Spinel release, and link
+OpenSSL statically.** The pin lives in `cli/.spinel-version`. `cli/bin/build`
 derives the link line from `spinel --print-build`, swaps `-lssl` and
 `-lcrypto` for the static archives, and fails when `otool -L` lists any
-library but `libSystem`. The binary is 7.7 MB.
+library but `libSystem`. The binary was 7.7 MB at the first pin.
 
 ```
 $ otool -L cli/build/hprb
@@ -52,9 +52,11 @@ it.
 cannot see this class of bug, so the parity suite is the check that the
 native binary behaves like the CRuby run.
 
-**The pin is a master commit.** The release `2026.10.25` has no
-`body_stream`, which a streamed upload needs. Move the pin to a
-release when one includes it.
+**The pin is a Spinel release.** The first pin was a master commit,
+because the release `2026.10.25` had no `body_stream`, which a streamed
+upload needs. On 2026-12-08, the pin moved to the Spinel release
+`2026.11.29`, which has `body_stream`. A return to a master pin needs a
+new ADR.
 
 **`net/http` has no proxy and no redirects.** The client reports a
 redirect as an error and ignores `HTTPS_PROXY`.

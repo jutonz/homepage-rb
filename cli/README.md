@@ -23,7 +23,7 @@ bin/install-spinel ~/.local/spinel
 SPINEL_PREFIX=~/.local/spinel bin/build
 ```
 
-`bin/install-spinel` builds Spinel at the commit in `.spinel-commit`.
+`bin/install-spinel` builds the Spinel release that `.spinel-version` names.
 `bin/build` writes the binary to `build/hprb`. Copy that file to a
 folder on your `PATH`.
 
