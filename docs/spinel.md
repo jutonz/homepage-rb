@@ -190,6 +190,12 @@ end
 an upload, Spinel raises `Errno::EPIPE`. CRuby raises
 `Errno::ECONNRESET`. Rescue both.
 
+**Treat `SSLError` after the handshake as a dropped connection.** When
+the server resets an HTTPS connection during a request, Spinel raises
+`OpenSSL::SSL::SSLError` from `SSL_write` or `SSL_read`. CRuby raises
+`Errno::ECONNRESET`. `Net::HTTP#start` finishes the handshake before it
+runs its block, so an `SSLError` inside the block is a lost connection.
+
 ## What works
 
 The spike compiled each of these and ran it as a native binary:

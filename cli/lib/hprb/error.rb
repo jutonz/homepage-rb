@@ -22,4 +22,10 @@ module Hprb
       super(message, 2)
     end
   end
+
+  class Interrupted < Error
+  end
+
+  class NotFound < Error
+  end
 end

@@ -2,11 +2,14 @@ require "json"
 require "net/http"
 require "openssl"
 require "uri"
+require_relative "multipart_stream"
 
 module Hprb
   class Client
     OPEN_TIMEOUT = 10
     READ_TIMEOUT = 30
+    UPLOAD_READ_TIMEOUT = 300
+    WRITE_TIMEOUT = 60
 
     def self.parse_base(base_url)
       uri = URI.parse(base_url)
@@ -28,7 +31,7 @@ module Hprb
       request = Net::HTTP::Get.new(path)
       request["Authorization"] = "Bearer #{@api_token}"
       request["Accept"] = "application/json"
-      interpret(perform(request))
+      interpret(perform(request, READ_TIMEOUT))
     end
 
     def post(path, payload)
@@ -38,7 +41,7 @@ module Hprb
       request["Accept"] = "application/json"
       request["Content-Type"] = "application/json"
       request.body = body
-      interpret(perform(request))
+      interpret(perform(request, READ_TIMEOUT))
     end
 
     def patch(path, payload)
@@ -48,7 +51,32 @@ module Hprb
       request["Accept"] = "application/json"
       request["Content-Type"] = "application/json"
       request.body = body
-      interpret(perform(request))
+      interpret(perform(request, READ_TIMEOUT))
+    end
+
+    def post_file(path, file_path, progress)
+      if File.directory?(file_path)
+        raise(Error.new("cannot read #{file_path} (Errno::EISDIR)"))
+      end
+      file = begin
+        File.open(file_path, "rb")
+      rescue SystemCallError => error
+        raise(Error.new("cannot read #{file_path} (#{error.class.name})"))
+      end
+      begin
+        stream = MultipartStream.new(
+          file, File.size(file_path), File.basename(file_path), progress
+        )
+        request = Net::HTTP::Post.new(path)
+        request["Authorization"] = "Bearer #{@api_token}"
+        request["Accept"] = "application/json"
+        request["Content-Type"] = MultipartStream::CONTENT_TYPE
+        request["Content-Length"] = stream.total.to_s
+        request.body_stream = stream
+        interpret(perform(request, UPLOAD_READ_TIMEOUT))
+      ensure
+        file.close
+      end
     end
 
     def origin
@@ -58,24 +86,32 @@ module Hprb
 
     private
 
-    def perform(request)
+    def perform(request, read_timeout)
+      connected = false
       http = Net::HTTP.new(@base.hostname, @base.port, nil)
       http.use_ssl = @base.scheme == "https"
       http.open_timeout = OPEN_TIMEOUT
-      http.read_timeout = READ_TIMEOUT
+      http.read_timeout = read_timeout
+      http.write_timeout = WRITE_TIMEOUT
       http.cert_store = trust_anchors if http.use_ssl?
-      http.start { |conn| conn.request(request) }
+      http.start do |conn|
+        connected = true
+        conn.request(request)
+      end
     rescue Errno::ECONNREFUSED
       unreachable("connection refused")
     rescue SocketError
       unreachable("host not found")
-    rescue Net::OpenTimeout, Net::ReadTimeout
+    rescue Net::OpenTimeout
       unreachable("timed out")
+    rescue Net::ReadTimeout, Net::WriteTimeout
+      interrupted("timed out")
     rescue Errno::ECONNRESET, Errno::EPIPE, EOFError
-      unreachable("connection lost")
+      interrupted("connection lost")
     rescue Errno::EHOSTUNREACH, Errno::ENETUNREACH
       unreachable("no route to host")
     rescue OpenSSL::SSL::SSLError => error
+      interrupted("connection lost") if connected
       reason = if error.message.include?("certificate verify failed")
         "certificate verify failed"
       else
@@ -96,6 +132,10 @@ module Hprb
       raise(Error.new("cannot reach #{origin}: #{reason}"))
     end
 
+    def interrupted(reason)
+      raise(Interrupted.new("cannot reach #{origin}: #{reason}"))
+    end
+
     def interpret(response)
       code = response.code.to_i
       body = parse_json(response.body.to_s)
@@ -104,11 +144,16 @@ module Hprb
         raise(Error.new("unexpected response from #{origin}"))
       end
       if body.is_a?(Hash) && body["error"].is_a?(String)
-        raise(Error.new("#{body["error"]} (HTTP #{code})"))
+        failed(code, "#{body["error"]} (HTTP #{code})")
       end
       messages = error_messages(body)
       raise(ValidationError.new(messages)) unless messages.empty?
-      raise(Error.new("server returned HTTP #{code}"))
+      failed(code, "server returned HTTP #{code}")
+    end
+
+    def failed(code, message)
+      raise(NotFound.new(message)) if code == 404
+      raise(Error.new(message))
     end
 
     def error_messages(body)

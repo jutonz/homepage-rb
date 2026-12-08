@@ -417,6 +417,362 @@ RSpec.describe Hprb::Client do
     end
   end
 
+  describe "#get errors" do
+    it "raises NotFound for a 404 and keeps the server's message" do
+      Harness.with_server do |server|
+        client = described_class.new(Harness.url_of(server), "good-token")
+
+        error = begin
+          client.get("/api/issues/NOPE-9")
+        rescue Hprb::Error => raised
+          raised
+        end
+
+        expect([error.class, error.message]).to eq(
+          [Hprb::NotFound, "Issue not found (HTTP 404)"]
+        )
+      end
+    end
+  end
+
+  describe "#post_file" do
+    def upload(url, path, gallery: "7", token: "good-token", progress: nil)
+      described_class.new(url, token).post_file(
+        "/api/galleries/#{gallery}/images", path,
+        progress || Harness::ProgressLog.new([])
+      )
+    end
+
+    def failure(url, path, **options)
+      upload(url, path, **options)
+      nil
+    rescue Hprb::Error => error
+      [error.class, error.message]
+    end
+
+    def get_failure(url, token)
+      described_class.new(url, token).get("/api/current_user")
+      nil
+    rescue Hprb::Error => error
+      [error.class, error.message]
+    end
+
+    def post_bytes(bytes)
+      Harness.with_file("a.bin", bytes) do |path|
+        Harness.with_server do |server|
+          progress = Harness::ProgressLog.new([])
+          reply = upload(Harness.url_of(server), path, progress:)
+          return [reply, server.requests, progress]
+        end
+      end
+    end
+
+    def opened_files
+      handles = []
+      allow(File).to receive(:open).and_wrap_original do |original, *args|
+        original.call(*args).tap { |file| handles << file }
+      end
+      handles
+    end
+
+    it "returns the reply of one POST to the images path" do
+      reply, requests, = post_bytes("abc")
+
+      expect([reply, requests.map { |r| r.slice(:verb, :path) }]).to eq(
+        [{"id" => 42}, [{verb: "POST", path: "/api/galleries/7/images"}]]
+      )
+    end
+
+    it "sends the headers, with the body size as Content-Length" do
+      _reply, requests, progress = post_bytes("abc")
+
+      expect(requests.first[:headers]).to eq(
+        {"authorization" => "Bearer good-token",
+         "accept" => "application/json",
+         "content-type" => Hprb::MultipartStream::CONTENT_TYPE,
+         "content-length" => progress.calls.last.last.to_s}
+      )
+    end
+
+    it "sends the file bytes as the only part, whatever they hold" do
+      bytes = "\x00\xff\r\n\r\nab".b
+
+      _reply, requests, = post_bytes(bytes)
+
+      boundary = Hprb::MultipartStream::BOUNDARY
+      body = requests.first[:body].b
+      file_part = body.split("\r\n\r\n", 2).last
+        .delete_suffix("\r\n--#{boundary}--\r\n".b)
+      expect([body.start_with?("--#{boundary}\r\n".b), file_part]).to eq(
+        [true, bytes]
+      )
+    end
+
+    it "reports the whole body to the progress object" do
+      _reply, requests, progress = post_bytes("abc")
+
+      size = requests.first[:body].bytesize
+      expect(progress.calls.last).to eq([size, size])
+    end
+
+    it "closes the file after a reply" do
+      handles = opened_files
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_server do |server|
+          upload(Harness.url_of(server), path)
+
+          expect(handles.map(&:closed?)).to eq([true])
+        end
+      end
+    end
+
+    it "closes the file after an error" do
+      handles = opened_files
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_server do |server|
+          failure(Harness.url_of(server), path, gallery: "13")
+
+          expect(handles.map(&:closed?)).to eq([true])
+        end
+      end
+    end
+
+    it "raises before any connection for a directory" do
+      Harness.with_server do |server|
+        Dir.mktmpdir("hprb-spec") do |dir|
+          error = failure(Harness.url_of(server), dir)
+
+          expect([error, server.requests]).to eq(
+            [[Hprb::Error, "cannot read #{dir} (Errno::EISDIR)"], []]
+          )
+        end
+      end
+    end
+
+    it "raises before any connection for a missing path" do
+      Harness.with_server do |server|
+        Dir.mktmpdir("hprb-spec") do |dir|
+          missing = File.join(dir, "nope")
+
+          error = failure(Harness.url_of(server), missing)
+
+          expect([error, server.requests]).to eq(
+            [[Hprb::Error, "cannot read #{missing} (Errno::ENOENT)"], []]
+          )
+        end
+      end
+    end
+
+    it "raises before any connection for a file it may not read" do
+      skip("root reads any file") if Process.euid.zero?
+      Harness.with_file("a.bin", "x") do |path|
+        File.chmod(0o000, path)
+        Harness.with_server do |server|
+          error = failure(Harness.url_of(server), path)
+
+          expect([error, server.requests]).to eq(
+            [[Hprb::Error, "cannot read #{path} (Errno::EACCES)"], []]
+          )
+        end
+      end
+    end
+
+    it "raises NotFound for the 404 that the server sends" do
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_server do |server|
+          error = failure(Harness.url_of(server), path, gallery: "99")
+
+          expect([error, server.requests.size]).to eq(
+            [[Hprb::NotFound, "Not Found (HTTP 404)"], 1]
+          )
+        end
+      end
+    end
+
+    it "raises NotFound for a 404 that has no JSON body" do
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_reply("404 Not Found", "<h1>") do |url|
+          error = failure(url, path)
+
+          expect(error).to eq([Hprb::NotFound, "server returned HTTP 404"])
+        end
+      end
+    end
+
+    it "raises a ValidationError for a 400 with a list of errors" do
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_server do |server|
+          error = begin
+            upload(Harness.url_of(server), path, gallery: "13")
+          rescue Hprb::Error => raised
+            raised
+          end
+
+          expect([error.class, error.messages]).to eq(
+            [Hprb::ValidationError, Parity::StubServer::IMAGE_ERRORS]
+          )
+        end
+      end
+    end
+
+    it "raises Interrupted for a reset, and sends the POST once" do
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_server do |server|
+          url = Harness.url_of(server)
+
+          error = failure(url, path, token: "reset-token")
+
+          posts = server.requests.count { |request| request[:verb] == "POST" }
+          expect([error, posts]).to eq([
+            [Hprb::Interrupted, "cannot reach #{url}: connection lost"], 1
+          ])
+        end
+      end
+    end
+
+    it "raises the same Interrupted for a reset on a get" do
+      Harness.with_server do |server|
+        url = Harness.url_of(server)
+
+        error = get_failure(url, "reset-token")
+
+        expect(error).to eq(
+          [Hprb::Interrupted, "cannot reach #{url}: connection lost"]
+        )
+      end
+    end
+
+    it "raises Interrupted when a reset follows a completed TLS handshake" do
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_tls_server do |server, ca|
+          url = "https://127.0.0.1:#{server.port}"
+
+          error = Harness.with_env("SSL_CERT_FILE", ca) do
+            failure(url, path, token: "reset-token")
+          end
+
+          expect([error, server.requests.size]).to eq(
+            [[Hprb::Interrupted, "cannot reach #{url}: connection lost"], 1]
+          )
+        end
+      end
+    end
+
+    it "treats an SSLError after the connection opened as a lost connection" do
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_server do |server|
+          url = Harness.url_of(server)
+          allow(Net::HTTP).to receive(:new)
+            .and_wrap_original do |new, *args|
+            new.call(*args).tap do |http|
+              allow(http).to receive(:request)
+                .and_raise(OpenSSL::SSL::SSLError.new("SSL_write: broken"))
+            end
+          end
+
+          error = failure(url, path)
+
+          expect(error).to eq(
+            [Hprb::Interrupted, "cannot reach #{url}: connection lost"]
+          )
+        end
+      end
+    end
+
+    it "raises Interrupted for a read timeout on an upload" do
+      stub_const("Hprb::Client::UPLOAD_READ_TIMEOUT", 0.2)
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_raw_server(Harness.stalled_reply) do |port|
+          url = "http://127.0.0.1:#{port}"
+
+          error = failure(url, path)
+
+          expect(error).to eq(
+            [Hprb::Interrupted, "cannot reach #{url}: timed out"]
+          )
+        end
+      end
+    end
+
+    it "raises the same Interrupted for a read timeout on a get" do
+      stub_const("Hprb::Client::READ_TIMEOUT", 0.2)
+      Harness.with_raw_server(Harness.stalled_reply) do |port|
+        url = "http://127.0.0.1:#{port}"
+
+        error = get_failure(url, "t")
+
+        expect(error).to eq(
+          [Hprb::Interrupted, "cannot reach #{url}: timed out"]
+        )
+      end
+    end
+
+    it "waits for the reply longer than the other requests do" do
+      stub_const("Hprb::Client::READ_TIMEOUT", 0.2)
+      stub_const("Hprb::Client::UPLOAD_READ_TIMEOUT", 3)
+      Harness.with_file("a.bin", "x") do |path|
+        Harness.with_raw_server(Harness.slow_reply(0.6)) do |port|
+          reply = upload("http://127.0.0.1:#{port}", path)
+
+          expect(reply).to eq({"id" => 5})
+        end
+      end
+    end
+
+    it "raises Interrupted when the server stops taking bytes" do
+      stub_const("Hprb::Client::WRITE_TIMEOUT", 0.2)
+      Harness.with_file("big.bin", "x" * 16_777_216) do |path|
+        stalled = ->(_socket) { sleep(5) }
+        Harness.with_raw_server(stalled, rcvbuf: 4096) do |port|
+          url = "http://127.0.0.1:#{port}"
+          progress = Harness::ProgressLog.new([])
+
+          error = failure(url, path, progress:)
+
+          sent, total = progress.calls.last
+          expect(error).to eq(
+            [Hprb::Interrupted, "cannot reach #{url}: timed out"]
+          )
+          expect(progress.calls.empty?).to be(false)
+          expect(sent < total).to be(true)
+        end
+      end
+    end
+
+    it "keeps the documented timeouts" do
+      expect(
+        [Hprb::Client::READ_TIMEOUT, Hprb::Client::UPLOAD_READ_TIMEOUT,
+          Hprb::Client::WRITE_TIMEOUT]
+      ).to eq([30, 300, 60])
+    end
+
+    it "keeps a refused connection a plain error" do
+      Harness.with_file("a.bin", "x") do |path|
+        refused = "http://127.0.0.1:#{Harness.closed_port}"
+
+        error = failure(refused, path)
+
+        expect(error).to eq(
+          [Hprb::Error, "cannot reach #{refused}: connection refused"]
+        )
+      end
+    end
+
+    it "keeps an open timeout a plain error" do
+      Harness.with_file("a.bin", "x") do |path|
+        blocked = "http://192.0.2.7:8080"
+        allow_any_instance_of(Net::HTTP).to receive(:start)
+          .and_raise(Net::OpenTimeout)
+
+        error = failure(blocked, path)
+
+        expect(error).to eq(
+          [Hprb::Error, "cannot reach #{blocked}: timed out"]
+        )
+      end
+    end
+  end
+
   describe ".new" do
     it "rejects each URL that is not http(s) with a host" do
       messages = ["nope", "ftp://example.com", "http://", "http://a b"]

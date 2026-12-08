@@ -69,6 +69,19 @@ points at it. Its version is the version the CLI reports.
 *Avoid*: "tag" alone for the git tag. A Tag here labels images and
 galleries; say "release tag" or "`cli-v` tag".
 
+**Upload** — sending one local file to the app so that it becomes a new
+Image in a Gallery. An Upload that loses its connection may still have
+created the Image.
+
+*Avoid*: "import", "bulk upload", which names the web page that adds many
+files at once.
+
+**Parity suite** — the checks that run each `hprb` case under Ruby and as
+the native binary, and require both to give the same output, exit status
+and requests.
+
+*Avoid*: "smoke tests", "e2e tests".
+
 ## Databases
 
 **Primary database** — the database holding every model this codebase
@@ -127,6 +140,15 @@ another.
 and `TEMPLATE_TAG` all say *template*.
 
 ## Galleries
+
+**Gallery** — a user's named collection of Images.
+
+*Avoid*: "album", "folder".
+
+**Image** — one photo or video in a Gallery, with its tags. It belongs to
+exactly one Gallery.
+
+*Avoid*: "photo", "picture", "media" for the record.
 
 **Tag filter** — the tag set that narrows which of a gallery's images
 are shown. The sidebar on a gallery page edits it. Filtering changes

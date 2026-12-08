@@ -11,6 +11,19 @@ module Harness
   Outcome = Struct.new(:status, :stdout, :stderr)
   ExitCalled = Class.new(StandardError)
 
+  ProgressLog = Struct.new(:calls) do
+    def update(sent, total)
+      calls << [sent, total]
+    end
+  end
+
+  ReadLog = Struct.new(:file, :calls) do
+    def read(length, *buffer)
+      calls << [length, buffer.size]
+      file.read(length, *buffer)
+    end
+  end
+
   def self.call(cli, argv)
     cli.run(argv)
   rescue SystemExit => error
@@ -46,8 +59,9 @@ module Harness
     end
   end
 
-  def self.with_raw_server(handler)
+  def self.with_raw_server(handler, rcvbuf: nil)
     tcp = TCPServer.new("127.0.0.1", 0)
+    tcp.setsockopt(Socket::SOL_SOCKET, Socket::SO_RCVBUF, rcvbuf) if rcvbuf
     thread = Thread.new do
       loop do
         socket = tcp.accept
@@ -78,6 +92,32 @@ module Harness
     end
   end
 
+  def self.read_headers(socket)
+    length = 0
+    while (line = socket.gets) && line != "\r\n"
+      length = line.split(":")[1].to_i if line.downcase.start_with?(
+        "content-length"
+      )
+    end
+    length
+  end
+
+  def self.stalled_reply
+    lambda do |socket|
+      socket.read(read_headers(socket))
+      sleep(5)
+    end
+  end
+
+  def self.dropping_mid_body(limit)
+    lambda do |socket|
+      read_headers(socket)
+      socket.read(limit)
+      linger = [1, 0].pack("ii")
+      socket.setsockopt(Socket::SOL_SOCKET, Socket::SO_LINGER, linger)
+    end
+  end
+
   def self.with_reply(status, body)
     with_raw_server(canned_reply(status, body)) do |port|
       yield("http://127.0.0.1:#{port}")
@@ -89,6 +129,24 @@ module Harness
       path = File.join(dir, name)
       File.binwrite(path, bytes)
       yield(path)
+    end
+  end
+
+  def self.with_files(files)
+    Dir.mktmpdir("hprb-spec") do |dir|
+      files.each { |name, bytes| File.binwrite(File.join(dir, name), bytes) }
+      yield(dir)
+    end
+  end
+
+  def self.slow_reply(delay)
+    lambda do |socket|
+      socket.read(read_headers(socket))
+      sleep(delay)
+      socket.write(
+        "HTTP/1.1 201 Created\r\nContent-Length: 8\r\n" \
+        "Connection: close\r\n\r\n{\"id\":5}"
+      )
     end
   end
 
@@ -141,5 +199,26 @@ module Harness
 
   def self.url_of(server)
     "http://127.0.0.1:#{server.port}"
+  end
+end
+
+RSpec.configure do |config|
+  config.define_derived_metadata(file_path: %r{/cli/spec/}) do |metadata|
+    metadata[:hprb_cli] = true
+  end
+
+  # WebMock replaces Net::HTTP#start and reads the whole request body
+  # before it sends, which breaks the streamed upload and real sockets.
+  config.around(:each, :hprb_cli) do |example|
+    if defined?(WebMock)
+      begin
+        WebMock.disable!
+        example.run
+      ensure
+        WebMock.enable!
+      end
+    else
+      example.run
+    end
   end
 end

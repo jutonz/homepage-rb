@@ -11,14 +11,16 @@ require_relative "gallery_list"
 require_relative "issue_list"
 require_relative "issue_view"
 require_relative "project_list"
+require_relative "upload_progress"
 
 module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami, gallery list, issue create, issue list, " \
-      "issue update, issue view, project list"
+      "commands: login, whoami, gallery list, gallery upload, " \
+      "issue create, issue list, issue update, issue view, project list"
     GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
-      "commands: list"
+      "commands: list, upload"
+    GALLERY_UPLOAD_USAGE = "usage: hprb gallery upload --gallery ID FILE..."
     ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
       "commands: create, list, update, view"
     ISSUE_CREATE_USAGE = "usage: hprb issue create --project KEY " \
@@ -130,6 +132,7 @@ module Hprb
       subcommand = args.shift
       case subcommand
       when "list" then gallery_list(args)
+      when "upload" then gallery_upload(args)
       when nil then raise(UsageError.new(GALLERY_USAGE))
       else raise(UsageError.new("unknown gallery command: #{subcommand}"))
       end
@@ -148,6 +151,55 @@ module Hprb
       else
         list.lines.each { |line| @stdout.puts(line) }
       end
+    end
+
+    def gallery_upload(args)
+      gallery = nil
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.on("--gallery ID") { |value| gallery = value }
+      parser.parse!(args)
+      if gallery.to_s.empty? || args.empty?
+        raise(UsageError.new(GALLERY_UPLOAD_USAGE))
+      end
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      path = "/api/galleries/#{URI.encode_uri_component(gallery)}/images"
+      uploaded = []
+      begin
+        args.each do |file_path|
+          name = upload_name(file_path)
+          id = upload_file(client, path, file_path, name, gallery)
+          uploaded << {"file" => name, "id" => id}
+          @stdout.puts("Uploaded #{name} as image #{id}") unless @json
+        end
+      ensure
+        @stdout.puts(JSON.generate({"images" => uploaded})) if @json
+      end
+    end
+
+    def upload_name(file_path)
+      name = File.basename(file_path).force_encoding(Encoding::UTF_8)
+      return name if name.valid_encoding?
+      raise(Error.new("file name is not valid UTF-8: #{file_path}"))
+    end
+
+    def upload_file(client, path, file_path, name, gallery)
+      progress = UploadProgress.new(@stderr, name)
+      body = client.post_file(path, file_path, progress)
+      id = body["id"]
+      unless id.is_a?(Integer)
+        raise(Error.new("unexpected response from #{client.origin}"))
+      end
+      id
+    rescue Interrupted => error
+      progress.interrupt
+      raise(Error.new("#{error.message}; the server may have saved " \
+        "#{name}. Check gallery #{gallery} before you upload it again."))
+    rescue NotFound
+      raise(Error.new("gallery #{gallery} not found (HTTP 404)"))
+    rescue Error
+      progress.interrupt
+      raise
     end
 
     def issue(args)
