@@ -20,29 +20,18 @@
   <% end %>
 <% end %>
 
-<div class="mb-4">
-  <%= render(IssueStatusPillComponent.new(issue: @issue)) %>
+<div class="grid gap-5 grid-cols-1 lg:grid-cols-4">
+  <div class="lg:col-start-4 lg:row-start-1">
+    <%= render(Issues::PropertiesPanelComponent.new(issue: @issue)) %>
+  </div>
 
-  <% if @issue.pr_url %>
-    <%= link_to(
-      "Pull request",
-      @issue.pr_url,
-      target: "_blank",
-      rel: "noopener noreferrer",
-      class: "ml-3 text-blue-600 hover:text-blue-800"
+  <div class="lg:col-span-3">
+    <%= render(MarkdownComponent.new(markdown: @issue.description)) %>
+
+    <%= render(Issues::LinksComponent.new(issue: @issue)) %>
+
+    <%= render(
+      Issues::TimelineComponent.new(issue: @issue, comment: @comment)
     ) %>
-  <% end %>
+  </div>
 </div>
-
-<%= render(Issues::LabelPillsComponent.new(labels: @issue.labels)) %>
-
-<div class="mb-4 flex flex-wrap items-center gap-2" data-role="branch-name">
-  <code class="max-w-full break-words font-mono"><%= @issue.branch_name %></code>
-  <%= render(CopyButtonComponent.new(value: @issue.branch_name)) %>
-</div>
-
-<%= render(MarkdownComponent.new(markdown: @issue.description)) %>
-
-<%= render(Issues::LinksComponent.new(issue: @issue)) %>
-
-<%= render(Issues::TimelineComponent.new(issue: @issue, comment: @comment)) %>

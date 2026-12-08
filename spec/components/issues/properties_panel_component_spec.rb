@@ -1,0 +1,110 @@
+require "rails_helper"
+
+RSpec.describe Issues::PropertiesPanelComponent, type: :component do
+  def render_panel(issue)
+    render_inline(described_class.new(issue:))
+  end
+
+  def headings
+    page.all("aside section h2").map { it.text.squish }
+  end
+
+  it "names the panel and shows four headings in order" do
+    issue = build_stubbed(:issue)
+
+    render_panel(issue)
+
+    expect(page).to have_css("aside[aria-label='Properties panel']")
+    expect(headings).to eq(
+      ["Properties", "Labels", "Pull request", "Branch"]
+    )
+  end
+
+  it "shows the status pill, then the project as a link" do
+    project = build_stubbed(:issues_project, name: "<b>Web</b>")
+    issue = build_stubbed(:issue, project:, status: :in_progress)
+
+    render_panel(issue)
+
+    properties = page.first("aside section")
+    expect(properties.all("span, a").map { it.text.squish }).to eq(
+      ["In Progress", "<b>Web</b>"]
+    )
+    expect(properties).to have_link(
+      "<b>Web</b>",
+      href: project_path(project)
+    )
+    expect(properties).not_to have_css("b")
+  end
+
+  it "shows one pill per label" do
+    issue = create(:issue, :with_labels, pr_url: nil)
+
+    render_panel(issue)
+
+    pills = page.all("ul[aria-label='Labels'] li")
+    expect(pills.map { it.text.squish }).to eq(%w[Bug Chore])
+    expect(page).to have_css("section p", text: "None", count: 1)
+  end
+
+  it "shows a muted None and no pills without labels or a PR URL" do
+    issue = build_stubbed(:issue, pr_url: nil)
+
+    render_panel(issue)
+
+    expect(page).to have_css("section p.text-gray-500", text: "None", count: 2)
+    expect(page).not_to have_css("ul")
+    expect(page).not_to have_link("Pull request")
+  end
+
+  it "links to the PR URL in a new tab" do
+    issue = build_stubbed(:issue, :with_pr_url)
+
+    render_panel(issue)
+
+    expect(page).to have_css(
+      "a[href='#{issue.pr_url}'][target='_blank']" \
+      "[rel='noopener noreferrer']",
+      text: "Pull request"
+    )
+    expect(page).to have_css("section p", text: "None", count: 1)
+  end
+
+  it "shows the branch name in code with a copy button" do
+    issue = build_stubbed(:issue)
+
+    render_panel(issue)
+
+    branch = issue.branch_name
+    expect(page).to have_css(
+      "[data-role=branch-name] code.font-mono",
+      text: branch,
+      exact_text: true
+    )
+    expect(page).to have_css(
+      "[data-role=branch-name] button[data-controller=copy]" \
+      "[data-copy-value-value='#{branch}']",
+      text: "Copy"
+    )
+  end
+
+  it "holds no form, input or edit control" do
+    issue = build_stubbed(:issue, :with_pr_url)
+
+    render_panel(issue)
+
+    expect(page).to have_css("aside section", count: 4)
+    expect(page).not_to have_css("form, input, select, textarea")
+    expect(page).not_to have_link("Edit")
+  end
+
+  it "loads the labels once" do
+    issue = build_stubbed(:issue)
+    relation = double("labels", to_a: [])
+    allow(issue).to receive(:labels).and_return(relation)
+
+    render_inline(described_class.new(issue:))
+
+    expect(relation).to have_received(:to_a).once
+  end
+end

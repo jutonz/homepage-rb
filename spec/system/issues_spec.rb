@@ -35,7 +35,7 @@ RSpec.describe "Issue management", type: :system do
     expect(page).to have_css("h1", text: "HOME-1 Fix the signup bug")
     expect(page).to have_content("New steps")
 
-    click_link("Homepage")
+    within("div.text-md") { click_link("Homepage") }
 
     expect(page).to have_css(
       "[data-role=issue]", text: "HOME-1 Fix the signup bug"
