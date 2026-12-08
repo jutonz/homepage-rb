@@ -144,7 +144,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: usage: hprb issue <command> [options]\n" \
-        "commands: create, list, view\n"
+        "commands: create, list, update, view\n"
     ])
   end
 
@@ -154,7 +154,7 @@ RSpec.describe Hprb::CLI, "issue" do
     expect(outcome.to_a).to eq([
       2, "", "hprb: unknown issue command: frob\n" \
         "usage: hprb issue <command> [options]\n" \
-        "commands: create, list, view\n"
+        "commands: create, list, update, view\n"
     ])
   end
 
@@ -557,6 +557,384 @@ RSpec.describe Hprb::CLI, "issue" do
 
         outcome = Harness.run(
           create_args, env: env_for(server, "bad-shape-token")
+        )
+
+        expect(outcome.to_a).to eq(
+          [1, "", "hprb: unexpected response from #{url}\n"]
+        )
+      end
+    end
+  end
+
+  describe "update" do
+    def update_args(*extra)
+      ["issue", "update", "INFRA-1", *extra]
+    end
+
+    def bodies(server)
+      server.requests.map { |request| JSON.parse(request[:body]) }
+    end
+
+    def usage
+      "usage: hprb issue update IDENTIFIER [--title TITLE] " \
+        "[--status KEY] [--pr-url URL]\n" \
+        "  [--description TEXT | --description-file PATH]\n"
+    end
+
+    def json_issue(**changes)
+      issue = Parity::StubServer::ISSUE.merge(changes.transform_keys(&:to_s))
+      JSON.generate({"issue" => issue})
+    end
+
+    it "sends one PATCH with the four keys in a fixed order" do
+      Harness.with_server do |server|
+        argv = update_args(
+          "--description", "D", "--pr-url", "https://x.y/1",
+          "--status", "done", "--title", "T"
+        )
+
+        outcome = Harness.run(argv, env: env_for(server))
+
+        record = server.requests.first
+        expect([outcome.to_a, server.requests.size]).to eq(
+          [[0, "INFRA-1\n", ""], 1]
+        )
+        expect(record.except(:headers)).to eq({
+          verb: "PATCH", path: "/api/issues/INFRA-1",
+          body: "{\"title\":\"T\",\"status\":\"done\"," \
+            "\"pr_url\":\"https://x.y/1\",\"description\":\"D\"}"
+        })
+        expect(record[:headers].except("content-length")).to eq(
+          {"authorization" => "Bearer good-token",
+           "accept" => "application/json",
+           "content-type" => "application/json"}
+        )
+      end
+    end
+
+    it "sends only the title when it is the only flag" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--title", "T"), env: env_for(server)
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(bodies(server)).to eq([{"title" => "T"}])
+      end
+    end
+
+    it "sends only the status when it is the only flag" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--status", "done"), env: env_for(server)
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(bodies(server)).to eq([{"status" => "done"}])
+      end
+    end
+
+    it "sends only the pr_url when it is the only flag" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--pr-url", "https://x.y"), env: env_for(server)
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(bodies(server)).to eq([{"pr_url" => "https://x.y"}])
+      end
+    end
+
+    it "sends only the description when it is the only flag" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--description", "D"), env: env_for(server)
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(bodies(server)).to eq([{"description" => "D"}])
+      end
+    end
+
+    it "sends an empty --pr-url and an empty --description" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--pr-url", "", "--description", ""),
+          env: env_for(server)
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(bodies(server)).to eq([{"pr_url" => "", "description" => ""}])
+      end
+    end
+
+    it "sends a description file as it is" do
+      Harness.with_server do |server|
+        text = "# Head\r\n\nÄpfel ✓ \"q\" \\\n"
+        Harness.with_file("d.md", text) do |path|
+          outcome = Harness.run(
+            update_args("--description-file", path), env: env_for(server)
+          )
+
+          expect(outcome.status).to eq(0)
+          expect(bodies(server)).to eq([{"description" => text}])
+        end
+      end
+    end
+
+    it "sends all of stdin as the description" do
+      Harness.with_server do |server|
+        text = "# Head\r\n\nÄpfel ✓ \"q\" \\\n"
+
+        outcome = Harness.run(
+          update_args("--description-file", "-"),
+          env: env_for(server), stdin: text
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(bodies(server)).to eq([{"description" => text}])
+      end
+    end
+
+    it "reports a description file that cannot be read" do
+      Harness.with_server do |server|
+        path = "/nonexistent/hprb/no.md"
+
+        outcome = Harness.run(
+          update_args("--description-file", path), env: env_for(server)
+        )
+
+        expect([outcome.to_a, server.requests]).to eq([[
+          1, "", "hprb: cannot read #{path} (Errno::ENOENT)\n"
+        ], []])
+      end
+    end
+
+    it "refuses a description that is not UTF-8 and sends nothing" do
+      Harness.with_server do |server|
+        Harness.with_file("b.md", "\xff\xfe bad") do |path|
+          outcome = Harness.run(
+            update_args("--description-file", path), env: env_for(server)
+          )
+
+          expect([outcome.to_a, server.requests]).to eq(
+            [[1, "", "hprb: description is not valid UTF-8\n"], []]
+          )
+        end
+      end
+    end
+
+    it "prints the message for a blank title and exits 1" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--title", ""), env: env_for(server)
+        )
+
+        expect(outcome.to_a).to eq(
+          [1, "", "hprb: Title can't be blank\n"]
+        )
+        expect(bodies(server)).to eq([{"title" => ""}])
+      end
+    end
+
+    it "prints the message for a bad status and exits 1" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--status", "bogus"), env: env_for(server)
+        )
+
+        expect(outcome.to_a).to eq(
+          [1, "", "hprb: Status is not included in the list\n"]
+        )
+        expect(bodies(server)).to eq([{"status" => "bogus"}])
+      end
+    end
+
+    it "reports a missing issue from the server's message" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          ["issue", "update", "NOPE-9", "--title", "T"],
+          env: env_for(server)
+        )
+
+        expect([outcome.to_a, server.requests.size]).to eq(
+          [[1, "", "hprb: Issue not found (HTTP 404)\n"], 1]
+        )
+      end
+    end
+
+    it "prints the issue as JSON with --json before the command" do
+      Harness.with_server do |server|
+        argv = ["--json", *update_args("--title", "T")]
+
+        outcome = Harness.run(argv, env: env_for(server))
+
+        expect(outcome.to_a).to eq([0, "#{json_issue(title: "T")}\n", ""])
+      end
+    end
+
+    it "prints the issue as JSON with --json last" do
+      Harness.with_server do |server|
+        argv = [*update_args("--title", "T"), "--json"]
+
+        outcome = Harness.run(argv, env: env_for(server))
+
+        expect(outcome.to_a).to eq([0, "#{json_issue(title: "T")}\n", ""])
+      end
+    end
+
+    it "prints a cleared pr_url as null" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--pr-url", "", "--json"), env: env_for(server)
+        )
+
+        expect(outcome.to_a).to eq(
+          [0, "#{json_issue(pr_url: nil)}\n", ""]
+        )
+      end
+    end
+
+    it "sends non-ASCII text as bytes with a byte-accurate length" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--title", "tïtle ✓"), env: env_for(server)
+        )
+
+        record = server.requests.first
+        expect(outcome.status).to eq(0)
+        expect(record[:body].b).to eq("{\"title\":\"tïtle ✓\"}".b)
+        expect(record[:headers]["content-length"])
+          .to eq("{\"title\":\"tïtle ✓\"}".bytesize.to_s)
+        expect(record[:path]).to eq("/api/issues/INFRA-1")
+      end
+    end
+
+    it "encodes an identifier that has a space" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          ["issue", "update", "In-fra x-3", "--title", "T"],
+          env: env_for(server)
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(server.requests.map { |request| request[:path] }).to eq(
+          ["/api/issues/In-fra%20x-3"]
+        )
+      end
+    end
+
+    it "encodes an identifier that has a slash" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          ["issue", "update", "a/b-1", "--title", "T"],
+          env: env_for(server)
+        )
+
+        expect(outcome.status).to eq(0)
+        expect(server.requests.map { |request| request[:path] }).to eq(
+          ["/api/issues/a%2Fb-1"]
+        )
+      end
+    end
+
+    it "exits 2 with the reason and the usage when nothing changes" do
+      Harness.with_server do |server|
+        outcome = Harness.run(update_args, env: env_for(server))
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[2, "", "hprb: nothing to update\n#{usage}"], []]
+        )
+      end
+    end
+
+    it "does not count --json as a change" do
+      Harness.with_server do |server|
+        outcome = Harness.run(update_args("--json"), env: env_for(server))
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[2, "", "hprb: nothing to update\n#{usage}"], []]
+        )
+      end
+    end
+
+    it "exits 2 and sends nothing for both description flags" do
+      Harness.with_server do |server|
+        argv = update_args("--description", "x", "--description-file", "-")
+
+        outcome = Harness.run(argv, env: env_for(server))
+
+        expect([outcome.to_a, server.requests]).to eq([[
+          2, "", "hprb: --description and --description-file cannot be " \
+            "used together\n"
+        ], []])
+      end
+    end
+
+    it "exits 2 and sends nothing for a missing identifier" do
+      Harness.with_server do |server|
+        outcome = Harness.run(["issue", "update"], env: env_for(server))
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[2, "", "hprb: #{usage}"], []]
+        )
+      end
+    end
+
+    it "exits 2 and sends nothing when a flag takes the identifier's place" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          ["issue", "update", "--title", "T"], env: env_for(server)
+        )
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[2, "", "hprb: #{usage}"], []]
+        )
+      end
+    end
+
+    it "exits 2 and sends nothing for an extra identifier" do
+      Harness.with_server do |server|
+        outcome = Harness.run(
+          update_args("--title", "T", "OTHER-2"), env: env_for(server)
+        )
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[2, "", "hprb: unexpected argument: OTHER-2\n"], []]
+        )
+      end
+    end
+
+    it "reports a usage error before it asks for a login" do
+      Harness.with_server do |server|
+        env = {"HOME" => "/nonexistent", "HPRB_URL" => Harness.url_of(server)}
+
+        outcome = Harness.run(update_args, env:)
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[2, "", "hprb: nothing to update\n#{usage}"], []]
+        )
+      end
+    end
+
+    it "asks for a login when the usage is right" do
+      Harness.with_server do |server|
+        env = {"HOME" => "/nonexistent", "HPRB_URL" => Harness.url_of(server)}
+
+        outcome = Harness.run(update_args("--title", "T"), env:)
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[1, "", "hprb: not logged in; run hprb login\n"], []]
+        )
+      end
+    end
+
+    it "reports a reply that has the wrong shape" do
+      Harness.with_server do |server|
+        url = Harness.url_of(server)
+
+        outcome = Harness.run(
+          update_args("--title", "T"), env: env_for(server, "bad-shape-token")
         )
 
         expect(outcome.to_a).to eq(

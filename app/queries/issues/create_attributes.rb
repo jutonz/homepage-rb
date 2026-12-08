@@ -15,28 +15,12 @@ module Issues
     end
     def self.call(projects:, project:, title:, status:, description:)
       {
-        project: find_project(projects, text(project)),
-        title: text(title),
-        status: status_key(text(status)),
-        description: text(description)
+        project: find_project(projects, AttributeCoercion.text(project)),
+        title: AttributeCoercion.text(title),
+        status: AttributeCoercion.status(status),
+        description: AttributeCoercion.text(description)
       }.compact
     end
-
-    sig { params(value: T.untyped).returns(T.nilable(String)) }
-    def self.text(value)
-      return nil if value.nil?
-
-      value.is_a?(String) ? value : ""
-    end
-    private_class_method :text
-
-    sig { params(status: T.nilable(String)).returns(T.nilable(String)) }
-    def self.status_key(status)
-      return status if status.nil? || ::Issue.statuses.key?(status)
-
-      ""
-    end
-    private_class_method :status_key
 
     sig do
       params(projects: ActiveRecord::Relation, key: T.nilable(String))

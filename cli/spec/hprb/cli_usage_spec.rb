@@ -4,13 +4,13 @@ RSpec.describe Hprb::CLI, "usage" do
   it "prints the version as JSON with --json" do
     outcome = Harness.run(["--json", "--version"])
 
-    expect(outcome.to_a).to eq([0, "{\"version\":\"0.5.0\"}\n", ""])
+    expect(outcome.to_a).to eq([0, "{\"version\":\"0.6.0\"}\n", ""])
   end
 
   it "lets --version win over a command after it" do
     outcome = Harness.run(["--version", "login"], stdin: "")
 
-    expect(outcome.to_a).to eq([0, "hprb 0.5.0\n", ""])
+    expect(outcome.to_a).to eq([0, "hprb 0.6.0\n", ""])
   end
 
   it "prints the usage text to stdout for --help and -h" do
@@ -19,7 +19,9 @@ RSpec.describe Hprb::CLI, "usage" do
 
     expect([long.status, long.stdout.start_with?("usage: hprb"), long.stderr])
       .to eq([0, true, ""])
-    expect(long.stdout).to include("issue create, issue list, issue view")
+    expect(long.stdout).to include(
+      "issue create, issue list, issue update, issue view"
+    )
     expect(short.to_a).to eq(long.to_a)
   end
 
@@ -29,7 +31,7 @@ RSpec.describe Hprb::CLI, "usage" do
     expect([outcome.status, outcome.stdout, outcome.stderr]).to eq(
       [2, "", "hprb: usage: hprb [--json] [--version] <command> " \
         "[options]\ncommands: login, whoami, gallery list, " \
-        "issue create, issue list, issue view, project list\n"]
+        "issue create, issue list, issue update, issue view, project list\n"]
     )
   end
 

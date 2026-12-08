@@ -41,6 +41,16 @@ module Hprb
       interpret(perform(request))
     end
 
+    def patch(path, payload)
+      body = JSON.generate(payload)
+      request = Net::HTTP::Patch.new(path)
+      request["Authorization"] = "Bearer #{@api_token}"
+      request["Accept"] = "application/json"
+      request["Content-Type"] = "application/json"
+      request.body = body
+      interpret(perform(request))
+    end
+
     def origin
       port = (@base.port == @base.default_port) ? "" : ":#{@base.port}"
       "#{@base.scheme}://#{@base.host}#{port}"

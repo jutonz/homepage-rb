@@ -20,7 +20,8 @@ Rails.application.routes.draw do
       resources :projects, only: :index
       resources :labels, only: %i[index create]
     end
-    resources :issues, only: %i[index show create], param: :identifier,
+    resources :issues, only: %i[index show create update],
+      param: :identifier,
       constraints: {identifier: %r{[^/]+}} do
       resource :links, only: %i[show create destroy], module: :issues
     end

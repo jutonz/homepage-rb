@@ -16,13 +16,16 @@ module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
       "commands: login, whoami, gallery list, issue create, issue list, " \
-      "issue view, project list"
+      "issue update, issue view, project list"
     GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
       "commands: list"
     ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
-      "commands: create, list, view"
+      "commands: create, list, update, view"
     ISSUE_CREATE_USAGE = "usage: hprb issue create --project KEY " \
       "--title TITLE [--status KEY]\n" \
+      "  [--description TEXT | --description-file PATH]"
+    ISSUE_UPDATE_USAGE = "usage: hprb issue update IDENTIFIER " \
+      "[--title TITLE] [--status KEY] [--pr-url URL]\n" \
       "  [--description TEXT | --description-file PATH]"
     ISSUE_VIEW_USAGE = "usage: hprb issue view IDENTIFIER"
     PROJECT_USAGE = "usage: hprb project <command> [options]\n" \
@@ -152,6 +155,7 @@ module Hprb
       case subcommand
       when "create" then issue_create(args)
       when "list" then issue_list(args)
+      when "update" then issue_update(args)
       when "view" then issue_view(args)
       when nil then raise(UsageError.new(ISSUE_USAGE))
       else
@@ -215,6 +219,49 @@ module Hprb
       payload["description"] = text unless text.nil?
       view = IssueView.from_response(
         client.post("/api/issues", utf8_payload(payload)), client.origin
+      )
+      if @json
+        @stdout.puts(view.to_json)
+      else
+        @stdout.puts(view.identifier)
+      end
+    end
+
+    def issue_update(args)
+      title = nil
+      status = nil
+      pr_url = nil
+      text = nil
+      file = nil
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.on("--title TITLE") { |value| title = value }
+      parser.on("--status KEY") { |value| status = value }
+      parser.on("--pr-url URL") { |value| pr_url = value }
+      parser.on("--description TEXT") { |value| text = value }
+      parser.on("--description-file PATH") { |value| file = value }
+      parser.parse!(args)
+      identifier = args.shift.to_s
+      raise(UsageError.new(ISSUE_UPDATE_USAGE)) if identifier.empty?
+      reject_extra(args)
+      if !text.nil? && !file.nil?
+        raise(UsageError.new(
+          "--description and --description-file cannot be used together"
+        ))
+      end
+      if [title, status, pr_url, text, file].all? { |value| value.nil? }
+        raise(UsageError.new("nothing to update\n#{ISSUE_UPDATE_USAGE}"))
+      end
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      payload = {}
+      payload["title"] = title unless title.nil?
+      payload["status"] = status unless status.nil?
+      payload["pr_url"] = pr_url unless pr_url.nil?
+      text = read_description(file) unless file.nil?
+      payload["description"] = text unless text.nil?
+      path = "/api/issues/#{URI.encode_uri_component(identifier)}"
+      view = IssueView.from_response(
+        client.patch(path, utf8_payload(payload)), client.origin
       )
       if @json
         @stdout.puts(view.to_json)

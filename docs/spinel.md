@@ -215,7 +215,10 @@ top-level array made every command fail.
 
 **Type inference can fail to converge.** The release printed "type
 inference did not converge in 128 rounds" when it compiled a method that
-took both a `Net::HTTP::Get` and a `Net::HTTP::Post`.
+took both a `Net::HTTP::Get` and a `Net::HTTP::Post`. At the pin
+`d64ba6af`, a private method that takes `Get`, `Post` and `Patch` still
+printed the warning. `Client#patch` builds its request inline, as `post`
+does, and the build prints no warning.
 
 **The generated C is large.** `hprb.c` is 11.8 MB. A C error prints
 very long lines, so search the output for `error:`.
