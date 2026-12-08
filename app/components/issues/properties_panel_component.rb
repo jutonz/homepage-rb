@@ -1,0 +1,60 @@
+# typed: true
+
+module Issues
+  class PropertiesPanelComponent < ApplicationComponent
+    erb_template <<~ERB
+      <aside aria-label="Properties panel" class="flex flex-col gap-4">
+        <section>
+          <h2 class="mb-1 text-sm font-medium text-gray-500">Properties</h2>
+          <div class="flex flex-col items-start gap-2">
+            <%= render(IssueStatusPillComponent.new(issue: @issue)) %>
+            <%= link_to(
+              @issue.project.name,
+              helpers.project_path(@issue.project),
+              class: "text-blue-600 hover:text-blue-800"
+            ) %>
+          </div>
+        </section>
+        <section>
+          <h2 class="mb-1 text-sm font-medium text-gray-500">Labels</h2>
+          <% if @labels.any? %>
+            <%= render(Issues::LabelPillsComponent.new(labels: @labels)) %>
+          <% else %>
+            <p class="text-sm text-gray-500">None</p>
+          <% end %>
+        </section>
+        <section>
+          <h2 class="mb-1 text-sm font-medium text-gray-500">Pull request</h2>
+          <% if @issue.pr_url %>
+            <%= link_to(
+              "Pull request",
+              @issue.pr_url,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              class: "text-blue-600 hover:text-blue-800"
+            ) %>
+          <% else %>
+            <p class="text-sm text-gray-500">None</p>
+          <% end %>
+        </section>
+        <section data-role="branch-name">
+          <h2 class="mb-1 text-sm font-medium text-gray-500">Branch</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <%= content_tag(
+              :code,
+              @issue.branch_name,
+              class: "max-w-full break-words font-mono"
+            ) %>
+            <%= render(CopyButtonComponent.new(value: @issue.branch_name)) %>
+          </div>
+        </section>
+      </aside>
+    ERB
+
+    sig { params(issue: Issue).void }
+    def initialize(issue:)
+      @issue = issue
+      @labels = T.let(issue.labels.to_a, T::Array[Issues::Label])
+    end
+  end
+end

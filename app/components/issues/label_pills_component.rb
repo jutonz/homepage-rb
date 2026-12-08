@@ -3,7 +3,7 @@
 module Issues
   class LabelPillsComponent < ApplicationComponent
     erb_template <<~ERB
-      <ul aria-label="Labels" class="mb-4 flex flex-wrap gap-2">
+      <ul aria-label="Labels" class="flex flex-wrap gap-2">
         <% @labels.each do |label| %>
           <li>
             <%= render(PillComponent.new(text: label.name, color: :gray)) %>

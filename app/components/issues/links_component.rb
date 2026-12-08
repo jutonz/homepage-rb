@@ -47,7 +47,7 @@ module Issues
             aria-label="Find an Issue to link"
             data-auto-submit-form-target="query"
             data-action="input->auto-submit-form#submit"
-            class="grow"
+            class="grow min-w-0"
           >
         </form>
         <%= helpers.turbo_frame_tag(

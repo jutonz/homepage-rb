@@ -7,7 +7,10 @@ module Issues
         id="<%= helpers.dom_id(@result.link) %>"
         class="flex items-center gap-2 py-1"
       >
-        <%= link_to(helpers.issue_path(@result.other_issue)) do %>
+        <%= link_to(
+          helpers.issue_path(@result.other_issue),
+          class: "min-w-0 break-words"
+        ) do %>
           <span class="text-gray-500">
             <%= @result.other_issue.identifier %>
           </span>

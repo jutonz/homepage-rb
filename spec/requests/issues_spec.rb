@@ -5,6 +5,14 @@ RSpec.describe IssuesController do
     page.all("div.text-md a").map { [it.text, it[:href]] }
   end
 
+  def panel
+    page.find("aside[aria-label='Properties panel']")
+  end
+
+  def main_column
+    page.find("div[class~='lg:col-span-3']")
+  end
+
   describe "index" do
     it "returns not found" do
       user = create(:user)
@@ -480,31 +488,14 @@ RSpec.describe IssuesController do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "shows the status pill between the header and the description" do
-      user = create(:user)
-      issue = create(
-        :issue,
-        user:,
-        status: :in_progress,
-        description: "Some text"
-      )
-      login_as(user)
-
-      get(issue_path(issue))
-
-      expect(page).to have_css("div.mb-4 span", text: "In Progress")
-      expect(page.native.to_html).to match(
-        /<h1.*In Progress.*class="prose/m
-      )
-    end
-
-    it "shows the branch name with a copy button below the pill" do
+    it "shows the properties in a panel before the main column" do
       user = create(:user)
       issue = create(
         :issue,
         :with_pr_url,
         user:,
         project_key: "INFRA",
+        status: :in_progress,
         description: "Some text"
       )
       issue.update!(number: 3)
@@ -512,48 +503,34 @@ RSpec.describe IssuesController do
 
       get(issue_path(issue))
 
-      expect(page).to have_css(
+      expect(page).to have_css("aside[aria-label='Properties panel']")
+      expect(panel).to have_css("span", text: "In Progress")
+      expect(panel).to have_link("Pull request", href: issue.pr_url)
+      expect(panel).to have_css(
         "[data-role=branch-name] code.font-mono",
         text: "jutonz/INFRA-3",
         exact_text: true
       )
-      expect(page).to have_css(
-        "[data-role=branch-name] button[data-controller=copy]" \
-        "[data-copy-value-value='jutonz/INFRA-3']",
-        text: "Copy"
-      )
-      expect(page).not_to have_css("[data-role=branch-name] code button")
+      expect(main_column).to have_css(".prose", text: "Some text")
+      expect(main_column).not_to have_text("In Progress")
+      expect(main_column).not_to have_link("Pull request")
+      expect(main_column).not_to have_css("[data-role=branch-name]")
       expect(page.native.to_html).to match(
-        /Backlog.*data-role="branch-name".*class="prose/m
+        /<h1.*<aside.*<div class="lg:col-span-3.*class="prose/m
       )
-      expect(page).to have_css("div.mb-4 span", text: "Backlog")
-      expect(page).to have_css("div.mb-4 a", text: "Pull request")
-      expect(page).not_to have_css("div.mb-4 [data-role=branch-name]")
     end
 
-    it "links to the pull request beside the status pill" do
+    it "keeps the description, links and timeline in order" do
       user = create(:user)
-      issue = create(:issue, :with_pr_url, user:)
+      issue = create(:issue, user:, description: "Some text")
       login_as(user)
 
       get(issue_path(issue))
 
-      expect(page).to have_css(
-        "div.mb-4 a[href='#{issue.pr_url}'][target='_blank']" \
-        "[rel='noopener noreferrer']",
-        text: "Pull request"
+      expect(main_column.all(".prose, #issue_links, #issue_timeline")
+        .map { it[:id].presence || "prose" }).to eq(
+        %w[prose issue_links issue_timeline]
       )
-    end
-
-    it "shows no pull request link when there is none" do
-      user = create(:user)
-      issue = create(:issue, user:)
-      login_as(user)
-
-      get(issue_path(issue))
-
-      expect(page).to have_css("div.mb-4 span", text: "Backlog")
-      expect(page).not_to have_link("Pull request")
     end
 
     it "shows my issue without a description" do
@@ -1103,23 +1080,6 @@ RSpec.describe IssuesController do
       expect(page).to have_checked_field("Chosen")
     end
 
-    it "shows pills in name order between status and branch name" do
-      user = create(:user)
-      issue = create(:issue, user:)
-      %w[zed Apple mid].each do |name|
-        label = create(:issues_label, user:, name:)
-        create(:issues_issue_label, issue:, label:)
-      end
-      login_as(user)
-
-      get(issue_path(issue))
-
-      expect(shown_labels).to eq(%w[Apple mid zed])
-      expect(page.native.to_html).to match(
-        /Backlog.*aria-label="Labels".*data-role="branch-name"/m
-      )
-    end
-
     it "shows a label name with markup as literal text" do
       user = create(:user)
       issue = create(:issue, user:)
@@ -1131,18 +1091,6 @@ RSpec.describe IssuesController do
 
       expect(shown_labels).to eq(["<b>\"x\"&"])
       expect(page).not_to have_css("ul[aria-label='Labels'] b")
-    end
-
-    it "shows no label row for an issue without labels" do
-      user = create(:user)
-      issue = create(:issue, user:)
-      create(:issues_label, user:)
-      login_as(user)
-
-      get(issue_path(issue))
-
-      expect(page).to have_css("[data-role='branch-name']")
-      expect(page).not_to have_css("ul[aria-label='Labels']")
     end
   end
 

@@ -129,6 +129,10 @@ RSpec.describe Issues::LinksController do
         text: "Issue already has a link of this type"
       )
       expect(page).to have_css("h1", text: a.identifier)
+      expect(page).to have_css(
+        "aside[aria-label='Properties panel'] [data-role=branch-name]",
+        text: a.branch_name
+      )
       expect(rows).to eq(["#{b.identifier} #{b.title} Remove"])
       expect(Issues::Link.count).to eq(1)
     end
