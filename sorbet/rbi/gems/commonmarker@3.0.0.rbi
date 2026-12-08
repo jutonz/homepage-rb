@@ -6,30 +6,86 @@
 
 
 # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
-module Commonmarker
+class Commonmarker
+  # Public: Creates a converter with a fixed set of options and plugins.
+  #
+  # options - A {Hash} of render, parse, and extension options to transform the text.
+  # plugins - A {Hash} of additional plugins.
+  #
+  # The options and plugins are validated and processed once, here, so each
+  # later `parse`, `to_html`, or `to_commonmark` call skips that work. Changing
+  # the hashes after this point has no effect on the instance. Instances hold
+  # no mutable state and can be shared across threads.
+  #
+  # pkg:gem/commonmarker#lib/commonmarker.rb:50
+  def initialize(options: T.unsafe(nil), plugins: T.unsafe(nil)); end
+
+  # Public: Parses a CommonMark string into an AST using this instance's options.
+  #
+  # text - A {String} of text
+  #
+  # Returns the `document` node.
+  #
+  # pkg:gem/commonmarker#lib/commonmarker.rb:61
+  def parse(text); end
+
+  # Public: Converts CommonMark into CommonMark using this instance's options
+  # and plugins. Given a {String}, this parses and re-emits it; given a
+  # {Commonmarker::Node}, it writes out that node.
+  #
+  # input - A {String} of CommonMark, or a {Commonmarker::Node}.
+  #
+  # Returns a {String} of CommonMark.
+  #
+  # pkg:gem/commonmarker#lib/commonmarker.rb:88
+  def to_commonmark(input); end
+
+  # Public: Converts CommonMark into HTML using this instance's options and plugins.
+  #
+  # input - A {String} of CommonMark, or a {Commonmarker::Node} to render as-is
+  #         (for example, a document from `parse` that you have since modified).
+  #
+  # Returns a {String} of converted HTML.
+  #
+  # pkg:gem/commonmarker#lib/commonmarker.rb:73
+  def to_html(input); end
+
   private
 
-  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
-  def commonmark_parse(*_arg0); end
+  # pkg:gem/commonmarker#lib/commonmarker.rb:98
+  def check_text(text, or_node: T.unsafe(nil)); end
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
-  def commonmark_to_html(*_arg0); end
+  def commonmark_init(_arg0, _arg1); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def commonmark_parse(_arg0); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def commonmark_render_commonmark(_arg0); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def commonmark_render_html(_arg0); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def commonmark_to_commonmark(_arg0); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def commonmark_to_html(_arg0); end
 
   class << self
-    # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
-    def commonmark_parse(*_arg0); end
-
-    # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
-    def commonmark_to_html(*_arg0); end
-
-    # Public: Parses a CommonMark string into an HTML string.
+    # Public: Parses a CommonMark string into an AST.
     #
     # text - A {String} of text
     # options - A {Hash} of render, parse, and extension options to transform the text.
     #
-    # Returns the `parser` node.
+    # The options are processed on every call. To parse many documents with the
+    # same options, create an instance with `Commonmarker.new` and call `parse`
+    # on it instead.
     #
-    # pkg:gem/commonmarker#lib/commonmarker.rb:20
+    # Returns the `document` node.
+    #
+    # pkg:gem/commonmarker#lib/commonmarker.rb:21
     def parse(text, options: T.unsafe(nil)); end
 
     # Public: Parses a CommonMark string into an HTML string.
@@ -38,53 +94,22 @@ module Commonmarker
     # options - A {Hash} of render, parse, and extension options to transform the text.
     # plugins - A {Hash} of additional plugins.
     #
+    # The options and plugins are processed on every call. To convert many
+    # documents with the same configuration, create an instance with
+    # `Commonmarker.new` and call `to_html` on it instead.
+    #
     # Returns a {String} of converted HTML.
     #
-    # pkg:gem/commonmarker#lib/commonmarker.rb:37
+    # pkg:gem/commonmarker#lib/commonmarker.rb:36
     def to_html(text, options: T.unsafe(nil), plugins: T.unsafe(nil)); end
   end
 end
 
-# pkg:gem/commonmarker#lib/commonmarker/config.rb:4
-module Commonmarker::Config
-  extend ::Commonmarker::Constants
-  extend ::Commonmarker::Utils
+# pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+module Commonmarker::Config; end
 
-  class << self
-    # pkg:gem/commonmarker#lib/commonmarker/config.rb:93
-    def process_extension_options(options); end
-
-    # pkg:gem/commonmarker#lib/commonmarker/config.rb:77
-    def process_options(options); end
-
-    # pkg:gem/commonmarker#lib/commonmarker/config.rb:93
-    def process_parse_options(options); end
-
-    # pkg:gem/commonmarker#lib/commonmarker/config.rb:85
-    def process_plugins(plugins); end
-
-    # pkg:gem/commonmarker#lib/commonmarker/config.rb:93
-    def process_render_options(options); end
-
-    # pkg:gem/commonmarker#lib/commonmarker/config.rb:110
-    def process_syntax_highlighter_plugin(options); end
-  end
-end
-
-# For details, see
-# https://github.com/kivikakk/comrak/blob/162ef9354deb2c9b4a4e05be495aa372ba5bb696/src/main.rs#L201
-#
-# pkg:gem/commonmarker#lib/commonmarker/config.rb:7
 Commonmarker::Config::OPTIONS = T.let(T.unsafe(nil), Hash)
-
-# pkg:gem/commonmarker#lib/commonmarker/config.rb:67
 Commonmarker::Config::PLUGINS = T.let(T.unsafe(nil), Hash)
-
-# pkg:gem/commonmarker#lib/commonmarker/constants.rb:4
-module Commonmarker::Constants; end
-
-# pkg:gem/commonmarker#lib/commonmarker/constants.rb:5
-Commonmarker::Constants::BOOLS = T.let(T.unsafe(nil), Array)
 
 # Raised when a document nests more deeply than the `max_nesting_depth`
 # parse option allows.
@@ -105,6 +130,18 @@ class Commonmarker::Node
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
   def append_child(_arg0); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def attributes; end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def attributes=(_arg0); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def callout_type; end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def callout_type=(_arg0); end
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
   def delete; end
@@ -219,12 +256,12 @@ class Commonmarker::Node
 
   # Public: Convert the node to a CommonMark string.
   #
-  # options - A {Symbol} or {Array of Symbol}s indicating the render options
+  # options - A {Hash} of render, parse, and extension options.
   # plugins - A {Hash} of additional plugins.
   #
   # Returns a {String}.
   #
-  # pkg:gem/commonmarker#lib/commonmarker/node.rb:81
+  # pkg:gem/commonmarker#lib/commonmarker/node.rb:78
   def to_commonmark(options: T.unsafe(nil), plugins: T.unsafe(nil)); end
 
   # Public: Converts a node to an HTML string.
@@ -279,17 +316,6 @@ end
 
 # pkg:gem/commonmarker#lib/commonmarker/node/inspect.rb:8
 Commonmarker::Node::Inspect::PP_INDENT_SIZE = T.let(T.unsafe(nil), Integer)
-
-# pkg:gem/commonmarker#lib/commonmarker/renderer.rb:7
-class Commonmarker::Renderer; end
-
-# pkg:gem/commonmarker#lib/commonmarker/utils.rb:6
-module Commonmarker::Utils
-  include ::Commonmarker::Constants
-
-  # pkg:gem/commonmarker#lib/commonmarker/utils.rb:9
-  def fetch_kv(options, key, value, type); end
-end
 
 # pkg:gem/commonmarker#lib/commonmarker/version.rb:4
 Commonmarker::VERSION = T.let(T.unsafe(nil), String)

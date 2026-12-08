@@ -8,11 +8,9 @@ class MarkdownComponent < ApplicationComponent
       tasklist: true,
       strikethrough: true,
       autolink: true,
-      tagfilter: true,
-      header_ids: nil
+      tagfilter: true
     }
   }.freeze
-  PLUGINS = {syntax_highlighter: nil}.freeze
   SANITIZER = Rails::HTML5::SafeListSanitizer
   ALLOWED_TAGS =
     (SANITIZER.allowed_tags.to_a + %w[table thead tbody tr th td input])
@@ -41,6 +39,6 @@ class MarkdownComponent < ApplicationComponent
 
   sig { returns(String) }
   def html
-    Commonmarker.to_html(@markdown, options: OPTIONS, plugins: PLUGINS)
+    Commonmarker.to_html(@markdown, options: OPTIONS)
   end
 end
