@@ -258,6 +258,68 @@ RSpec.describe Hprb::Client do
     end
   end
 
+  describe "#patch" do
+    def patch_message(url, token = "good-token")
+      described_class.new(url, token)
+        .patch("/api/issues/INFRA-1", {"title" => "T"})
+    rescue Hprb::Error => error
+      error
+    end
+
+    it "sends the JSON payload with its headers and returns the reply" do
+      Harness.with_server do |server|
+        reply = patch_message(Harness.url_of(server))
+
+        record = server.requests.first
+        expect([reply["issue"]["title"], server.requests.size]).to eq(
+          ["T", 1]
+        )
+        expect(record.except(:headers)).to eq({
+          verb: "PATCH", path: "/api/issues/INFRA-1",
+          body: "{\"title\":\"T\"}"
+        })
+        expect(record[:headers].except("content-length")).to eq(
+          {"authorization" => "Bearer good-token",
+           "accept" => "application/json",
+           "content-type" => "application/json"}
+        )
+        expect(record[:headers]["content-length"]).to eq("13")
+      end
+    end
+
+    it "sends the raw UTF-8 bytes of a non-ASCII body" do
+      Harness.with_server do |server|
+        described_class.new(Harness.url_of(server), "good-token")
+          .patch("/api/issues/INFRA-1", {"title" => "Ä✓"})
+
+        json = "{\"title\":\"Ä✓\"}"
+        expect(server.requests.first[:body].b).to eq(json.b)
+        expect(server.requests.first[:headers]["content-length"])
+          .to eq(json.bytesize.to_s)
+      end
+    end
+
+    it "raises a ValidationError for a list of error strings" do
+      Harness.with_reply(
+        "422 Unprocessable Content", "{\"errors\":[\"A is bad\"]}"
+      ) do |url|
+        error = patch_message(url)
+
+        expect([error.class, error.messages, error.status])
+          .to eq([Hprb::ValidationError, ["A is bad"], 1])
+      end
+    end
+
+    it "raises the server's message for a 404" do
+      Harness.with_server do |server|
+        client = described_class.new(Harness.url_of(server), "good-token")
+
+        expect { client.patch("/api/issues/NOPE-9", {"title" => "T"}) }
+          .to raise_error(Hprb::Error, "Issue not found (HTTP 404)")
+      end
+    end
+  end
+
   describe "network failures" do
     it "maps a refused connection" do
       url = "http://127.0.0.1:#{Harness.closed_port}"

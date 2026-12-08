@@ -30,13 +30,29 @@ module Api
     end
 
     def show
-      issue = authorize(
-        ::Issues::IdentifierQuery.call(
-          issues: IssuePolicy.scope_for(current_user),
-          identifier: params[:identifier]
-        )
-      )
+      issue = authorize(find_issue)
       render(json: {issue: entry(issue)})
+    end
+
+    def update
+      issue = authorize(find_issue)
+      issue.assign_attributes(update_attributes)
+      resolved = resolve_labels(params[:labels])
+      saved = if resolved.nil?
+        issue.save_with_number
+      else
+        resolved.errors.empty? && issue.save_with_labels(resolved.labels)
+      end
+      if saved
+        render(json: {issue: entry(issue)})
+      else
+        issue.validate
+        resolved&.errors&.each { issue.errors.add(:base, it) }
+        render(
+          json: {errors: issue.errors.full_messages},
+          status: :unprocessable_content
+        )
+      end
     end
 
     def create
@@ -58,6 +74,31 @@ module Api
     end
 
     private
+
+    def find_issue
+      ::Issues::IdentifierQuery.call(
+        issues: IssuePolicy.scope_for(current_user),
+        identifier: params[:identifier]
+      )
+    end
+
+    def resolve_labels(names)
+      return nil if names.nil?
+
+      ::Issues::LabelNamesQuery.call(
+        labels: ::Issues::LabelPolicy.scope_for(current_user),
+        names:
+      )
+    end
+
+    def update_attributes
+      ::Issues::UpdateAttributes.call(
+        title: params[:title],
+        status: params[:status],
+        description: params[:description],
+        pr_url: params[:pr_url]
+      )
+    end
 
     def create_attributes
       ::Issues::CreateAttributes.call(

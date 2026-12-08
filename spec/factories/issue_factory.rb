@@ -49,5 +49,14 @@ FactoryBot.define do
       user { nil }
       project { association(:issues_project, strategy: :build_stubbed) }
     end
+
+    trait(:with_labels) do
+      after(:create) do |issue|
+        %w[Bug Chore].each do |name|
+          label = create(:issues_label, user: issue.user, name:)
+          create(:issues_issue_label, issue:, label:)
+        end
+      end
+    end
   end
 end

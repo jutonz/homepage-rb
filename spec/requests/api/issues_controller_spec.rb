@@ -616,6 +616,613 @@ RSpec.describe Api::IssuesController do
     end
   end
 
+  describe "update" do
+    def snapshot(issue)
+      issue.reload.attributes.except("updated_at")
+    end
+
+    def labelled_issue(user, **attributes)
+      create(
+        :issue, :with_pr_url, :with_labels, user:, project_key: "INFRA",
+        description: "Old", **attributes
+      )
+    end
+
+    def label_names(issue)
+      issue.reload.labels.map(&:name)
+    end
+
+    it "changes only the title and returns the show shape" do
+      user = create(:user)
+      issue = labelled_issue(user, status: :in_progress)
+      bystander = create(:issue, user:, project: issue.project)
+      before = snapshot(issue)
+      bystander_before = snapshot(bystander)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "New"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to eql({"issue" => {
+        "identifier" => "INFRA-1",
+        "title" => "New",
+        "status" => "in_progress",
+        "project_key" => "INFRA",
+        "pr_url" => "https://github.com/o/r/pull/1",
+        "description" => "Old",
+        "labels" => %w[Bug Chore]
+      }})
+      expect(json_response["issue"].keys).to eql(%w[
+        identifier title status project_key pr_url description labels
+      ])
+      expect(snapshot(issue)).to eql(before.merge("title" => "New"))
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(snapshot(bystander)).to eql(bystander_before)
+    end
+
+    it "changes status, pr_url and description together" do
+      user = create(:user)
+      issue = labelled_issue(user)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {
+          status: "in_progress",
+          pr_url: "http://example.com/pull/2",
+          description: "a\r\nb\rc"
+        },
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"].slice(
+        "status", "pr_url", "description"
+      )).to eql({
+        "status" => "in_progress",
+        "pr_url" => "http://example.com/pull/2",
+        "description" => "a\nb\nc"
+      })
+      issue.reload
+      expect(issue.status).to eql("in_progress")
+      expect(issue.pr_url).to eql("http://example.com/pull/2")
+      expect(issue.description).to eql("a\nb\nc")
+    end
+
+    it "treats PUT like PATCH" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA")
+
+      put(
+        "/api/issues/INFRA-1",
+        params: {title: "Put"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(issue.reload.title).to eql("Put")
+    end
+
+    it "refuses a status that is a display name and changes nothing" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {status: "In Progress"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Status is not included in the list"]}
+      )
+      expect(snapshot(issue)).to eql(before)
+    end
+
+    it "refuses a status that is not a string and changes nothing" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {status: 3},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Status is not included in the list"]}
+      )
+      expect(snapshot(issue)).to eql(before)
+    end
+
+    it "refuses a pr_url that is not an HTTP URL" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {pr_url: "ftp://x"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response["errors"].size).to eql(1)
+      expect(snapshot(issue)).to eql(before)
+    end
+
+    it "clears the pr_url and the description with empty strings" do
+      user = create(:user)
+      issue = labelled_issue(user)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {pr_url: "", description: ""},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"].values_at("pr_url", "description"))
+        .to eql([nil, ""])
+      issue.reload
+      expect([issue.pr_url, issue.description]).to eql([nil, ""])
+    end
+
+    it "keeps every field that is null, and labels null" do
+      user = create(:user)
+      issue = labelled_issue(user, status: :in_progress)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {
+          title: nil, status: nil, description: nil, pr_url: nil,
+          labels: nil
+        },
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "changes the title and keeps the labels when labels is null" do
+      user = create(:user)
+      issue = labelled_issue(user)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "Next", labels: nil},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(issue.reload.title).to eql("Next")
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "clears a description and a pr_url that are not strings" do
+      user = create(:user)
+      issue = labelled_issue(user)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {description: 5, pr_url: 5},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      issue.reload
+      expect([issue.description, issue.pr_url]).to eql(["", nil])
+    end
+
+    it "keeps the issue for an empty object" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["identifier"]).to eql("INFRA-1")
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "keeps the issue for no body" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch("/api/issues/INFRA-1", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["identifier"]).to eql("INFRA-1")
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "refuses a title that is not a string and changes nothing" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: 5},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response["errors"].size).to eql(1)
+      expect(snapshot(issue)).to eql(before)
+    end
+
+    it "refuses a title of 256 characters and changes nothing" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "a" * 256},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response["errors"].size).to eql(1)
+      expect(snapshot(issue)).to eql(before)
+    end
+
+    it "accepts a title of 255 characters" do
+      user = create(:user)
+      issue = labelled_issue(user)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "a" * 255},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(issue.reload.title).to eql("a" * 255)
+    end
+
+    it "lists every validation error in one reply" do
+      user = create(:user)
+      labelled_issue(user)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "", status: "x"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(json_response["errors"]).to contain_exactly(
+        "Title can't be blank", "Status is not included in the list"
+      )
+    end
+
+    it "hides another user's issue" do
+      user = create(:user)
+      mine = create(:issue, user:, project_key: "INFRA")
+      theirs = create(:issue, project_key: "SECRET")
+      before = snapshot(theirs)
+      mine_before = snapshot(mine)
+
+      patch(
+        "/api/issues/SECRET-1",
+        params: {title: "X"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(snapshot(theirs)).to eql(before)
+      expect(snapshot(mine)).to eql(mine_before)
+    end
+
+    it "hides a malformed identifier" do
+      user = create(:user)
+      mine = create(:issue, user:, project_key: "INFRA")
+      before = snapshot(mine)
+
+      patch(
+        "/api/issues/nonsense",
+        params: {title: "X"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(snapshot(mine)).to eql(before)
+    end
+
+    it "hides an identifier with number zero" do
+      user = create(:user)
+      mine = create(:issue, user:, project_key: "INFRA")
+      before = snapshot(mine)
+
+      patch(
+        "/api/issues/INFRA-0",
+        params: {title: "X"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(snapshot(mine)).to eql(before)
+    end
+
+    it "rejects a missing token" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA", title: "Keep")
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "X"},
+        headers: {},
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json_response).to eql(
+        {"error" => "Token is missing or invalid"}
+      )
+      expect(issue.reload.title).to eql("Keep")
+    end
+
+    it "rejects an unknown token" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA", title: "Keep")
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "X"},
+        headers: {"Authorization" => "Bearer no"},
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json_response).to eql(
+        {"error" => "Token is missing or invalid"}
+      )
+      expect(issue.reload.title).to eql("Keep")
+    end
+
+    it "ignores a project, a project_key and a project_id" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA")
+      other = create(:issues_project, user:, key: "WEB")
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {
+          title: "Stay", project: "WEB", project_key: "WEB",
+          project_id: other.id
+        },
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"].values_at("identifier", "project_key"))
+        .to eql(%w[INFRA-1 INFRA])
+      expect(snapshot(issue)).to eql(before.merge("title" => "Stay"))
+    end
+
+    it "replaces the label set by name, ignoring case and space" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      zed = create(:issues_label, user:, name: "Zed")
+      theirs = create(:issues_label, name: "Zed")
+      count = Issues::Label.count
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {labels: ["zed", " ZED ", " chore"]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response.dig("issue", "labels")).to eql(%w[Chore Zed])
+      expect(issue.reload.labels.to_a.map(&:id)).to contain_exactly(
+        zed.id, Issues::Label.find_by!(user:, name: "Chore").id
+      )
+      expect(Issues::IssueLabel.where(label: theirs)).to be_empty
+      expect(Issues::Label.count).to eql(count)
+    end
+
+    it "clears the label set with an empty array" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {labels: []},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response.dig("issue", "labels")).to eql([])
+      expect(label_names(issue)).to eql([])
+      expect(snapshot(issue)).to eql(before)
+    end
+
+    it "lists each unknown or foreign label once and saves nothing" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      create(:issues_label, name: "Theirs")
+      before = snapshot(issue)
+      count = Issues::Label.count
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "New", labels: ["Zed", "Theirs", "Bug"]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql({"errors" => [
+        "Unknown Label: Zed", "Unknown Label: Theirs"
+      ]})
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(Issues::Label.count).to eql(count)
+    end
+
+    it "keeps the label set when a field fails" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "", labels: []},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql({"errors" => ["Title can't be blank"]})
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "lists field errors before label errors" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "", labels: ["Zed"]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(json_response).to eql({"errors" => [
+        "Title can't be blank", "Unknown Label: Zed"
+      ]})
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "refuses labels that are a string" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "New", labels: "bug"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Labels must be an array of names"]}
+      )
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "refuses labels that are a hash" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "New", labels: {"a" => "Bug"}},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Labels must be an array of names"]}
+      )
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "refuses labels that are an array of numbers" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "New", labels: [1]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Labels must be an array of names"]}
+      )
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+
+    it "refuses labels that are an array of an empty name" do
+      user = create(:user)
+      issue = labelled_issue(user)
+      before = snapshot(issue)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "New", labels: [""]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Labels must be an array of names"]}
+      )
+      expect(snapshot(issue)).to eql(before)
+      expect(label_names(issue)).to eql(%w[Bug Chore])
+    end
+  end
+
   describe "index" do
     def identifiers
       json_response["issues"].map { it["identifier"] }

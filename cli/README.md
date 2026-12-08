@@ -64,6 +64,7 @@ the token only when that request succeeds. The config file is
 | `gallery list` | List the id and name of your visible galleries. |
 | `issue create` | Create an issue in one of your projects. |
 | `issue list` | List your open issues, newest first. |
+| `issue update` | Change the title, status, PR URL or description of an issue. |
 | `issue view` | Show one issue by its identifier. |
 | `project list` | List the key and name of your projects. |
 
@@ -170,6 +171,44 @@ With `--json`, it prints one line with the same fields for each issue as
 {"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys."}]}
 ```
 
+### Issue update
+
+`issue update IDENTIFIER` changes one of your issues and prints its
+identifier, such as `INFRA-12`. It changes only the fields that you give
+a flag for. It cannot move the issue to another project, and it does not
+change labels.
+
+```sh
+$ hprb issue update infra-12 --status in_review \
+    --pr-url https://github.com/jutonz/homepage-rb/pull/2
+INFRA-12
+```
+
+| Flag | What it does |
+| ---- | ------------ |
+| `--title TITLE` | The new title. It cannot be empty. |
+| `--status KEY` | The new status. Use the short names, such as `in_progress`. |
+| `--pr-url URL` | The new PR URL. It must start with `http://` or `https://`. Write `""` to clear it. |
+| `--description TEXT` | The new description, as Markdown. Write `""` to clear it. |
+| `--description-file PATH` | Read the description from a file. Write `-` to read all of stdin. |
+
+You must give at least one of these flags. Without one, the command
+prints `nothing to update` and the usage text, and exits with status 2.
+You cannot give `--description` together with `--description-file`.
+The command checks these rules before it reads your login, so a usage
+error needs no login and sends no request.
+
+With `--json`, it prints one line with the changed issue, in the same
+shape as `issue view --json`. When the server refuses the change, the
+command prints each message on its own line and exits with status 1.
+When no issue of yours has the identifier, it prints
+`Issue not found (HTTP 404)`.
+
+```sh
+$ hprb issue update INFRA-12 --title ""
+hprb: Title can't be blank
+```
+
 ### Issue view
 
 `issue view IDENTIFIER` shows one of your issues. The identifier is the
@@ -221,8 +260,8 @@ prints one line with the `key` and `name` of each project:
 
 - `--json` prints JSON. `whoami` and `login` print
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
-  `gallery list`, `issue create`, `issue list`, `issue view` and
-  `project list` print the shapes above.
+  `gallery list`, `issue create`, `issue list`, `issue update`,
+  `issue view` and `project list` print the shapes above.
   You can also give it after the command.
 - `--version` prints the version.
 - `-h` and `--help` print the usage text.

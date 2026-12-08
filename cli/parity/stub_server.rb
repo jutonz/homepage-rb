@@ -110,6 +110,8 @@ module Parity
       return reset(socket) if token == "reset-token"
       status, type, body = if verb == "POST"
         post_route(token, path, body)
+      elsif verb == "PATCH"
+        patch_route(token, path, body)
       else
         route(token, path)
       end
@@ -150,6 +152,28 @@ module Parity
         "description" => fields.fetch("description", "")
       }
       ["201 Created", "application/json", JSON.generate({"issue" => issue})]
+    end
+
+    def patch_route(token, path, body)
+      issue = ISSUES[path]
+      return route(token, path) unless token == "good-token" && issue
+      fields = JSON.parse(body)
+      errors = []
+      if fields.key?("title") && fields["title"].strip.empty?
+        errors << "Title can't be blank"
+      end
+      if fields.key?("status") && !STATUSES.include?(fields["status"])
+        errors << "Status is not included in the list"
+      end
+      unless errors.empty?
+        return ["422 Unprocessable Content", "application/json",
+          JSON.generate({"errors" => errors})]
+      end
+      updated = issue.merge(
+        fields.slice("title", "status", "pr_url", "description")
+      )
+      updated["pr_url"] = nil if updated["pr_url"] == ""
+      ["200 OK", "application/json", JSON.generate({"issue" => updated})]
     end
 
     def reset(socket)
