@@ -225,10 +225,11 @@ RSpec.describe Api::IssuesController do
         "status" => "backlog",
         "project_key" => "InFra",
         "pr_url" => nil,
-        "description" => ""
+        "description" => "",
+        "labels" => []
       }})
       expect(json_response["issue"].keys).to eql(%w[
-        identifier title status project_key pr_url description
+        identifier title status project_key pr_url description labels
       ])
       expect([issue.user, issue.project]).to eql([user, project])
       expect(Issue.pluck(:id)).to contain_exactly(issue.id, other.id)
