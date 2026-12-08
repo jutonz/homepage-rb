@@ -5,13 +5,14 @@ RSpec.describe Galleries::TagSearches::ResultActions::GalleryComponent,
   it "renders a link that adds the tag as a filter" do
     tag_search = build_stubbed(:galleries_tag_search)
     tag = build_stubbed(:galleries_tag, gallery: tag_search.gallery)
+    filter_tag = build_stubbed(:galleries_tag, gallery: tag_search.gallery)
     component = described_class.new(tag_search:, tag:)
 
     with_request_url(
       gallery_path(
         tag_search.gallery,
         tag_search: {query: tag_search.query},
-        tag_ids: ["3"],
+        tag_ids: [filter_tag.id.to_s],
         select: "true",
         selected_ids: ["7"],
         page: "2"
@@ -27,7 +28,7 @@ RSpec.describe Galleries::TagSearches::ResultActions::GalleryComponent,
         page: "2",
         select: "true",
         selected_ids: ["7"],
-        tag_ids: ["3", tag.id.to_s],
+        tag_ids: [filter_tag.id.to_s, tag.id.to_s],
         tag_search: {query: tag_search.query}
       )
     )
