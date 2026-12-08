@@ -6,12 +6,8 @@ class IssuesController < ApplicationController
 
   sig { void }
   def new
-    @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
-    @project = T.let(
-      user_projects.find_by(id: params[:project_id]),
-      T.nilable(Issues::Project)
-    )
+    @project = T.let(find_project, T.nilable(Issues::Project))
     @issue = T.let(
       authorize(current_user.issues.new(project: @project)),
       T.nilable(Issue)
@@ -20,8 +16,10 @@ class IssuesController < ApplicationController
 
   sig { void }
   def create
-    @issue = authorize(T.let(current_user.issues.new(issue_params), Issue))
-    @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
+    @project = T.let(find_project, T.nilable(Issues::Project))
+    @issue = authorize(
+      T.let(current_user.issues.new(project: @project, **issue_params), Issue)
+    )
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
 
     if @issue.save_with_labels(selected_labels)
@@ -43,7 +41,6 @@ class IssuesController < ApplicationController
   def edit
     @issue = authorize(find_issue)
     @project = T.let(@issue.project, T.nilable(Issues::Project))
-    @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
   end
 
@@ -51,7 +48,6 @@ class IssuesController < ApplicationController
   def update
     @issue = authorize(find_issue)
     @project = T.let(@issue.project, T.nilable(Issues::Project))
-    @projects = T.let(user_projects, T.nilable(ActiveRecord::Relation))
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
 
     @issue.assign_attributes(issue_params)
@@ -85,9 +81,9 @@ class IssuesController < ApplicationController
     IssuePolicy.scope_for(current_user).find(params[:id])
   end
 
-  sig { returns(ActiveRecord::Relation) }
-  def user_projects
-    Issues::ProjectPolicy.scope_for(current_user).order(:name)
+  sig { returns(Issues::Project) }
+  def find_project
+    Issues::ProjectPolicy.scope_for(current_user).find(params[:project_id])
   end
 
   sig { returns(ActiveRecord::Relation) }
@@ -103,7 +99,7 @@ class IssuesController < ApplicationController
   sig { returns(ActionController::Parameters) }
   def issue_params
     params.expect(
-      issue: %i[title status description project_id pr_url]
+      issue: %i[title status description pr_url]
     )
   end
 end

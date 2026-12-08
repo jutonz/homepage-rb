@@ -101,7 +101,7 @@ module Issues
     sig { params(project: Issues::Project).returns(String) }
     def issues_remain_alert(project)
       issue_count = helpers.pluralize(project.issues.count, "issue")
-      "Project still has #{issue_count}. Move or delete them first."
+      "Project still has #{issue_count}. Delete them first."
     end
 
     sig { returns(ActionController::Parameters) }

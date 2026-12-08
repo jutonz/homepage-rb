@@ -241,9 +241,6 @@ module GeneratedPathHelpersModule
   def issue_position_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def issues_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def label_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -280,9 +277,6 @@ module GeneratedPathHelpersModule
   def new_ingredient_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def new_issue_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def new_label_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -290,6 +284,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def new_plant_plant_image_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def new_project_issue_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_project_path(*args); end
@@ -356,6 +353,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def preview_view_components_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def project_issues_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def project_path(*args); end

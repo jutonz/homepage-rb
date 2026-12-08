@@ -4,15 +4,10 @@ class IssueFormComponent < ApplicationComponent
   erb_template <<~ERB
     <%= helpers.simple_form_for(
       @issue,
+      url: form_url,
       html: {data: {controller: "submit-shortcut"}}
     ) do |form| %>
       <%= form.input(:title, autofocus: true) %>
-      <%= form.association(
-        :project,
-        collection: @projects,
-        prompt: "Select a project",
-        required: true
-      ) %>
       <%= form.input(
         :status,
         collection: Issue.statuses.map { |key, label| [label, key] },
@@ -91,17 +86,22 @@ class IssueFormComponent < ApplicationComponent
   sig do
     params(
       issue: Issue,
-      projects: T::Enumerable[Issues::Project],
       labels: T::Enumerable[Issues::Label]
     ).void
   end
-  def initialize(issue:, projects:, labels:)
+  def initialize(issue:, labels:)
     @issue = issue
-    @projects = projects
     @labels = labels
   end
 
   private
+
+  sig { returns(T.nilable(String)) }
+  def form_url
+    return if @issue.persisted?
+
+    helpers.project_issues_path(T.must(@issue.project))
+  end
 
   sig { returns(String) }
   def preview_url

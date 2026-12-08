@@ -226,7 +226,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(focused_text).to include("INFRA-12")
   end
 
-  it "creates an Issue with C and preselects the page's project", :js do
+  it "opens the new Issue page of the page's project with C", :js do
     projects = seed
     visit(project_path(projects[:infra]))
     ready
@@ -234,7 +234,22 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     page.send_keys("c")
 
     expect(page).to have_css("h1", text: "New Issue")
-    expect(page).to have_select("Project", selected: "Infra")
+    expect(page).to have_current_path(
+      new_project_issue_path(projects[:infra])
+    )
+  end
+
+  it "does nothing with C on a page with no project", :js do
+    seed
+    visit(projects_path)
+    ready
+    record_visits
+
+    page.send_keys("c")
+
+    expect(page).to have_current_path(projects_path)
+    expect(visits).to eq([])
+    expect(dialog_open?).to be(false)
   end
 
   it "goes to Issues with G I and expires a lone G", :js do
@@ -422,7 +437,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
   it "types into text fields instead of triggering shortcuts", :js do
     projects = seed
-    visit(new_issue_path(project_id: projects[:infra].id))
+    visit(new_project_issue_path(projects[:infra]))
     ready
     record_visits
 

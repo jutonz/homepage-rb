@@ -190,8 +190,8 @@ many books. A book's name is unique within its gallery.
 **Issue** — a unit of work a user tracks in this app: a title, an
 optional description, written in Markdown, and an Issue status, owned by
 one user and visible only to that user. An Issue belongs to exactly one
-Project of the same user, and the user can move it to another of their
-Projects.
+Project of the same user: the Project it was created in. It never moves
+to another Project.
 
 *Avoid*: "issue" for a Linear issue; "ticket", which names a Linear
 issue.
@@ -218,8 +218,8 @@ Project has one Board.
 *Avoid*: "kanban"; "column" as a name for an Issue status.
 
 **Issue identifier** — an Issue's Project key plus its number in that
-Project, such as `INFRA-3`. It changes when the Issue moves or when the
-key changes. The app never reuses a number.
+Project, such as `INFRA-3`. It changes only when the Project key
+changes. The app never reuses a number.
 
 *Avoid*: "issue id" for this, because that names the database id.
 

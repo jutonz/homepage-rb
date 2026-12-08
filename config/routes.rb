@@ -46,7 +46,7 @@ Rails.application.routes.draw do
     end
   end
 
-  resources(:issues, except: :index) do
+  resources(:issues, except: %i[index new create]) do
     resource(:position, only: :update, module: :issues)
     scope(module: :issues) do
       resources(:links, only: %i[create destroy])
@@ -54,7 +54,9 @@ Rails.application.routes.draw do
     end
   end
   scope(module: :issues) do
-    resources(:projects)
+    resources(:projects) do
+      resources(:issues, only: %i[new create], controller: "/issues")
+    end
     resources(:labels, except: :show)
     resource(:palette_search, only: :show)
     resource(:description_preview, only: :create)

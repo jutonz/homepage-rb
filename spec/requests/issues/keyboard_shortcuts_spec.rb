@@ -13,7 +13,8 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     login_as(user)
     paths = [
       projects_path, new_project_path, project_path(project),
-      edit_project_path(project), new_issue_path, issue_path(issue),
+      edit_project_path(project), new_project_issue_path(project),
+      issue_path(issue),
       edit_issue_path(issue), labels_path, new_label_path,
       edit_label_path(label)
     ]
@@ -38,7 +39,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     )
     expect(
       shortcuts_root["data-keyboard-shortcuts-new-issue-url-value"]
-    ).to eq(new_issue_path(project_id: project.id))
+    ).to eq(new_project_issue_path(project))
   end
 
   it "ties an issue page to the issue's project" do
@@ -53,16 +54,61 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     )
   end
 
-  it "ties New Issue to the preselected project" do
+  it "ties the new Issue page to its project" do
     user = create(:user)
     project = create(:issues_project, user:)
     login_as(user)
 
-    get(new_issue_path(project_id: project.id))
+    get(new_project_issue_path(project))
 
     expect(shortcuts_root["data-keyboard-shortcuts-issues-url-value"]).to eq(
       project_path(project)
     )
+    expect(
+      shortcuts_root["data-keyboard-shortcuts-new-issue-url-value"]
+    ).to eq(new_project_issue_path(project))
+  end
+
+  it "ties the C key to the project on each page that has one" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    project = issue.project
+    login_as(user)
+    paths = [
+      project_path(project), edit_project_path(project), issue_path(issue),
+      edit_issue_path(issue), new_project_issue_path(project)
+    ]
+
+    urls = paths.map do |path|
+      get(path)
+      shortcuts_root["data-keyboard-shortcuts-new-issue-url-value"]
+    end
+
+    expect(urls).to eq([new_project_issue_path(project)] * paths.size)
+  end
+
+  it "gives the C key no address on a page with no project" do
+    user = create(:user)
+    label = create(:issues_label, user:)
+    create(:issues_project, user:)
+    login_as(user)
+    paths = [
+      projects_path, new_project_path, labels_path, new_label_path,
+      edit_label_path(label)
+    ]
+
+    urls = paths.map do |path|
+      get(path)
+      [
+        response.status,
+        shortcuts_root["data-keyboard-shortcuts-new-issue-url-value"],
+        page.all("[data-palette-action]", visible: :all).map { it.text(:all) }
+      ]
+    end
+
+    expect(urls.map(&:first)).to eq([200] * paths.size)
+    expect(urls.map { it[1] }).to eq([""] * paths.size)
+    expect(urls.flat_map(&:last)).not_to include("Create Issue C")
   end
 
   it "ties the projects index to no project" do
@@ -77,7 +123,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     )
     expect(
       shortcuts_root["data-keyboard-shortcuts-new-issue-url-value"]
-    ).to eq(new_issue_path)
+    ).to eq("")
   end
 
   it "renders nowhere outside the Issues pages" do

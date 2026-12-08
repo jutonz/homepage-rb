@@ -35,7 +35,7 @@ export default class extends BaseController {
     if (key === "?") {
       event.preventDefault()
       this.helpTarget.showModal()
-    } else if (key === "c" && !event.shiftKey) {
+    } else if (key === "c" && !event.shiftKey && this.newIssueUrlValue) {
       event.preventDefault()
       Turbo.visit(this.newIssueUrlValue)
     } else if (key === "g" && !event.shiftKey) {

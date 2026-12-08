@@ -248,15 +248,6 @@ RSpec.describe Issue do
 
       expect(issue.branch_name).to eq("jutonz/OPS-#{issue.number}")
     end
-
-    it "follows a move to another project" do
-      user = create(:user)
-      issue = create(:issue, user:)
-      other = create(:issues_project, user:, key: "MOVED")
-      issue.update!(project: other, number: 7)
-
-      expect(issue.branch_name).to eq("jutonz/MOVED-7")
-    end
   end
 
   describe "#save_with_number" do
@@ -297,22 +288,6 @@ RSpec.describe Issue do
       expect(issue.project.reload.last_issue_number).to eq(1)
     end
 
-    it "gives a new number when the issue moves back" do
-      user = create(:user)
-      source = create(:issues_project, user:)
-      target = create(:issues_project, user:)
-      issue = create(:issue, user:, project: source)
-      issue.project = target
-      issue.save_with_number
-      issue.project = source
-
-      issue.save_with_number
-
-      expect(issue.reload.project).to eq(source)
-      expect(issue.number).to eq(2)
-      expect(source.reload.last_issue_number).to eq(2)
-    end
-
     it "keeps the identifier and counters when a move is refused" do
       user = create(:user)
       issue = create(:issue, user:)
@@ -323,7 +298,8 @@ RSpec.describe Issue do
       result = issue.save_with_number
 
       expect(result).to be(false)
-      expect(issue.errors[:project]).to eq(["must exist"])
+      expect(issue.errors[:project])
+        .to eq(["must exist", "cannot be changed"])
       expect(issue.reload.number).to eq(1)
       expect(issue.identifier).to eq("#{source.key}-1")
       expect(source.reload.last_issue_number).to eq(1)
@@ -343,39 +319,6 @@ RSpec.describe Issue do
       expect(project.issues.order(:position)).to eq([newest, second, first])
       expect(newest.position).to eq(second.position - 1)
       expect(bystander.reload.position).to eq(0)
-    end
-
-    it "puts a moved issue at the top of the new project" do
-      user = create(:user)
-      source = create(:issues_project, user:)
-      target = create(:issues_project, user:)
-      kept = create(:issue, user:, project: source)
-      moving = create(:issue, user:, project: source)
-      resident = create(:issue, user:, project: target)
-      later = create(:issue, user:, project: source)
-
-      moving.project = target
-      moving.save_with_number
-
-      expect(target.issues.order(:position)).to eq([moving, resident])
-      expect(moving.reload.position).to eq(resident.position - 1)
-      expect(source.issues.order(:position)).to eq([later, kept])
-    end
-
-    it "keeps the source project orderable after an issue leaves it" do
-      user = create(:user)
-      source = create(:issues_project, user:)
-      target = create(:issues_project, user:)
-      kept = create(:issue, user:, project: source)
-      moving = create(:issue, user:, project: source)
-      later = create(:issue, user:, project: source)
-      moving.project = target
-      moving.save_with_number
-
-      result = later.reload.reposition(target: kept, side: "after")
-
-      expect(result).to be(true)
-      expect(source.issues.order(:position)).to eq([kept, later])
     end
 
     it "keeps the position when only the status or title changes" do
@@ -406,6 +349,27 @@ RSpec.describe Issue do
       expect(result).to be(false)
       expect(issue.reload.position).to eq(before_position)
       expect(resident.reload.position).to eq(0)
+    end
+
+    it "refuses a move to another project of the same user" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      source = issue.project
+      other = create(:issues_project, user:)
+      bystander = create(:issue, user:, project: other)
+      issue.project = other
+
+      result = issue.save_with_number
+
+      expect(result).to be(false)
+      expect(issue.errors.full_messages)
+        .to eq(["Project cannot be changed"])
+      expect(issue.reload.project).to eq(source)
+      expect(issue.number).to eq(1)
+      expect(issue.identifier).to eq("#{source.key}-1")
+      expect(source.reload.last_issue_number).to eq(1)
+      expect(other.reload.last_issue_number).to eq(1)
+      expect(bystander.reload.number).to eq(1)
     end
   end
 

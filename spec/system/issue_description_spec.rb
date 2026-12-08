@@ -11,10 +11,9 @@ RSpec.describe "Issue description editor", type: :system do
 
   def sign_in_and_open_form
     user = create(:user)
-    create(:issues_project, user:, name: "Homepage")
+    project = create(:issues_project, user:, name: "Homepage")
     login_as(user)
-    visit(new_issue_path)
-    select("Homepage", from: "Project")
+    visit(new_project_issue_path(project))
   end
 
   it "previews the Markdown and returns to the unchanged text", :js do

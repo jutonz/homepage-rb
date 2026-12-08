@@ -104,22 +104,17 @@ RSpec.describe Issues::LinksQuery, ".call" do
     expect(queries.size).to eq(6)
   end
 
-  it "reads the new identifier after a move or a key change" do
+  it "reads the new identifier after a key change" do
     user = create(:user)
     a, b = create_pair(:issue, user:)
     create(:issues_link, source_issue: a, target_issue: b)
-    target = create(:issues_project, user:, key: "OPS")
 
     original = b.identifier
-    before_move = summary(described_class.call(issue: a))
-    b.assign_attributes(project: target)
-    b.save_with_number
-    moved = summary(described_class.call(issue: a.reload))
-    target.update!(key: "NEWKEY")
+    before_change = summary(described_class.call(issue: a))
+    b.project.update!(key: "NEWKEY")
     renamed = summary(described_class.call(issue: a.reload))
 
-    expect(before_move).to eq([["blocks", original]])
-    expect(moved).to eq([["blocks", "OPS-1"]])
+    expect(before_change).to eq([["blocks", original]])
     expect(renamed).to eq([["blocks", "NEWKEY-1"]])
   end
 end

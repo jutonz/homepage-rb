@@ -91,7 +91,7 @@ module Issues
             class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2"
             data-role="shortcut-list"
           >
-            <% SHORTCUTS.each do |keys, label| %>
+            <% shortcuts.each do |keys, label| %>
               <dt><kbd><%= keys %></kbd></dt>
               <dd><%= label %></dd>
             <% end %>
@@ -110,7 +110,7 @@ module Issues
     private
 
     def new_issue_url
-      helpers.new_issue_path(project_id: @project&.id)
+      helpers.new_project_issue_path(@project) if @project
     end
 
     def issues_url
@@ -121,13 +121,19 @@ module Issues
       helpers.projects_path
     end
 
+    def shortcuts
+      return SHORTCUTS if @project
+
+      SHORTCUTS.reject { |row| row.first == "C" }
+    end
+
     def actions
       [
-        ["Create Issue", new_issue_url, "C"],
+        (["Create Issue", new_issue_url, "C"] if @project),
         ["Go to Issues", issues_url, "G I"],
         ["Go to Projects", projects_url, "G P"],
         ["Create Project", helpers.new_project_path, ""]
-      ]
+      ].compact
     end
   end
 end
