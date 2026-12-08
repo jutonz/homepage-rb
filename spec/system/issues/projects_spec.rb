@@ -48,7 +48,7 @@ RSpec.describe "Project management", type: :system do
 
     expect(page).to have_css(
       "[data-role='flash'][data-flash-type='alert']",
-      text: "Project still has 2 issues. Move or delete them first."
+      text: "Project still has 2 issues. Delete them first."
     )
     expect(page).to have_css("h1", text: "Infra")
     expect(page).to have_css("div.flex", text: /Issues:\s+2\b/)

@@ -76,6 +76,7 @@ class Issue < ApplicationRecord
   normalizes(:pr_url, with: -> { it.strip.presence })
   normalizes(:description, with: -> { it.gsub(/\r\n?/, "\n") })
   validate(:project_belongs_to_user)
+  validate(:project_unchanged, on: :update)
 
   sig { returns(String) }
   def identifier
@@ -90,7 +91,7 @@ class Issue < ApplicationRecord
   sig { returns(T::Boolean) }
   def save_with_number
     return false unless valid?
-    return save! unless project_id_changed?
+    return save! if persisted?
 
     issue_project = T.must(project)
     issue_project.with_lock do
@@ -155,6 +156,11 @@ class Issue < ApplicationRecord
       "position = CASE WHEN id = ? THEN ? ELSE position + ? END",
       id, dest, shift
     ])
+  end
+
+  sig { void }
+  def project_unchanged
+    errors.add(:project, "cannot be changed") if project_id_changed?
   end
 
   sig { void }

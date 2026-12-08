@@ -16,7 +16,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     render_inline(component)
 
     expect(root["data-keyboard-shortcuts-new-issue-url-value"]).to eq(
-      new_issue_path(project_id: project.id)
+      new_project_issue_path(project)
     )
     expect(root["data-keyboard-shortcuts-issues-url-value"]).to eq(
       project_path(project)
@@ -31,9 +31,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
 
     render_inline(component)
 
-    expect(root["data-keyboard-shortcuts-new-issue-url-value"]).to eq(
-      new_issue_path
-    )
+    expect(root["data-keyboard-shortcuts-new-issue-url-value"]).to eq("")
     expect(root["data-keyboard-shortcuts-issues-url-value"]).to eq(
       projects_path
     )
@@ -44,9 +42,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
 
     render_inline(component)
 
-    expect(root["data-keyboard-shortcuts-new-issue-url-value"]).to eq(
-      new_issue_path
-    )
+    expect(root["data-keyboard-shortcuts-new-issue-url-value"]).to eq("")
     expect(root["data-keyboard-shortcuts-issues-url-value"]).to eq(
       projects_path
     )
@@ -68,7 +64,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
     expect(action_links.map { it[:href] }).to eq(
       [
-        new_issue_path(project_id: project.id),
+        new_project_issue_path(project),
         project_path(project),
         projects_path,
         new_project_path
@@ -76,6 +72,19 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
     expect(action_links.map { it["data-role"] }.uniq).to eq(
       ["palette-result"]
+    )
+  end
+
+  it "lists three palette actions without Create Issue and no project" do
+    component = described_class.new(project: nil)
+
+    render_inline(component)
+
+    expect(action_links.map { it.text.squish }).to eq(
+      ["Go to Issues G I", "Go to Projects G P", "Create Project"]
+    )
+    expect(action_links.map { it[:href] }).to eq(
+      [projects_path, projects_path, new_project_path]
     )
   end
 
@@ -101,7 +110,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
   end
 
   it "renders the shortcuts dialog in order with a close button" do
-    component = described_class.new(project: nil)
+    component = described_class.new(project: build_stubbed(:issues_project))
 
     render_inline(component)
 
@@ -125,5 +134,23 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
       ]
     )
     expect(dialog).to have_css("form[method='dialog'] button", visible: :all)
+  end
+
+  it "leaves the C row out of the shortcuts dialog with no project" do
+    component = described_class.new(project: nil)
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
+    expect(rows.map { it.text(:all) }).to eq(
+      [
+        "⌘K or Ctrl K", "G then I", "G then P", "J", "K", "H", "L", "Enter",
+        "?"
+      ]
+    )
+    expect(labels.map { it.text(:all) }).not_to include("Create an Issue")
+    expect(labels.size).to eq(9)
   end
 end

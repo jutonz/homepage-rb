@@ -181,7 +181,7 @@ RSpec.describe Issues::ProjectsController do
       expect(crumbs).to eq([["Home", home_path], ["Projects", projects_path]])
       expect(page).to have_link(
         "New Issue",
-        href: new_issue_path(project_id: project.id)
+        href: new_project_issue_path(project)
       )
       expect(page).to have_link("Edit", href: edit_project_path(project))
       expect(page).to have_css(
@@ -530,7 +530,7 @@ RSpec.describe Issues::ProjectsController do
       expect(response).to redirect_to(project_path(project))
       expect(response).to have_http_status(:see_other)
       expect(flash[:alert]).to eq(
-        "Project still has 2 issues. Move or delete them first."
+        "Project still has 2 issues. Delete them first."
       )
       expect(Issues::Project.exists?(project.id)).to be(true)
       expect(Issue.where(id: issues.map(&:id)).count).to eq(2)
@@ -547,7 +547,7 @@ RSpec.describe Issues::ProjectsController do
       expect(response).to redirect_to(project_path(project))
       expect(response).to have_http_status(:see_other)
       expect(flash[:alert]).to eq(
-        "Project still has 1 issue. Move or delete them first."
+        "Project still has 1 issue. Delete them first."
       )
       expect(Issues::Project.exists?(project.id)).to be(true)
       expect(Issue.exists?(issue.id)).to be(true)

@@ -10,7 +10,7 @@ RSpec.describe IssuesController do
       user = create(:user)
       login_as(user)
 
-      get(issues_path)
+      get("/issues")
 
       expect(response).to have_http_status(:not_found)
     end
@@ -18,100 +18,59 @@ RSpec.describe IssuesController do
 
   describe "new" do
     it "redirects a signed-out visitor to sign in" do
-      get(new_issue_path)
+      project = create(:issues_project)
+
+      get(new_project_issue_path(project))
 
       expect(response).to redirect_to(new_session_path)
     end
 
-    it "renders the form" do
+    it "renders the form for a project I own" do
       user = create(:user)
-      create(:issues_project, user:)
+      project = create(:issues_project, user:, name: "Beta")
       login_as(user)
 
-      get(new_issue_path)
+      get(new_project_issue_path(project))
 
       expect(response).to be_successful
       expect(page).to have_css("h1", text: "New Issue")
-      expect(crumbs).to eq([["Home", home_path], ["Projects", projects_path]])
-      expect(page).to have_field("Title")
-    end
-
-    it "preselects a project I own" do
-      user = create(:user)
-      create(:issues_project, user:, name: "Alpha")
-      beta = create(:issues_project, user:, name: "Beta")
-      login_as(user)
-
-      get(new_issue_path(project_id: beta.id))
-
-      options = page.all("select[name='issue[project_id]'] option")
-      expect(options.map(&:text)).to eq(["Alpha", "Beta"])
-      expect(page).to have_css(
-        "select[name='issue[project_id]'] " \
-        "option[selected][value='#{beta.id}']"
-      )
       expect(crumbs).to eq(
         [
           ["Home", home_path],
           ["Projects", projects_path],
-          ["Beta", project_path(beta)]
+          ["Beta", project_path(project)]
         ]
       )
-    end
-
-    it "ignores a project I do not own" do
-      me, them = create_pair(:user)
-      create(:issues_project, user: me, name: "Mine")
-      theirs = create(:issues_project, user: them, name: "Theirs")
-      login_as(me)
-
-      get(new_issue_path(project_id: theirs.id))
-
-      expect(response).to be_successful
       expect(page).to have_field("Title")
-      options = page.all("select[name='issue[project_id]'] option")
-      expect(options.map(&:text)).to eq(["Select a project", "Mine"])
-      expect(page).not_to have_css(
-        "select[name='issue[project_id]'] option[selected]"
-      )
-      expect(page).not_to have_content("Theirs")
-      expect(crumbs).to eq([["Home", home_path], ["Projects", projects_path]])
+      expect(page.find("form.simple_form")[:action])
+        .to eq(project_issues_path(project))
     end
 
-    it "lists only my projects by name, with a blank prompt first" do
+    it "gives not found for a project of another user" do
       me, them = create_pair(:user)
-      create(:issues_project, user: me, name: "Beta")
-      create(:issues_project, user: me, name: "Alpha")
-      create(:issues_project, user: them, name: "Theirs")
+      theirs = create(:issues_project, user: them)
       login_as(me)
 
-      get(new_issue_path)
+      get(new_project_issue_path(theirs))
 
-      options = page.all("select[name='issue[project_id]'] option")
-      expect(options.map(&:text)).to eq(["Select a project", "Alpha", "Beta"])
-      expect(page).not_to have_content("Theirs")
+      expect(response).to have_http_status(:not_found)
     end
 
-    it "asks me to create a project first when I have none" do
-      user = create(:user)
-      create(:issues_project, name: "Theirs")
-      login_as(user)
+    it "gives not found for a project that does not exist" do
+      login_as(create(:user))
 
-      get(new_issue_path)
+      get(new_project_issue_path(project_id: 0))
 
-      expect(response).to be_successful
-      expect(page).to have_content("Create a project first")
-      expect(page).to have_link("New Project", href: new_project_path)
-      expect(page).not_to have_field("Title")
-      expect(page).not_to have_css("select")
+      expect(response).to have_http_status(:not_found)
     end
   end
 
   describe "create" do
     it "redirects a signed-out visitor and creates nothing" do
+      project = create(:issues_project)
       params = {issue: {title: "Nope"}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to redirect_to(new_session_path)
       expect(Issue.count).to eq(0)
@@ -124,12 +83,11 @@ RSpec.describe IssuesController do
       params = {
         issue: {
           title: "Fix it",
-          description: "**Bold**\r\ntext\rend",
-          project_id: project.id
+          description: "**Bold**\r\ntext\rend"
         }
       }
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       issue = Issue.last
       expect(response).to redirect_to(issue_path(issue))
@@ -145,10 +103,10 @@ RSpec.describe IssuesController do
       project = create(:issues_project, user:, key: "INFRA")
       bystander = create(:issues_project, user:)
       login_as(user)
-      params = {issue: {title: "Fix it", project_id: project.id}}
+      params = {issue: {title: "Fix it"}}
 
-      post(issues_path, params:)
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
+      post(project_issues_path(project), params:)
 
       numbers = project.issues.order(:number).map(&:identifier)
       expect(numbers).to eq(["INFRA-1", "INFRA-2"])
@@ -160,9 +118,9 @@ RSpec.describe IssuesController do
       user = create(:user)
       project = create(:issues_project, user:)
       login_as(user)
-      params = {issue: {title: "", project_id: project.id}}
+      params = {issue: {title: ""}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(Issue.count).to eq(0)
@@ -174,9 +132,9 @@ RSpec.describe IssuesController do
       project = create(:issues_project, user:)
       login_as(user)
       url = "https://github.com/o/r/pull/1"
-      params = {issue: {title: "Fix it", pr_url: url, project_id: project.id}}
+      params = {issue: {title: "Fix it", pr_url: url}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       issue = Issue.last
       expect(response).to redirect_to(issue_path(issue))
@@ -187,9 +145,9 @@ RSpec.describe IssuesController do
       user = create(:user)
       project = create(:issues_project, user:)
       login_as(user)
-      params = {issue: {title: "Fix it", pr_url: "  ", project_id: project.id}}
+      params = {issue: {title: "Fix it", pr_url: "  "}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       issue = Issue.last
       expect(response).to redirect_to(issue_path(issue))
@@ -203,12 +161,11 @@ RSpec.describe IssuesController do
       params = {
         issue: {
           title: "Fix it",
-          pr_url: "ftp://example.com/x",
-          project_id: project.id
+          pr_url: "ftp://example.com/x"
         }
       }
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_content("is not a valid http(s) URL")
@@ -220,9 +177,9 @@ RSpec.describe IssuesController do
       user = create(:user)
       project = create(:issues_project, user:)
       login_as(user)
-      params = {issue: {title: "Fix it", project_id: project.id}}
+      params = {issue: {title: "Fix it"}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       issue = Issue.last
       expect(response).to redirect_to(issue_path(issue))
@@ -233,11 +190,9 @@ RSpec.describe IssuesController do
       user = create(:user)
       project = create(:issues_project, user:)
       login_as(user)
-      params = {
-        issue: {title: "Fix it", status: "in_progress", project_id: project.id}
-      }
+      params = {issue: {title: "Fix it", status: "in_progress"}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       issue = Issue.last
       expect(response).to redirect_to(issue_path(issue))
@@ -248,9 +203,9 @@ RSpec.describe IssuesController do
       user = create(:user)
       project = create(:issues_project, user:)
       login_as(user)
-      params = {issue: {title: "Fix it", status: "", project_id: project.id}}
+      params = {issue: {title: "Fix it", status: ""}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_content("is not included in the list")
@@ -265,12 +220,11 @@ RSpec.describe IssuesController do
       params = {
         issue: {
           title: "",
-          description: "Keep this text",
-          project_id: project.id
+          description: "Keep this text"
         }
       }
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_content("can't be blank")
@@ -291,9 +245,9 @@ RSpec.describe IssuesController do
       project = create(:issues_project, user:)
       login_as(user)
       title = "a" * 256
-      params = {issue: {title:, project_id: project.id}}
+      params = {issue: {title:}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_content("is too long")
@@ -301,45 +255,62 @@ RSpec.describe IssuesController do
       expect(Issue.count).to eq(0)
     end
 
-    it "rejects a project of another user and shows the form" do
+    it "puts the issue in the project of the address" do
       user = create(:user)
-      create(:issues_project, user:, name: "Mine")
-      theirs = create(:issues_project, name: "Theirs")
+      project = create(:issues_project, user:)
+      other = create(:issues_project, user:)
       login_as(user)
-      params = {issue: {title: "Fix it", project_id: theirs.id}}
+      params = {issue: {title: "Fix it", project_id: other.id}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(page).to have_css(".issue_project span.error", text: "must exist")
-      expect(page).to have_field("Title", with: "Fix it")
-      expect(page).not_to have_content("Theirs")
-      expect(crumbs).to eq([["Home", home_path], ["Projects", projects_path]])
-      expect(Issue.count).to eq(0)
+      issue = Issue.last
+      expect(response).to redirect_to(issue_path(issue))
+      expect(issue.project).to eq(project)
+      expect(project.reload.last_issue_number).to eq(1)
+      expect(other.reload.last_issue_number).to eq(0)
     end
 
-    it "rejects a project that does not exist" do
+    it "gives not found for a project of another user" do
       user = create(:user)
-      create(:issues_project, user:)
-      login_as(user)
-      params = {issue: {title: "Fix it", project_id: 0}}
-
-      post(issues_path, params:)
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(page).to have_css(".issue_project span.error", text: "must exist")
-      expect(Issue.count).to eq(0)
-    end
-
-    it "asks me to create a project first when I have none" do
-      user = create(:user)
+      theirs = create(:issues_project)
       login_as(user)
       params = {issue: {title: "Fix it"}}
 
-      post(issues_path, params:)
+      post(project_issues_path(theirs), params:)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issue.count).to eq(0)
+      expect(theirs.reload.last_issue_number).to eq(0)
+    end
+
+    it "gives not found for a project that does not exist" do
+      user = create(:user)
+      mine = create(:issues_project, user:)
+      login_as(user)
+      params = {issue: {title: "Fix it"}}
+
+      post(project_issues_path(project_id: 0), params:)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issue.count).to eq(0)
+      expect(mine.reload.last_issue_number).to eq(0)
+    end
+
+    it "shows the failed form again for the same project" do
+      user = create(:user)
+      project = create(:issues_project, user:, name: "Beta")
+      login_as(user)
+      params = {issue: {title: "", description: "Keep this text"}}
+
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(page).to have_content("Create a project first")
+      expect(page).to have_css("h1", text: "New Issue")
+      expect(crumbs.last).to eq(["Beta", project_path(project)])
+      expect(page.find("form.simple_form")[:action])
+        .to eq(project_issues_path(project))
+      expect(page).to have_field("Description", with: "Keep this text")
       expect(Issue.count).to eq(0)
     end
   end
@@ -592,22 +563,6 @@ RSpec.describe IssuesController do
       expect(page).to have_button("Update Issue")
     end
 
-    it "selects the current project among only my projects" do
-      me = create(:user)
-      current = create(:issues_project, user: me, name: "Beta")
-      create(:issues_project, user: me, name: "Alpha")
-      create(:issues_project, name: "Theirs")
-      issue = create(:issue, user: me, project: current)
-      login_as(me)
-
-      get(edit_issue_path(issue))
-
-      options = page.all("select[name='issue[project_id]'] option")
-      expect(options.map(&:text)).to eq(["Alpha", "Beta"])
-      expect(page).to have_select("Project", selected: "Beta")
-      expect(page).not_to have_content("Theirs")
-    end
-
     it "returns not found for another user's issue" do
       user = create(:user)
       issue = create(:issue)
@@ -718,23 +673,58 @@ RSpec.describe IssuesController do
       expect(issue.reload.status).to eq("ready")
     end
 
-    it "moves my issue to another of my projects" do
+    it "ignores a submitted project of mine and keeps the project" do
       user = create(:user)
-      issue = create(:issue, user:)
+      issue = create(:issue, user:, title: "Before")
       source = issue.project
       target = create(:issues_project, user:, key: "OPS")
-      create(:issue, user:, project: target)
+      bystander = create(:issue, user:, project: target)
       login_as(user)
-      params = {issue: {project_id: target.id}}
+      params = {issue: {title: "After", project_id: target.id}}
 
       patch(issue_path(issue), params:)
 
       expect(response).to redirect_to(issue_path(issue))
-      expect(flash[:notice]).to eq("Issue was successfully updated.")
-      expect(issue.reload.project).to eq(target)
-      expect(issue.identifier).to eq("OPS-2")
-      expect(target.reload.last_issue_number).to eq(2)
+      issue.reload
+      expect(issue.title).to eq("After")
+      expect(issue.project).to eq(source)
+      expect(issue.identifier).to eq("#{source.key}-1")
       expect(source.reload.last_issue_number).to eq(1)
+      expect(target.reload.last_issue_number).to eq(1)
+      expect(bystander.reload.number).to eq(1)
+    end
+
+    it "ignores a submitted project of another user" do
+      user = create(:user)
+      issue = create(:issue, user:, title: "Before")
+      source = issue.project
+      theirs = create(:issues_project)
+      login_as(user)
+      params = {issue: {title: "After", project_id: theirs.id}}
+
+      patch(issue_path(issue), params:)
+
+      expect(response).to redirect_to(issue_path(issue))
+      issue.reload
+      expect(issue.title).to eq("After")
+      expect(issue.project).to eq(source)
+      expect(issue.identifier).to eq("#{source.key}-1")
+    end
+
+    it "ignores a submitted project that does not exist" do
+      user = create(:user)
+      issue = create(:issue, user:, title: "Before")
+      source = issue.project
+      login_as(user)
+      params = {issue: {title: "After", project_id: 0}}
+
+      patch(issue_path(issue), params:)
+
+      expect(response).to redirect_to(issue_path(issue))
+      issue.reload
+      expect(issue.title).to eq("After")
+      expect(issue.project).to eq(source)
+      expect(issue.identifier).to eq("#{source.key}-1")
     end
 
     it "ignores a submitted number" do
@@ -748,43 +738,6 @@ RSpec.describe IssuesController do
       expect(response).to redirect_to(issue_path(issue))
       expect(issue.reload.title).to eq("After")
       expect(issue.number).to eq(1)
-    end
-
-    it "rejects a project of another user and keeps the project" do
-      user = create(:user)
-      issue = create(:issue, user:)
-      original = issue.project
-      theirs = create(:issues_project, name: "Theirs")
-      login_as(user)
-      params = {issue: {project_id: theirs.id}}
-
-      patch(issue_path(issue), params:)
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(page).to have_content("must exist")
-      expect(page).to have_link(original.name, href: project_path(original))
-      expect(page).not_to have_content("Theirs")
-      expect(issue.reload.project).to eq(original)
-      expect(issue.number).to eq(1)
-      expect(original.reload.last_issue_number).to eq(1)
-      expect(theirs.reload.last_issue_number).to eq(0)
-    end
-
-    it "rejects a project that does not exist and keeps the project" do
-      user = create(:user)
-      issue = create(:issue, user:)
-      original = issue.project
-      login_as(user)
-      params = {issue: {project_id: 0}}
-
-      patch(issue_path(issue), params:)
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(page).to have_content("must exist")
-      expect(page).to have_link(original.name, href: project_path(original))
-      expect(issue.reload.project).to eq(original)
-      expect(issue.number).to eq(1)
-      expect(original.reload.last_issue_number).to eq(1)
     end
 
     it "rejects a blank title and keeps the description" do
@@ -904,7 +857,7 @@ RSpec.describe IssuesController do
       issue = create(:issue, user:)
       login_as(user)
 
-      get(new_issue_path)
+      get(new_project_issue_path(issue.project))
       on_new = label_names
       get(edit_issue_path(issue))
 
@@ -915,10 +868,10 @@ RSpec.describe IssuesController do
     it "shows no label field to a user without labels" do
       user = create(:user)
       create(:issues_label, name: "Theirs")
-      create(:issues_project, user:)
+      project = create(:issues_project, user:)
       login_as(user)
 
-      get(new_issue_path)
+      get(new_project_issue_path(project))
 
       expect(page).to have_field("Title")
       expect(page).not_to have_css("[name='issue[label_ids][]']", visible: :all)
@@ -931,12 +884,9 @@ RSpec.describe IssuesController do
       ui = create(:issues_label, user:, name: "ui")
       create(:issues_label, user:, name: "Unchecked")
       login_as(user)
-      params = {
-        issue: {title: "Fix", project_id: project.id,
-                label_ids: ["", bug.id, ui.id]}
-      }
+      params = {issue: {title: "Fix", label_ids: ["", bug.id, ui.id]}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
       follow_redirect!
 
       expect(shown_labels).to eq(%w[Bug ui])
@@ -947,9 +897,9 @@ RSpec.describe IssuesController do
       project = create(:issues_project, user:)
       create(:issues_label, user:)
       login_as(user)
-      params = {issue: {title: "Fix", project_id: project.id, label_ids: [""]}}
+      params = {issue: {title: "Fix", label_ids: [""]}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(Issue.last.labels).to be_empty
     end
@@ -960,12 +910,9 @@ RSpec.describe IssuesController do
       mine = create(:issues_label, user:)
       theirs = create(:issues_label)
       login_as(user)
-      params = {
-        issue: {title: "Fix", project_id: project.id,
-                label_ids: ["", mine.id, theirs.id, 0]}
-      }
+      params = {issue: {title: "Fix", label_ids: ["", mine.id, theirs.id, 0]}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:found)
       expect(Issue.last.labels).to eq([mine])
@@ -1048,11 +995,9 @@ RSpec.describe IssuesController do
       project = create(:issues_project, user:)
       chosen = create(:issues_label, user:, name: "Chosen")
       login_as(user)
-      params = {
-        issue: {title: "", project_id: project.id, label_ids: ["", chosen.id]}
-      }
+      params = {issue: {title: "", label_ids: ["", chosen.id]}}
 
-      post(issues_path, params:)
+      post(project_issues_path(project), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(Issues::IssueLabel.count).to eq(0)

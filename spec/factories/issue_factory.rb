@@ -44,5 +44,10 @@ FactoryBot.define do
     end
 
     trait(:with_pr_url) { pr_url { "https://github.com/o/r/pull/1" } }
+
+    trait(:detached) do
+      user { nil }
+      project { association(:issues_project, strategy: :build_stubbed) }
+    end
   end
 end

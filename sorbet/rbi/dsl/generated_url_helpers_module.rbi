@@ -241,9 +241,6 @@ module GeneratedUrlHelpersModule
   def issue_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def issues_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def label_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -280,9 +277,6 @@ module GeneratedUrlHelpersModule
   def new_ingredient_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def new_issue_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def new_label_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -290,6 +284,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def new_plant_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def new_project_issue_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_project_url(*args); end
@@ -356,6 +353,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def preview_view_components_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def project_issues_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def project_url(*args); end

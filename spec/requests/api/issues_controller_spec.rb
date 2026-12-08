@@ -125,23 +125,6 @@ RSpec.describe Api::IssuesController do
       )
     end
 
-    it "stops a stale identifier after a move" do
-      user = create(:user)
-      issue = create(:issue, user:, project_key: "INFRA")
-      target = create(:issues_project, user:, key: "PLAT")
-      issue.project = target
-      issue.save_with_number
-      headers = api_headers_for(user)
-
-      get("/api/issues/INFRA-1", headers:)
-      old = [response.status, json_response]
-      get("/api/issues/PLAT-1", headers:)
-
-      expect([old, response.status]).to eql(
-        [[404, {"error" => "Issue not found"}], 200]
-      )
-    end
-
     it "gives one 404 for unknown and malformed identifiers" do
       user = create(:user)
       create(:issue, user:, project_key: "INFRA")
