@@ -65,7 +65,7 @@ RSpec.describe IssueFormComponent, type: :component do
     )
     expect(page).to have_css(
       "div[data-controller='markdown-preview']" \
-        "[data-markdown-preview-url-value='/description_preview']"
+        "[data-markdown-preview-url-value='/markdown_preview']"
     )
     expect(page).to have_css(
       "#issue_description_write[role='tabpanel'] " \

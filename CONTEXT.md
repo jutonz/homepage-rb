@@ -267,3 +267,23 @@ visible only to that user. Its name is unique for that user, ignoring
 case, and the app keeps it as the user typed it.
 
 *Avoid*: "tag", which labels gallery images; "category".
+
+**Comment** — a note in Markdown that the user writes on one Issue. The
+user can edit or delete it. A Comment cannot reply to another Comment.
+
+*Avoid*: "note", "reply".
+
+**Activity entry** — a record of one change to an Issue's status, Issue
+links or PR URL. Nobody can edit it. It keeps the values as they were at
+the time of the change.
+
+*Avoid*: "event", "history item", "audit log".
+
+**Timeline** — an Issue's Comments and Activity entries in one list,
+oldest first.
+
+*Avoid*: "feed", "history".
+
+**PR URL** — the address of the pull request that does an Issue's work.
+
+*Avoid*: "PR link", which is easy to confuse with Issue link.

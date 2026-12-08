@@ -7,16 +7,17 @@ module Api
 
     def api_authenticate
       auth = request.headers["Authorization"]
-      user =
-        if auth&.start_with?("Bearer ")
-          token = auth.split(" ").last
-          Api::Token.find_by(token:)&.user
-        end
+      if auth&.start_with?("Bearer ")
+        @current_api_token = Api::Token.find_by(token: auth.split(" ").last)
+      end
+      user = current_api_token&.user
 
       if user.present?
         warden.set_user(user, store: false)
       end
     end
+
+    attr_reader :current_api_token
 
     rescue_from WardenHelper::UnauthenticatedError do
       T.bind(self, Api::BaseController)

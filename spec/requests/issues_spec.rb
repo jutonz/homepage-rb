@@ -365,6 +365,85 @@ RSpec.describe IssuesController do
       )
     end
 
+    it "shows the Timeline below the links" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(response.body).to match(/id="issue_links".*id="issue_timeline"/m)
+    end
+
+    it "renders two Comments without an N+1", :bullet do
+      user = create(:user)
+      issue = create(:issue, user:)
+      create_pair(:issues_comment, issue:)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(page.all("#issue_timeline ol > li").size).to eq(2)
+    end
+
+    it "shows Comments and entries in order, with the empty message gone" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      t = Time.zone.parse("2026-12-08 12:00")
+      create(:issues_activity_entry, issue:, created_at: t)
+      create(:issues_comment, issue:, body: "A **note**", created_at: t + 1)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      items = page.all("#issue_timeline ol > li").map { it.text.squish }
+      expect(items.size).to eq(2)
+      expect(items.first).to start_with("Changed the status from Backlog")
+      expect(items.last).to include("A note")
+      expect(page).to have_css("#issue_timeline strong", text: "note")
+      expect(page).not_to have_text("No activity yet.")
+    end
+
+    it "keeps copied identifiers and token names after renames" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "OLD")
+      issue, other = create_pair(:issue, user:, project:)
+      token = create(:api_token, user:, name: "Before")
+      Issues::ActivityRecorder.new(token:).add_link(
+        build(:issues_link, source_issue: issue, target_issue: other)
+      )
+      create(:issues_comment, issue:, api_token_name: token.name)
+      project.update!(key: "NEW")
+      token.update!(name: "After")
+      login_as(user)
+
+      get(issue_path(issue))
+
+      text = page.find("#issue_timeline").text.squish
+      expect(text).to include("Added a Blocks link to OLD-2")
+      expect(text).to include("via Before")
+      expect(text).not_to include("NEW-2")
+      expect(page).to have_link("OLD-2", href: issue_path(other))
+    end
+
+    it "keeps the token name after the token is deleted" do
+      user = create(:user)
+      issue, other = create_pair(:issue, user:)
+      token = create(:api_token, user:, name: "Gone")
+      Issues::ActivityRecorder.new(token:).add_link(
+        build(:issues_link, source_issue: issue, target_issue: other)
+      )
+      create(:issues_comment, issue:, api_token_name: token.name)
+      token.destroy!
+      login_as(user)
+
+      get(issue_path(issue))
+
+      items = page.all("#issue_timeline ol > li").map { it.text.squish }
+      expect(items.size).to eq(2)
+      expect(items).to all(include("via Gone"))
+    end
+
     it "shows the links section for an issue with no links" do
       user = create(:user)
       issue = create(:issue, user:)
@@ -801,6 +880,25 @@ RSpec.describe IssuesController do
       expect(Issues::Label.exists?(label.id)).to be(true)
     end
 
+    it "deletes its Comments and entries and writes no entry elsewhere" do
+      user = create(:user)
+      issue, other, bystander = create_list(:issue, 3, user:)
+      create(:issues_link, source_issue: issue, target_issue: other)
+      create(:issues_comment, issue:)
+      create(:issues_activity_entry, issue:)
+      kept = create(:issues_activity_entry, :link_added, issue: other,
+        other_issue: issue, other_issue_identifier: issue.identifier)
+      kept_comment = create(:issues_comment, issue: bystander)
+      login_as(user)
+
+      delete(issue_path(issue))
+
+      expect(Issues::Comment.all).to eq([kept_comment])
+      expect(Issues::ActivityEntry.all).to eq([kept])
+      expect(kept.reload.other_issue_id).to be_nil
+      expect(other.activity_entries.count).to eq(1)
+    end
+
     it "redirects a signed-out visitor and deletes nothing" do
       issue = create(:issue)
 
@@ -1045,6 +1143,138 @@ RSpec.describe IssuesController do
 
       expect(page).to have_css("[data-role='branch-name']")
       expect(page).not_to have_css("ul[aria-label='Labels']")
+    end
+  end
+
+  describe "activity entries" do
+    def entries(issue)
+      issue.activity_entries.order(:id).map do
+        [it.kind, it.from_value, it.to_value, it.api_token_name]
+      end
+    end
+
+    it "writes one status entry when the status changes" do
+      user = create(:user)
+      issue = create(:issue, user:, status: :ready)
+      bystander = create(:issue, user:)
+      login_as(user)
+
+      patch(issue_path(issue), params: {issue: {status: "in_progress"}})
+
+      expect(entries(issue)).to eq(
+        [["status_changed", "Ready", "In Progress", nil]]
+      )
+      expect(bystander.activity_entries).to be_empty
+    end
+
+    it "writes status then PR URL entries when a save changes both" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      patch(
+        issue_path(issue),
+        params: {issue: {status: "done", pr_url: "https://x.test/1"}}
+      )
+
+      expect(entries(issue)).to eq([
+        ["status_changed", "Backlog", "Done", nil],
+        ["pr_url_changed", nil, "https://x.test/1", nil]
+      ])
+    end
+
+    it "writes the old and new PR URL, then the cleared one" do
+      user = create(:user)
+      issue = create(:issue, user:, pr_url: "https://x.test/1")
+      login_as(user)
+
+      patch(issue_path(issue), params: {issue: {pr_url: "https://x.test/2"}})
+      patch(issue_path(issue), params: {issue: {pr_url: ""}})
+
+      expect(entries(issue)).to eq([
+        ["pr_url_changed", "https://x.test/1", "https://x.test/2", nil],
+        ["pr_url_changed", "https://x.test/2", nil, nil]
+      ])
+    end
+
+    it "writes one status entry when title and status change" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      patch(
+        issue_path(issue),
+        params: {issue: {title: "New", status: "ready"}}
+      )
+
+      expect(issue.reload.title).to eq("New")
+      expect(entries(issue)).to eq(
+        [["status_changed", "Backlog", "Ready", nil]]
+      )
+    end
+
+    it "writes nothing for title, description or Label changes" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      label = create(:issues_label, user:)
+      login_as(user)
+
+      patch(
+        issue_path(issue),
+        params: {
+          issue: {title: "New", description: "Text", label_ids: [label.id]}
+        }
+      )
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(issue.reload.labels).to eq([label])
+      expect(issue.title).to eq("New")
+      expect(issue.activity_entries).to be_empty
+    end
+
+    it "writes nothing for a save that changes nothing" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      patch(issue_path(issue), params: {issue: {status: "backlog"}})
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(issue.activity_entries).to be_empty
+    end
+
+    it "keeps the old Labels and writes no entry when the edit fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      old, fresh = create_pair(:issues_label, user:)
+      create(:issues_issue_label, issue:, label: old)
+      login_as(user)
+
+      patch(
+        issue_path(issue),
+        params: {issue: {title: "", status: "done", label_ids: [fresh.id]}}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(issue.reload.labels).to eq([old])
+      expect(issue.status).to eq("backlog")
+      expect(issue.activity_entries).to be_empty
+    end
+
+    it "writes no entry when an Issue is created" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      post(
+        project_issues_path(project),
+        params: {issue: {title: "New", status: "ready"}}
+      )
+
+      issue = Issue.find_by!(title: "New")
+      expect(response).to redirect_to(issue_path(issue))
+      expect(issue.activity_entries).to be_empty
+      expect(issue.comments).to be_empty
     end
   end
 end

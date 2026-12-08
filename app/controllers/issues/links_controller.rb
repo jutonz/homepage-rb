@@ -13,7 +13,8 @@ module Issues
         issue:,
         type: link_params[:type],
         other_issue: IssuePolicy.scope_for(current_user)
-          .find_by(id: link_params[:issue_id])
+          .find_by(id: link_params[:issue_id]),
+        recorder: Issues::ActivityRecorder.new
       )
 
       if form.save
@@ -37,7 +38,7 @@ module Issues
           .touching(issue)
           .find(params[:id])
       )
-      link.destroy!
+      Issues::ActivityRecorder.new.remove_link(link)
 
       respond_with_links(issue)
     end
@@ -48,12 +49,16 @@ module Issues
     def respond_with_links(issue)
       respond_to do |format|
         format.turbo_stream do
-          render(
-            turbo_stream: turbo_stream.replace(
+          render(turbo_stream: [
+            turbo_stream.replace(
               Issues::LinksComponent::ID,
               Issues::LinksComponent.new(issue:)
+            ),
+            turbo_stream.replace(
+              Issues::TimelineComponent::ID,
+              Issues::TimelineComponent.new(issue:)
             )
-          )
+          ])
         end
         format.html { redirect_to(issue_path(issue), status: :see_other) }
       end

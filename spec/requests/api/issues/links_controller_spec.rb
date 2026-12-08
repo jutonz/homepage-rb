@@ -398,4 +398,122 @@ RSpec.describe Api::Issues::LinksController do
       expect(results).to eql([[404, {"error" => "Issue not found"}]] * 3)
     end
   end
+
+  describe "activity entries" do
+    def readings(issue)
+      issue.activity_entries.map do
+        [it.kind, it.link_reading, it.other_issue_identifier, it.api_token_name]
+      end
+    end
+
+    it "writes entries on both Issues carrying the token name" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user, name: "CLI")
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(readings(a)).to eq(
+        [["link_added", "Blocks", b.identifier, "CLI"]]
+      )
+      expect(readings(b)).to eq(
+        [["link_added", "Blocked by", a.identifier, "CLI"]]
+      )
+    end
+
+    it "writes nothing for a duplicate link" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user, name: "CLI")
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "writes nothing for a self-link" do
+      user = create(:user)
+      a = create(:issue, user:)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: a.identifier},
+        headers: api_headers_for(user, name: "CLI")
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "writes nothing for an unknown Issue" do
+      user = create(:user)
+      a = create(:issue, user:)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: "NOPE-9"},
+        headers: api_headers_for(user, name: "CLI")
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "writes removed entries carrying the token name" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+
+      delete(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user, name: "CLI")
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(readings(a)).to eq(
+        [["link_removed", "Blocks", b.identifier, "CLI"]]
+      )
+      expect(readings(b)).to eq(
+        [["link_removed", "Blocked by", a.identifier, "CLI"]]
+      )
+    end
+
+    it "writes nothing when the link to remove does not exist" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+
+      delete(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user, name: "CLI")
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "writes entries with no name for a session-cookie request" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier}
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(a.activity_entries.sole.api_token_name).to be_nil
+    end
+  end
 end

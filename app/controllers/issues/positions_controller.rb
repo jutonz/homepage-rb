@@ -17,11 +17,17 @@ module Issues
     def moved?(issue)
       status = params.expect(:status) if params.key?(:status)
       if status && !params.key?(:target_id) && !params.key?(:side)
-        return issue.update(status:)
+        return recorder.save(issue) { issue.update(status:) }
       end
 
       target = scope.find(params.expect(:target_id))
-      issue.reposition(target:, side: params.expect(:side), status:)
+      side = params.expect(:side)
+      recorder.save(issue) { issue.reposition(target:, side:, status:) }
+    end
+
+    sig { returns(Issues::ActivityRecorder) }
+    def recorder
+      Issues::ActivityRecorder.new
     end
 
     sig { returns(T.all(ActiveRecord::Relation, T::Enumerable[Issue])) }

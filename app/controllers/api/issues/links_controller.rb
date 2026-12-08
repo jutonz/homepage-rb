@@ -43,7 +43,7 @@ module Api
           )
         end
 
-        link.destroy!
+        activity_recorder.remove_link(link)
         head(:no_content) # mutineer:disable-line return_nil -- implicit 204
       end
 
@@ -69,8 +69,15 @@ module Api
 
       def link_form(issue)
         ::Issues::LinkForm.new(
-          issue:, type: params[:type], other_issue:
+          issue:,
+          type: params[:type],
+          other_issue:,
+          recorder: activity_recorder
         )
+      end
+
+      def activity_recorder
+        ::Issues::ActivityRecorder.new(token: current_api_token)
       end
 
       def render_errors(form)

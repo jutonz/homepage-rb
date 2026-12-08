@@ -1,7 +1,7 @@
 # typed: strict
 
 module Issues
-  class DescriptionPreviewsController < ApplicationController
+  class MarkdownPreviewsController < ApplicationController
     before_action :ensure_authenticated!
     after_action :verify_authorized
 

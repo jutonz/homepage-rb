@@ -28,6 +28,9 @@ module GeneratedUrlHelpersModule
   def api_inbox_images_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issue_comments_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issue_links_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -44,9 +47,6 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def api_webhooks_todoist_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def description_preview_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_gallery_book_url(*args); end
@@ -68,6 +68,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def edit_ingredient_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def edit_issue_comment_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_issue_url(*args); end
@@ -226,6 +229,12 @@ module GeneratedUrlHelpersModule
   def invitation_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_comment_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_comments_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issue_link_search_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -245,6 +254,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def labels_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def markdown_preview_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_gallery_book_url(*args); end

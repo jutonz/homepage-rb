@@ -62,6 +62,19 @@ RSpec.describe Issue do
       .inverse_of(:target_issue)
       .dependent(:destroy)
   end
+
+  it do
+    is_expected.to have_many(:comments)
+      .class_name("Issues::Comment")
+      .inverse_of(:issue)
+  end
+
+  it do
+    is_expected.to have_many(:activity_entries)
+      .class_name("Issues::ActivityEntry")
+      .inverse_of(:issue)
+  end
+
   it { is_expected.to validate_presence_of(:title) }
   it { is_expected.to validate_length_of(:title).is_at_most(255) }
 
@@ -625,6 +638,36 @@ RSpec.describe Issue do
       stale_a.reposition(target: stale_c, side: "after")
 
       expect(order(project)).to eq([b, c, a, d, e])
+    end
+  end
+
+  describe "#save_with_labels inside a caller's transaction" do
+    it "keeps the old Labels when the save is invalid" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      old, fresh = create_pair(:issues_label, user:)
+      issue.labels = [old]
+      issue.title = ""
+
+      saved = Issue.transaction { issue.save_with_labels([fresh]) }
+
+      expect(saved).to be(false)
+      expect(Issues::IssueLabel.where(issue:).pluck(:label_id)).to eq(
+        [old.id]
+      )
+    end
+
+    it "still commits the new Labels when the save is valid" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      label = create(:issues_label, user:)
+
+      saved = Issue.transaction { issue.save_with_labels([label]) }
+
+      expect(saved).to be(true)
+      expect(Issues::IssueLabel.where(issue:).pluck(:label_id)).to eq(
+        [label.id]
+      )
     end
   end
 end

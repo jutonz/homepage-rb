@@ -1,11 +1,17 @@
 require "rails_helper"
 
 RSpec.describe Issues::LinkForm do
+  def build_form(**attributes)
+    described_class.new(
+      recorder: Issues::ActivityRecorder.new, **attributes
+    )
+  end
+
   describe "validations" do
     it "refuses a missing type" do
       user = build_stubbed(:user)
       issue, other = build_stubbed_pair(:issue, user:)
-      form = described_class.new(issue:, type: nil, other_issue: other)
+      form = build_form(issue:, type: nil, other_issue: other)
 
       expect(form).not_to be_valid
       expect(form.errors.full_messages).to eq(
@@ -16,7 +22,7 @@ RSpec.describe Issues::LinkForm do
     it "refuses a missing other issue" do
       user = build_stubbed(:user)
       issue, = build_stubbed_pair(:issue, user:)
-      form = described_class.new(issue:, type: "blocks", other_issue: nil)
+      form = build_form(issue:, type: "blocks", other_issue: nil)
 
       expect(form).not_to be_valid
       expect(form.errors.full_messages).to eq(["Issue not found"])
@@ -27,7 +33,7 @@ RSpec.describe Issues::LinkForm do
     it "stores blocks with the page issue as source" do
       user = create(:user)
       issue, other = create_pair(:issue, user:)
-      form = described_class.new(issue:, type: "blocks", other_issue: other)
+      form = build_form(issue:, type: "blocks", other_issue: other)
 
       saved = form.save
 
@@ -38,10 +44,42 @@ RSpec.describe Issues::LinkForm do
       expect(link.link_type).to eq("blocks")
     end
 
+    it "records the link through the recorder, with the token name" do
+      user = create(:user)
+      issue, other = create_pair(:issue, user:)
+      token = build_stubbed(:api_token, name: "CLI")
+      form = described_class.new(
+        issue:,
+        type: "blocks",
+        other_issue: other,
+        recorder: Issues::ActivityRecorder.new(token:)
+      )
+
+      form.save
+
+      expect(issue.activity_entries.sole).to have_attributes(
+        kind: "link_added",
+        link_reading: "Blocks",
+        api_token_name: "CLI"
+      )
+      expect(other.activity_entries.sole.link_reading).to eq("Blocked by")
+    end
+
+    it "records nothing for a link that is refused" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      form = build_form(issue:, type: "blocks", other_issue: issue)
+
+      saved = form.save
+
+      expect(saved).to be(false)
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
     it "stores blocked_by with the page issue as target" do
       user = create(:user)
       issue, other = create_pair(:issue, user:)
-      form = described_class.new(
+      form = build_form(
         issue:, type: "blocked_by", other_issue: other
       )
 
@@ -57,7 +95,7 @@ RSpec.describe Issues::LinkForm do
     it "stores related with the page issue as source" do
       user = create(:user)
       issue, other = create_pair(:issue, user:)
-      form = described_class.new(issue:, type: "related", other_issue: other)
+      form = build_form(issue:, type: "related", other_issue: other)
 
       saved = form.save
 
@@ -71,7 +109,7 @@ RSpec.describe Issues::LinkForm do
     it "stores nothing for an invalid form" do
       user = build_stubbed(:user)
       issue, other = build_stubbed_pair(:issue, user:)
-      form = described_class.new(issue:, type: "bogus", other_issue: other)
+      form = build_form(issue:, type: "bogus", other_issue: other)
 
       saved = form.save
 
@@ -85,7 +123,7 @@ RSpec.describe Issues::LinkForm do
     it "copies a link error on the issue to the issue key" do
       user = build_stubbed(:user)
       issue, = build_stubbed_pair(:issue, user:)
-      form = described_class.new(
+      form = build_form(
         issue:, type: "related", other_issue: issue
       )
 
@@ -105,8 +143,8 @@ RSpec.describe Issues::LinkForm do
       issue, other = create_pair(:issue, user:)
       create(:issues_link, source_issue: issue, target_issue: other)
       forms = [
-        described_class.new(issue:, type: "blocks", other_issue: other),
-        described_class.new(issue: other, type: "blocks", other_issue: issue)
+        build_form(issue:, type: "blocks", other_issue: other),
+        build_form(issue: other, type: "blocks", other_issue: issue)
       ]
 
       results = forms.map(&:save)
@@ -122,7 +160,7 @@ RSpec.describe Issues::LinkForm do
       user = build_stubbed(:user)
       issue, = build_stubbed_pair(:issue, user:)
       other = build_stubbed(:issue)
-      form = described_class.new(issue:, type: "blocks", other_issue: other)
+      form = build_form(issue:, type: "blocks", other_issue: other)
 
       saved = form.save
 
@@ -137,7 +175,7 @@ RSpec.describe Issues::LinkForm do
       issue, other = build_stubbed_pair(:issue, user:)
       bogus = build(:issues_link, link_type: "bogus")
       allow(Issues::Link).to receive(:new).and_return(bogus)
-      form = described_class.new(issue:, type: "blocks", other_issue: other)
+      form = build_form(issue:, type: "blocks", other_issue: other)
 
       saved = form.save
 
@@ -159,11 +197,11 @@ RSpec.describe Issues::LinkForm do
         source_issue: other,
         target_issue: create(:issue, user: other.user)
       )
-      blocks = described_class.new(issue:, type: "blocks", other_issue: other)
-      blocked_by = described_class.new(
+      blocks = build_form(issue:, type: "blocks", other_issue: other)
+      blocked_by = build_form(
         issue: other, type: "blocked_by", other_issue: issue
       )
-      wrong_side = described_class.new(
+      wrong_side = build_form(
         issue: other, type: "blocks", other_issue: issue
       )
 
@@ -178,10 +216,10 @@ RSpec.describe Issues::LinkForm do
       stored = create(
         :issues_link, :related, source_issue: issue, target_issue: other
       )
-      from_source = described_class.new(
+      from_source = build_form(
         issue:, type: "related", other_issue: other
       )
-      from_target = described_class.new(
+      from_target = build_form(
         issue: other, type: "related", other_issue: issue
       )
 
@@ -194,7 +232,7 @@ RSpec.describe Issues::LinkForm do
       user = create(:user)
       issue, other = create_pair(:issue, user:)
       create(:issues_link, source_issue: issue, target_issue: other)
-      form = described_class.new(issue:, type: "related", other_issue: other)
+      form = build_form(issue:, type: "related", other_issue: other)
 
       expect(form.existing_link).to be_nil
     end
@@ -203,7 +241,7 @@ RSpec.describe Issues::LinkForm do
       user = create(:user)
       issue, other = create_pair(:issue, user:)
       create(:issues_link, source_issue: issue, target_issue: other)
-      form = described_class.new(issue:, type: "bogus", other_issue: other)
+      form = build_form(issue:, type: "bogus", other_issue: other)
 
       expect(form.existing_link).to be_nil
     end

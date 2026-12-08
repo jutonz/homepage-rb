@@ -1,8 +1,8 @@
 require "rails_helper"
 
-RSpec.describe Issues::DescriptionPreviewsController do
+RSpec.describe Issues::MarkdownPreviewsController do
   it "redirects a signed-out visitor to sign in with no HTML" do
-    post(description_preview_path, params: {markdown: "# Secret"})
+    post(markdown_preview_path, params: {markdown: "# Secret"})
 
     expect(response).to redirect_to(new_session_path)
     expect(response.body).not_to include("<h1")
@@ -12,7 +12,7 @@ RSpec.describe Issues::DescriptionPreviewsController do
     user = create(:user)
     login_as(user)
 
-    post(description_preview_path, params: {markdown: "# Hi\n\n- [x] a"})
+    post(markdown_preview_path, params: {markdown: "# Hi\n\n- [x] a"})
 
     expect(response).to have_http_status(:ok)
     expect(page).to have_css(".prose.prose-gray h1", text: "Hi")
@@ -22,7 +22,7 @@ RSpec.describe Issues::DescriptionPreviewsController do
   it "returns an empty body for blank Markdown" do
     login_as(create(:user))
 
-    post(description_preview_path, params: {markdown: "  \n"})
+    post(markdown_preview_path, params: {markdown: "  \n"})
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to eq("")
@@ -31,7 +31,7 @@ RSpec.describe Issues::DescriptionPreviewsController do
   it "returns an empty body when the markdown param is missing" do
     login_as(create(:user))
 
-    post(description_preview_path)
+    post(markdown_preview_path)
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to eq("")

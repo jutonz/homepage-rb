@@ -25,13 +25,15 @@ module Issues
       params(
         issue: Issue,
         type: T.nilable(String),
-        other_issue: T.nilable(Issue)
+        other_issue: T.nilable(Issue),
+        recorder: Issues::ActivityRecorder
       ).void
     end
-    def initialize(issue:, type:, other_issue:)
+    def initialize(issue:, type:, other_issue:, recorder:)
       @issue = issue
       @type = type
       @other_issue = other_issue
+      @recorder = recorder
     end
 
     sig { returns(T::Boolean) }
@@ -39,7 +41,7 @@ module Issues
       return false unless valid?
 
       link = Issues::Link.new(oriented_attributes)
-      return true if link.save
+      return true if @recorder.add_link(link)
 
       link.errors.each do |error|
         errors.add(field_for(error.attribute), error.message)
