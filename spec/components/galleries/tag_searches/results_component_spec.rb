@@ -38,13 +38,14 @@ RSpec.describe Galleries::TagSearches::ResultsComponent, type: :component do
     tag_search = create(:galleries_tag_search, query: "Hello")
     gallery = tag_search.gallery
     tag = create(:galleries_tag, gallery:, name: "Hello World")
+    filter_tag = create(:galleries_tag, gallery:)
     component = described_class.new(tag_search:, mode: :gallery)
 
     with_request_url(
       gallery_path(
         gallery,
         tag_search: {query: tag_search.query},
-        tag_ids: ["3"],
+        tag_ids: [filter_tag.id.to_s],
         select: "true",
         selected_ids: ["7"],
         page: "2"
@@ -60,7 +61,7 @@ RSpec.describe Galleries::TagSearches::ResultsComponent, type: :component do
         page: "2",
         select: "true",
         selected_ids: ["7"],
-        tag_ids: ["3", tag.id.to_s],
+        tag_ids: [filter_tag.id.to_s, tag.id.to_s],
         tag_search: {query: tag_search.query}
       )
     )
