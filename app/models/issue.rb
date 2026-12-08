@@ -50,6 +50,12 @@ class Issue < ApplicationRecord
     dependent: :destroy
   )
   has_many(:issue_labels, class_name: "Issues::IssueLabel")
+  has_many(:comments, class_name: "Issues::Comment", inverse_of: :issue)
+  has_many(
+    :activity_entries,
+    class_name: "Issues::ActivityEntry",
+    inverse_of: :issue
+  )
   has_many(
     :labels,
     -> { merge(Issues::Label.in_name_order) },
@@ -103,7 +109,9 @@ class Issue < ApplicationRecord
 
   sig { params(labels: T::Enumerable[Issues::Label]).returns(T::Boolean) }
   def save_with_labels(labels)
-    saved = transaction do
+    # requires_new keeps the Rollback below effective when a caller wraps
+    # this save in its own transaction.
+    saved = transaction(requires_new: true) do
       self.labels = labels.to_a
       save_with_number.tap { raise(ActiveRecord::Rollback) unless it }
     end

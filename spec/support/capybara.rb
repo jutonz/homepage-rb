@@ -37,6 +37,16 @@ Capybara.register_driver(:playwright_headless) do |app|
   )
 end
 
+Capybara.register_driver(:playwright_tokyo) do |app|
+  Capybara::Playwright::Driver.new(
+    app,
+    **PLAYWRIGHT_OPTS,
+    headless: true,
+    locale: "en-US",
+    timezoneId: "Asia/Tokyo"
+  )
+end
+
 Capybara.register_driver(:playwright_debug) do |app|
   Capybara::Playwright::Driver.new(
     app,

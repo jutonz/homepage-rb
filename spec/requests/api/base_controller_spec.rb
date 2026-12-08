@@ -51,6 +51,17 @@ RSpec.describe Api::BaseController, type: :request do
       expect(json_response).to be_nil
     end
 
+    it "is nil if the token comes under another scheme" do
+      setup_controller
+      token = create(:api_token, user: create(:user))
+      headers = {"Authorization" => "Basic #{token.token}"}
+
+      get("/current_user", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to be_nil
+    end
+
     it "is nil if the token does not belong to a user" do
       setup_controller
       headers = {"Authorization" => "Bearer invalid"}
@@ -95,6 +106,53 @@ RSpec.describe Api::BaseController, type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to be_blank
+    end
+  end
+
+  describe "#current_api_token" do
+    def setup_controller
+      klass = Class.new(described_class) do
+        skip_after_action :verify_authorized
+        def show = render(json: {token: current_api_token&.name})
+      end
+      stub_const("CurrentUsersController", klass)
+    end
+
+    it "is the token the request authenticated with" do
+      setup_controller
+      token = create(:api_token, name: "CLI")
+      headers = {"Authorization" => "Bearer #{token.token}"}
+
+      get("/current_user", headers:)
+
+      expect(json_response).to eql({"token" => "CLI"})
+    end
+
+    it "is nil for a request with no token" do
+      setup_controller
+
+      get("/current_user", headers: {})
+
+      expect(json_response).to eql({"token" => nil})
+    end
+
+    it "is nil for a request that carries a session cookie only" do
+      setup_controller
+      login_as(create(:user))
+
+      get("/current_user", headers: {})
+
+      expect(json_response).to eql({"token" => nil})
+    end
+
+    it "sets no cookie for a token request" do
+      setup_controller
+      token = create(:api_token)
+      headers = {"Authorization" => "Bearer #{token.token}"}
+
+      get("/current_user", headers:)
+
+      expect(response.headers["Set-Cookie"]).to be_nil
     end
   end
 end

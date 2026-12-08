@@ -44,3 +44,5 @@
 <%= render(MarkdownComponent.new(markdown: @issue.description)) %>
 
 <%= render(Issues::LinksComponent.new(issue: @issue)) %>
+
+<%= render(Issues::TimelineComponent.new(issue: @issue, comment: @comment)) %>

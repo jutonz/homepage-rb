@@ -19,66 +19,11 @@ class IssueFormComponent < ApplicationComponent
         <%= form.association(:labels, as: :check_boxes, collection: @labels) %>
       <% end %>
       <%= form.label(:description) %>
-      <div
-        data-controller="markdown-preview"
-        data-markdown-preview-url-value="<%= preview_url %>"
-      >
-        <div role="tablist" class="mb-2 flex gap-1">
-          <button
-            type="button"
-            role="tab"
-            id="issue_description_write_tab"
-            aria-selected="true"
-            aria-controls="issue_description_write"
-            data-markdown-preview-target="writeTab"
-            data-action="click->markdown-preview#write"
-            class="px-3 py-1 text-sm border-b-2 border-blue-600 text-gray-900"
-          >Write</button>
-          <button
-            type="button"
-            role="tab"
-            id="issue_description_preview_tab"
-            aria-selected="false"
-            aria-controls="issue_description_preview"
-            data-markdown-preview-target="previewTab"
-            data-action="click->markdown-preview#preview"
-            class="
-              px-3 py-1 text-sm border-b-2 border-transparent text-gray-500
-            "
-          >Preview</button>
-        </div>
-        <div
-          id="issue_description_write"
-          role="tabpanel"
-          aria-labelledby="issue_description_write_tab"
-          data-markdown-preview-target="writePanel"
-        >
-          <%= form.text_area(
-            :description,
-            rows: 12,
-            class: "w-full resize-y",
-            data: {
-              markdown_preview_target: "input",
-              action: "keydown->submit-shortcut#submit"
-            }
-          ) %>
-        </div>
-        <div
-          id="issue_description_preview"
-          role="tabpanel"
-          aria-labelledby="issue_description_preview_tab"
-          hidden
-          class="min-h-78"
-          data-markdown-preview-target="previewPanel"
-        >
-          <p
-            aria-live="polite"
-            class="text-sm text-gray-500"
-            data-markdown-preview-target="status"
-          ></p>
-          <div data-markdown-preview-target="output"></div>
-        </div>
-      </div>
+      <%= render(
+        MarkdownEditorComponent.new(
+          form:, attribute: :description, id: "issue_description", rows: 12
+        )
+      ) %>
       <%= form.button(:submit, class: "mt-4") %>
     <% end %>
   ERB
@@ -101,11 +46,6 @@ class IssueFormComponent < ApplicationComponent
     return if @issue.persisted?
 
     helpers.project_issues_path(T.must(@issue.project))
-  end
-
-  sig { returns(String) }
-  def preview_url
-    helpers.description_preview_path
   end
 
   sig { returns(T.nilable(String)) }

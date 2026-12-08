@@ -187,6 +187,22 @@ RSpec.describe Api::IssuesController do
   end
 
   describe "create" do
+    it "writes no Activity entry" do
+      user = create(:user)
+      create(:issues_project, user:, key: "InFra")
+
+      post(
+        api_issues_path,
+        params: {project: "infra", title: "Fix it", status: "ready"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(Issue.find_by!(title: "Fix it").status).to eq("ready")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
     it "creates an issue in an owned project in the show shape" do
       user = create(:user)
       project = create(:issues_project, user:, key: "InFra")

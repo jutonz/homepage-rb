@@ -182,3 +182,10 @@ class Issues::LinkPolicy
   end
   def self.scope_for(user); end
 end
+
+class Issues::CommentPolicy
+  sig do
+    params(user: T.nilable(User)).returns(Issues::Comment::PrivateRelation)
+  end
+  def self.scope_for(user); end
+end

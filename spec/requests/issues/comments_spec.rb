@@ -1,0 +1,313 @@
+require "rails_helper"
+
+RSpec.describe Issues::CommentsController do
+  def stream_page
+    Capybara.string(response.body[%r{<template>(.*)</template>}m, 1])
+  end
+
+  describe "create" do
+    it "redirects a signed-out visitor and saves nothing" do
+      issue = create(:issue)
+
+      post(issue_comments_path(issue), params: {comment: {body: "Hi"}})
+
+      expect(response).to redirect_to(new_session_path)
+      expect(Issues::Comment.count).to eq(0)
+    end
+
+    it "swaps the Timeline in place with the rendered Markdown" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      post(
+        issue_comments_path(issue),
+        params: {comment: {body: "**bold**"}},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_timeline">'
+      )
+      comment = Issues::Comment.sole
+      expect(comment.issue).to eq(issue)
+      expect(comment.api_token_name).to be_nil
+      expect(stream_page).to have_css("#issue_timeline strong", text: "bold")
+      expect(issue.activity_entries).to be_empty
+    end
+
+    it "redirects an html request back to the Issue" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      post(issue_comments_path(issue), params: {comment: {body: "Hi"}})
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(Issues::Comment.count).to eq(1)
+    end
+
+    it "saves a Comment of 10,000 characters" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      post(
+        issue_comments_path(issue),
+        params: {comment: {body: "a" * 10_000}}
+      )
+
+      expect(Issues::Comment.count).to eq(1)
+    end
+
+    it "refuses a blank body with 422 and the error at the form" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      post(
+        issue_comments_path(issue),
+        params: {comment: {body: " \n "}},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="new_comment">'
+      )
+      expect(stream_page).to have_text("Body can't be blank")
+      expect(Issues::Comment.count).to eq(0)
+    end
+
+    it "refuses an over-long body with the length message" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      post(
+        issue_comments_path(issue),
+        params: {comment: {body: "a" * 10_001}},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(stream_page).to have_text(
+        "Body is too long (maximum is 10000 characters)"
+      )
+      expect(Issues::Comment.count).to eq(0)
+    end
+
+    it "shows the error on the Issue page for an html request" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+
+      post(issue_comments_path(issue), params: {comment: {body: ""}})
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_text("Body can't be blank")
+      expect(page).to have_css("h2", text: "Timeline")
+    end
+
+    it "answers 404 for another user's Issue and saves nothing" do
+      login_as(create(:user))
+      issue = create(:issue)
+
+      post(issue_comments_path(issue), params: {comment: {body: "Hi"}})
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issues::Comment.count).to eq(0)
+    end
+  end
+
+  describe "show" do
+    it "renders the Comment inside its frame" do
+      user = create(:user)
+      comment = create(:issues_comment, issue: create(:issue, user:))
+      login_as(user)
+
+      get(
+        issue_comment_path(comment.issue, comment),
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/html")
+      expect(page).to have_css(
+        "turbo-frame##{ActionView::RecordIdentifier.dom_id(comment)}"
+      )
+      expect(page).to have_text(comment.body)
+    end
+
+    it "answers 404 for another user's Comment" do
+      login_as(create(:user))
+      comment = create(:issues_comment)
+
+      get(issue_comment_path(comment.issue, comment))
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "answers 404 through an Issue the Comment is not on" do
+      user = create(:user)
+      comment = create(:issues_comment, issue: create(:issue, user:))
+      elsewhere = create(:issue, user:)
+      login_as(user)
+
+      get(issue_comment_path(elsewhere, comment))
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "edit" do
+    it "renders the form with the body in the Comment's frame" do
+      user = create(:user)
+      comment = create(
+        :issues_comment, issue: create(:issue, user:), body: "Old"
+      )
+      login_as(user)
+
+      get(edit_issue_comment_path(comment.issue, comment))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/html")
+      expect(response.body).not_to include("<html")
+      expect(page).to have_css("turbo-frame form textarea", text: "Old")
+      expect(page).to have_button("Save")
+      expect(page).to have_link(
+        "Cancel", href: issue_comment_path(comment.issue, comment)
+      )
+    end
+
+    it "answers 404 for another user's Comment" do
+      login_as(create(:user))
+      comment = create(:issues_comment)
+
+      get(edit_issue_comment_path(comment.issue, comment))
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "update" do
+    it "saves the body and redirects to show with 303" do
+      user = create(:user)
+      comment = create(
+        :issues_comment, issue: create(:issue, user:), body: "Old"
+      )
+      login_as(user)
+
+      patch(
+        issue_comment_path(comment.issue, comment),
+        params: {comment: {body: "New"}}
+      )
+
+      expect(response).to redirect_to(
+        issue_comment_path(comment.issue, comment)
+      )
+      expect(response).to have_http_status(:see_other)
+      expect(comment.reload.body).to eq("New")
+      expect(comment.issue.activity_entries).to be_empty
+    end
+
+    it "refuses a blank body with the form and keeps the old body" do
+      user = create(:user)
+      comment = create(
+        :issues_comment, issue: create(:issue, user:), body: "Old"
+      )
+      login_as(user)
+
+      patch(
+        issue_comment_path(comment.issue, comment),
+        params: {comment: {body: " "}},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.media_type).to eq("text/html")
+      expect(page).to have_text("Body can't be blank")
+      expect(page).to have_css("form")
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "answers 404 for another user's Comment and changes nothing" do
+      login_as(create(:user))
+      comment = create(:issues_comment, body: "Old")
+
+      patch(
+        issue_comment_path(comment.issue, comment),
+        params: {comment: {body: "New"}}
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(comment.reload.body).to eq("Old")
+    end
+  end
+
+  describe "destroy" do
+    it "swaps the Timeline without the Comment and keeps the others" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      bystander = create(:issues_comment, issue:)
+      login_as(user)
+
+      delete(
+        issue_comment_path(issue, comment), headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_timeline">'
+      )
+      item_id = Issues::CommentComponent.item_id(bystander)
+      expect(stream_page).to have_css("##{item_id}")
+      expect(stream_page).to have_css("#issue_timeline li", count: 1)
+      expect(Issues::Comment.all).to eq([bystander])
+      expect(issue.activity_entries).to be_empty
+    end
+
+    it "shows No activity yet. when the last Comment goes" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      login_as(user)
+
+      delete(
+        issue_comment_path(issue, comment), headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_timeline">'
+      )
+      expect(stream_page).to have_text("No activity yet.")
+      expect(Issues::Comment.count).to eq(0)
+    end
+
+    it "redirects an html request to the Issue with 303" do
+      user = create(:user)
+      comment = create(:issues_comment, issue: create(:issue, user:))
+      login_as(user)
+
+      delete(issue_comment_path(comment.issue, comment))
+
+      expect(response).to redirect_to(issue_path(comment.issue))
+      expect(response).to have_http_status(:see_other)
+      expect(Issues::Comment.count).to eq(0)
+    end
+
+    it "answers 404 for another user's Comment and keeps it" do
+      login_as(create(:user))
+      comment = create(:issues_comment)
+
+      delete(issue_comment_path(comment.issue, comment))
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issues::Comment.count).to eq(1)
+    end
+  end
+end

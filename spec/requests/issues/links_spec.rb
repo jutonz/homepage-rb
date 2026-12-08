@@ -342,4 +342,124 @@ RSpec.describe Issues::LinksController do
       expect(Issues::Link.count).to eq(1)
     end
   end
+
+  describe "activity entries" do
+    def timeline_page
+      html = response.body[
+        %r{target="issue_timeline"><template>(.*?)</template>}m, 1
+      ]
+      Capybara.string(html)
+    end
+
+    def sentences(issue)
+      issue.activity_entries.order(:id).map do
+        [it.kind, it.link_reading, it.other_issue_identifier]
+      end
+    end
+
+    it "writes an entry on both Issues when a Blocks link is added" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+
+      expect(sentences(a)).to eq(
+        [["link_added", "Blocks", b.identifier]]
+      )
+      expect(sentences(b)).to eq(
+        [["link_added", "Blocked by", a.identifier]]
+      )
+      expect(a.activity_entries.sole.api_token_name).to be_nil
+    end
+
+    it "writes the same entries when a Blocked by link is added" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(b), params: link_params("blocked_by", a))
+
+      expect(sentences(a)).to eq([["link_added", "Blocks", b.identifier]])
+      expect(sentences(b)).to eq(
+        [["link_added", "Blocked by", a.identifier]]
+      )
+    end
+
+    it "writes Related on both Issues, and nothing for a bystander" do
+      user = create(:user)
+      a, b, c = create_list(:issue, 3, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("related", b))
+
+      expect(sentences(a)).to eq([["link_added", "Related", b.identifier]])
+      expect(sentences(b)).to eq([["link_added", "Related", a.identifier]])
+      expect(c.activity_entries).to be_empty
+    end
+
+    it "writes nothing for a refused link" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "writes removed entries on both Issues when a link is removed" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      delete(issue_link_path(a, link))
+
+      expect(Issues::Link.count).to eq(0)
+      expect(sentences(a)).to eq(
+        [["link_removed", "Blocks", b.identifier]]
+      )
+      expect(sentences(b)).to eq(
+        [["link_removed", "Blocked by", a.identifier]]
+      )
+    end
+
+    it "refreshes the Timeline with the new entry in the stream" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(
+        issue_links_path(a),
+        params: link_params("blocks", b), headers: turbo_stream_headers
+      )
+
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_links">',
+        '<turbo-stream action="replace" target="issue_timeline">'
+      )
+      expect(timeline_page).to have_text(
+        "Added a Blocks link to #{b.identifier}"
+      )
+    end
+
+    it "refreshes the Timeline after a removal" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      delete(issue_link_path(a, link), headers: turbo_stream_headers)
+
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_timeline">'
+      )
+      expect(timeline_page).to have_text(
+        "Removed a Blocks link to #{b.identifier}"
+      )
+    end
+  end
 end

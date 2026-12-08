@@ -51,8 +51,11 @@ class IssuesController < ApplicationController
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
 
     @issue.assign_attributes(issue_params)
+    saved = Issues::ActivityRecorder.new.save(@issue) do
+      @issue.save_with_labels(selected_labels)
+    end
 
-    if @issue.save_with_labels(selected_labels)
+    if saved
       redirect_to(
         issue_path(@issue),
         notice: "Issue was successfully updated."

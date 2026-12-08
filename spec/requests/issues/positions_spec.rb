@@ -361,4 +361,74 @@ RSpec.describe Issues::PositionsController do
       expect(response).to have_http_status(:not_found)
     end
   end
+
+  describe "activity entries" do
+    def entries(issue)
+      issue.activity_entries.map { [it.kind, it.from_value, it.to_value] }
+    end
+
+    it "writes a status entry for a drag to another column" do
+      user, _project, (a, b) = seed
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: b.id, side: "before", status: "in_progress"}
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(entries(a)).to eq(
+        [["status_changed", "Backlog", "In Progress"]]
+      )
+      expect(b.activity_entries).to be_empty
+    end
+
+    it "writes a status entry for a drop on an empty column" do
+      user, _project, (a, b) = seed
+      login_as(user)
+
+      patch(issue_position_path(a), params: {status: "done"})
+
+      expect(response).to have_http_status(:no_content)
+      expect(entries(a)).to eq([["status_changed", "Backlog", "Done"]])
+      expect(b.activity_entries).to be_empty
+    end
+
+    it "writes nothing for a drag inside one column" do
+      user, _project, (a, b) = seed
+      login_as(user)
+
+      patch(issue_position_path(a), params: {target_id: b.id, side: "after"})
+
+      expect(response).to have_http_status(:no_content)
+      expect(a.activity_entries).to be_empty
+    end
+
+    it "writes nothing for a drag that keeps the same status" do
+      user, _project, (a, b) = seed
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: b.id, side: "after", status: "backlog"}
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(a.activity_entries).to be_empty
+    end
+
+    it "writes nothing for a rejected move" do
+      user, _project, (a, b) = seed
+      login_as(user)
+
+      patch(
+        issue_position_path(a),
+        params: {target_id: b.id, side: "sideways", status: "done"}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(a.reload.status).to eq("backlog")
+      expect(a.activity_entries).to be_empty
+    end
+  end
 end

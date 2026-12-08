@@ -403,11 +403,39 @@ class Issue
   end
 
   module GeneratedAssociationMethods
+    # This method is created by ActiveRecord on the `Issue` class because it declared `has_many :activity_entries`.
+    # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
+    sig { returns(::Issues::ActivityEntry::PrivateCollectionProxy) }
+    def activity_entries; end
+
+    sig { params(value: T::Enumerable[::Issues::ActivityEntry]).void }
+    def activity_entries=(value); end
+
+    sig { returns(T::Array[T.untyped]) }
+    def activity_entry_ids; end
+
+    sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
+    def activity_entry_ids=(ids); end
+
     sig { params(args: T.untyped, blk: T.untyped).returns(::Issues::Project) }
     def build_project(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::User) }
     def build_user(*args, &blk); end
+
+    sig { returns(T::Array[T.untyped]) }
+    def comment_ids; end
+
+    sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
+    def comment_ids=(ids); end
+
+    # This method is created by ActiveRecord on the `Issue` class because it declared `has_many :comments`.
+    # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
+    sig { returns(::Issues::Comment::PrivateCollectionProxy) }
+    def comments; end
+
+    sig { params(value: T::Enumerable[::Issues::Comment]).void }
+    def comments=(value); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Issues::Project) }
     def create_project(*args, &blk); end

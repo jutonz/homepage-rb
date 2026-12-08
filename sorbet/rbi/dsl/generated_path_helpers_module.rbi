@@ -28,6 +28,9 @@ module GeneratedPathHelpersModule
   def api_inbox_images_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issue_comments_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issue_links_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -44,9 +47,6 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def api_webhooks_todoist_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def description_preview_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_gallery_book_path(*args); end
@@ -68,6 +68,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def edit_ingredient_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def edit_issue_comment_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_issue_path(*args); end
@@ -226,6 +229,12 @@ module GeneratedPathHelpersModule
   def invitation_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_comment_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_comments_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issue_link_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -245,6 +254,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def labels_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def markdown_preview_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_gallery_book_path(*args); end

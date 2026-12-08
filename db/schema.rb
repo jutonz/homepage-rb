@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -19,6 +19,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
   # Note that some types may not work with other database engines. Be careful if changing database.
   create_enum "galleries_remote_video_download_status", ["pending", "downloading", "completed", "failed"]
   create_enum "galleries_tag_classification", ["none", "subject", "system", "artist"]
+  create_enum "issue_activity_kind", ["status_changed", "pr_url_changed", "link_added", "link_removed"]
   create_enum "issue_link_type", ["Blocks", "Related"]
   create_enum "issue_status", ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
 
@@ -185,6 +186,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.index ["project_id"], name: "index_issues_on_project_id"
     t.index ["user_id"], name: "index_issues_on_user_id"
     t.unique_constraint ["project_id", "position"], deferrable: :immediate, name: "issues_project_id_position_unique"
+  end
+
+  create_table "issues_activity_entries", force: :cascade do |t|
+    t.bigint "issue_id", null: false
+    t.enum "kind", null: false, enum_type: "issue_activity_kind"
+    t.string "from_value"
+    t.string "to_value"
+    t.string "link_reading"
+    t.bigint "other_issue_id"
+    t.string "other_issue_identifier"
+    t.string "api_token_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issue_id"], name: "index_issues_activity_entries_on_issue_id"
+    t.index ["other_issue_id"], name: "index_issues_activity_entries_on_other_issue_id"
+  end
+
+  create_table "issues_comments", force: :cascade do |t|
+    t.bigint "issue_id", null: false
+    t.text "body", null: false
+    t.string "api_token_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issue_id"], name: "index_issues_comments_on_issue_id"
   end
 
   create_table "issues_issue_labels", force: :cascade do |t|
@@ -477,6 +502,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
   add_foreign_key "galleries_tags", "users"
   add_foreign_key "issues", "issues_projects", column: "project_id"
   add_foreign_key "issues", "users"
+  add_foreign_key "issues_activity_entries", "issues", column: "other_issue_id", on_delete: :nullify
+  add_foreign_key "issues_activity_entries", "issues", on_delete: :cascade
+  add_foreign_key "issues_comments", "issues", on_delete: :cascade
   add_foreign_key "issues_issue_labels", "issues", on_delete: :cascade
   add_foreign_key "issues_issue_labels", "issues_labels", column: "label_id", on_delete: :cascade
   add_foreign_key "issues_labels", "users"
