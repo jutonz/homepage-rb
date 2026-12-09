@@ -58,6 +58,9 @@ RSpec.describe "Issue Board", type: :system do
     pw.mouse.move(x + 5, y + 5, steps: 5)
     pw.mouse.move(to_x, to_y, steps: 20)
     pw.mouse.move(to_x, to_y + 1, steps: 2)
+    # SortableJS fallback mode picks the drop place on a 50 ms poll, and
+    # mouseup does not sample again. Hold for two polls before release.
+    sleep(0.1)
     pw.mouse.up
   end
 
