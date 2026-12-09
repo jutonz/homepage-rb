@@ -17,15 +17,7 @@ RSpec.describe "Issue Board", type: :system do
     wait_for_stimulus("issue-board")
   end
 
-  def pw = page.driver.with_playwright_page { it }
-
-  def cdp = pw.context.new_cdp_session(pw)
-
   def issue(title) = Issue.find_by!(title:)
-
-  def box(selector) = pw.locator(selector).first.bounding_box
-
-  def center(box) = [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2]
 
   def card(title) = "[data-issue-id='#{issue(title).id}']"
 
@@ -61,6 +53,17 @@ RSpec.describe "Issue Board", type: :system do
     pw.mouse.up
   end
 
+  def drag_out_and_back(title, over)
+    x, y = center(box(card(title)))
+    target = box(card(over))
+    pw.mouse.move(x, y)
+    pw.mouse.down
+    pw.mouse.move(target["x"] + 20, target["y"] + 5, steps: 20)
+    pw.mouse.move(x, y, steps: 20)
+    pw.mouse.move(x, y + 1, steps: 2)
+    pw.mouse.up
+  end
+
   def drag_to_top_of(title, moving)
     target = box(card(title))
     drag(moving, target["x"] + 20, target["y"] + 5)
@@ -74,13 +77,6 @@ RSpec.describe "Issue Board", type: :system do
   def drag_into(status, moving)
     x, y = center(box(column(status)))
     drag(moving, x, y)
-  end
-
-  def touch(cdp, type, x = nil, y = nil)
-    points = x ? [{x:, y:}] : []
-    cdp.send_message(
-      "Input.dispatchTouchEvent", params: {type:, touchPoints: points}
-    )
   end
 
   def touch_drag(title, to_x, to_y, hold: 0.3)
@@ -199,32 +195,111 @@ RSpec.describe "Issue Board", type: :system do
     expect(titles("backlog")).to eq(%w[A B C])
   end
 
-  it "sends nothing for a drop in the same place", :js do
+  it "sends a before-side request for a drop onto a neighbour", :js do
     data = seed
     open_board(data[:project])
     bodies = record_requests
 
-    x, y = center(box(card("B")))
-    drag("B", x, y)
-    expect(titles("backlog")).to eq(%w[A B C])
     drag_to_top_of("A", "B")
-    expect(titles("backlog")).to eq(%w[B A C])
 
+    expect(titles("backlog")).to eq(%w[B A C])
     expect(settled(1) { bodies.size }).to eq(1)
     expect(bodies.first).to include("side=before")
     expect(order(data[:project])).to eq(%w[R B A C])
     expect(data[:bystander].reload.position).to eq(0)
   end
 
-  it "opens the Issue on a click and not after a drag", :js do
+  it "opens the Issue on the first click after a drag that ends where it began",
+    :js do
     data = seed
     open_board(data[:project])
+    count_clicks
+    x, y = center(box(card("B")))
+    drag("B", x, y)
+    sleep(1)
 
-    drag_to_top_of("R", "B")
+    find(card("A")).click
+
+    expect(release_clicks).to eq(2)
+    expect(page).to have_current_path(issue_path(issue("A")))
+  end
+
+  it "stays on the Board after a reorder within one status", :js do
+    data = seed
+    open_board(data[:project])
+    click_on_release
+
+    drag_to_top_of("A", "C")
+    sleep(1)
+
+    expect(page).to have_current_path(project_path(data[:project]))
+    expect(release_clicks).to eq(1)
+    expect(titles("backlog")).to eq(%w[C A B])
+    expected = %w[R C A B]
+    expect(settled(expected) { order(data[:project]) }).to eq(expected)
+  end
+
+  it "stays on the Board after a drag that ends where it began", :js do
+    data = seed
+    open_board(data[:project])
+    bodies = record_requests
+    click_on_release
+
+    drag_out_and_back("B", "A")
+    sleep(1)
+
+    expect(page).to have_current_path(project_path(data[:project]))
+    expect(release_clicks).to eq(1)
+    expect(titles("backlog")).to eq(%w[A B C])
+    expect(bodies).to eq([])
+  end
+
+  it "stays on the Board and saves after a touch drag", :js do
+    data = seed
+    open_board(data[:project])
+    target = box(card("R"))
+
+    touch_drag("B", target["x"] + 20, target["y"] + 5)
+    sleep(0.5)
 
     expect(page).to have_current_path(project_path(data[:project]))
     expect(titles("ready")).to eq(%w[B R])
+    expect(settled("ready") { issue("B").status }).to eq("ready")
+  end
+
+  it "opens the Issue on a tap after a touch drag", :js do
+    data = seed
+    open_board(data[:project])
+    target = box(card("R"))
+    touch_drag("B", target["x"] + 20, target["y"] + 5)
+    sleep(0.5)
+
+    tap_card(card("A"))
+
+    expect(page).to have_current_path(issue_path(issue("A")))
+  end
+
+  it "opens modified clicks in a new tab and the first plain click after a " \
+    "drag", :js do
+    data = seed
+    open_board(data[:project])
+    click_on_release
+    drag_to_top_of("R", "B")
+    sleep(1)
+    release_click_count = release_clicks
+
+    modified = pw.context.expect_event("page") {
+      pw.locator(card("A")).click(modifiers: [modifier_key])
+    }
+    middle = pw.context.expect_event("page") {
+      pw.locator(card("C")).click(button: "middle")
+    }
     find(card("B")).click
+
+    expect(release_click_count).to eq(1)
+    expect(settled("ready") { issue("B").status }).to eq("ready")
+    expect(modified.url).to end_with(issue_path(issue("A")))
+    expect(middle.url).to end_with(issue_path(issue("C")))
     expect(page).to have_current_path(issue_path(issue("B")))
   end
 
