@@ -24,7 +24,8 @@ module Api
         projects: ::Issues::ProjectPolicy.scope_for(current_user),
         project_key: string_param(:project),
         status: string_param(:status),
-        all: params[:all] == "true"
+        all: params[:all] == "true",
+        search: string_param(:search)
       )
       render(json: {issues: issues.map { |issue| entry(issue) }})
     end

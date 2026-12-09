@@ -221,11 +221,13 @@ module Hprb
       project = nil
       status = nil
       all = false
+      search = nil
       parser = OptionParser.new
       parser.on("--json") { @json = true }
       parser.on("--project KEY") { |value| project = value }
       parser.on("--status LIST") { |value| status = value }
       parser.on("--all") { all = true }
+      parser.on("--search TEXT") { |value| search = value }
       parser.parse!(args)
       reject_extra(args)
       if all && !status.nil?
@@ -235,6 +237,7 @@ module Hprb
       pairs << ["project", project] unless project.nil?
       pairs << ["status", status] unless status.nil?
       pairs << ["all", "true"] if all
+      pairs << ["search", search] unless search.nil?
       path = "/api/issues"
       path = "#{path}?#{URI.encode_www_form(pairs)}" unless pairs.empty?
       client = logged_in_client(Settings.resolve(@env, config_file.read))

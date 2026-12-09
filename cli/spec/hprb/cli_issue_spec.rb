@@ -981,6 +981,36 @@ RSpec.describe Hprb::CLI, "issue" do
       end
     end
 
+    it "prints No issues. when a search matches nothing" do
+      Harness.with_server do |server|
+        env = env_for(server, "empty-list-token")
+
+        outcome = Harness.run(["issue", "list", "--search", "x"], env:)
+
+        expect([outcome.to_a, paths(server)]).to eq(
+          [[0, "No issues.\n", ""], ["/api/issues?search=x"]]
+        )
+      end
+    end
+
+    it "prints the list lines under --search, blank or not" do
+      Harness.with_server do |server|
+        env = env_for(server)
+        lines = "INFRA-12  in_progress  Rotate Äpfel\n" \
+          "HP-3      backlog      Bare\n" \
+          "Ü-1       done         Closed\n"
+
+        outcomes = [["x"], [""]].map do |args|
+          Harness.run(["issue", "list", "--search", *args], env:).to_a
+        end
+
+        expect(outcomes).to eq([[0, lines, ""]] * 2)
+        expect(paths(server)).to eq(
+          ["/api/issues?search=x", "/api/issues?search="]
+        )
+      end
+    end
+
     it "prints JSON for --json in each position" do
       Harness.with_server do |server|
         env = env_for(server)
@@ -1020,18 +1050,26 @@ RSpec.describe Hprb::CLI, "issue" do
           ["issue", "list", "--all"],
           ["issue", "list", "--status", "ready,in_review",
             "--project", "In-fra x"],
-          ["issue", "list", "--all", "--project", "a/b&c=d"]
+          ["issue", "list", "--all", "--project", "a/b&c=d"],
+          ["issue", "list", "--search", "café & 50%"],
+          ["issue", "list", "--search", ""],
+          ["issue", "list", "--search", "x", "--all", "--project", "INFRA"],
+          ["issue", "list", "--search", "x", "--status", "done", "--json"]
         ]
 
         statuses = argvs.map { |argv| Harness.run(argv, env:).status }
 
-        expect(statuses).to eq([0] * 5)
+        expect(statuses).to eq([0] * 9)
         expect(paths(server)).to eq([
           "/api/issues?project=INFRA",
           "/api/issues?status=done",
           "/api/issues?all=true",
           "/api/issues?project=In-fra+x&status=ready%2Cin_review",
-          "/api/issues?project=a%2Fb%26c%3Dd&all=true"
+          "/api/issues?project=a%2Fb%26c%3Dd&all=true",
+          "/api/issues?search=caf%C3%A9+%26+50%25",
+          "/api/issues?search=",
+          "/api/issues?project=INFRA&all=true&search=x",
+          "/api/issues?status=done&search=x"
         ])
       end
     end
@@ -1042,7 +1080,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
         outcomes = [
           ["--all", "--status", "done"], ["extra"], ["--status"],
-          ["--project"], ["--nope"]
+          ["--project"], ["--nope"], ["--search"]
         ].map { |args| Harness.run(["issue", "list", *args], env:).to_a }
 
         expect(outcomes).to eq([
@@ -1050,7 +1088,8 @@ RSpec.describe Hprb::CLI, "issue" do
           [2, "", "hprb: unexpected argument: extra\n"],
           [2, "", "hprb: missing argument: --status\n"],
           [2, "", "hprb: missing argument: --project\n"],
-          [2, "", "hprb: invalid option: --nope\n"]
+          [2, "", "hprb: invalid option: --nope\n"],
+          [2, "", "hprb: missing argument: --search\n"]
         ])
         expect(server.requests).to eq([])
       end

@@ -4,7 +4,6 @@ module Issues
   class PaletteSearch
     ISSUE_LIMIT = 8
     PROJECT_LIMIT = 5
-    IDENTIFIER_SQL = "CONCAT(issues_projects.key, '-', issues.number)"
 
     sig do
       params(
@@ -30,7 +29,7 @@ module Issues
         .joins(:project)
         .includes(:project)
         .where(
-          "#{IDENTIFIER_SQL} ILIKE :like OR issues.title ILIKE :like",
+          "#{::Issue::IDENTIFIER_SQL} ILIKE :like OR issues.title ILIKE :like",
           like:
         )
         .order(exact_identifier_first, created_at: :desc)
@@ -60,7 +59,7 @@ module Issues
     def exact_identifier_first
       Arel.sql(
         ActiveRecord::Base.sanitize_sql_array(
-          ["LOWER(#{IDENTIFIER_SQL}) = LOWER(?) DESC", query]
+          ["LOWER(#{::Issue::IDENTIFIER_SQL}) = LOWER(?) DESC", query]
         )
       )
     end

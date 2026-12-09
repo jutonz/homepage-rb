@@ -1244,7 +1244,7 @@ RSpec.describe Api::IssuesController do
       json_response["issues"].map { it["identifier"] }
     end
 
-    def query_count(headers)
+    def query_count(headers, params: {})
       statements = []
       ignored = %w[SCHEMA TRANSACTION]
       counter = lambda do |_name, _start, _finish, _id, payload|
@@ -1252,7 +1252,7 @@ RSpec.describe Api::IssuesController do
       end
       ActiveSupport::Notifications.subscribed(
         counter, "sql.active_record"
-      ) { get("/api/issues", headers:) }
+      ) { get("/api/issues", params:, headers:) }
       statements.size
     end
 
@@ -1475,6 +1475,157 @@ RSpec.describe Api::IssuesController do
       expect([all, ready, identifiers]).to eql(
         [%w[INFRA-1], [], %w[INFRA-1]]
       )
+    end
+
+    it "searches the user's issues in any letter case" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      create(:issue, user:, project:, title: "Fix Café")
+      create(:issue, user:, project:, title: "Other")
+      create(:issue, project_key: "INFRA", title: "Fix Café")
+      headers = api_headers_for(user)
+
+      get("/api/issues", params: {search: "CAFÉ"}, headers:)
+
+      expect([response.status, identifiers]).to eql([200, %w[INFRA-1]])
+    end
+
+    it "answers an empty list when a search matches nothing" do
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA", title: "Present")
+      headers = api_headers_for(user)
+
+      get("/api/issues", params: {search: "absent"}, headers:)
+
+      expect([response.status, json_response]).to eql(
+        [200, {"issues" => []}]
+      )
+    end
+
+    describe "search with other filters" do
+      def seed_zed_issues(user)
+        infra = create(:issues_project, user:, key: "INFRA")
+        create(:issue, user:, project: infra, title: "Zed", status: :ready)
+        create(:issue, user:, project: infra, title: "Zed", status: :done)
+        create(:issue, user:, project_key: "OTHER", title: "Zed")
+        create(:issue, user:, project: infra, title: "Nope", status: :ready)
+        create(:issue, user:, project: infra, title: "Nope", status: :done)
+      end
+
+      it "hides a closed issue by default" do
+        user = create(:user)
+        seed_zed_issues(user)
+
+        get(
+          "/api/issues",
+          params: {search: "zed"},
+          headers: api_headers_for(user)
+        )
+
+        expect(identifiers).to eql(%w[OTHER-1 INFRA-1])
+      end
+
+      it "shows a closed issue with all" do
+        user = create(:user)
+        seed_zed_issues(user)
+
+        get(
+          "/api/issues",
+          params: {search: "zed", all: "true"},
+          headers: api_headers_for(user)
+        )
+
+        expect(identifiers).to eql(%w[OTHER-1 INFRA-2 INFRA-1])
+      end
+
+      it "narrows by project and status" do
+        user = create(:user)
+        seed_zed_issues(user)
+
+        get(
+          "/api/issues",
+          params: {search: "zed", project: "infra", status: "done"},
+          headers: api_headers_for(user)
+        )
+
+        expect(identifiers).to eql(%w[INFRA-2])
+      end
+
+      it "answers 404 for an unknown project" do
+        user = create(:user)
+        seed_zed_issues(user)
+
+        get(
+          "/api/issues",
+          params: {search: "zed", project: "NOPE"},
+          headers: api_headers_for(user)
+        )
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "answers 422 for an unknown status" do
+        user = create(:user)
+        seed_zed_issues(user)
+
+        get(
+          "/api/issues",
+          params: {search: "zed", status: "nope"},
+          headers: api_headers_for(user)
+        )
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    it "ignores a blank or non-String search" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      create(:issue, user:, project:, title: "One")
+      create(:issue, user:, project:, title: "Two")
+      headers = api_headers_for(user)
+      paths = ["/api/issues?search=", "/api/issues?search=%20%20",
+        "/api/issues?search[]=x", "/api/issues?search[a]=x"]
+
+      results = paths.map do |path|
+        get(path, headers:)
+        identifiers
+      end
+
+      expect(results).to eql([%w[INFRA-2 INFRA-1]] * 4)
+    end
+
+    it "keeps label order under a search" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      issue = create(:issue, user:, title: "Hit")
+      create(:issue, user:, title: "Hit")
+      create(:issue, user:, title: "Miss")
+      %w[c A b].each do |name|
+        label = create(:issues_label, user:, name:)
+        create(:issues_issue_label, issue:, label:)
+      end
+
+      get("/api/issues", params: {search: "hit"}, headers:)
+
+      expect(json_response["issues"].map { it["labels"] }).to eql(
+        [[], %w[A b c]]
+      )
+    end
+
+    it "runs as many queries under a search as without one" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      issue = create(:issue, user:, title: "Hit")
+      create(:issue, user:, title: "Hit")
+      create(:issue, user:, title: "Miss")
+      label = create(:issues_label, user:, name: "A")
+      create(:issues_issue_label, issue:, label:)
+
+      plain = query_count(headers)
+      searched = query_count(headers, params: {search: "hit"})
+
+      expect(searched).to eql(plain)
     end
 
     it "rejects a missing or unknown token" do
