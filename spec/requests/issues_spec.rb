@@ -492,8 +492,8 @@ RSpec.describe IssuesController do
       user = create(:user)
       issue = create(
         :issue,
-        :with_pr_url,
         user:,
+        pr_url: "https://github.com/o/r/pull/7",
         project_key: "INFRA",
         status: :in_progress,
         description: "Some text"
@@ -505,7 +505,7 @@ RSpec.describe IssuesController do
 
       expect(page).to have_css("aside[aria-label='Properties panel']")
       expect(panel).to have_css("span", text: "In Progress")
-      expect(panel).to have_link("Pull request", href: issue.pr_url)
+      expect(panel).to have_link("#7", href: issue.pr_url)
       expect(panel).to have_css(
         "[data-role=branch-name] code.font-mono",
         text: "jutonz/INFRA-3",
@@ -513,7 +513,7 @@ RSpec.describe IssuesController do
       )
       expect(main_column).to have_css(".prose", text: "Some text")
       expect(main_column).not_to have_text("In Progress")
-      expect(main_column).not_to have_link("Pull request")
+      expect(main_column).not_to have_link(href: issue.pr_url)
       expect(main_column).not_to have_css("[data-role=branch-name]")
       expect(page.native.to_html).to match(
         /<h1.*<aside.*<div class="lg:col-span-3.*class="prose/m

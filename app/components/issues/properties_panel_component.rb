@@ -28,7 +28,7 @@ module Issues
           <h2 class="mb-1 text-sm font-medium text-gray-500">Pull request</h2>
           <% if @issue.pr_url %>
             <%= link_to(
-              "Pull request",
+              pr_link_text(@issue.pr_url),
               @issue.pr_url,
               target: "_blank",
               rel: "noopener noreferrer",
@@ -56,6 +56,14 @@ module Issues
     def initialize(issue:)
       @issue = issue
       @labels = T.let(issue.labels.to_a, T::Array[Issues::Label])
+    end
+
+    private
+
+    sig { params(pr_url: String).returns(String) }
+    def pr_link_text(pr_url)
+      number = Issues::GithubPullUrl.number(pr_url)
+      number ? "##{number}" : "Pull request"
     end
   end
 end
