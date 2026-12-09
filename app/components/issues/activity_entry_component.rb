@@ -3,13 +3,81 @@
 module Issues
   class ActivityEntryComponent < ApplicationComponent
     erb_template <<~ERB
-      <li class="py-1 text-sm text-gray-700">
-        <%= sentence %>
-        <span class="text-gray-500">
-          <%= render(RelativeTimeComponent.new(time: @entry.created_at)) %>
-          <% if @entry.api_token_name %>
-            via <%= @entry.api_token_name %>
-          <% end %>
+      <li class="flex items-start gap-2 py-1 text-sm text-gray-700">
+        <% case @entry.kind %>
+        <% when "status_changed" %>
+        <svg viewBox="0 0 16 16" fill="currentColor"
+          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd"
+            d="M10.47 2.22a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1
+              0 1.06l-2.25 2.25a.75.75 0 1
+              1-1.06-1.06l.97-.97H5.75a.75.75 0 0 1
+              0-1.5h5.69l-.97-.97a.75.75 0 0 1 0-1.06Zm-4.94 6a.75.75
+              0 0 1 0 1.06l-.97.97h5.69a.75.75 0 0 1 0
+              1.5H4.56l.97.97a.75.75 0 1 1-1.06
+              1.06l-2.25-2.25a.75.75 0 0 1 0-1.06l2.25-2.25a.75.75 0
+              0 1 1.06 0Z" />
+        </svg>
+        <% when "pr_url_changed" %>
+        <svg viewBox="0 0 16 16" fill="currentColor"
+          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd"
+            d="M4.78 4.97a.75.75 0 0 1 0 1.06L2.81 8l1.97 1.97a.75.75
+              0 1 1-1.06 1.06l-2.5-2.5a.75.75 0 0 1
+              0-1.06l2.5-2.5a.75.75 0 0 1 1.06 0ZM11.22 4.97a.75.75 0
+              0 0 0 1.06L13.19 8l-1.97 1.97a.75.75 0 1 0 1.06
+              1.06l2.5-2.5a.75.75 0 0 0 0-1.06l-2.5-2.5a.75.75 0 0
+              0-1.06 0ZM8.856 2.008a.75.75 0 0 1 .636.848l-1.5
+              10.5a.75.75 0 0 1-1.484-.212l1.5-10.5a.75.75 0 0 1
+              .848-.636Z" />
+        </svg>
+        <% when "link_added" %>
+        <svg viewBox="0 0 16 16" fill="currentColor"
+          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd"
+            d="M8.914 6.025a.75.75 0 0 1 1.06 0 3.5 3.5 0 0 1 0
+              4.95l-2 2a3.5 3.5 0 0 1-5.396-4.402.75.75 0 0 1
+              1.251.827 2 2 0 0 0 3.085 2.514l2-2a2 2 0 0 0
+              0-2.828.75.75 0 0 1 0-1.06Z" />
+          <path fill-rule="evenodd" clip-rule="evenodd"
+            d="M7.086 9.975a.75.75 0 0 1-1.06 0 3.5 3.5 0 0 1
+              0-4.95l2-2a3.5 3.5 0 0 1 5.396 4.402.75.75 0 0
+              1-1.251-.827 2 2 0 0 0-3.085-2.514l-2 2a2 2 0 0 0 0
+              2.828.75.75 0 0 1 0 1.06Z" />
+        </svg>
+        <% when "link_removed" %>
+        <svg viewBox="0 0 16 16" fill="currentColor"
+          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          <path
+            d="M3.28 2.22a.75.75 0 0 0-1.06 1.06l10.5 10.5a.75.75 0 1
+              0 1.06-1.06l-2.999-3a3.5 3.5 0 0 0-.806-3.695.75.75 0 0
+              0-1.06 1.061c.374.374.569.861.584 1.352L7.116
+              6.055l1.97-1.97a2 2 0 0 1 3.208 2.3.75.75 0 0 0
+              1.346.662 3.501 3.501 0 0 0-5.615-4.022l-1.97 1.97L3.28
+              2.22ZM3.705 9.616a.75.75 0 0 0-1.345-.663 3.501 3.501 0
+              0 0 5.615 4.022l.379-.379a.75.75 0 0
+              0-1.061-1.06l-.379.378a2 2 0 0 1-3.209-2.298Z" />
+        </svg>
+        <% when "parent_changed" %>
+        <svg viewBox="0 0 16 16" fill="currentColor"
+          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd"
+            d="M14 13.25a.75.75 0 0 0-.75-.75h-6.5V4.56l.97.97a.75.75
+              0 0 0 1.06-1.06L6.53 2.22a.75.75 0 0 0-1.06 0L3.22
+              4.47a.75.75 0 0 0 1.06 1.06l.97-.97v8.69c0
+              .414.336.75.75.75h7.25a.75.75 0 0 0 .75-.75Z" />
+        </svg>
+        <% else %>
+          <% raise_missing_icon %>
+        <% end %>
+        <span>
+          <%= sentence %>
+          <span class="text-gray-500">
+            <%= render(RelativeTimeComponent.new(time: @entry.created_at)) %>
+            <% if @entry.api_token_name %>
+              via <%= @entry.api_token_name %>
+            <% end %>
+          </span>
         </span>
       </li>
     ERB
@@ -19,6 +87,10 @@ module Issues
     end
 
     private
+
+    def raise_missing_icon
+      raise(ArgumentError, "No icon for kind #{@entry.kind}")
+    end
 
     def sentence
       case @entry.kind

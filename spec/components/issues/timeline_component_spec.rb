@@ -51,6 +51,7 @@ RSpec.describe Issues::TimelineComponent, type: :component do
     expect(items.first).to start_with("Changed the status")
     expect(items.last).to include("Hello there")
     expect(page).to have_css("ol > li turbo-frame", count: 1)
+    expect(page.all("ol > li").last).to have_no_css("> svg")
   end
 
   it "shows the errors of a refused Comment in the form" do

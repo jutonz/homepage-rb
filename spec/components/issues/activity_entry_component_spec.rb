@@ -5,6 +5,11 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     page.find("li").text.squish
   end
 
+  def icon_path_start
+    d = page.find("li > svg path", match: :first)[:d].squish
+    d[/\AM[\d. ]+/].strip
+  end
+
   it "reads a status change as a sentence" do
     entry = build_stubbed(
       :issues_activity_entry, from_value: "Ready", to_value: "In Progress"
@@ -96,12 +101,7 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
   end
 
   it "reads a first parent as set" do
-    entry = build_stubbed(
-      :issues_activity_entry,
-      kind: :parent_changed,
-      from_value: nil,
-      to_value: "WEB-3"
-    )
+    entry = build_stubbed(:issues_activity_entry, :parent_changed)
 
     render_inline(described_class.new(entry:))
 
@@ -112,7 +112,7 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
   it "reads a changed parent with both identifiers" do
     entry = build_stubbed(
       :issues_activity_entry,
-      kind: :parent_changed,
+      :parent_changed,
       from_value: "WEB-3",
       to_value: "WEB-4"
     )
@@ -125,7 +125,7 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
   it "reads a removed parent, naming the old identifier" do
     entry = build_stubbed(
       :issues_activity_entry,
-      kind: :parent_changed,
+      :parent_changed,
       from_value: "WEB-3",
       to_value: nil,
       api_token_name: "CLI"
@@ -147,6 +147,7 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     render_inline(described_class.new(entry:))
 
     expect(page).to have_css("li time", text: "3 minutes ago")
+    expect(page).to have_css("li > span", text: "Changed the status")
     expect(sentence).to end_with("via CLI")
   end
 
@@ -167,5 +168,85 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
 
     expect(page).not_to have_css("li b, li i")
     expect(sentence).to include("<b>x</b>", "via <i>")
+  end
+
+  icon_cases = [
+    ["a status change", "M10.47 2.22", [], {}],
+    ["a first PR URL", "M4.78 4.97", [:pr_url_changed], {}],
+    [
+      "an added Blocks link",
+      "M8.914 6.025",
+      [:link_added],
+      {link_reading: "Blocks"}
+    ],
+    [
+      "a removed Blocks link",
+      "M3.28 2.22",
+      [:link_removed],
+      {link_reading: "Blocks"}
+    ],
+    ["a first parent", "M14 13.25", [:parent_changed], {}]
+  ]
+
+  icon_cases.each do |description, path, traits, attributes|
+    it "shows the matching icon for #{description}" do
+      entry = build_stubbed(:issues_activity_entry, *traits, **attributes)
+
+      render_inline(described_class.new(entry:))
+
+      expect(icon_path_start).to eq(path)
+    end
+  end
+
+  Issues::ActivityEntry.kinds.each_key do |kind|
+    it "keeps the #{kind} icon decorative and titleless" do
+      entry = build_stubbed(:issues_activity_entry, kind:)
+
+      render_inline(described_class.new(entry:))
+
+      expect(page).to have_css("li > svg[aria-hidden='true']", count: 1)
+      expect(page).to have_no_css("li svg title")
+    end
+  end
+
+  it "puts the icon before the sentence" do
+    entry = build_stubbed(:issues_activity_entry, :pr_url_changed)
+
+    render_inline(described_class.new(entry:))
+
+    expect(page.find("li").first(:xpath, "./*")).to eq(page.find("li > svg"))
+  end
+
+  it "keeps the via name beside the icon" do
+    entry = build_stubbed(
+      :issues_activity_entry, :pr_url_changed, api_token_name: "CLI"
+    )
+
+    render_inline(described_class.new(entry:))
+
+    expect(page).to have_css("li > svg")
+    expect(sentence).to end_with("via CLI")
+  end
+
+  it "shows the icon before the plain identifier of a deleted Issue" do
+    entry = build_stubbed(
+      :issues_activity_entry,
+      :link_added,
+      other_issue: nil,
+      other_issue_identifier: "HOME-2"
+    )
+
+    render_inline(described_class.new(entry:))
+
+    expect(icon_path_start).to eq("M8.914 6.025")
+    expect(sentence).to start_with("Added a Blocks link to HOME-2")
+  end
+
+  it "raises for a kind that has no icon" do
+    entry = build_stubbed(:issues_activity_entry)
+    entry.kind = "bogus"
+
+    expect { render_inline(described_class.new(entry:)) }
+      .to raise_error(ArgumentError, "No icon for kind bogus")
   end
 end
