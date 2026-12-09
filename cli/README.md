@@ -204,6 +204,7 @@ HP-3      backlog      Add a footer
 | `--project KEY` | Show only the issues of one project. You can write the key in any letter case. |
 | `--status LIST` | Show only the issues in these statuses, such as `ready` or `ready,in_review`. Use the short names, such as `in_progress`. Done and Cancelled are allowed. |
 | `--all` | Show the issues in every status. |
+| `--search TEXT` | Show only the issues whose title, description or identifier contains the text, in any letter case. It combines with the other flags, so it leaves out closed issues unless you add `--all` or `--status`. |
 
 You cannot give `--all` together with `--status`. When the project key
 or a status is not known, the command prints the error from the server

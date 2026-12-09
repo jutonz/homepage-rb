@@ -231,6 +231,14 @@ user asks for them. A Board shows them.
 
 *Avoid*: "archived", "completed" for this.
 
+**Issue search** — text that narrows an Issue list to the Issues whose
+title, description or Issue identifier contains it, ignoring case. It
+keeps the list's other rules, so it hides closed Issues unless the user
+asks for them.
+
+*Avoid*: "filter" alone; "palette search", which names the Cmd+K
+lookup; "Tag search", which finds tags.
+
 **Board** — the view of one Project's Issues, with one column for each
 Issue status, in Issue status order. A Board shows every Issue of the
 Project, open and closed, in the order the user sets for the Project.

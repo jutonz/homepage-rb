@@ -22,11 +22,12 @@ module Issues
         projects: ActiveRecord::Relation,
         project_key: T.nilable(String),
         status: T.nilable(String),
-        all: T::Boolean
+        all: T::Boolean,
+        search: T.nilable(String)
       ).returns(ActiveRecord::Relation)
     end
-    def self.call(issues:, projects:, project_key:, status:, all:)
-      new(issues:, projects:, project_key:, status:, all:).call
+    def self.call(issues:, projects:, project_key:, status:, all:, search:)
+      new(issues:, projects:, project_key:, status:, all:, search:).call
     end
 
     sig do
@@ -35,21 +36,23 @@ module Issues
         projects: ActiveRecord::Relation,
         project_key: T.nilable(String),
         status: T.nilable(String),
-        all: T::Boolean
+        all: T::Boolean,
+        search: T.nilable(String)
       ).void
     end
-    def initialize(issues:, projects:, project_key:, status:, all:)
+    def initialize(issues:, projects:, project_key:, status:, all:, search:)
       @issues = issues
       @projects = projects
       @project_key = project_key
       @status = status
       @all = all
+      @search = search
     end
 
     sig { returns(ActiveRecord::Relation) }
     def call
-      filter_status(filter_project(@issues))
-        .includes(:project, :labels)
+      filter_search(filter_status(filter_project(@issues)))
+        .preload(:project, :labels)
         .order(created_at: :desc, id: :desc)
     end
 
@@ -85,6 +88,21 @@ module Issues
       raise(UnknownStatus.new(bad)) unless bad.nil?
 
       issues.where(status: fields)
+    end
+
+    sig do
+      params(issues: ActiveRecord::Relation)
+        .returns(ActiveRecord::Relation)
+    end
+    def filter_search(issues)
+      text = @search.to_s.strip
+      return issues if text.empty?
+
+      issues.joins(:project).where(
+        "#{::Issue::IDENTIFIER_SQL} ILIKE :like OR " \
+        "issues.title ILIKE :like OR issues.description ILIKE :like",
+        like: "%#{ActiveRecord::Base.sanitize_sql_like(text)}%"
+      )
     end
   end
 end

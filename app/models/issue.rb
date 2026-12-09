@@ -84,6 +84,8 @@ class Issue < ApplicationRecord
   validate(:project_belongs_to_user)
   validate(:project_unchanged, on: :update)
 
+  IDENTIFIER_SQL = "CONCAT(issues_projects.key, '-', issues.number)"
+
   sig { returns(String) }
   def identifier
     "#{T.must(project).key}-#{number}"
