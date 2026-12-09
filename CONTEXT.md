@@ -218,6 +218,16 @@ to another Project.
 *Avoid*: "issue" for a Linear issue; "ticket", which names a Linear
 issue.
 
+**Properties panel** — the column of an Issue page that shows the
+Issue's Issue status, Project, Labels, pull request and Branch name.
+
+*Avoid*: "sidebar", which names the gallery page's tag control.
+
+**Branch name** — the Git branch name for an Issue's work: the prefix
+`jutonz/` plus the Issue identifier, such as `jutonz/INFRA-3`.
+
+*Avoid*: "branch" alone in prose about an Issue.
+
 **Issue status** — the stage of an Issue's work: Backlog, Ready, In
 Progress, In Review, Done or Cancelled. Each Issue has exactly one, and
 a new Issue starts in Backlog.
