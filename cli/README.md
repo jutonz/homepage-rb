@@ -359,6 +359,11 @@ The specs run under CRuby with the app's specs:
 mise exec -- bin/rspec cli/spec
 ```
 
+`bin/mutate` mutates the lines of `cli/lib/` that a branch changed. It runs
+every spec under `cli/spec/hprb/`, without Rails. Name a spec under
+`cli/spec/hprb/` to run only that spec. Each CLI example has a time limit of
+3 seconds, so a mutation that makes the CLI loop counts as caught.
+
 The parity suite runs each case under CRuby and under the native
 binary, and compares stdout, stderr, and the exit status. Build the
 binary first:

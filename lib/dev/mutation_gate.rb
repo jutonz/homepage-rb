@@ -10,6 +10,9 @@ class MutationGate
   SOURCE = "app"
   CLI = "cli"
   SCRIPTS = "cli/bin"
+  LIBRARY = "cli/lib"
+  LIBRARY_SPECS = "spec/hprb"
+  LIBRARY_BOOT = "lib/hprb/cli.rb"
   TEST_COMMAND = "bundle exec rspec --order defined %{files}"
 
   class Run < T::Struct
@@ -183,14 +186,20 @@ class MutationGate
   end
   def plan(report_dir:, specs:, passthrough:)
     cli_specs, app_specs = specs.partition { it.start_with?("#{CLI}/") }
+    library_specs, script_specs = cli_specs.partition do
+      it.start_with?("#{CLI}/#{LIBRARY_SPECS}/")
+    end
     steps = [
       app_step(File.join(report_dir, "app.json"), app_specs, passthrough),
-      cli_step(File.join(report_dir, "cli.json"), cli_specs, passthrough)
+      cli_step(File.join(report_dir, "cli.json"), script_specs, passthrough),
+      library_step(File.join(report_dir, "cli-lib.json"), library_specs,
+        passthrough)
     ].compact
     return steps unless steps.empty?
 
     [Skip.new(message: "Nothing to mutate: no Ruby changed under " \
-      "#{SOURCE}/ or #{SCRIPTS}/ since #{@base}.", success: true)]
+      "#{SOURCE}/, #{SCRIPTS}/ or #{LIBRARY}/ since #{@base}.",
+      success: true)]
   end
 
   private
@@ -248,6 +257,38 @@ class MutationGate
     argv.concat(passthrough)
     Run.new(source: SCRIPTS, chdir: cli_path("."), argv:, report:,
       prefix: "#{CLI}/")
+  end
+
+  sig do
+    params(
+      report: String,
+      specs: T::Array[String],
+      passthrough: T::Array[String]
+    ).returns(T.nilable(Run))
+  end
+  def library_step(report, specs, passthrough)
+    return if changed_library.empty?
+
+    tests = specs.map { it.delete_prefix("#{CLI}/") }
+    tests = [LIBRARY_SPECS] if tests.empty?
+    argv = ["bundle", "exec", "mutineer", "run",
+      *changed_library.map { it.delete_prefix("#{CLI}/") },
+      "--since", merge_base]
+    tests.each { argv.push("--test", it) }
+    argv.push("--boot", LIBRARY_BOOT, "--format", "json", "--output", report)
+    argv.concat(passthrough)
+    Run.new(source: LIBRARY, chdir: cli_path("."), argv:, report:,
+      prefix: "#{CLI}/")
+  end
+
+  sig { returns(T::Array[String]) }
+  def changed_library
+    @changed_library ||= T.let(
+      changed_files.select do |path|
+        path.start_with?("#{LIBRARY}/") && path.end_with?(".rb")
+      end.sort,
+      T.nilable(T::Array[String])
+    )
   end
 
   sig { returns(T::Array[String]) }

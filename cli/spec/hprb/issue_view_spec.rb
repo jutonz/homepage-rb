@@ -1,6 +1,10 @@
 require_relative "../support/harness"
 
 RSpec.describe Hprb::IssueView do
+  it "gives false, not nil, for an issue that is not a hash" do
+    expect(described_class.valid_entry?(42)).to be(false)
+  end
+
   def issue(**overrides)
     {
       "identifier" => "A-1", "title" => "t", "status" => "backlog",

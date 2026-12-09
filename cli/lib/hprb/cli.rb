@@ -39,7 +39,7 @@ module Hprb
       @stdin = stdin
       @stdout = stdout
       @stderr = stderr
-      @json = false
+      @json = false # mutineer:disable-line return_nil -- read only as a flag
     end
 
     def run(argv)
@@ -147,11 +147,7 @@ module Hprb
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       body = client.get("/api/galleries")
       list = GalleryList.from_response(body, client.origin)
-      if @json
-        @stdout.puts(list.to_json)
-      else
-        list.lines.each { |line| @stdout.puts(line) }
-      end
+      print_lines(list)
     end
 
     def gallery_upload(args)
@@ -167,7 +163,7 @@ module Hprb
       path = "/api/galleries/#{URI.encode_uri_component(gallery)}/images"
       uploaded = []
       begin
-        args.each do |file_path|
+        args.each do |file_path| # mutineer:disable-line collection_method -- dispatch discards the return value
           name = upload_name(file_path)
           id = upload_file(client, path, file_path, name, gallery)
           uploaded << {"file" => name, "id" => id}
@@ -381,7 +377,7 @@ module Hprb
       if @json
         @stdout.puts(result.to_json)
       else
-        result.lines.each { |line| @stdout.puts(line) }
+        result.lines.each { |line| @stdout.puts(line) } # mutineer:disable-line collection_method -- dispatch discards the return value
       end
     end
 
