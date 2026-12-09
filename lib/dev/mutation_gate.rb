@@ -8,10 +8,23 @@ class MutationGate
   extend T::Sig
 
   SOURCE = "app"
+  CLI = "cli"
+  SCRIPTS = "cli/bin"
+  TEST_COMMAND = "bundle exec rspec --order defined %{files}"
 
   class Run < T::Struct
+    extend T::Sig
+
+    const :source, String
+    const :chdir, String
     const :argv, T::Array[String]
     const :report, String
+    const :prefix, String, default: ""
+
+    sig { params(json: String).returns(Verdict) }
+    def verdict(json)
+      MutationGate.verdict(json, prefix:)
+    end
   end
 
   class Skip < T::Struct
@@ -28,10 +41,13 @@ class MutationGate
     const :subject, String
     const :id, String
 
-    sig { params(entry: T::Hash[String, T.untyped]).returns(Mutant) }
-    def self.from_report(entry)
+    sig do
+      params(entry: T::Hash[String, T.untyped], prefix: String)
+        .returns(Mutant)
+    end
+    def self.from_report(entry, prefix = "")
       new(
-        file: entry.fetch("file"),
+        file: "#{prefix}#{entry.fetch("file")}",
         line: entry.fetch("line"),
         operator: entry.fetch("operator"),
         subject: entry.fetch("subject"),
@@ -55,10 +71,14 @@ class MutationGate
     const :id, T.nilable(String)
     const :details, T.nilable(String)
 
-    sig { params(entry: T::Hash[String, T.untyped]).returns(Unscored) }
-    def self.from_report(entry)
+    sig do
+      params(entry: T::Hash[String, T.untyped], prefix: String)
+        .returns(Unscored)
+    end
+    def self.from_report(entry, prefix = "")
+      file = entry.fetch("file")
       new(
-        file: entry.fetch("file"),
+        file: file ? "#{prefix}#{file}" : nil,
         line: entry.fetch("line"),
         status: entry.fetch("status"),
         subject: entry.fetch("subject"),
@@ -125,24 +145,26 @@ class MutationGate
     params(
       root: String,
       base: String,
-      report: String,
+      report_dir: String,
       specs: T::Array[String],
       passthrough: T::Array[String]
-    ).returns(T.any(Run, Skip))
+    ).returns(T::Array[T.any(Run, Skip)])
   end
-  def self.plan(root:, base:, report:, specs: [], passthrough: [])
-    new(root:, base:).plan(report:, specs:, passthrough:)
+  def self.plan(root:, base:, report_dir:, specs: [], passthrough: [])
+    new(root:, base:).plan(report_dir:, specs:, passthrough:)
   end
 
-  sig { params(json: String).returns(Verdict) }
-  def self.verdict(json)
+  sig { params(json: String, prefix: String).returns(Verdict) }
+  def self.verdict(json, prefix: "")
     data = JSON.parse(json)
+    mutants = ->(key) { data.fetch(key).map { Mutant.from_report(it, prefix) } }
     Verdict.new(
-      survivors: data.fetch("survivors").map { Mutant.from_report(it) },
-      uncovered: data.fetch("no_coverage").map { Mutant.from_report(it) },
-      unscored: data.fetch("no_verdict").map { Unscored.from_report(it) },
-      unplaceable: data.fetch("unplaceable").map { Mutant.from_report(it) },
-      ran_at_load: data.fetch("ran_at_load").map { Mutant.from_report(it) }
+      survivors: mutants.call("survivors"),
+      uncovered: mutants.call("no_coverage"),
+      unscored: data.fetch("no_verdict")
+        .map { Unscored.from_report(it, prefix) },
+      unplaceable: mutants.call("unplaceable"),
+      ran_at_load: mutants.call("ran_at_load")
     )
   end
 
@@ -154,16 +176,34 @@ class MutationGate
 
   sig do
     params(
+      report_dir: String,
+      specs: T::Array[String],
+      passthrough: T::Array[String]
+    ).returns(T::Array[T.any(Run, Skip)])
+  end
+  def plan(report_dir:, specs:, passthrough:)
+    cli_specs, app_specs = specs.partition { it.start_with?("#{CLI}/") }
+    steps = [
+      app_step(File.join(report_dir, "app.json"), app_specs, passthrough),
+      cli_step(File.join(report_dir, "cli.json"), cli_specs, passthrough)
+    ].compact
+    return steps unless steps.empty?
+
+    [Skip.new(message: "Nothing to mutate: no Ruby changed under " \
+      "#{SOURCE}/ or #{SCRIPTS}/ since #{@base}.", success: true)]
+  end
+
+  private
+
+  sig do
+    params(
       report: String,
       specs: T::Array[String],
       passthrough: T::Array[String]
-    ).returns(T.any(Run, Skip))
+    ).returns(T.nilable(T.any(Run, Skip)))
   end
-  def plan(report:, specs:, passthrough:)
-    if changed_sources.empty?
-      return Skip.new(message: "Nothing to mutate: no Ruby changed under " \
-        "#{SOURCE}/ since #{@base}.", success: true)
-    end
+  def app_step(report, specs, passthrough)
+    return if changed_sources.empty?
 
     tests = specs.empty? ? default_specs : specs
     if tests.empty?
@@ -175,10 +215,66 @@ class MutationGate
     tests.each { argv.push("--test", it) }
     argv.push("--format", "json", "--output", report)
     argv.concat(passthrough)
-    Run.new(argv:, report:)
+    Run.new(source: SOURCE, chdir: @root, argv:, report:)
   end
 
-  private
+  sig do
+    params(
+      report: String,
+      specs: T::Array[String],
+      passthrough: T::Array[String]
+    ).returns(T.nilable(T.any(Run, Skip)))
+  end
+  def cli_step(report, specs, passthrough)
+    return if changed_scripts.empty?
+
+    tests = specs.map { it.delete_prefix("#{CLI}/") }
+    if tests.empty?
+      missing = changed_scripts.reject { File.file?(cli_path(script_spec(it))) }
+      unless missing.empty?
+        return Skip.new(message: "No spec for #{missing.join(", ")}. Add " \
+          "#{missing.map { "#{CLI}/#{script_spec(it)}" }.join(", ")}.",
+          success: false)
+      end
+      tests = changed_scripts.map { script_spec(it) }
+    end
+
+    argv = ["bundle", "exec", "mutineer", "run",
+      *changed_scripts.map { it.delete_prefix("#{CLI}/") },
+      "--since", merge_base]
+    tests.each { argv.push("--test", it) }
+    argv.push("--test-command", TEST_COMMAND,
+      "--format", "json", "--output", report)
+    argv.concat(passthrough)
+    Run.new(source: SCRIPTS, chdir: cli_path("."), argv:, report:,
+      prefix: "#{CLI}/")
+  end
+
+  sig { returns(T::Array[String]) }
+  def changed_scripts
+    @changed_scripts ||= T.let(
+      changed_files.select do |path|
+        File.dirname(path) == SCRIPTS && ruby_script?(path)
+      end.sort,
+      T.nilable(T::Array[String])
+    )
+  end
+
+  sig { params(path: String).returns(T::Boolean) }
+  def ruby_script?(path)
+    line = File.open(File.join(@root, path), &:gets).to_s
+    line.start_with?("#!") && line.include?("ruby")
+  end
+
+  sig { params(script: String).returns(String) }
+  def script_spec(script)
+    "spec/bin/#{File.basename(script).tr("-", "_")}_spec.rb"
+  end
+
+  sig { params(path: String).returns(String) }
+  def cli_path(path)
+    File.expand_path(path, File.join(@root, CLI))
+  end
 
   sig { returns(T::Array[String]) }
   def default_specs

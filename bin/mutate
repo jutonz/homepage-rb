@@ -7,26 +7,29 @@ root = File.expand_path("..", __dir__)
 separator = ARGV.index("--")
 specs = separator ? ARGV[0...separator] : ARGV
 passthrough = separator ? ARGV[(separator + 1)..] : []
-report = File.join(root, "tmp/mutineer/report.json")
+report_dir = File.join(root, "tmp/mutineer")
 
-plan = MutationGate.plan(root:, base: "main", report:, specs:, passthrough:)
+steps = MutationGate.plan(root:, base: "main", report_dir:, specs:,
+  passthrough:)
 
-if plan.is_a?(MutationGate::Skip)
-  puts(plan.message)
-  exit(plan.success)
+results = steps.map do |step|
+  if step.is_a?(MutationGate::Skip)
+    puts(step.message)
+    next step.success
+  end
+
+  puts("== #{step.source}/")
+  FileUtils.rm_f(step.report)
+  FileUtils.mkdir_p(File.dirname(step.report))
+  mutineer_ok = system({"RAILS_ENV" => "test", "COVERAGE" => nil},
+    *step.argv, chdir: step.chdir)
+  unless File.exist?(step.report)
+    warn("mutineer wrote no report to #{step.report}")
+    next false
+  end
+
+  verdict = step.verdict(File.read(step.report))
+  puts(verdict)
+  verdict.passed? && mutineer_ok
 end
-
-FileUtils.rm_f(plan.report)
-FileUtils.mkdir_p(File.dirname(plan.report))
-mutineer_ok = Dir.chdir(root) do
-  system({"RAILS_ENV" => "test", "COVERAGE" => nil}, *plan.argv)
-end
-
-unless File.exist?(plan.report)
-  warn("mutineer wrote no report to #{plan.report}")
-  exit(1)
-end
-
-verdict = MutationGate.verdict(File.read(plan.report))
-puts(verdict)
-exit(verdict.passed? && mutineer_ok ? 0 : 1)
+exit(results.all?)
