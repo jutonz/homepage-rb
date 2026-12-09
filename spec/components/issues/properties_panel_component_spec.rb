@@ -9,32 +9,42 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     page.all("aside section h2").map { it.text.squish }
   end
 
-  it "names the panel and shows four headings in order" do
+  it "names the panel and shows five headings in order" do
     issue = build_stubbed(:issue)
 
     render_panel(issue)
 
     expect(page).to have_css("aside[aria-label='Properties panel']")
     expect(headings).to eq(
-      ["Properties", "Labels", "Pull request", "Branch"]
+      ["Status", "Project", "Labels", "Pull request", "Branch"]
     )
   end
 
-  it "shows the status pill, then the project as a link" do
-    project = build_stubbed(:issues_project, name: "<b>Web</b>")
-    issue = build_stubbed(:issue, project:, status: :in_progress)
+  it "shows only the status pill in the Status section" do
+    issue = build_stubbed(:issue, status: :in_progress)
 
     render_panel(issue)
 
-    properties = page.first("aside section")
-    expect(properties.all("span, a").map { it.text.squish }).to eq(
-      ["In Progress", "<b>Web</b>"]
-    )
-    expect(properties).to have_link(
-      "<b>Web</b>",
-      href: project_path(project)
-    )
-    expect(properties).not_to have_css("b")
+    status = page.all("aside section")[0]
+    expect(status).to have_css("h2", text: "Status")
+    expect(status).to have_css("span", text: "In Progress")
+    expect(status).not_to have_link
+    expect(status).not_to have_text("None")
+  end
+
+  it "shows only the project link in the Project section" do
+    project = build_stubbed(:issues_project, name: "<b>Web</b>")
+    issue = build_stubbed(:issue, project:)
+
+    render_panel(issue)
+
+    section = page.all("aside section")[1]
+    expect(section).to have_css("h2", text: "Project")
+    expect(section).to have_link("<b>Web</b>", href: project_path(project))
+    expect(section).to have_css("a", count: 1)
+    expect(section).not_to have_css("b")
+    expect(section).not_to have_css("span")
+    expect(section).not_to have_text("None")
   end
 
   it "shows one pill per label" do
@@ -93,7 +103,7 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
 
     render_panel(issue)
 
-    expect(page).to have_css("aside section", count: 4)
+    expect(page).to have_css("aside section", count: 5)
     expect(page).not_to have_css("form, input, select, textarea")
     expect(page).not_to have_link("Edit")
   end
