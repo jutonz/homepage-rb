@@ -5,6 +5,11 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     render_inline(described_class.new(issue:))
   end
 
+  def pull_request_section
+    page.find("h2", text: "Pull request", exact_text: true)
+      .ancestor("section")
+  end
+
   def headings
     page.all("aside section h2").map { it.text.squish }
   end
@@ -64,20 +69,51 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
 
     expect(page).to have_css("section p.text-gray-500", text: "None", count: 2)
     expect(page).not_to have_css("ul")
-    expect(page).not_to have_link("Pull request")
+    expect(pull_request_section).to have_css("p", text: "None")
+    expect(pull_request_section).not_to have_css("a")
   end
 
-  it "links to the PR URL in a new tab" do
-    issue = build_stubbed(:issue, :with_pr_url)
+  it "shows the PR number as a link in a new tab" do
+    url = "https://github.com/o/r/pull/1212"
+    issue = build_stubbed(:issue, pr_url: url)
 
     render_panel(issue)
 
-    expect(page).to have_css(
-      "a[href='#{issue.pr_url}'][target='_blank']" \
-      "[rel='noopener noreferrer']",
-      text: "Pull request"
+    expect(pull_request_section).to have_css(
+      "a[href='#{url}'][target='_blank']" \
+      "[rel='noopener noreferrer']:not([aria-label])",
+      text: "#1212",
+      exact_text: true
     )
-    expect(page).to have_css("section p", text: "None", count: 1)
+    expect(pull_request_section).not_to have_text("None")
+  end
+
+  it "shows Pull request as a link for a URL with no GitHub number" do
+    url = "https://gitlab.com/o/r/-/merge_requests/12"
+    issue = build_stubbed(:issue, pr_url: url)
+
+    render_panel(issue)
+
+    expect(pull_request_section).to have_css(
+      "a[href='#{url}'][target='_blank']" \
+      "[rel='noopener noreferrer']",
+      text: "Pull request",
+      exact_text: true
+    )
+  end
+
+  it "shows Pull request as a link for a URL that URI.parse rejects" do
+    url = "https://a b.com/o/r/pull/12"
+    issue = build_stubbed(:issue, pr_url: url)
+
+    render_panel(issue)
+
+    expect(pull_request_section).to have_css(
+      "a[href='#{url}'][target='_blank']" \
+      "[rel='noopener noreferrer']",
+      text: "Pull request",
+      exact_text: true
+    )
   end
 
   it "shows the branch name in code with a copy button" do
