@@ -206,6 +206,10 @@ The spike compiled each of these and ran it as a native binary:
 - HTTPS with certificate verification, and `JSON.parse` of the body.
 - An `OptionParser` subcommand tree, `File` reads and writes, a config
   file written with mode 0600, `ENV`, and `exit` with a status.
+- A parsed JSON hash that holds an array of hashes. The native binary
+  checks each entry with `is_a?`, copies the known keys, groups the
+  entries with `map`, `uniq`, `select` and `reject`, and writes the array
+  again with `JSON.generate`. It matched CRuby byte for byte.
 - Keyword arguments, `sum(&:size)`, `String#replace`, `format`, `warn`,
   custom exception classes, and `rescue` of a splatted constant list.
 

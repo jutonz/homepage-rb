@@ -9,6 +9,7 @@ require_relative "client"
 require_relative "trust_store"
 require_relative "gallery_list"
 require_relative "issue_list"
+require_relative "issue_links"
 require_relative "issue_view"
 require_relative "project_list"
 require_relative "upload_progress"
@@ -353,7 +354,7 @@ module Hprb
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       path = "/api/issues/#{URI.encode_uri_component(identifier)}"
-      view = IssueView.from_response(client.get(path), client.origin)
+      view = IssueView.from_show_response(client.get(path), client.origin)
       print_lines(view)
     end
 

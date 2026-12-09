@@ -32,7 +32,10 @@ module Api
 
     def show
       issue = authorize(find_issue)
-      render(json: {issue: entry(issue)})
+      links = ::Issues::LinksQuery.call(issue:).map do
+        Issues::LinkEntry.call(type: it.type, other_issue: it.other_issue)
+      end
+      render(json: {issue: entry(issue).merge(links:)})
     end
 
     def update
