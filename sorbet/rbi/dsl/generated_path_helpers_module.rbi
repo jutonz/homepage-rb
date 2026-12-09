@@ -244,6 +244,12 @@ module GeneratedPathHelpersModule
   def issue_links_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_parent_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_parent_search_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issue_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

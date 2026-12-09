@@ -26,6 +26,8 @@ module Issues
         "Changed the status from #{@entry.from_value} to #{@entry.to_value}"
       when "pr_url_changed"
         pr_url_sentence
+      when "parent_changed"
+        parent_sentence
       else
         link_sentence
       end
@@ -42,6 +44,18 @@ module Issues
         safe_join([
           "Changed the PR URL from ", url_link(from), " to ", url_link(to)
         ])
+      end
+    end
+
+    def parent_sentence
+      from = @entry.from_value
+      to = @entry.to_value
+      if from.nil?
+        "Set the parent to #{to}"
+      elsif to.nil?
+        "Removed the parent #{from}"
+      else
+        "Changed the parent from #{from} to #{to}"
       end
     end
 

@@ -38,7 +38,8 @@ module Issues
         status_changed: "status_changed",
         pr_url_changed: "pr_url_changed",
         link_added: "link_added",
-        link_removed: "link_removed"
+        link_removed: "link_removed",
+        parent_changed: "parent_changed"
       },
       validate: true,
       prefix: true

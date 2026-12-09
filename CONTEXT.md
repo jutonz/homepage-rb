@@ -219,7 +219,8 @@ to another Project.
 issue.
 
 **Properties panel** — the column of an Issue page that shows the
-Issue's Issue status, Project, Labels, pull request and Branch name.
+Issue's Issue status, Project, Parent Issue, Labels, pull request and
+Branch name.
 
 *Avoid*: "sidebar", which names the gallery page's tag control.
 
@@ -283,6 +284,19 @@ a reading of Blocks, not a Link type of its own.
 **Related** — the Link type with no direction: two Issues touch the same
 subject.
 
+**Parent Issue** — the Issue that another Issue sits under. The two
+Issues are in the same Project. An Issue has at most one Parent Issue,
+and a chain of Parent Issues never loops.
+
+*Avoid*: "epic"; "Issue link", because a Parent Issue is not a Link
+type.
+
+**Sub-issue** — an Issue that has a Parent Issue. A Sub-issue can be the
+Parent Issue of other Sub-issues, to any depth. When the user deletes a
+Parent Issue, its Sub-issues stay and have no Parent Issue.
+
+*Avoid*: "child", "subtask".
+
 **Linear issue** — a ticket in the HPRB team in Linear, where work on
 this codebase is tracked.
 
@@ -313,9 +327,9 @@ user can edit or delete it. A Comment cannot reply to another Comment.
 
 *Avoid*: "note", "reply".
 
-**Activity entry** — a record of one change to an Issue's status, Issue
-links or PR URL. Nobody can edit it. It keeps the values as they were at
-the time of the change.
+**Activity entry** — a record of one change to an Issue's status, Parent
+Issue, Issue links or PR URL. Nobody can edit it. It keeps the values as
+they were at the time of the change.
 
 *Avoid*: "event", "history item", "audit log".
 

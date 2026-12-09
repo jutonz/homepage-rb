@@ -17,6 +17,45 @@ module Issues
           ) %>
         </section>
         <section>
+          <h2 class="mb-1 text-sm font-medium text-gray-500">Parent</h2>
+          <% if @issue.parent %>
+            <%= link_to(
+              parent_label,
+              helpers.issue_path(@issue.parent),
+              class: "text-sm text-blue-600 hover:text-blue-800"
+            ) %>
+            <%= button_to(
+              "Remove parent",
+              helpers.issue_parent_path(@issue),
+              method: :delete,
+              class: "mt-1 block text-sm text-gray-500"
+            ) %>
+          <% else %>
+            <p class="text-sm text-gray-500">None</p>
+          <% end %>
+          <form
+            action="<%= helpers.issue_parent_search_path(@issue) %>"
+            method="get"
+            data-turbo-frame="<%= parent_results_frame_id %>"
+            data-controller="auto-submit-form"
+            class="mt-2"
+          >
+            <input
+              type="search"
+              name="query"
+              autocomplete="off"
+              aria-label="Find a Parent Issue"
+              data-auto-submit-form-target="query"
+              data-action="input->auto-submit-form#submit"
+              class="w-full min-w-0"
+            >
+          </form>
+          <%= helpers.turbo_frame_tag(
+            Issues::ParentSearchResultsComponent::FRAME_ID,
+            target: "_top"
+          ) %>
+        </section>
+        <section>
           <h2 class="mb-1 text-sm font-medium text-gray-500">Labels</h2>
           <% if @labels.any? %>
             <%= render(Issues::LabelPillsComponent.new(labels: @labels)) %>
@@ -64,6 +103,17 @@ module Issues
     end
 
     private
+
+    sig { returns(String) }
+    def parent_results_frame_id
+      Issues::ParentSearchResultsComponent::FRAME_ID
+    end
+
+    sig { returns(String) }
+    def parent_label
+      parent = T.must(@issue.parent)
+      "#{parent.identifier} #{parent.title}"
+    end
 
     sig { params(pr_url: String).returns(String) }
     def pr_link_text(pr_url)

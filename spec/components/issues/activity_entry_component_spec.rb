@@ -95,6 +95,48 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     expect(page).not_to have_css("li a")
   end
 
+  it "reads a first parent as set" do
+    entry = build_stubbed(
+      :issues_activity_entry,
+      kind: :parent_changed,
+      from_value: nil,
+      to_value: "WEB-3"
+    )
+
+    render_inline(described_class.new(entry:))
+
+    expect(sentence).to start_with("Set the parent to WEB-3")
+    expect(page).not_to have_css("li a")
+  end
+
+  it "reads a changed parent with both identifiers" do
+    entry = build_stubbed(
+      :issues_activity_entry,
+      kind: :parent_changed,
+      from_value: "WEB-3",
+      to_value: "WEB-4"
+    )
+
+    render_inline(described_class.new(entry:))
+
+    expect(sentence).to start_with("Changed the parent from WEB-3 to WEB-4")
+  end
+
+  it "reads a removed parent, naming the old identifier" do
+    entry = build_stubbed(
+      :issues_activity_entry,
+      kind: :parent_changed,
+      from_value: "WEB-3",
+      to_value: nil,
+      api_token_name: "CLI"
+    )
+
+    render_inline(described_class.new(entry:))
+
+    expect(sentence).to start_with("Removed the parent WEB-3")
+    expect(sentence).to end_with("via CLI")
+  end
+
   it "shows the relative time and via name when present" do
     entry = build_stubbed(
       :issues_activity_entry,

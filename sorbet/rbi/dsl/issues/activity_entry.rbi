@@ -465,6 +465,12 @@ class Issues::ActivityEntry
     def kind_link_removed?; end
 
     sig { void }
+    def kind_parent_changed!; end
+
+    sig { returns(T::Boolean) }
+    def kind_parent_changed?; end
+
+    sig { void }
     def kind_pr_url_changed!; end
 
     sig { returns(T::Boolean) }
@@ -595,6 +601,9 @@ class Issues::ActivityEntry
     def kind_link_removed(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def kind_parent_changed(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def kind_pr_url_changed(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
@@ -623,6 +632,9 @@ class Issues::ActivityEntry
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def not_kind_link_removed(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_kind_parent_changed(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def not_kind_pr_url_changed(*args, &blk); end
@@ -1458,6 +1470,9 @@ class Issues::ActivityEntry
     def kind_link_removed(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def kind_parent_changed(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def kind_pr_url_changed(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
@@ -1486,6 +1501,9 @@ class Issues::ActivityEntry
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def not_kind_link_removed(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_kind_parent_changed(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def not_kind_pr_url_changed(*args, &blk); end

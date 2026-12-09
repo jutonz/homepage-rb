@@ -18,14 +18,72 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     page.all("aside section h2").map { it.text.squish }
   end
 
-  it "names the panel and shows five headings in order" do
+  it "names the panel and shows six headings in order" do
     issue = build_stubbed(:issue)
 
     render_panel(issue)
 
     expect(page).to have_css("aside[aria-label='Properties panel']")
     expect(headings).to eq(
-      ["Status", "Project", "Labels", "Pull request", "Branch"]
+      ["Status", "Project", "Parent", "Labels", "Pull request", "Branch"]
+    )
+  end
+
+  def parent_section
+    page.find("h2", text: "Parent", exact_text: true).ancestor("section")
+  end
+
+  it "shows None and no Remove parent button without a parent" do
+    issue = build_stubbed(:issue)
+
+    render_panel(issue)
+
+    expect(parent_section).to have_css("p", text: "None")
+    expect(parent_section).not_to have_button("Remove parent")
+    expect(parent_section).not_to have_link
+  end
+
+  it "shows the parent as one link with its title, and a Remove button" do
+    project = build_stubbed(:issues_project, key: "WEB")
+    parent = build_stubbed(:issue, project:, number: 4, title: "Big <b>one</b>")
+    issue = build_stubbed(:issue, project:, parent:)
+
+    render_panel(issue)
+
+    expect(parent_section).to have_link(
+      "WEB-4 Big <b>one</b>", href: issue_path(parent), count: 1
+    )
+    expect(parent_section).not_to have_css("b")
+    expect(parent_section).not_to have_text("None")
+    form = parent_section.find("form[action='#{issue_parent_path(issue)}']")
+    expect(form[:method]).to eq("post")
+    expect(form).to have_css(
+      "input[name='_method'][value='delete']", visible: :all
+    )
+    expect(form).to have_button("Remove parent")
+  end
+
+  it "wires the picker search to the parent search and its frame" do
+    issue = build_stubbed(:issue)
+
+    render_panel(issue)
+
+    search = parent_section.find("form")
+    expect(search[:action]).to eq(issue_parent_search_path(issue))
+    expect(search[:method]).to eq("get")
+    expect(search[:"data-turbo-frame"]).to eq(
+      Issues::ParentSearchResultsComponent::FRAME_ID
+    )
+    expect(search[:"data-controller"]).to eq("auto-submit-form")
+    expect(search).to have_css(
+      "input[type=search][aria-label='Find a Parent Issue']" \
+      "[name=query][autocomplete=off]" \
+      "[data-auto-submit-form-target=query]" \
+      "[data-action='input->auto-submit-form#submit']"
+    )
+    expect(parent_section).to have_css(
+      "turbo-frame##{Issues::ParentSearchResultsComponent::FRAME_ID}" \
+      "[target='_top']"
     )
   end
 
@@ -63,15 +121,15 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
 
     pills = page.all("ul[aria-label='Labels'] li")
     expect(pills.map { it.text.squish }).to eq(%w[Bug Chore])
-    expect(page).to have_css("section p", text: "None", count: 1)
+    expect(page).to have_css("section p", text: "None", count: 2)
   end
 
-  it "shows a muted None and no pills without labels or a PR URL" do
+  it "shows a muted None and no pills without labels, parent or PR URL" do
     issue = build_stubbed(:issue, pr_url: nil)
 
     render_panel(issue)
 
-    expect(page).to have_css("section p.text-gray-500", text: "None", count: 2)
+    expect(page).to have_css("section p.text-gray-500", text: "None", count: 3)
     expect(page).not_to have_css("ul")
     expect(pull_request_section).to have_css("p", text: "None")
     expect(pull_request_section).not_to have_css("a")
@@ -153,13 +211,20 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     end
   end
 
-  it "holds no form, input or edit control" do
+  it "holds no form, input or edit control outside the Parent section" do
     issue = build_stubbed(:issue, :with_pr_url)
 
     render_panel(issue)
 
-    expect(page).to have_css("aside section", count: 5)
-    expect(page).not_to have_css("form, input, select, textarea")
+    expect(page).to have_css("aside section", count: 6)
+    others = page.all("aside section").reject do
+      it.has_css?("h2", text: "Parent", exact_text: true)
+    end
+    expect(others.size).to eq(5)
+    others.each do |section|
+      expect(section).not_to have_css("form, input, select, textarea")
+    end
+    expect(parent_section).to have_css("form input[type=search]")
     expect(page).not_to have_link("Edit")
   end
 

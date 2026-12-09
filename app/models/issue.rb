@@ -14,19 +14,24 @@
 #  title       :string           not null
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
+#  parent_id   :bigint
 #  project_id  :bigint           not null
 #  user_id     :bigint           not null
 #
 # Indexes
 #
+#  index_issues_on_parent_id              (parent_id)
 #  index_issues_on_project_id             (project_id)
+#  index_issues_on_project_id_and_id      (project_id,id) UNIQUE
 #  index_issues_on_project_id_and_number  (project_id,number) UNIQUE
 #  index_issues_on_user_id                (user_id)
 #
 # Foreign Keys
 #
-#  fk_rails_...  (project_id => issues_projects.id)
-#  fk_rails_...  (user_id => users.id)
+#  fk_issues_parent_same_project  ([project_id, parent_id] => issues[project_id, id])
+#  fk_rails_...                   (parent_id => issues.id) ON DELETE => nullify
+#  fk_rails_...                   (project_id => issues_projects.id)
+#  fk_rails_...                   (user_id => users.id)
 #
 class Issue < ApplicationRecord
   BRANCH_PREFIX = "jutonz/"
@@ -35,6 +40,18 @@ class Issue < ApplicationRecord
 
   belongs_to(:user)
   belongs_to(:project, class_name: "Issues::Project")
+  belongs_to(
+    :parent,
+    class_name: "Issue",
+    optional: true,
+    inverse_of: :sub_issues
+  )
+  has_many(
+    :sub_issues,
+    class_name: "Issue",
+    foreign_key: :parent_id,
+    inverse_of: :parent
+  )
   has_many(
     :source_links,
     class_name: "Issues::Link",
@@ -83,6 +100,8 @@ class Issue < ApplicationRecord
   normalizes(:description, with: -> { it.gsub(/\r\n?/, "\n") })
   validate(:project_belongs_to_user)
   validate(:project_unchanged, on: :update)
+  validate(:parent_in_same_project)
+  validate(:parent_outside_own_tree)
 
   IDENTIFIER_SQL = "CONCAT(issues_projects.key, '-', issues.number)"
 
@@ -99,12 +118,16 @@ class Issue < ApplicationRecord
   sig { returns(T::Boolean) }
   def save_with_number
     return false unless valid?
-    return save! if persisted?
+    return save! unless new_record? || parent_id_changed?
 
     issue_project = T.must(project)
     issue_project.with_lock do
-      self.number = issue_project.take_next_issue_number
-      self.position = issue_project.top_issue_position
+      next false unless valid?
+
+      if new_record?
+        self.number = issue_project.take_next_issue_number
+        self.position = issue_project.top_issue_position
+      end
       save!
     end
   end
@@ -171,6 +194,23 @@ class Issue < ApplicationRecord
   sig { void }
   def project_unchanged
     errors.add(:project, "cannot be changed") if project_id_changed?
+  end
+
+  sig { void }
+  def parent_in_same_project
+    issue_parent = parent
+    return if issue_parent.nil? || issue_parent.project_id == project_id
+
+    errors.add(:parent, "must be in the same Project")
+  end
+
+  sig { void }
+  def parent_outside_own_tree
+    return if parent_id.nil?
+    return unless Issues::DescendantsQuery.call(issue: self)
+      .exists?(id: parent_id)
+
+    errors.add(:parent, "cannot be this Issue or one of its Sub-issues")
   end
 
   sig { void }

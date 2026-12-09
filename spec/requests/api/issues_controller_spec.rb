@@ -24,13 +24,15 @@ RSpec.describe Api::IssuesController do
         "title" => "Fix it",
         "status" => "in_progress",
         "project_key" => "INFRA",
+        "parent" => nil,
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Hello **world**\n- one",
         "labels" => %w[Apple zed],
         "links" => []
       }})
       expect(json_response["issue"].keys).to eql(%w[
-        identifier title status project_key pr_url description labels links
+        identifier title status project_key parent pr_url description labels
+        links
       ])
     end
 
@@ -298,12 +300,13 @@ RSpec.describe Api::IssuesController do
         "title" => "Fix it",
         "status" => "backlog",
         "project_key" => "InFra",
+        "parent" => nil,
         "pr_url" => nil,
         "description" => "",
         "labels" => []
       }})
       expect(json_response["issue"].keys).to eql(%w[
-        identifier title status project_key pr_url description labels
+        identifier title status project_key parent pr_url description labels
       ])
       expect([issue.user, issue.project]).to eql([user, project])
       expect(Issue.pluck(:id)).to contain_exactly(issue.id, other.id)
@@ -330,7 +333,7 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:created)
       expect(json_response.dig("issue", "labels")).to eql(%w[Bug Chore])
       expect(json_response["issue"].keys).to eql(%w[
-        identifier title status project_key pr_url description labels
+        identifier title status project_key parent pr_url description labels
       ])
       expect(Issue.find_by!(title: "L").labels.to_a).to eql([bug, chore])
       expect(Issue.find_by!(title: "L").number).to eql(2)
@@ -744,12 +747,13 @@ RSpec.describe Api::IssuesController do
         "title" => "New",
         "status" => "in_progress",
         "project_key" => "INFRA",
+        "parent" => nil,
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Old",
         "labels" => %w[Bug Chore]
       }})
       expect(json_response["issue"].keys).to eql(%w[
-        identifier title status project_key pr_url description labels
+        identifier title status project_key parent pr_url description labels
       ])
       expect(snapshot(issue)).to eql(before.merge("title" => "New"))
       expect(label_names(issue)).to eql(%w[Bug Chore])
@@ -1373,12 +1377,13 @@ RSpec.describe Api::IssuesController do
         "title" => "Fix it",
         "status" => "in_progress",
         "project_key" => "INFRA",
+        "parent" => nil,
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Hello **world**\n- one",
         "labels" => %w[Apple zed]
       }]})
       expect(json_response["issues"].first.keys).to eql(%w[
-        identifier title status project_key pr_url description labels
+        identifier title status project_key parent pr_url description labels
       ])
     end
 
@@ -1746,6 +1751,315 @@ RSpec.describe Api::IssuesController do
 
       expect(json_response["issues"].size).to eql(7)
       expect(count).to eql(6)
+    end
+
+    it "runs the same number of queries however many issues have parents" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      create(:issue, user:, project:, parent:)
+      few = query_count(headers)
+      3.times do
+        other_parent = create(:issue, user:, project:)
+        create(:issue, user:, project:, parent: other_parent)
+      end
+
+      many = query_count(headers)
+
+      expect(json_response["issues"].size).to eql(8)
+      expect(many).to eql(few)
+    end
+  end
+
+  describe "parent" do
+    def patch_parent(identifier, parent, user:)
+      patch(
+        "/api/issues/#{identifier}",
+        params: {parent:},
+        headers: api_headers_for(user),
+        as: :json
+      )
+    end
+
+    def family(user)
+      parent = create(:issue, user:, project_key: "INFRA")
+      [parent, create(:issue, :sibling_of, sibling: parent)]
+    end
+
+    it "shows the parent identifier in show and the sub-issue's key" do
+      user = create(:user)
+      parent, child = family(user)
+      child.update!(parent:)
+
+      get("/api/issues/#{child.identifier}", headers: api_headers_for(user))
+
+      expect(json_response["issue"]["parent"]).to eql("INFRA-1")
+      expect(json_response["issue"].keys.last).to eql("links")
+    end
+
+    it "sets the parent on update, matching the key's case" do
+      user = create(:user)
+      parent, child = family(user)
+      bystander = create(:issue, user:, project: parent.project)
+
+      patch_parent("infra-2", "infra-1", user:)
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["parent"]).to eql("INFRA-1")
+      expect(child.reload.parent).to eq(parent)
+      expect(bystander.reload.parent_id).to be_nil
+      expect(parent.reload.parent_id).to be_nil
+    end
+
+    it "writes a parent entry marked with the token name" do
+      user = create(:user)
+      parent, child = family(user)
+
+      patch(
+        "/api/issues/#{child.identifier}",
+        params: {parent: parent.identifier},
+        headers: api_headers_for(user, name: "CLI"),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(child.activity_entries.sole).to have_attributes(
+        kind: "parent_changed",
+        from_value: nil,
+        to_value: parent.identifier,
+        api_token_name: "CLI"
+      )
+      expect(parent.activity_entries).to be_empty
+    end
+
+    it "writes entries for status and PR URL changes with the token name" do
+      user = create(:user)
+      issue = create(:issue, user:)
+
+      patch(
+        "/api/issues/#{issue.identifier}",
+        params: {status: "done", pr_url: "https://x.test/1"},
+        headers: api_headers_for(user, name: "CLI"),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(issue.activity_entries.map { [it.kind, it.api_token_name] })
+        .to eq([["status_changed", "CLI"], ["pr_url_changed", "CLI"]])
+    end
+
+    it "writes no entry when nothing tracked changes" do
+      user = create(:user)
+      issue = create(:issue, user:)
+
+      patch(
+        "/api/issues/#{issue.identifier}",
+        params: {title: "Renamed"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(issue.reload.title).to eql("Renamed")
+      expect(Issues::ActivityEntry.count).to eql(0)
+    end
+
+    it "clears the parent with an empty string" do
+      user = create(:user)
+      parent, child = family(user)
+      child.update!(parent:)
+
+      patch_parent(child.identifier, "", user:)
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["parent"]).to be_nil
+      expect(child.reload.parent_id).to be_nil
+      expect(entries(child)).to eql([["parent_changed", "INFRA-1", nil]])
+    end
+
+    it "keeps the parent when the key is absent or null" do
+      user = create(:user)
+      parent, child = family(user)
+      child.update!(parent:)
+      headers = api_headers_for(user)
+
+      patch("/api/issues/INFRA-2", params: {title: "A"}, headers:, as: :json)
+      absent = json_response["issue"]["parent"]
+      patch("/api/issues/INFRA-2", params: {parent: nil}, headers:, as: :json)
+
+      expect([absent, json_response["issue"]["parent"]])
+        .to eql(%w[INFRA-1 INFRA-1])
+      expect(child.reload.parent).to eq(parent)
+      expect(Issues::ActivityEntry.count).to eql(0)
+    end
+
+    it "accepts a closed parent of the same project" do
+      user = create(:user)
+      parent, child = family(user)
+      parent.update!(status: :done)
+
+      patch_parent(child.identifier, parent.identifier, user:)
+
+      expect(response).to have_http_status(:ok)
+      expect(child.reload.parent).to eq(parent)
+    end
+
+    it "refuses an unknown, malformed or foreign parent and changes nothing" do
+      user = create(:user)
+      parent, child = family(user)
+      child.update!(parent:)
+      theirs = create(:issue, project_key: "THEIRS")
+      cases = ["INFRA-99", "junk", theirs.identifier]
+
+      results = cases.map do |value|
+        patch_parent(child.identifier, value, user:)
+        [response.status, json_response]
+      end
+
+      expect(results).to eql(
+        [[422, {"errors" => ["Parent not found"]}]] * 3
+      )
+      expect(child.reload.parent).to eq(parent)
+      expect(Issues::ActivityEntry.count).to eql(0)
+    end
+
+    it "refuses a parent in another project" do
+      user = create(:user)
+      _, child = family(user)
+      other = create(:issue, user:, project_key: "OTHER")
+
+      patch_parent(child.identifier, other.identifier, user:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response["errors"])
+        .to include("Parent must be in the same Project")
+      expect(child.reload.parent_id).to be_nil
+      expect(Issues::ActivityEntry.count).to eql(0)
+    end
+
+    it "refuses the issue itself and any descendant as parent" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      a = create(:issue, user:, project:)
+      b = create(:issue, user:, project:, parent: a)
+      c = create(:issue, user:, project:, parent: b)
+
+      results = [a, b, c].map do |target|
+        patch_parent(a.identifier, target.identifier, user:)
+        [response.status, json_response["errors"]]
+      end
+
+      message = "Parent cannot be this Issue or one of its Sub-issues"
+      expect(results).to eql([[422, [message]]] * 3)
+      expect(a.reload.parent_id).to be_nil
+      expect(Issues::ActivityEntry.count).to eql(0)
+    end
+
+    it "refuses a parent that is not a string and changes nothing" do
+      user = create(:user)
+      parent, child = family(user)
+      child.update!(parent:)
+
+      results = [1, ["INFRA-1"], {"a" => 1}, true, false].map do |value|
+        patch_parent(child.identifier, value, user:)
+        [response.status, json_response["errors"]]
+      end
+
+      expect(results).to eql(
+        [[422, ["Parent must be an Issue identifier"]]] * 5
+      )
+      expect(child.reload.parent).to eq(parent)
+    end
+
+    it "lists the parent error with another field's error and saves nothing" do
+      user = create(:user)
+      _, child = family(user)
+
+      patch(
+        "/api/issues/#{child.identifier}",
+        params: {title: "", parent: "INFRA-99", labels: ["Nope"]},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response["errors"]).to include(
+        "Parent not found", "Title can't be blank", "Unknown Label: Nope"
+      )
+      expect(child.reload.parent_id).to be_nil
+      expect(child.title).not_to eql("")
+    end
+
+    it "creates an issue under a parent and writes no entry" do
+      user = create(:user)
+      parent, = family(user)
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "Sub", parent: parent.identifier},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response["issue"]["parent"]).to eql("INFRA-1")
+      expect(Issue.find_by!(title: "Sub").parent).to eq(parent)
+      expect(Issues::ActivityEntry.count).to eql(0)
+    end
+
+    it "creates an issue with no parent for an empty, null or no value" do
+      user = create(:user)
+      family(user)
+      headers = api_headers_for(user)
+
+      parents = [{parent: ""}, {parent: nil}, {}].map do |extra|
+        post(
+          api_issues_path,
+          params: {project: "INFRA", title: "S"}.merge(extra),
+          headers:,
+          as: :json
+        )
+        [response.status, json_response["issue"].fetch("parent")]
+      end
+
+      expect(parents).to eql([[201, nil]] * 3)
+    end
+
+    it "refuses a bad parent on create and creates nothing" do
+      user = create(:user)
+      family(user)
+      other = create(:issue, user:, project_key: "OTHER")
+      headers = api_headers_for(user)
+      count = Issue.count
+
+      results = ["INFRA-99", other.identifier, 5].map do |value|
+        post(
+          api_issues_path,
+          params: {project: "INFRA", title: "S", parent: value},
+          headers:,
+          as: :json
+        )
+        [response.status, json_response["errors"]]
+      end
+
+      expect(results).to eql([
+        [422, ["Parent not found"]],
+        [422, ["Parent must be in the same Project"]],
+        [422, ["Parent must be an Issue identifier"]]
+      ])
+      expect(Issue.count).to eql(count)
+    end
+
+    it "lists the parent identifier or null for each issue" do
+      user = create(:user)
+      parent, child = family(user)
+      child.update!(parent:)
+
+      get("/api/issues", headers: api_headers_for(user))
+
+      expect(json_response["issues"].to_h { [it["identifier"], it["parent"]] })
+        .to eql({"INFRA-1" => nil, "INFRA-2" => "INFRA-1"})
     end
   end
 end

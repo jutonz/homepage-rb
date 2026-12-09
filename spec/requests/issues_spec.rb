@@ -373,6 +373,52 @@ RSpec.describe IssuesController do
       )
     end
 
+    it "shows a middle Issue its parent and its Sub-issue" do
+      user = create(:user)
+      top = create(:issue, user:, title: "Top")
+      middle = create(:issue, :sibling_of, sibling: top, parent: top)
+      bottom = create(:issue, :sibling_of, sibling: top, parent: middle)
+      login_as(user)
+
+      get(issue_path(middle))
+
+      parent_section = page.find("h2", text: "Parent", exact_text: true)
+        .ancestor("section")
+      expect(parent_section).to have_link(
+        "#{top.identifier} Top", href: issue_path(top)
+      )
+      expect(page.all("section li a").map(&:text)).to eq([bottom.identifier])
+      expect(page).to have_css("h2", text: "Sub-issues", count: 1)
+    end
+
+    it "shows a bottom Issue its parent and no Sub-issues" do
+      user = create(:user)
+      top = create(:issue, user:)
+      middle = create(:issue, :sibling_of, sibling: top, parent: top)
+      bottom = create(:issue, :sibling_of, sibling: top, parent: middle)
+      login_as(user)
+
+      get(issue_path(bottom))
+
+      expect(page).not_to have_css("h2", text: "Sub-issues")
+      expect(page).to have_link(
+        "#{middle.identifier} #{middle.title}", href: issue_path(middle)
+      )
+    end
+
+    it "shows the Sub-issues between the description and the links" do
+      user = create(:user)
+      parent = create(:issue, user:, description: "Body text")
+      create(:issue, user:, project: parent.project, parent:)
+      login_as(user)
+
+      get(issue_path(parent))
+
+      expect(response.body).to match(
+        /prose.*Sub-issues.*id="issue_links"/m
+      )
+    end
+
     it "shows the Timeline below the links" do
       user = create(:user)
       issue = create(:issue, user:)

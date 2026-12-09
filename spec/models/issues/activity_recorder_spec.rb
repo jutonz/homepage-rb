@@ -1,12 +1,6 @@
 require "rails_helper"
 
 RSpec.describe Issues::ActivityRecorder do
-  def entries(issue)
-    issue.activity_entries.order(:id).map do
-      [it.kind, it.from_value, it.to_value]
-    end
-  end
-
   describe "#save" do
     it "writes a status entry with the labels as they read" do
       issue = create(:issue, status: :ready)
@@ -98,6 +92,116 @@ RSpec.describe Issues::ActivityRecorder do
       }.to raise_error(ActiveRecord::RecordInvalid)
 
       expect(Issue.find(issue.id).status).to eq("ready")
+    end
+
+    describe "a parent change" do
+      it "writes a set entry with the new identifier on the sub-issue" do
+        issue = create(:issue)
+        parent = create(:issue, :sibling_of, sibling: issue)
+        bystander = create(:issue, :sibling_of, sibling: issue)
+        issue.parent = parent
+
+        result = described_class.new.save(issue) { issue.save_with_number }
+
+        expect(result).to be(true)
+        expect(entries(issue)).to eq(
+          [["parent_changed", nil, parent.identifier]]
+        )
+        expect(issue.activity_entries.sole.other_issue_id).to be_nil
+        expect(parent.activity_entries).to be_empty
+        expect(bystander.activity_entries).to be_empty
+      end
+
+      it "writes a changed entry with both identifiers" do
+        issue = create(:issue)
+        old = create(:issue, :sibling_of, sibling: issue)
+        fresh = create(:issue, :sibling_of, sibling: issue)
+        issue.update!(parent: old)
+
+        issue.parent = fresh
+        described_class.new.save(issue) { issue.save_with_number }
+
+        expect(entries(issue)).to eq(
+          [["parent_changed", old.identifier, fresh.identifier]]
+        )
+        expect([old, fresh].flat_map(&:activity_entries)).to be_empty
+      end
+
+      it "writes a removed entry naming the old identifier" do
+        issue = create(:issue)
+        old = create(:issue, :sibling_of, sibling: issue)
+        issue.update!(parent: old)
+
+        issue.parent = nil
+        described_class.new.save(issue) { issue.save_with_number }
+
+        expect(entries(issue)).to eq(
+          [["parent_changed", old.identifier, nil]]
+        )
+        expect(old.activity_entries).to be_empty
+      end
+
+      it "writes nothing when the parent stays the same" do
+        issue = create(:issue)
+        parent = create(:issue, :sibling_of, sibling: issue)
+        issue.update!(parent:)
+
+        issue.parent = parent
+        result = described_class.new.save(issue) { issue.save_with_number }
+
+        expect(result).to be(true)
+        expect(entries(issue)).to eq([])
+      end
+
+      it "writes nothing and returns false when the parent is refused" do
+        issue = create(:issue)
+        issue.parent = create(:issue)
+
+        result = described_class.new.save(issue) { issue.save_with_number }
+
+        expect(result).to be(false)
+        expect(Issues::ActivityEntry.count).to eq(0)
+        expect(issue.reload.parent_id).to be_nil
+      end
+
+      it "writes parent after status and PR URL when all change" do
+        issue = create(:issue)
+        parent = create(:issue, :sibling_of, sibling: issue)
+        issue.assign_attributes(
+          status: :done, pr_url: "https://x.test/1", parent:
+        )
+
+        described_class.new.save(issue) { issue.save_with_number }
+
+        expect(entries(issue).map(&:first)).to eq(
+          %w[status_changed pr_url_changed parent_changed]
+        )
+      end
+
+      it "keeps the identifier as written after the parent is deleted" do
+        issue = create(:issue)
+        parent = create(:issue, :sibling_of, sibling: issue)
+        issue.parent = parent
+        described_class.new.save(issue) { issue.save_with_number }
+        identifier = parent.identifier
+
+        parent.destroy!
+
+        expect(entries(issue)).to eq([["parent_changed", nil, identifier]])
+      end
+
+      it "keeps the identifier after the project key changes" do
+        issue = create(:issue)
+        parent = create(:issue, :sibling_of, sibling: issue)
+        issue.parent = parent
+        described_class.new.save(issue) { issue.save_with_number }
+        identifier = parent.identifier
+
+        parent.project.update!(key: "NEW")
+
+        expect(parent.reload.identifier).not_to eq(identifier)
+        expect(entries(issue)).to eq([["parent_changed", nil, identifier]])
+      end
     end
   end
 

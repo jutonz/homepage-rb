@@ -14,19 +14,24 @@ require "rails_helper"
 #  title       :string           not null
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
+#  parent_id   :bigint
 #  project_id  :bigint           not null
 #  user_id     :bigint           not null
 #
 # Indexes
 #
+#  index_issues_on_parent_id              (parent_id)
 #  index_issues_on_project_id             (project_id)
+#  index_issues_on_project_id_and_id      (project_id,id) UNIQUE
 #  index_issues_on_project_id_and_number  (project_id,number) UNIQUE
 #  index_issues_on_user_id                (user_id)
 #
 # Foreign Keys
 #
-#  fk_rails_...  (project_id => issues_projects.id)
-#  fk_rails_...  (user_id => users.id)
+#  fk_issues_parent_same_project  ([project_id, parent_id] => issues[project_id, id])
+#  fk_rails_...                   (parent_id => issues.id) ON DELETE => nullify
+#  fk_rails_...                   (project_id => issues_projects.id)
+#  fk_rails_...                   (user_id => users.id)
 #
 RSpec.describe Issue do
   it { is_expected.to belong_to(:user) }
@@ -73,6 +78,20 @@ RSpec.describe Issue do
     is_expected.to have_many(:activity_entries)
       .class_name("Issues::ActivityEntry")
       .inverse_of(:issue)
+  end
+
+  it do
+    is_expected.to belong_to(:parent)
+      .class_name("Issue")
+      .optional
+      .inverse_of(:sub_issues)
+  end
+
+  it do
+    is_expected.to have_many(:sub_issues)
+      .class_name("Issue")
+      .with_foreign_key(:parent_id)
+      .inverse_of(:parent)
   end
 
   it { is_expected.to validate_presence_of(:title) }
@@ -384,6 +403,48 @@ RSpec.describe Issue do
       expect(other.reload.last_issue_number).to eq(1)
       expect(bystander.reload.number).to eq(1)
     end
+
+    it "takes no Project lock when a persisted save leaves the parent alone" do
+      issue = create(:issue)
+      issue.title = "Renamed"
+
+      statements = sql_during { issue.save_with_number }
+
+      expect(issue.reload.title).to eq("Renamed")
+      expect(statements.grep(/FOR UPDATE/)).to be_empty
+    end
+
+    it "takes the Project lock when a persisted save changes the parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:)
+      child.parent = parent
+
+      statements = sql_during { child.save_with_number }
+
+      expect(child.reload.parent).to eq(parent)
+      expect(statements.grep(/FOR UPDATE/)).not_to be_empty
+    end
+
+    it "runs no descendants query when the Issue has no parent" do
+      issue = create(:issue)
+
+      statements = sql_during { issue.valid? }
+
+      expect(statements.grep(/WITH RECURSIVE/)).to be_empty
+    end
+
+    it "runs the descendants query when the Issue has a parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+
+      statements = sql_during { child.valid? }
+
+      expect(statements.grep(/WITH RECURSIVE/)).not_to be_empty
+    end
   end
 
   it "has a valid factory" do
@@ -668,6 +729,154 @@ RSpec.describe Issue do
       expect(Issues::IssueLabel.where(issue:).pluck(:label_id)).to eq(
         [label.id]
       )
+    end
+  end
+
+  describe "parent" do
+    def errors_for(issue)
+      issue.valid?
+      issue.errors[:parent]
+    end
+
+    it "accepts a parent in the same project" do
+      parent = create(:issue)
+      child = create(:issue, user: parent.user, project: parent.project)
+      child.parent = parent
+      number, position = child.number, child.position
+
+      expect(child).to be_valid
+      expect(child.save_with_number).to be(true)
+      expect(child.reload.slice(:number, :position).values)
+        .to eq([number, position])
+      expect(child.reload.parent).to eq(parent)
+      expect(parent.sub_issues).to eq([child])
+    end
+
+    it "refuses a parent in another project" do
+      user = create(:user)
+      child = create(:issue, user:)
+      other = create(:issue, user:)
+      child.parent = other
+
+      expect(errors_for(child)).to eq(["must be in the same Project"])
+      expect(child.save_with_number).to be(false)
+      expect(child.reload.parent_id).to be_nil
+    end
+
+    it "refuses an issue as its own parent" do
+      issue = create(:issue)
+      issue.parent = issue
+
+      expect(errors_for(issue)).to eq(
+        ["cannot be this Issue or one of its Sub-issues"]
+      )
+    end
+
+    it "refuses a parent that sits under the issue at any depth" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a = create(:issue, user:, project:)
+      b = create(:issue, user:, project:, parent: a)
+      c = create(:issue, user:, project:, parent: b)
+      a.parent = c
+
+      expect(errors_for(a)).to eq(
+        ["cannot be this Issue or one of its Sub-issues"]
+      )
+      expect(a.save_with_number).to be(false)
+      expect(a.reload.parent_id).to be_nil
+    end
+
+    it "accepts a grandparent as the parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a = create(:issue, user:, project:)
+      b = create(:issue, user:, project:, parent: a)
+      c = create(:issue, user:, project:, parent: b)
+
+      c.parent = a
+
+      expect(c).to be_valid
+      expect(c.save_with_number).to be(true)
+      expect(c.reload.parent).to eq(a)
+    end
+
+    it "accepts a sibling as the parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a = create(:issue, user:, project:)
+      b = create(:issue, user:, project:, parent: a)
+      sibling = create(:issue, user:, project:, parent: a)
+
+      b.parent = sibling
+
+      expect(b).to be_valid
+      expect(b.save_with_number).to be(true)
+      expect(b.reload.parent).to eq(sibling)
+    end
+
+    it "accepts an unrelated issue as the parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a = create(:issue, user:, project:)
+      b = create(:issue, user:, project:, parent: a)
+      loose = create(:issue, user:, project:)
+
+      b.parent = loose
+
+      expect(b).to be_valid
+      expect(b.save_with_number).to be(true)
+      expect(b.reload.parent).to eq(loose)
+    end
+
+    it "keeps the Sub-issues and clears their parent on delete" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      bystander = create(:issue, user:, project:)
+
+      parent.destroy!
+
+      expect(child.reload.parent_id).to be_nil
+      expect(Issue.exists?(child.id)).to be(true)
+      expect(bystander.reload.parent_id).to be_nil
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "refuses a self parent in the database" do
+      issue = create(:issue)
+
+      expect {
+        Issue.transaction(requires_new: true) do
+          Issue.where(id: issue.id).update_all(parent_id: issue.id)
+        end
+      }.to raise_error(ActiveRecord::CheckViolation)
+      expect(issue.reload.parent_id).to be_nil
+    end
+
+    it "refuses a parent in another project in the database" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      other = create(:issue, user:)
+
+      expect {
+        Issue.transaction(requires_new: true) do
+          Issue.where(id: issue.id).update_all(parent_id: other.id)
+        end
+      }.to raise_error(ActiveRecord::InvalidForeignKey)
+      expect(issue.reload.parent_id).to be_nil
+    end
+
+    it "allows a parent in the same project in the database" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      other = create(:issue, user:, project:)
+
+      Issue.where(id: issue.id).update_all(parent_id: other.id)
+
+      expect(issue.reload.parent_id).to eq(other.id)
     end
   end
 end
