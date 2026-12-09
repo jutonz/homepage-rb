@@ -17,9 +17,9 @@ RSpec.describe "cli/bin/package-release" do
 
   def package(
     dir, tag, archs: "arm64", version: "0.1.0", args: nil, out: "out",
-    binary_body: nil
+    binary_body: nil, lipo_body: nil
   )
-    shim(dir, "shims/lipo", "echo '#{archs}'")
+    shim(dir, "shims/lipo", lipo_body || "echo '#{archs}'")
     binary = shim(dir, "hprb", binary_body || <<~SH)
       case "$*" in
         "--json --version") echo '{"version":"#{version}"}' ;;
@@ -188,18 +188,37 @@ RSpec.describe "cli/bin/package-release" do
 
   it "rejects a binary that lipo cannot read" do
     Dir.mktmpdir do |dir|
-      shim(dir, "shims/lipo", "echo 'not a Mach-O' >&2; exit 1")
-      binary = shim(dir, "hprb", 'echo \'{"version":"0.1.0"}\'')
-      env = {"PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}"}
-
-      _out, err, status = Open3.capture3(
-        env, script, "cli-v0.1.0", binary, File.join(dir, "out")
-      )
+      _out, err, status = package(dir, "cli-v0.1.0",
+        lipo_body: "echo 'not a Mach-O' >&2; exit 1")
 
       expect([err, status.exitstatus, File.exist?(File.join(dir, "out"))])
         .to eq([
-          "package-release: #{binary} is not an arm64 binary: \n", 1, false
+          "package-release: #{File.join(dir, "hprb")} is not an arm64 " \
+            "binary: \n", 1, false
         ])
+    end
+  end
+
+  it "rejects a binary when lipo fails after it prints" do
+    Dir.mktmpdir do |dir|
+      _out, err, status = package(dir, "cli-v0.1.0",
+        lipo_body: "echo arm64; exit 1")
+
+      expect([err, status.exitstatus]).to eq([
+        "package-release: #{File.join(dir, "hprb")} is not an arm64 " \
+          "binary: \n", 1
+      ])
+    end
+  end
+
+  it "stops when tar fails" do
+    Dir.mktmpdir do |dir|
+      shim(dir, "shims/tar", 'touch "$2"; exit 1')
+
+      _out, _err, status = package(dir, "cli-v0.1.0")
+
+      expect([status.success?,
+        File.exist?(File.join(dir, "out", "hprb.rb"))]).to eq([false, false])
     end
   end
 

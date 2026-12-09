@@ -13,12 +13,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Testing & Quality
 - `mise exec -- bin/rspec` - Run RSpec test suite
 - `mise exec -- bin/standardrb --fix` - Ruby linting and code style (Standard gem)
-- `mise exec -- bin/mutate` - Mutation testing: mutate the `app/` lines this
-  branch changed since its merge-base with `main`, and fail on each surviving,
-  uncovered, or no-verdict (timed out or errored) mutation. Run it before you
-  open a pull request.
+- `mise exec -- bin/mutate` - Mutation testing: mutate the lines of `app/` and
+  of the Ruby scripts in `cli/bin/` that this branch changed since its
+  merge-base with `main`, and fail on each surviving, uncovered, or no-verdict
+  (timed out or errored) mutation. Run it before you open a pull request.
   - `bin/mutate spec/models/user_spec.rb` names the specs to run instead of the
-    default selection. Arguments after `--` go to mutineer.
+    default selection. A named spec may be under `spec/` or `cli/spec/`.
+    Arguments after `--` go to mutineer.
   - Suppress an equivalent mutation inline, with a required reason:
     `# mutineer:disable-line <operator> -- <reason>`
 

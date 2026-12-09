@@ -48,7 +48,8 @@ node_modules/
 
 docs/superpowers/
 
-/.mutineer/
+.mutineer/
+*.mutineer-backup
 
 /mise.local.toml
 
