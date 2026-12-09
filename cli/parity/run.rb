@@ -181,6 +181,9 @@ def cases(urls)
   saved = lambda do |url, token|
     JSON.generate({"url" => url, "api_token" => token})
   end
+  uploaded_a_jpg = (0..10).map { |k|
+    "\rUploading a.jpg: #{k * 10}% (0.0 / 0.0 MB)"
+  }.join + "\n"
   written = {CONFIG => 0o600}
   kept = {CONFIG => 0o640}
   xdg = {XDG_CONFIG => 0o600}
@@ -371,7 +374,7 @@ def cases(urls)
      config: saved.call(dead, "good-token"), status: 1},
     {name: "gallery no subcommand", args: ["gallery"], status: 2,
      stderr: "hprb: usage: hprb gallery <command> [options]\n" \
-             "commands: list\n"},
+             "commands: list, upload\n"},
     {name: "gallery unknown subcommand", args: ["gallery", "frob"],
      status: 2, stderr: "hprb: unknown gallery command: frob\n"},
     {name: "gallery flag first", args: ["gallery", "--json", "list"],
@@ -381,6 +384,127 @@ def cases(urls)
      stderr: "hprb: unexpected argument: extra\n"},
     {name: "gallery list unknown flag", args: ["gallery", "list", "--nope"],
      status: 2, stderr: "hprb: invalid option: --nope\n"},
+    {name: "gallery upload one", args: ["gallery", "upload", "--gallery",
+      "7", "a.jpg"], files: {"a.jpg" => "abc"},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "Uploaded a.jpg as image 42\n"},
+    {name: "gallery upload several", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg", "b.jpg", "c.jpg"],
+     files: {"a.jpg" => "abc", "b.jpg" => "d" * 5000, "c.jpg" => "\x00\xff"},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "Uploaded a.jpg as image 42\nUploaded b.jpg as image 43\n" \
+             "Uploaded c.jpg as image 44\n"},
+    {name: "gallery upload json", args: ["gallery", "upload", "--gallery",
+      "7", "a.jpg", "b.jpg", "--json"],
+     files: {"a.jpg" => "abc", "b.jpg" => "de"},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "{\"images\":[{\"file\":\"a.jpg\",\"id\":42}," \
+             "{\"file\":\"b.jpg\",\"id\":43}]}\n"},
+    {name: "gallery upload json first", args: ["--json", "gallery",
+      "upload", "--gallery", "7", "a.jpg"], files: {"a.jpg" => "abc"},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "{\"images\":[{\"file\":\"a.jpg\",\"id\":42}]}\n"},
+    {name: "gallery upload json later failure", args: ["gallery", "upload",
+      "--gallery", "7", "--json", "a.jpg", "gone.jpg", "b.jpg"],
+     files: {"a.jpg" => "abc", "b.jpg" => "de"},
+     config: saved.call(h, "good-token"), status: 1,
+     stdout: "{\"images\":[{\"file\":\"a.jpg\",\"id\":42}]}\n"},
+    {name: "gallery upload json first failure", args: ["gallery", "upload",
+      "--gallery", "7", "--json", "gone.jpg"],
+     config: saved.call(h, "good-token"), status: 1,
+     stdout: "{\"images\":[]}\n",
+     stderr: "hprb: cannot read gone.jpg (Errno::ENOENT)\n"},
+    {name: "gallery upload missing mid-run", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg", "gone.jpg", "b.jpg"],
+     files: {"a.jpg" => "abc", "b.jpg" => "de"},
+     config: saved.call(h, "good-token"), status: 1,
+     stdout: "Uploaded a.jpg as image 42\n"},
+    {name: "gallery upload directory", args: ["gallery", "upload",
+      "--gallery", "7", "."], config: saved.call(h, "good-token"),
+     status: 1, stderr: "hprb: cannot read . (Errno::EISDIR)\n"},
+    {name: "gallery upload empty file", args: ["gallery", "upload",
+      "--gallery", "7", "e.jpg"], files: {"e.jpg" => ""},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "Uploaded e.jpg as image 42\n"},
+    {name: "gallery upload odd size", args: ["gallery", "upload",
+      "--gallery", "7", "o.jpg"], files: {"o.jpg" => "o" * 1003},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "Uploaded o.jpg as image 42\n"},
+    {name: "gallery upload odd name", args: ["gallery", "upload",
+      "--gallery", "7", "--json", "q\"b\\100%Ä ✓.jpg"],
+     files: {"q\"b\\100%Ä ✓.jpg" => "abc"},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "{\"images\":[{\"file\":\"q\\\"b\\\\100%Ä ✓.jpg\"," \
+             "\"id\":42}]}\n"},
+    {name: "gallery upload env only", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg"], files: {"a.jpg" => "abc"},
+     env: {"HPRB_URL" => h, "HPRB_API_TOKEN" => "good-token"}, status: 0,
+     stdout: "Uploaded a.jpg as image 42\n"},
+    {name: "gallery upload 400", args: ["gallery", "upload", "--gallery",
+      "13", "a.jpg"], files: {"a.jpg" => "abc"},
+     config: saved.call(h, "good-token"), status: 1,
+     stderr: "\rUploading a.jpg: 0% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 10% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 20% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 30% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 40% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 50% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 60% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 70% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 80% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 90% (0.0 / 0.0 MB)" \
+             "\rUploading a.jpg: 100% (0.0 / 0.0 MB)\n" \
+             "hprb: File is not an image\nhprb: File is too large\n"},
+    {name: "gallery upload 404", args: ["gallery", "upload", "--gallery",
+      "99", "a.jpg"], files: {"a.jpg" => "abc"},
+     config: saved.call(h, "good-token"), status: 1},
+    {name: "gallery upload dropped", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg", "b.jpg"],
+     files: {"a.jpg" => "abc", "b.jpg" => "de"},
+     config: saved.call(h, "reset-token"), status: 1},
+    {name: "gallery upload refused", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg"], files: {"a.jpg" => "abc"},
+     config: saved.call(dead, "good-token"), status: 1},
+    {name: "gallery upload bad token", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg"], files: {"a.jpg" => "abc"},
+     config: saved.call(h, "bad"), status: 1},
+    {name: "gallery upload https", args: ["gallery", "upload", "--gallery",
+      "7", "a.jpg"], files: {"a.jpg" => "abc"}, trust: true,
+     config: saved.call(s, "good-token"), status: 0,
+     stdout: "Uploaded a.jpg as image 42\n"},
+    {name: "gallery upload https untrusted", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg"], files: {"a.jpg" => "abc"},
+     config: saved.call(s, "good-token"), status: 1},
+    {name: "gallery upload https dropped", args: ["gallery", "upload",
+      "--gallery", "7", "a.jpg"], files: {"a.jpg" => "abc"}, trust: true,
+     config: saved.call(s, "reset-token"), status: 1},
+    {name: "gallery upload https dropped early", args: ["gallery",
+      "upload", "--gallery", "7", "a.jpg"], files: {"a.jpg" => "abc"},
+     trust: true, config: saved.call(s, "early-reset-token"), status: 1,
+     stdout: "", stderr: "#{uploaded_a_jpg}hprb: cannot reach #{s}: " \
+       "connection lost; the server may have saved a.jpg. Check " \
+       "gallery 7 before you upload it again.\n"},
+    {name: "gallery upload no config", args: ["gallery", "upload",
+      "--gallery", "7", "--json", "a.jpg"], files: {"a.jpg" => "abc"},
+     status: 1, stdout: "",
+     stderr: "hprb: not logged in; run hprb login\n"},
+    {name: "gallery upload no gallery", args: ["gallery", "upload", "a.jpg"],
+     config: saved.call(h, "good-token"), status: 2, stdout: "",
+     stderr: "hprb: usage: hprb gallery upload --gallery ID FILE...\n"},
+    {name: "gallery upload empty gallery", args: ["gallery", "upload",
+      "--gallery", "", "a.jpg"], config: saved.call(h, "good-token"),
+     status: 2, stdout: "",
+     stderr: "hprb: usage: hprb gallery upload --gallery ID FILE...\n"},
+    {name: "gallery upload no files", args: ["gallery", "upload",
+      "--json", "--gallery", "7"], config: saved.call(h, "good-token"),
+     status: 2, stdout: "",
+     stderr: "hprb: usage: hprb gallery upload --gallery ID FILE...\n"},
+    {name: "gallery upload gallery without value", args: ["gallery",
+      "upload", "--gallery"], status: 2, stdout: "",
+     stderr: "hprb: missing argument: --gallery\n"},
+    {name: "gallery upload unknown flag", args: ["gallery", "upload",
+      "--nope"], status: 2, stdout: "",
+     stderr: "hprb: invalid option: --nope\n"},
     {name: "issue view", args: ["issue", "view", "INFRA-1"],
      config: saved.call(h, "good-token"), status: 0},
     {name: "issue view json", args: ["issue", "view", "INFRA-1", "--json"],

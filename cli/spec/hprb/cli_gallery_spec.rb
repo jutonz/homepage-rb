@@ -188,7 +188,7 @@ RSpec.describe Hprb::CLI, "gallery" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: usage: hprb gallery <command> [options]\n" \
-        "commands: list\n"
+        "commands: list, upload\n"
     ])
   end
 

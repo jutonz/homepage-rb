@@ -58,6 +58,11 @@ module Parity
       {"key" => "HP", "name" => "Homepage"}
     ]
     PROJECTS_PATH = "/api/issues/projects"
+    IMAGES_PATH = %r{\A/api/galleries/([^/]+)/images\z}
+    IMAGE_FIRST_ID = 42
+    IMAGE_GALLERY = "7"
+    REFUSING_GALLERY = "13"
+    IMAGE_ERRORS = ["File is not an image", "File is too large"]
     RECORDED_HEADERS = [
       "authorization", "accept", "cookie", "content-type", "content-length"
     ]
@@ -104,9 +109,10 @@ module Parity
         headers[name.downcase] = value.to_s.strip
       end
       verb, path = request_line.split
-      body = socket.read(headers["content-length"].to_i).to_s
-      record(verb, path, headers, body)
       token = headers["authorization"].to_s.delete_prefix("Bearer ")
+      body = socket.read(headers["content-length"].to_i).to_s
+      return reset_without_close_notify(socket) if token == "early-reset-token"
+      record(verb, path, headers, body)
       return reset(socket) if token == "reset-token"
       status, type, body = if verb == "POST"
         post_route(token, path, body)
@@ -130,6 +136,8 @@ module Parity
 
     def post_route(token, path, body)
       return route(token, path) unless token == "good-token"
+      images = IMAGES_PATH.match(path)
+      return images_route(images[1], body) if images
       return route(token, path) unless path == ISSUES_PATH
       fields = JSON.parse(body)
       if fields["project"] == "NOPE"
@@ -152,6 +160,35 @@ module Parity
         "description" => fields.fetch("description", "")
       }
       ["201 Created", "application/json", JSON.generate({"issue" => issue})]
+    end
+
+    def images_route(gallery, body)
+      case gallery
+      when IMAGE_GALLERY then image_created(body)
+      when REFUSING_GALLERY
+        ["400 Bad Request", "application/json",
+          JSON.generate({"errors" => IMAGE_ERRORS})]
+      else
+        ["404 Not Found", "application/json",
+          JSON.generate({"status" => 404, "error" => "Not Found"})]
+      end
+    end
+
+    def image_created(body)
+      return ["400 Bad Request", "text/plain", "bad body"] unless
+        multipart_file?(body)
+      uploads = @requests.count do |request|
+        request[:verb] == "POST" && IMAGES_PATH.match?(request[:path])
+      end
+      id = IMAGE_FIRST_ID + uploads - 1
+      ["201 Created", "application/json", JSON.generate({"id" => id})]
+    end
+
+    def multipart_file?(body)
+      opening = body.lines.first.to_s.chomp
+      opening.start_with?("--") &&
+        body.include?("Content-Disposition: form-data; name=\"file\"; ") &&
+        body.end_with?("\r\n#{opening}--\r\n")
     end
 
     def patch_route(token, path, body)
@@ -180,6 +217,12 @@ module Parity
       linger = [1, 0].pack("ii")
       socket.setsockopt(Socket::SOL_SOCKET, Socket::SO_LINGER, linger)
       socket.close
+    end
+
+    def reset_without_close_notify(socket)
+      io = socket.to_io
+      io.setsockopt(Socket::SOL_SOCKET, Socket::SO_LINGER, [1, 0].pack("ii"))
+      io.close
     end
 
     def list_reply(token, path)

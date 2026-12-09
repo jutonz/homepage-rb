@@ -62,6 +62,7 @@ the token only when that request succeeds. The config file is
 | `login`  | Check an API token and save it with the URL.   |
 | `whoami` | Show the URL and the email of the token owner. |
 | `gallery list` | List the id and name of your visible galleries. |
+| `gallery upload` | Upload files to one of your galleries. |
 | `issue create` | Create an issue in one of your projects. |
 | `issue list` | List your open issues, newest first. |
 | `issue update` | Change the title, status, PR URL or description of an issue. |
@@ -92,6 +93,49 @@ prints one line with the `id` and `name` of each gallery:
 ```json
 {"galleries":[{"id":7,"name":"Holiday"},{"id":1234,"name":"Pets"}]}
 ```
+
+### Gallery upload
+
+`gallery upload --gallery ID FILE...` uploads each file to the gallery
+with that id. It uploads the files one at a time, in the order that you
+give them, and it reads each file from disk as it sends it. For each file
+that it uploads, it prints the base name and the id of the new image:
+
+```sh
+$ hprb gallery upload --gallery 7 sunset.jpg harbor.jpg
+Uploaded sunset.jpg as image 42
+Uploaded harbor.jpg as image 43
+```
+
+While a file uploads, it shows progress on stderr, in steps of 10%:
+
+```
+Uploading sunset.jpg: 40% (1.6 / 4.0 MB)
+```
+
+The size is the size of the whole request, a little more than the file.
+It shows progress also with `--json`.
+
+| Flag | What it does |
+| ---- | ------------ |
+| `--gallery ID` | The gallery to upload to. Required. |
+| `--json` | Print one line at the end, with the `file` and `id` of each upload, and no `Uploaded` lines. |
+
+```json
+{"images":[{"file":"sunset.jpg","id":42},{"file":"harbor.jpg","id":43}]}
+```
+
+The command stops at the first file that fails and exits with status 1.
+It does not try the files after it. With `--json`, it still prints the
+files that uploaded before the failure, and the error goes to stderr as
+plain text. A bad usage prints nothing on stdout.
+
+When the connection drops or times out after the request started, the
+server may already have the file. The error then ends with
+`the server may have saved NAME. Check gallery ID before you upload it
+again.` Check the gallery before you upload the file again, or you can
+create a duplicate. A failure before the connection opens, such as a
+refused connection or an untrusted certificate, does not add this note.
 
 ### Issue create
 
