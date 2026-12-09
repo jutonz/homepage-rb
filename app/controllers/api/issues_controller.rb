@@ -42,20 +42,13 @@ module Api
       issue = authorize(find_issue)
       issue.assign_attributes(update_attributes)
       resolved = resolve_labels(params[:labels])
-      saved = if resolved.nil?
-        issue.save_with_number
-      else
-        resolved.errors.empty? && issue.save_with_labels(resolved.labels)
-      end
+      parent = resolve_parent
+      issue.parent = parent.parent if parent.change
+      saved = parent.errors.empty? && save_update(issue, resolved)
       if saved
         render(json: {issue: entry(issue)})
       else
-        issue.validate
-        resolved&.errors&.each { issue.errors.add(:base, it) }
-        render(
-          json: {errors: issue.errors.full_messages},
-          status: :unprocessable_content
-        )
+        render_refusal(issue, (resolved&.errors || []) + parent.errors)
       end
     end
 
@@ -65,19 +58,44 @@ module Api
         labels: ::Issues::LabelPolicy.scope_for(current_user),
         names: params.fetch(:labels, [])
       )
-      if resolved.errors.empty? && issue.save_with_labels(resolved.labels)
+      parent = resolve_parent
+      issue.parent = parent.parent
+      if resolved.errors.empty? && parent.errors.empty? &&
+          issue.save_with_labels(resolved.labels)
         render(json: {issue: entry(issue)}, status: :created)
       else
-        issue.validate
-        resolved.errors.each { issue.errors.add(:base, it) }
-        render(
-          json: {errors: issue.errors.full_messages},
-          status: :unprocessable_content
-        )
+        render_refusal(issue, resolved.errors + parent.errors)
       end
     end
 
     private
+
+    def save_update(issue, resolved)
+      recorder = ::Issues::ActivityRecorder.new(token: current_api_token)
+      recorder.save(issue) do
+        if resolved.nil?
+          issue.save_with_number
+        else
+          resolved.errors.empty? && issue.save_with_labels(resolved.labels)
+        end
+      end
+    end
+
+    def render_refusal(issue, extra_errors)
+      issue.validate
+      extra_errors.each { issue.errors.add(:base, it) }
+      render(
+        json: {errors: issue.errors.full_messages},
+        status: :unprocessable_content
+      )
+    end
+
+    def resolve_parent
+      ::Issues::ParentParamQuery.call(
+        issues: IssuePolicy.scope_for(current_user),
+        value: params[:parent]
+      )
+    end
 
     def find_issue
       ::Issues::IdentifierQuery.call(
@@ -126,6 +144,7 @@ module Api
         title: issue.title,
         status: issue.status,
         project_key: issue.project.key,
+        parent: issue.parent&.identifier,
         pr_url: issue.pr_url,
         description: issue.description,
         labels: issue.labels.map(&:name)

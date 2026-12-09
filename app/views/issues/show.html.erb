@@ -28,6 +28,8 @@
   <div class="lg:col-span-3">
     <%= render(MarkdownComponent.new(markdown: @issue.description)) %>
 
+    <%= render(Issues::SubIssuesComponent.new(issue: @issue)) %>
+
     <%= render(Issues::LinksComponent.new(issue: @issue)) %>
 
     <%= render(

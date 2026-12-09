@@ -54,6 +54,8 @@ Rails.application.routes.draw do
       resources(:links, only: %i[create destroy])
       resources(:comments, only: %i[show create edit update destroy])
       resource(:link_search, only: :show)
+      resource(:parent, only: %i[update destroy])
+      resource(:parent_search, only: :show)
     end
   end
   scope(module: :issues) do

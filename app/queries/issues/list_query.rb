@@ -52,7 +52,7 @@ module Issues
     sig { returns(ActiveRecord::Relation) }
     def call
       filter_search(filter_status(filter_project(@issues)))
-        .preload(:project, :labels)
+        .preload(:project, :labels, parent: :project)
         .order(created_at: :desc, id: :desc)
     end
 

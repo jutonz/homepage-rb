@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -19,7 +19,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120100) do
   # Note that some types may not work with other database engines. Be careful if changing database.
   create_enum "galleries_remote_video_download_status", ["pending", "downloading", "completed", "failed"]
   create_enum "galleries_tag_classification", ["none", "subject", "system", "artist"]
-  create_enum "issue_activity_kind", ["status_changed", "pr_url_changed", "link_added", "link_removed"]
+  create_enum "issue_activity_kind", ["status_changed", "pr_url_changed", "link_added", "link_removed", "parent_changed"]
   create_enum "issue_link_type", ["Blocks", "Related"]
   create_enum "issue_status", ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
 
@@ -182,9 +182,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120100) do
     t.integer "number", null: false
     t.integer "position", null: false
     t.text "description", default: "", null: false
+    t.bigint "parent_id"
+    t.index ["parent_id"], name: "index_issues_on_parent_id"
+    t.index ["project_id", "id"], name: "index_issues_on_project_id_and_id", unique: true
     t.index ["project_id", "number"], name: "index_issues_on_project_id_and_number", unique: true
     t.index ["project_id"], name: "index_issues_on_project_id"
     t.index ["user_id"], name: "index_issues_on_user_id"
+    t.check_constraint "parent_id <> id", name: "issues_parent_not_self"
     t.unique_constraint ["project_id", "position"], deferrable: :immediate, name: "issues_project_id_position_unique"
   end
 
@@ -500,6 +504,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120100) do
   add_foreign_key "galleries_social_media_links", "galleries_tags", column: "tag_id"
   add_foreign_key "galleries_tags", "galleries"
   add_foreign_key "galleries_tags", "users"
+  add_foreign_key "issues", "issues", column: "parent_id", on_delete: :nullify
+  add_foreign_key "issues", "issues", column: ["project_id", "parent_id"], primary_key: ["project_id", "id"], name: "fk_issues_parent_same_project"
   add_foreign_key "issues", "issues_projects", column: "project_id"
   add_foreign_key "issues", "users"
   add_foreign_key "issues_activity_entries", "issues", column: "other_issue_id", on_delete: :nullify

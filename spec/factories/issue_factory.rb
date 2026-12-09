@@ -12,19 +12,24 @@
 #  title       :string           not null
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
+#  parent_id   :bigint
 #  project_id  :bigint           not null
 #  user_id     :bigint           not null
 #
 # Indexes
 #
+#  index_issues_on_parent_id              (parent_id)
 #  index_issues_on_project_id             (project_id)
+#  index_issues_on_project_id_and_id      (project_id,id) UNIQUE
 #  index_issues_on_project_id_and_number  (project_id,number) UNIQUE
 #  index_issues_on_user_id                (user_id)
 #
 # Foreign Keys
 #
-#  fk_rails_...  (project_id => issues_projects.id)
-#  fk_rails_...  (user_id => users.id)
+#  fk_issues_parent_same_project  ([project_id, parent_id] => issues[project_id, id])
+#  fk_rails_...                   (parent_id => issues.id) ON DELETE => nullify
+#  fk_rails_...                   (project_id => issues_projects.id)
+#  fk_rails_...                   (user_id => users.id)
 #
 FactoryBot.define do
   factory :issue do
@@ -41,6 +46,15 @@ FactoryBot.define do
 
     to_create do |issue|
       issue.save_with_number || raise(ActiveRecord::RecordInvalid, issue)
+    end
+
+    trait(:sibling_of) do
+      transient do
+        sibling { nil }
+      end
+
+      user { sibling.user }
+      project { sibling.project }
     end
 
     trait(:with_pr_url) { pr_url { "https://github.com/o/r/pull/1" } }

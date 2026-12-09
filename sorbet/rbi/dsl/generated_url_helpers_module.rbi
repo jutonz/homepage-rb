@@ -244,6 +244,12 @@ module GeneratedUrlHelpersModule
   def issue_links_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_parent_search_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def issue_parent_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issue_position_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

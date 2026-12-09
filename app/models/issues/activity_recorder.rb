@@ -50,11 +50,27 @@ module Issues
           to_value: Issue.statuses[to]
         )
       end
-      return unless changes.key?("pr_url")
+      if changes.key?("pr_url")
+        from, to = changes.fetch("pr_url")
+        create_entry(
+          issue:, kind: :pr_url_changed, from_value: from, to_value: to
+        )
+      end
+      record_parent_change(issue, changes) if changes.key?("parent_id")
+    end
 
-      from, to = changes.fetch("pr_url")
+    sig do
+      params(
+        issue: Issue,
+        changes: T::Hash[T.any(String, Symbol), T.untyped]
+      ).void
+    end
+    def record_parent_change(issue, changes)
+      from, to = changes.fetch("parent_id").map do |id|
+        id && Issue.find(id).identifier
+      end
       create_entry(
-        issue:, kind: :pr_url_changed, from_value: from, to_value: to
+        issue:, kind: :parent_changed, from_value: from, to_value: to
       )
     end
 
