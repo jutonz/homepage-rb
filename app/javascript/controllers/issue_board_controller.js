@@ -18,8 +18,23 @@ export default class extends BaseController {
         forceFallback: true,
         delay: 150,
         delayOnTouchOnly: true,
-        onEnd: (event) => this.dropped(event),
+        onEnd: (event) => {
+          this.swallowReleaseClick()
+          this.dropped(event)
+        },
       }),
+    )
+  }
+
+  swallowReleaseClick() {
+    const swallow = (event) => {
+      event.preventDefault()
+    }
+    window.addEventListener("click", swallow, { capture: true, once: true })
+    // A touch drag sends no release click, so without this timeout the
+    // guard stays armed and swallows the next real click.
+    setTimeout(() =>
+      window.removeEventListener("click", swallow, { capture: true }),
     )
   }
 
