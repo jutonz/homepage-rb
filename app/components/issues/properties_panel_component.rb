@@ -13,7 +13,7 @@ module Issues
           <%= link_to(
             @issue.project.name,
             helpers.project_path(@issue.project),
-            class: "text-blue-600 hover:text-blue-800"
+            class: "text-sm text-blue-600 hover:text-blue-800"
           ) %>
         </section>
         <section>
@@ -32,7 +32,7 @@ module Issues
               @issue.pr_url,
               target: "_blank",
               rel: "noopener noreferrer",
-              class: "text-blue-600 hover:text-blue-800"
+              class: "text-sm text-blue-600 hover:text-blue-800"
             ) %>
           <% else %>
             <p class="text-sm text-gray-500">None</p>
@@ -44,9 +44,14 @@ module Issues
             <%= content_tag(
               :code,
               @issue.branch_name,
-              class: "max-w-full break-words font-mono"
+              class: "max-w-full break-words font-mono text-sm"
             ) %>
-            <%= render(CopyButtonComponent.new(value: @issue.branch_name)) %>
+            <%= render(
+              CopyButtonComponent.new(
+                value: @issue.branch_name,
+                label: "Copy branch name"
+              )
+            ) %>
           </div>
         </section>
       </aside>

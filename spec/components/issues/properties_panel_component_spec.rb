@@ -10,6 +10,10 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
       .ancestor("section")
   end
 
+  def project_section
+    page.find("h2", text: "Project", exact_text: true).ancestor("section")
+  end
+
   def headings
     page.all("aside section h2").map { it.text.squish }
   end
@@ -116,22 +120,37 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     )
   end
 
-  it "shows the branch name in code with a copy button" do
+  it "shows the branch name in small monospace with a copy button" do
     issue = build_stubbed(:issue)
 
     render_panel(issue)
 
     branch = issue.branch_name
     expect(page).to have_css(
-      "[data-role=branch-name] code.font-mono",
+      "[data-role=branch-name] code.font-mono.text-sm" \
+      ".max-w-full.break-words",
       text: branch,
       exact_text: true
     )
     expect(page).to have_css(
-      "[data-role=branch-name] button[data-controller=copy]" \
-      "[data-copy-value-value='#{branch}']",
-      text: "Copy"
+      "[data-role=branch-name] [data-controller=copy]" \
+      "[data-copy-value-value='#{branch}'] " \
+      "button[aria-label='Copy branch name'][title='Copy branch name']"
     )
+  end
+
+  it "sets headings and links in one text size, links in blue" do
+    issue = build_stubbed(:issue, :with_pr_url)
+
+    render_panel(issue)
+
+    page.all("aside section h2").each do |heading|
+      expect(heading[:class].split).to include("text-sm")
+    end
+    [project_section, pull_request_section].each do |section|
+      expect(section.find("a")[:class].split)
+        .to include("text-sm", "text-blue-600", "hover:text-blue-800")
+    end
   end
 
   it "holds no form, input or edit control" do
