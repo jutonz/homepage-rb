@@ -412,6 +412,21 @@ RSpec.describe IssuesController do
       expect(page).not_to have_text("No activity yet.")
     end
 
+    it "gives Comments an actions menu and Activity entries none" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      create(:issues_activity_entry, issue:)
+      create(:issues_comment, issue:)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      entry, comment = page.all("#issue_timeline ol > li")
+      expect(entry).to have_no_button("Comment actions")
+      expect(entry).to have_no_css("a, button, form")
+      expect(comment).to have_button("Comment actions")
+    end
+
     it "keeps copied identifiers and token names after renames" do
       user = create(:user)
       project = create(:issues_project, user:, key: "OLD")

@@ -9,6 +9,11 @@ RSpec.describe "Issue Timeline", type: :system do
     page.evaluate_script("document.body.dataset.marker")
   end
 
+  def open_menu(item)
+    item.hover
+    within(item) { click_button("Comment actions") }
+  end
+
   def sign_in_and_open(issue)
     login_as(issue.user)
     visit(issue_path(issue))
@@ -39,8 +44,17 @@ RSpec.describe "Issue Timeline", type: :system do
     end
     expect(body_marker).to eq("same body")
 
-    click_link("Edit comment")
-    within("li turbo-frame") do
+    item = find("#issue_timeline li")
+    expect(item).to have_no_link("Edit comment")
+    fill_in("Comment", with: "Other note")
+    click_button("Comment")
+    other = find("#issue_timeline li", text: "Other note")
+    other_text = other.text
+    open_menu(item)
+    within(item) { click_link("Edit comment") }
+    expect(item).to have_no_button("Comment actions", visible: :all)
+    expect(item[:class]).to include("border")
+    within(item.find("turbo-frame")) do
       fill_in("comment[body]", with: "")
       click_button("Save")
       expect(page).to have_text("Body can't be blank")
@@ -49,35 +63,83 @@ RSpec.describe "Issue Timeline", type: :system do
     end
     expect(page).to have_css("li strong", text: "bold")
     expect(page).not_to have_css("li textarea")
+    expect(item[:class]).to include("border")
+    expect(item).to have_text(issue.user.email)
 
-    click_link("Edit comment")
-    within("li turbo-frame") do
+    open_menu(item)
+    within(item) { click_link("Edit comment") }
+    within(item.find("turbo-frame")) do
       fill_in("comment[body]", with: "Changed")
       click_button("Save")
     end
-    within("#issue_timeline li") do
+    within(item) do
       expect(page).to have_text("Changed")
       expect(page).to have_text("edited")
     end
+    expect(other.text).to eq(other_text)
+    expect(other).to have_no_text("edited")
     expect(body_marker).to eq("same body")
 
+    open_menu(item)
     dismiss_confirm("Delete this comment?") do
-      click_button("Delete comment")
+      within(item) { click_button("Delete comment") }
     end
     expect(page).to have_css("#issue_timeline li", text: "Changed")
+    expect(page).to have_css(":popover-open", visible: :all)
     accept_confirm("Delete this comment?") do
-      click_button("Delete comment")
+      within(item) { click_button("Delete comment") }
     end
-    expect(page).not_to have_css("#issue_timeline li")
-    expect(page).to have_css("#issue_timeline", text: "No activity yet.")
+    expect(page).to have_no_css("#issue_timeline li", text: "Changed")
+    expect(page).to have_css("#issue_timeline li", count: 1)
+    expect(other.text).to eq(other_text)
+    expect(page).not_to have_text("No activity yet.")
     expect(body_marker).to eq("same body")
-    expect(Issues::Comment.count).to eq(0)
+    expect(Issues::Comment.count).to eq(1)
     expect(Issues::ActivityEntry.count).to eq(0)
 
     fill_in("Comment", with: "Shortcut note")
     find("#new_comment_body").send_keys([:control, :enter])
     expect(page).to have_css("#issue_timeline li", text: "Shortcut note")
     expect(page).not_to have_text("No activity yet.")
+  end
+
+  it "opens one menu at a time and closes it on Escape", :js do
+    issue = create(:issue)
+    first = create(:issues_comment, issue:, body: "First")
+    second = create(:issues_comment, issue:, body: "Second")
+    sign_in_and_open(issue)
+    first_item = find("##{Issues::CommentComponent.item_id(first)}")
+    second_item = find("##{Issues::CommentComponent.item_id(second)}")
+
+    open_menu(first_item)
+    expect(first_item).to have_link("Edit comment")
+    expect(second_item).to have_no_link("Edit comment")
+    find("#issue_timeline h2").click
+    expect(first_item).to have_no_link("Edit comment")
+    open_menu(first_item)
+    expect(first_item).to have_link("Edit comment")
+    open_menu(second_item)
+    expect(second_item).to have_link("Edit comment")
+    expect(first_item).to have_no_link("Edit comment")
+    find("body").send_keys(:escape)
+    expect(second_item).to have_no_link("Edit comment")
+    expect(page).to have_button("Comment actions", visible: :all, count: 2)
+  end
+
+  it "shows the actions button to keyboard focus and opens it with Enter",
+    :js do
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:)
+    sign_in_and_open(issue)
+    item = find("##{Issues::CommentComponent.item_id(comment)}")
+    expect(item).to have_no_button("Comment actions")
+
+    find("#issue_timeline h2").click
+    page.send_keys(:tab)
+    expect(item).to have_button("Comment actions", focused: true)
+    page.send_keys(:enter)
+
+    expect(item).to have_link("Edit comment")
   end
 
   it "shows a new link entry without a page load", :js do
