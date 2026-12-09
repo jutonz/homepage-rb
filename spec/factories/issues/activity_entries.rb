@@ -38,6 +38,12 @@ FactoryBot.define do
       to_value { "https://github.com/o/r/pull/1" }
     end
 
+    trait(:parent_changed) do
+      kind { :parent_changed }
+      from_value { nil }
+      to_value { "WEB-3" }
+    end
+
     trait(:link_added) do
       kind { :link_added }
       from_value { nil }
