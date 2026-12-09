@@ -5,15 +5,16 @@ module Issues
     erb_template <<~ERB
       <aside aria-label="Properties panel" class="flex flex-col gap-4">
         <section>
-          <h2 class="mb-1 text-sm font-medium text-gray-500">Properties</h2>
-          <div class="flex flex-col items-start gap-2">
-            <%= render(IssueStatusPillComponent.new(issue: @issue)) %>
-            <%= link_to(
-              @issue.project.name,
-              helpers.project_path(@issue.project),
-              class: "text-blue-600 hover:text-blue-800"
-            ) %>
-          </div>
+          <h2 class="mb-1 text-sm font-medium text-gray-500">Status</h2>
+          <%= render(IssueStatusPillComponent.new(issue: @issue)) %>
+        </section>
+        <section>
+          <h2 class="mb-1 text-sm font-medium text-gray-500">Project</h2>
+          <%= link_to(
+            @issue.project.name,
+            helpers.project_path(@issue.project),
+            class: "text-blue-600 hover:text-blue-800"
+          ) %>
         </section>
         <section>
           <h2 class="mb-1 text-sm font-medium text-gray-500">Labels</h2>
