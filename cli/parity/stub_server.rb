@@ -35,11 +35,43 @@ module Parity
     SLASHED_ISSUE = ISSUE.merge(
       "identifier" => "a/b-1", "project_key" => "a/b"
     )
+    def self.link(type, identifier, status, title)
+      {"type" => type, "issue" => {
+        "identifier" => identifier, "title" => title, "status" => status
+      }}
+    end
+    LINKS = [
+      link("blocks", "INFRA-13", "backlog", "Deploy Äpfel ✓"),
+      link("blocked_by", "INFRA-9", "done", "Audit"),
+      link("related", "OPS-4", "in_progress", "Vault"),
+      link("blocks", "HP-100", "ready", "Second blocks"),
+      link("parent", "X-1", "backlog", "Unknown type")
+    ]
     ISSUES = {
-      "/api/issues/INFRA-1" => ISSUE,
-      "/api/issues/INFRA-2" => BARE_ISSUE,
-      "/api/issues/In-fra%20x-3" => SPACED_ISSUE,
-      "/api/issues/a%2Fb-1" => SLASHED_ISSUE
+      "/api/issues/INFRA-1" => ISSUE.merge("links" => LINKS),
+      "/api/issues/INFRA-2" => BARE_ISSUE.merge("links" => []),
+      "/api/issues/INFRA-3" => BARE_ISSUE.merge(
+        "identifier" => "INFRA-3", "links" => LINKS.first(1)
+      ),
+      "/api/issues/INFRA-4" => ISSUE.merge(
+        "identifier" => "INFRA-4", "pr_url" => nil, "links" => LINKS.last(1)
+      ),
+      "/api/issues/In-fra%20x-3" => SPACED_ISSUE.merge("links" => []),
+      "/api/issues/a%2Fb-1" => SLASHED_ISSUE.merge("links" => []),
+      "/api/issues/BAD-1" => ISSUE,
+      "/api/issues/BAD-2" => ISSUE.merge("links" => {}),
+      "/api/issues/BAD-3" => ISSUE.merge("links" => [1]),
+      "/api/issues/BAD-4" => ISSUE.merge("links" => [
+        link("blocks", "A-1", "x", "t").merge("type" => 5)
+      ]),
+      "/api/issues/BAD-5" => ISSUE.merge("links" => [
+        {"type" => "blocks", "issue" => {
+          "identifier" => "A-1", "title" => nil, "status" => "x"
+        }}
+      ]),
+      "/api/issues/BAD-6" => ISSUE.merge("links" => [
+        {"type" => "blocks", "issue" => []}
+      ])
     }
     LIST_ISSUES = [
       ISSUE.merge("identifier" => "INFRA-12", "title" => "Rotate Äpfel"),
@@ -290,9 +322,19 @@ module Parity
         }))
       else
         json_ok(JSON.generate({
-          "issue" => ISSUE.merge("id" => 9, "labels" => []), "page" => 1
+          "issue" => ISSUE.merge(
+            "id" => 9, "labels" => [],
+            "links" => [extra_link]
+          ), "page" => 1
         }))
       end
+    end
+
+    def extra_link
+      entry = LINKS.first
+      entry.merge(
+        "id" => 3, "issue" => entry["issue"].merge("id" => 4)
+      )
     end
 
     def json_ok(body)

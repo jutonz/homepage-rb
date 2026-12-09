@@ -259,8 +259,8 @@ hprb: Title can't be blank
 `issue view IDENTIFIER` shows one of your issues. The identifier is the
 project key, a hyphen, and the issue number, such as `INFRA-12`. You can
 write the key in any letter case. The command prints the identifier and
-the title, the status, the PR URL when the issue has one, and then the
-description as Markdown.
+the title, the status, the PR URL when the issue has one, the issue
+links, and then the description as Markdown.
 
 ```sh
 $ hprb issue view infra-12
@@ -268,18 +268,35 @@ INFRA-12  Rotate the backup keys
 Status: in_progress
 PR: https://github.com/jutonz/homepage-rb/pull/1
 
+Blocks:
+  INFRA-14  backlog      Restart the backup job
+Blocked by:
+  INFRA-9   done         Audit the vault
+Related:
+  OPS-4     in_progress  Move the vault
+
 Rotate the keys, then check the restore job.
 ```
+
+The links come in groups with the labels `Blocks:`, `Blocked by:` and
+`Related:`, in that order. A group with no links has no heading. Each
+row has the identifier, the status and the title of the other issue.
+The columns line up under every heading. When the server sends a link
+type that this CLI does not know, the command prints it as a group
+after the known groups, with the type as the label. When the issue has
+no links, the command leaves out the whole block.
 
 The status is the short name, such as `in_progress`. When the issue has
 no PR URL or no description, the command leaves out that part. When no
 issue has the identifier, it prints `Issue not found`. An identifier
 that a move or a key change made stale also finds nothing. With
 `--json`, it prints one line with the identifier, title, status, project
-key, PR URL, and the description as Markdown:
+key, PR URL, the description as Markdown, and `links`. The `links` value
+is an array in the order that the server sends. Each entry has the link
+`type` and the identifier, title and status of the other issue:
 
 ```json
-{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys."}}
+{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
 ```
 
 ### Project list

@@ -14,7 +14,11 @@ module Api
         issue = authorize(find_issue, :show?)
         results = ::Issues::LinksQuery.call(issue:)
 
-        render(json: {links: results.map { entry(it.type, it.other_issue) }})
+        links = results.map do
+          LinkEntry.call(type: it.type, other_issue: it.other_issue)
+        end
+
+        render(json: {links:})
       end
 
       def create
@@ -23,7 +27,9 @@ module Api
 
         if form.save
           render(
-            json: {link: entry(form.type, form.other_issue)},
+            json: {link: LinkEntry.call(
+              type: form.type, other_issue: form.other_issue
+            )},
             status: :created
           )
         else
@@ -85,17 +91,6 @@ module Api
           json: {errors: form.errors.full_messages},
           status: :unprocessable_content
         )
-      end
-
-      def entry(type, other)
-        {
-          type:,
-          issue: {
-            identifier: other.identifier,
-            title: other.title,
-            status: other.status
-          }
-        }
       end
     end
   end

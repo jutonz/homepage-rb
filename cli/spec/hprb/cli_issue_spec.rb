@@ -6,21 +6,52 @@ RSpec.describe Hprb::CLI, "issue" do
      "HPRB_API_TOKEN" => token}
   end
 
-  def json_line
+  def first_link_json
+    "{\"type\":\"blocks\",\"issue\":{\"identifier\":\"INFRA-13\"," \
+    "\"title\":\"Deploy Äpfel ✓\",\"status\":\"backlog\"}}"
+  end
+
+  def other_links_json
+    "{\"type\":\"blocked_by\",\"issue\":{\"identifier\":\"INFRA-9\"," \
+    "\"title\":\"Audit\",\"status\":\"done\"}}," \
+    "{\"type\":\"related\",\"issue\":{\"identifier\":\"OPS-4\"," \
+    "\"title\":\"Vault\",\"status\":\"in_progress\"}}," \
+    "{\"type\":\"blocks\",\"issue\":{\"identifier\":\"HP-100\"," \
+    "\"title\":\"Second blocks\",\"status\":\"ready\"}}," \
+    "{\"type\":\"parent\",\"issue\":{\"identifier\":\"X-1\"," \
+    "\"title\":\"Unknown type\",\"status\":\"backlog\"}}"
+  end
+
+  def json_line(links_json)
     "{\"issue\":{\"identifier\":\"INFRA-1\"," \
     "\"title\":\"Fix Äpfel ✓\",\"status\":\"in_progress\"," \
     "\"project_key\":\"INFRA\"," \
     "\"pr_url\":\"https://github.com/o/r/pull/1\"," \
-    "\"description\":\"One\\nTwo\\n\\n- Three\"}}\n"
+    "\"description\":\"One\\nTwo\\n\\n- Three\"," \
+    "\"links\":[#{links_json}]}}\n"
   end
 
-  it "prints the heading, status, PR and description" do
+  def full_json_line
+    json_line("#{first_link_json},#{other_links_json}")
+  end
+
+  it "prints the heading, status, PR, links and description" do
     Harness.with_server do |server|
       outcome = Harness.run(["issue", "view", "INFRA-1"], env: env_for(server))
 
       expect([outcome.to_a, server.requests]).to eq([
         [0, "INFRA-1  Fix Äpfel ✓\nStatus: in_progress\n" \
-          "PR: https://github.com/o/r/pull/1\n\nOne\nTwo\n\n- Three\n", ""],
+          "PR: https://github.com/o/r/pull/1\n\n" \
+          "Blocks:\n" \
+          "  INFRA-13  backlog      Deploy Äpfel ✓\n" \
+          "  HP-100    ready        Second blocks\n" \
+          "Blocked by:\n" \
+          "  INFRA-9   done         Audit\n" \
+          "Related:\n" \
+          "  OPS-4     in_progress  Vault\n" \
+          "parent:\n" \
+          "  X-1       backlog      Unknown type\n" \
+          "\nOne\nTwo\n\n- Three\n", ""],
         [{verb: "GET", path: "/api/issues/INFRA-1",
           headers: {"authorization" => "Bearer good-token",
                     "accept" => "application/json"},
@@ -49,7 +80,7 @@ RSpec.describe Hprb::CLI, "issue" do
         ["issue", "view", "INFRA-1", "--json"]
       ].map { |argv| Harness.run(argv, env:).to_a }
 
-      expect(outcomes).to eq([[0, json_line, ""]] * 3)
+      expect(outcomes).to eq([[0, full_json_line, ""]] * 3)
     end
   end
 
@@ -59,7 +90,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
       outcome = Harness.run(["issue", "view", "INFRA-1", "--json"], env:)
 
-      expect(outcome.to_a).to eq([0, json_line, ""])
+      expect(outcome.to_a).to eq([0, json_line(first_link_json), ""])
     end
   end
 
@@ -121,6 +152,19 @@ RSpec.describe Hprb::CLI, "issue" do
 
       expect([outcome.to_a, server.requests]).to eq(
         [[1, "", "hprb: not logged in; run hprb login\n"], []]
+      )
+    end
+  end
+
+  it "rejects a bad links shape and prints nothing else" do
+    Harness.with_server do |server|
+      url = Harness.url_of(server)
+      env = env_for(server)
+
+      outcome = Harness.run(["issue", "view", "BAD-3"], env:)
+
+      expect([outcome.to_a, server.requests.size]).to eq(
+        [[1, "", "hprb: unexpected response from #{url}\n"], 1]
       )
     end
   end

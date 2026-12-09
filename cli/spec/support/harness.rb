@@ -24,6 +24,10 @@ module Harness
     end
   end
 
+  def self.link(type, identifier, status: "backlog", title: "t")
+    Parity::StubServer.link(type, identifier, status, title)
+  end
+
   def self.call(cli, argv)
     cli.run(argv)
   rescue SystemExit => error

@@ -6,12 +6,23 @@ module Hprb
     ]
 
     def self.from_response(body, origin)
+      new(copy_issue(body, origin), IssueLinks.new([]))
+    end
+
+    def self.from_show_response(body, origin)
+      issue = copy_issue(body, origin)
+      links = IssueLinks.from_entries(body["issue"]["links"], origin)
+      issue["links"] = links.entries
+      new(issue, links)
+    end
+
+    def self.copy_issue(body, origin)
       entry = body["issue"]
       unexpected = Error.new("unexpected response from #{origin}")
       raise(unexpected) unless valid_entry?(entry)
       issue = {}
       TEXT_KEYS.each { |key| issue[key] = entry[key] }
-      new(issue)
+      issue
     end
 
     def self.valid_entry?(entry)
@@ -23,8 +34,9 @@ module Hprb
       end
     end
 
-    def initialize(issue)
+    def initialize(issue, links)
       @issue = issue
+      @links = links
     end
 
     def identifier
@@ -39,6 +51,11 @@ module Hprb
       out = ["#{@issue["identifier"]}  #{@issue["title"]}"]
       out << "Status: #{@issue["status"]}"
       out << "PR: #{@issue["pr_url"]}" unless @issue["pr_url"].nil?
+      link_lines = @links.lines
+      unless link_lines.empty?
+        out << ""
+        link_lines.each { |line| out << line }
+      end
       text = @issue["description"]
       unless text.empty?
         out << ""

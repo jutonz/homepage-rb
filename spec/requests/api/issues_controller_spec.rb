@@ -26,11 +26,86 @@ RSpec.describe Api::IssuesController do
         "project_key" => "INFRA",
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Hello **world**\n- one",
-        "labels" => %w[Apple zed]
+        "labels" => %w[Apple zed],
+        "links" => []
       }})
       expect(json_response["issue"].keys).to eql(%w[
-        identifier title status project_key pr_url description labels
+        identifier title status project_key pr_url description labels links
       ])
+    end
+
+    it "lists the issue links in the order of the links endpoint" do
+      user = create(:user)
+      a, b, c, d, e = create_list(:issue, 5, user:, status: :in_progress)
+      create(:issues_link, :related, source_issue: d, target_issue: a)
+      create(:issues_link, source_issue: c, target_issue: a)
+      create(:issues_link, source_issue: a, target_issue: b)
+      create(:issues_link, source_issue: a, target_issue: e)
+      create(:issues_link, source_issue: b, target_issue: c)
+      headers = api_headers_for(user)
+
+      get("/api/issues/#{a.identifier}", headers:)
+
+      links = json_response["issue"]["links"]
+      expect(links.map { it["type"] }).to eql(
+        %w[blocks blocks blocked_by related]
+      )
+      expect(links.first).to eql({
+        "type" => "blocks",
+        "issue" => {
+          "identifier" => b.identifier,
+          "title" => b.title,
+          "status" => "in_progress"
+        }
+      })
+    end
+
+    it "lists the same links as the links endpoint" do
+      user = create(:user)
+      a, b, c = create_list(:issue, 3, user:)
+      create(:issues_link, :related, source_issue: c, target_issue: a)
+      create(:issues_link, source_issue: a, target_issue: b)
+      headers = api_headers_for(user)
+
+      get("/api/issues/#{a.identifier}/links", headers:)
+      from_links = json_response["links"]
+      get("/api/issues/#{a.identifier}", headers:)
+
+      expect(from_links.size).to eql(2)
+      expect(json_response["issue"]["links"]).to eql(from_links)
+    end
+
+    it "shows a blocks link on one side and blocked_by on the other" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      headers = api_headers_for(user)
+
+      get("/api/issues/#{a.identifier}", headers:)
+      from_a = json_response["issue"]["links"]
+      get("/api/issues/#{b.identifier}", headers:)
+      from_b = json_response["issue"]["links"]
+
+      expect([from_a, from_b].map { |links| links.map { it["type"] } }).to(
+        eql([%w[blocks], %w[blocked_by]])
+      )
+      expect([from_a, from_b].map { it.first["issue"]["identifier"] }).to(
+        eql([b.identifier, a.identifier])
+      )
+    end
+
+    it "shows a related link as related on both issues" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, :related, source_issue: a, target_issue: b)
+      headers = api_headers_for(user)
+
+      types = [a, b].map do |issue|
+        get("/api/issues/#{issue.identifier}", headers:)
+        json_response["issue"]["links"].map { it["type"] }
+      end
+
+      expect(types).to eql([%w[related], %w[related]])
     end
 
     it "gives null and empty strings for a bare issue" do
@@ -652,6 +727,7 @@ RSpec.describe Api::IssuesController do
       user = create(:user)
       issue = labelled_issue(user, status: :in_progress)
       bystander = create(:issue, user:, project: issue.project)
+      create(:issues_link, source_issue: issue, target_issue: bystander)
       before = snapshot(issue)
       bystander_before = snapshot(bystander)
 
@@ -1282,6 +1358,8 @@ RSpec.describe Api::IssuesController do
         description: "Hello **world**\r\n- one"
       )
       create(:issue, project_key: "INFRA", title: "Bystander")
+      closed = create(:issue, user:, project: issue.project, status: :done)
+      create(:issues_link, source_issue: issue, target_issue: closed)
       %w[zed Apple].each do |name|
         label = create(:issues_label, user:, name:)
         create(:issues_issue_label, issue:, label:)

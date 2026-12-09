@@ -45,6 +45,21 @@ RSpec.describe Hprb::IssueList do
     )
   end
 
+  it "ignores links, even bad ones, and prints the six keys" do
+    good = issue("identifier" => "A-1")
+    entries = [
+      good.merge("links" => [Harness.link("blocks", "B-1")]),
+      issue("identifier" => "A-2").merge("links" => 5)
+    ]
+
+    list = build(entries)
+
+    expect(list.to_json).to eq(
+      JSON.generate({"issues" => [good, issue("identifier" => "A-2")]})
+    )
+    expect(list.lines.size).to eq(2)
+  end
+
   it "rejects each bad shape with the unexpected-response error" do
     bad = [
       {}, {"issues" => nil}, {"issues" => {}}, {"issues" => [1]},
