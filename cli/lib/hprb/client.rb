@@ -93,7 +93,7 @@ module Hprb
       http.open_timeout = OPEN_TIMEOUT
       http.read_timeout = read_timeout
       http.write_timeout = WRITE_TIMEOUT
-      http.cert_store = trust_anchors if http.use_ssl?
+      http.cert_store = trust_anchors if http.use_ssl? # mutineer:disable-line condition_true -- Net::HTTP reads cert_store only for TLS
       http.start do |conn|
         connected = true
         conn.request(request)
@@ -167,7 +167,7 @@ module Hprb
     def parse_json(text)
       JSON.parse(text)
     rescue JSON::ParserError
-      nil
+      nil # mutineer:disable-line boolean_literal -- read only via is_a?(Hash)
     end
   end
 end

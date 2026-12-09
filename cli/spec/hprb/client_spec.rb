@@ -50,6 +50,37 @@ RSpec.describe Hprb::Client do
       end
     end
 
+    it "maps a status below 200 to the code" do
+      message = Harness.with_reply("099 Odd", "{}") do |url|
+        get_message(url)
+      end
+
+      expect(message).to eq("server returned HTTP 99")
+    end
+
+    it "maps a status of 199 to the code" do
+      response = Net::HTTPUnknownResponse.new("1.1", "199", "Odd")
+      response.instance_variable_set(:@read, true)
+      response.instance_variable_set(:@body, "{}")
+      client = described_class.new("http://example.test", "good-token")
+
+      error = begin
+        client.send(:interpret, response)
+      rescue Hprb::Error => raised
+        raised
+      end
+
+      expect(error.message).to eq("server returned HTTP 199")
+    end
+
+    it "returns the parsed body for a 299 reply with an object body" do
+      body = Harness.with_reply("299 Edge", "{\"id\":7}") do |url|
+        described_class.new(url, "good-token").get("/api/current_user")
+      end
+
+      expect(body).to eq({"id" => 7})
+    end
+
     it "maps a redirect to the code and does not follow it" do
       Harness.with_server do |server|
         message = get_message(Harness.url_of(server), "redirect-token")

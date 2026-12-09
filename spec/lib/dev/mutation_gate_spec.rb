@@ -38,6 +38,10 @@ RSpec.describe MutationGate do
     plan(root, **options).find { it.source == "cli/bin" }
   end
 
+  def library_run(root, **options)
+    plan(root, **options).find { it.source == "cli/lib" }
+  end
+
   def ruby_script(root, name)
     write(root, "cli/bin/#{name}", "#!/usr/bin/env ruby\nputs(1)\n")
   end
@@ -179,7 +183,7 @@ RSpec.describe MutationGate do
       end
     end
 
-    it "skips successfully when nothing changed under app or cli/bin" do
+    it "skips successfully when nothing changed under a source" do
       with_repo do |root|
         write(root, "spec/models/user_spec.rb")
         write(root, "README.md", "# changed\n")
@@ -190,7 +194,7 @@ RSpec.describe MutationGate do
         expect(steps.map(&:class)).to eq([MutationGate::Skip])
         expect(steps.first.success).to be(true)
         expect(steps.first.message).to eq("Nothing to mutate: no Ruby " \
-          "changed under app/ or cli/bin/ since main.")
+          "changed under app/, cli/bin/ or cli/lib/ since main.")
       end
     end
 
@@ -289,6 +293,8 @@ RSpec.describe MutationGate do
 
         expect(steps.map(&:class)).to eq([MutationGate::Skip])
         expect(steps.first.success).to be(true)
+        expect(steps.first.message).to eq("Nothing to mutate: no Ruby " \
+          "changed under app/, cli/bin/ or cli/lib/ since main.")
       end
     end
 
@@ -305,7 +311,7 @@ RSpec.describe MutationGate do
       end
     end
 
-    it "leaves shell scripts and cli/lib out of the plan" do
+    it "leaves shell scripts out of the plan" do
       with_repo(base_files: ["cli/spec/bin/tap_due_spec.rb"]) do |root|
         shell_script(root, "build")
         shell_script(root, "install-spinel")
@@ -314,8 +320,189 @@ RSpec.describe MutationGate do
 
         steps = plan(root)
 
+        expect(steps.map(&:source)).to eq(["cli/lib"])
+      end
+    end
+
+    it "gives shell scripts alone a skip" do
+      with_repo(base_files: ["cli/spec/bin/tap_due_spec.rb"]) do |root|
+        shell_script(root, "build")
+        commit_all(root)
+
+        steps = plan(root)
+
         expect(steps.map(&:class)).to eq([MutationGate::Skip])
         expect(steps.first.message).to match(/nothing to mutate/i)
+      end
+    end
+
+    it "mutates changed cli/lib files from cli/ against every spec" do
+      with_repo do |root|
+        write(root, "cli/lib/hprb/client.rb")
+        write(root, "cli/lib/hprb/cli.rb")
+        commit_all(root)
+        sha = merge_base(root)
+
+        run = library_run(root)
+
+        expect(run).to be_a(MutationGate::Run)
+        expect(run.argv).to eq([
+          "bundle", "exec", "mutineer", "run",
+          "lib/hprb/cli.rb", "lib/hprb/client.rb",
+          "--since", sha,
+          "--test", "spec/hprb",
+          "--boot", "lib/hprb/cli.rb",
+          "--format", "json", "--output", "tmp/mutineer/cli-lib.json"
+        ])
+        expect(run.source).to eq("cli/lib")
+        expect(run.chdir).to eq(File.join(root, "cli"))
+        expect(run.report).to eq("tmp/mutineer/cli-lib.json")
+        expect(run.prefix).to eq("cli/")
+      end
+    end
+
+    it "counts an untracked cli/lib file as changed" do
+      with_repo do |root|
+        write(root, "cli/lib/hprb/fresh.rb")
+
+        steps = plan(root)
+
+        expect(steps.map(&:source)).to eq(["cli/lib"])
+        expect(steps.first.argv.slice(4, 1)).to eq(["lib/hprb/fresh.rb"])
+      end
+    end
+
+    it "puts only ruby files under cli/lib/ in the cli/lib run" do
+      with_repo(base_files: ["cli/spec/bin/tap_due_spec.rb"]) do |root|
+        write(root, "cli/lib/hprb/cli.rb")
+        write(root, "cli/lib/hprb/notes.txt")
+        write(root, "cli/lib_extra/x.rb")
+        write(root, "cli/parity/stub_server.rb")
+        write(root, "cli/exe/hprb.rb")
+        commit_all(root)
+
+        run = library_run(root)
+
+        expect(run.argv.slice(4, 2)).to eq(["lib/hprb/cli.rb", "--since"])
+      end
+    end
+
+    it "gives parity, exe and non-ruby changes alone a skip" do
+      with_repo do |root|
+        write(root, "cli/lib/hprb/notes.txt")
+        write(root, "cli/parity/stub_server.rb")
+        write(root, "cli/exe/hprb.rb")
+        commit_all(root)
+
+        steps = plan(root)
+
+        expect(steps.map(&:class)).to eq([MutationGate::Skip])
+        expect(steps.first.success).to be(true)
+      end
+    end
+
+    it "gives a cli/lib change no cli/bin run and no script spec check" do
+      with_repo do |root|
+        write(root, "cli/lib/hprb/cli.rb")
+        commit_all(root)
+
+        steps = plan(root)
+
+        expect(steps.map(&:source)).to eq(["cli/lib"])
+        expect(steps.first.argv).not_to include("--test-command")
+      end
+    end
+
+    it "runs app, cli/bin and cli/lib in that order" do
+      with_repo(base_files: ["cli/spec/bin/tap_due_spec.rb"]) do |root|
+        write(root, "app/models/user.rb")
+        write(root, "spec/models/user_spec.rb")
+        ruby_script(root, "tap-due")
+        write(root, "cli/lib/hprb/cli.rb")
+        commit_all(root)
+
+        steps = plan(root)
+
+        expect(steps.map(&:source)).to eq(["app", "cli/bin", "cli/lib"])
+        expect(steps.map(&:report)).to eq([
+          "tmp/mutineer/app.json", "tmp/mutineer/cli.json",
+          "tmp/mutineer/cli-lib.json"
+        ])
+      end
+    end
+
+    it "lists cli/lib files in sorted order whatever order git reports" do
+      with_repo do |root|
+        write(root, "cli/lib/hprb/zeta.rb")
+        commit_all(root)
+        write(root, "cli/lib/hprb/alpha.rb")
+        write(root, "cli/lib/hprb/mid.rb")
+
+        run = library_run(root)
+
+        expect(run.argv.slice(4, 4)).to eq([
+          "lib/hprb/alpha.rb", "lib/hprb/mid.rb", "lib/hprb/zeta.rb",
+          "--since"
+        ])
+      end
+    end
+
+    it "routes a named cli/spec/hprb spec to the cli/lib run only" do
+      with_repo(base_files: ["cli/spec/bin/tap_due_spec.rb"]) do |root|
+        write(root, "app/models/user.rb")
+        write(root, "spec/models/user_spec.rb")
+        ruby_script(root, "tap-due")
+        write(root, "cli/lib/hprb/cli.rb")
+        commit_all(root)
+
+        steps = plan(root, specs: ["cli/spec/hprb/client_spec.rb"])
+
+        expect(steps.map(&:source)).to eq(["app", "cli/bin", "cli/lib"])
+        expect(tests_of(steps[0])).to eq(["spec/models/user_spec.rb"])
+        expect(tests_of(steps[1])).to eq(["spec/bin/tap_due_spec.rb"])
+        expect(tests_of(steps[2])).to eq(["spec/hprb/client_spec.rb"])
+      end
+    end
+
+    it "sends a named cli/spec/bin spec to the cli/bin run only" do
+      with_repo(base_files: ["cli/spec/bin/tap_due_spec.rb"]) do |root|
+        ruby_script(root, "tap-due")
+        write(root, "cli/lib/hprb/cli.rb")
+        commit_all(root)
+
+        steps = plan(root, specs: ["cli/spec/bin/other_spec.rb"])
+
+        expect(steps.map(&:source)).to eq(["cli/bin", "cli/lib"])
+        expect(tests_of(steps[0])).to eq(["spec/bin/other_spec.rb"])
+        expect(tests_of(steps[1])).to eq(["spec/hprb"])
+      end
+    end
+
+    it "sends a spec in a cli/spec/hprb_extra dir to the cli/bin run" do
+      with_repo(base_files: ["cli/spec/bin/tap_due_spec.rb"]) do |root|
+        ruby_script(root, "tap-due")
+        write(root, "cli/lib/hprb/cli.rb")
+        commit_all(root)
+
+        steps = plan(root, specs: ["cli/spec/hprb_extra/x_spec.rb"])
+
+        expect(steps.map(&:source)).to eq(["cli/bin", "cli/lib"])
+        expect(tests_of(steps[0])).to eq(["spec/hprb_extra/x_spec.rb"])
+        expect(tests_of(steps[1])).to eq(["spec/hprb"])
+      end
+    end
+
+    it "keeps the cli/lib default when only an app spec is named" do
+      with_repo do |root|
+        write(root, "app/models/user.rb")
+        write(root, "cli/lib/hprb/cli.rb")
+        commit_all(root)
+
+        steps = plan(root, specs: ["spec/models/user_spec.rb"])
+
+        expect(steps.map(&:source)).to eq(["app", "cli/lib"])
+        expect(tests_of(steps[0])).to eq(["spec/models/user_spec.rb"])
+        expect(tests_of(steps[1])).to eq(["spec/hprb"])
       end
     end
 
@@ -470,12 +657,13 @@ RSpec.describe MutationGate do
         write(root, "app/models/user.rb")
         write(root, "spec/models/user_spec.rb")
         ruby_script(root, "tap-due")
+        write(root, "cli/lib/hprb/cli.rb")
         commit_all(root)
 
         steps = plan(root, passthrough: ["--only", "X"])
 
-        expect(steps.map(&:class)).to eq([MutationGate::Run] * 2)
-        expect(steps.map { it.argv.last(2) }).to eq([["--only", "X"]] * 2)
+        expect(steps.map(&:class)).to eq([MutationGate::Run] * 3)
+        expect(steps.map { it.argv.last(2) }).to eq([["--only", "X"]] * 3)
       end
     end
 
@@ -491,8 +679,8 @@ RSpec.describe MutationGate do
 
         expect(untracked_files(root)).to eq([".gitignore"])
         expect(steps.map(&:message)).to eq([
-          "Nothing to mutate: no Ruby changed under app/ or cli/bin/ " \
-          "since main."
+          "Nothing to mutate: no Ruby changed under app/, cli/bin/ or " \
+          "cli/lib/ since main."
         ])
       end
     end

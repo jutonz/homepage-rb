@@ -13,7 +13,12 @@ RSpec.describe "bin/mutate" do
       operator: "comparison")
   end
 
-  def with_repo(app_report:, cli_report:)
+  def library_survivor
+    mutant(subject: "Hprb::Client#get", file: "lib/hprb/client.rb", line: 7,
+      operator: "return_nil")
+  end
+
+  def with_repo(app_report:, cli_report:, library_report: nil)
     with_git_repo do |repo|
       FileUtils.mkdir_p(File.join(repo, "bin"))
       FileUtils.cp(real("bin/mutate"), File.join(repo, "bin/mutate"))
@@ -26,6 +31,10 @@ RSpec.describe "bin/mutate" do
       write(repo, "cli/bin/tap-due", "#!/usr/bin/env ruby\nputs(1)\n")
       write(repo, "shims/app.json", app_report)
       write(repo, "shims/cli.json", cli_report)
+      if library_report
+        write(repo, "cli/lib/hprb/client.rb", "# changed\n")
+        write(repo, "shims/cli-lib.json", library_report)
+      end
       yield(repo)
     end
   end
@@ -45,7 +54,8 @@ RSpec.describe "bin/mutate" do
   end
 
   def install_shim(repo, app_json: File.join(repo, "shims/app.json"),
-    cli_json: File.join(repo, "shims/cli.json"), status: 0)
+    cli_json: File.join(repo, "shims/cli.json"),
+    library_json: File.join(repo, "shims/cli-lib.json"), status: 0)
     write(repo, "shims/bundle", <<~SH)
       #!/bin/sh
       echo "$PWD $*" >> "#{repo}/calls.log"
@@ -57,6 +67,7 @@ RSpec.describe "bin/mutate" do
       done
       case "$out" in
         *app.json) src="#{app_json}" ;;
+        *cli-lib.json) src="#{library_json}" ;;
         *cli.json) src="#{cli_json}" ;;
       esac
       [ -n "$src" ] && [ -f "$src" ] && cp "$src" "$out"
@@ -83,6 +94,47 @@ RSpec.describe "bin/mutate" do
       expect(calls.first).to start_with("#{repo} exec mutineer run app ")
       expect(calls.last).to start_with(
         "#{File.join(repo, "cli")} exec mutineer run bin/tap-due "
+      )
+    end
+  end
+
+  it "runs all three sources and fails on a cli/lib survivor" do
+    with_repo(app_report: report, cli_report: report,
+      library_report: report(survivors: [library_survivor])) do |repo|
+      install_shim(repo)
+
+      out, _err, status = run_mutate(repo)
+
+      calls = File.readlines(File.join(repo, "calls.log"))
+      expect(status.exitstatus).to eq(1)
+      expect(out).to eq(<<~TEXT)
+        == app/
+        No surviving or uncovered mutations.
+        == cli/bin/
+        No surviving or uncovered mutations.
+        == cli/lib/
+        Survived (1):
+          cli/lib/hprb/client.rb:7 return_nil Hprb::Client#get (abc123def456)
+      TEXT
+      expect(calls.size).to eq(3)
+      expect(calls.last).to start_with(
+        "#{File.join(repo, "cli")} exec mutineer run lib/hprb/client.rb "
+      )
+    end
+  end
+
+  it "passes when a clean cli/lib run is the only source" do
+    with_repo(app_report: report, cli_report: report,
+      library_report: report) do |repo|
+      FileUtils.rm_rf(File.join(repo, "app"))
+      FileUtils.rm_f(File.join(repo, "cli/bin/tap-due"))
+      install_shim(repo)
+
+      out, _err, status = run_mutate(repo)
+
+      expect(status.exitstatus).to eq(0)
+      expect(out).to eq(
+        "== cli/lib/\nNo surviving or uncovered mutations.\n"
       )
     end
   end
@@ -205,8 +257,8 @@ RSpec.describe "bin/mutate" do
       out, _err, status = run_mutate(repo)
 
       expect(status.exitstatus).to eq(0)
-      expect(out).to eq("Nothing to mutate: no Ruby changed under app/ " \
-        "or cli/bin/ since main.\n")
+      expect(out).to eq("Nothing to mutate: no Ruby changed under app/, " \
+        "cli/bin/ or cli/lib/ since main.\n")
       expect(File.exist?(File.join(repo, "calls.log"))).to be(false)
     end
   end

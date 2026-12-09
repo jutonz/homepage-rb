@@ -2,6 +2,7 @@ require "fileutils"
 require "openssl"
 require "socket"
 require "stringio"
+require "timeout"
 require "tmpdir"
 require_relative "../../lib/hprb/cli"
 require_relative "../../parity/certs"
@@ -207,8 +208,14 @@ module Harness
 end
 
 RSpec.configure do |config|
-  config.define_derived_metadata(file_path: %r{/cli/spec/}) do |metadata|
+  config.define_derived_metadata(
+    absolute_file_path: %r{/cli/spec/}
+  ) do |metadata|
     metadata[:hprb_cli] = true
+  end
+
+  config.around(:each, :hprb_cli) do |example|
+    Timeout.timeout(3) { example.run }
   end
 
   # WebMock replaces Net::HTTP#start and reads the whole request body

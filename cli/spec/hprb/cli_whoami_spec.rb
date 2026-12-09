@@ -92,17 +92,28 @@ RSpec.describe Hprb::CLI, "whoami" do
     end
   end
 
-  it "reads HOME's file when XDG_CONFIG_HOME is empty or relative" do
+  it "reads HOME's file when XDG_CONFIG_HOME is empty" do
     Harness.with_home do |home, path|
       Harness.with_server do |server|
         Harness.seed_config(path, Harness.url_of(server), "good-token")
+        env = {"HOME" => home, "XDG_CONFIG_HOME" => ""}
 
-        statuses = ["", "rel"].map do |xdg|
-          env = {"HOME" => home, "XDG_CONFIG_HOME" => xdg}
-          Harness.run(["whoami"], env:).status
-        end
+        status = Dir.chdir(home) { Harness.run(["whoami"], env:).status }
 
-        expect([statuses, server.requests.size]).to eq([[0, 0], 2])
+        expect([status, server.requests.size]).to eq([0, 1])
+      end
+    end
+  end
+
+  it "reads HOME's file when XDG_CONFIG_HOME is relative" do
+    Harness.with_home do |home, path|
+      Harness.with_server do |server|
+        Harness.seed_config(path, Harness.url_of(server), "good-token")
+        env = {"HOME" => home, "XDG_CONFIG_HOME" => "rel"}
+
+        status = Dir.chdir(home) { Harness.run(["whoami"], env:).status }
+
+        expect([status, server.requests.size]).to eq([0, 1])
       end
     end
   end

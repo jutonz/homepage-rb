@@ -40,7 +40,7 @@ module Hprb
       out = []
       types.each do |type|
         out << "#{LABELS.fetch(type, type)}:"
-        @links.each do |link|
+        @links.each do |link| # mutineer:disable-line collection_method -- the outer each discards it
           next unless link["type"] == type
           issue = link["issue"]
           out << "  #{issue["identifier"].ljust(id_width)}  " \

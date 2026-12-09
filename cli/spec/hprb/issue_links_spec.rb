@@ -5,6 +5,14 @@ RSpec.describe Hprb::IssueLinks do
     described_class.from_entries(entries, "http://x")
   end
 
+  it "gives false, not nil, for each invalid link shape" do
+    entries = [42, {"type" => 1}, {"type" => "blocks", "issue" => 1}]
+
+    results = entries.map { described_class.valid_entry?(it) }
+
+    expect(results).to eq([false, false, false])
+  end
+
   it "has no lines and no entries for no links" do
     links = build([])
 

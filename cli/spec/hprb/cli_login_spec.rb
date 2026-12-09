@@ -74,14 +74,26 @@ RSpec.describe Hprb::CLI, "login" do
     end
   end
 
-  it "ignores an empty or relative XDG_CONFIG_HOME" do
+  it "ignores an empty XDG_CONFIG_HOME" do
     Harness.with_home do |home, path|
       Harness.with_server do |server|
-        statuses = ["", "rel"].map do |xdg|
-          login(server, home, env: {"XDG_CONFIG_HOME" => xdg}).status
+        status = Dir.chdir(home) do
+          login(server, home, env: {"XDG_CONFIG_HOME" => ""}).status
         end
 
-        expect([statuses, File.file?(path)]).to eq([[0, 0], true])
+        expect([status, File.file?(path)]).to eq([0, true])
+      end
+    end
+  end
+
+  it "ignores a relative XDG_CONFIG_HOME" do
+    Harness.with_home do |home, path|
+      Harness.with_server do |server|
+        status = Dir.chdir(home) do
+          login(server, home, env: {"XDG_CONFIG_HOME" => "rel"}).status
+        end
+
+        expect([status, File.file?(path)]).to eq([0, true])
       end
     end
   end
