@@ -63,10 +63,15 @@ the token only when that request succeeds. The config file is
 | `whoami` | Show the URL and the email of the token owner. |
 | `gallery list` | List the id and name of your visible galleries. |
 | `gallery upload` | Upload files to one of your galleries. |
+| `issue comment add` | Add a comment to an issue. |
+| `issue comment list` | List the comments of an issue. |
 | `issue create` | Create an issue in one of your projects. |
+| `issue link add` | Link an issue to another issue. |
 | `issue list` | List your open issues, newest first. |
-| `issue update` | Change the title, status, PR URL or description of an issue. |
+| `issue update` | Change the title, status, PR URL, description, labels or parent of an issue. |
 | `issue view` | Show one issue by its identifier. |
+| `label create` | Create a label. |
+| `label list` | List the names of your labels. |
 | `project list` | List the key and name of your projects. |
 
 ```sh
@@ -137,6 +142,56 @@ again.` Check the gallery before you upload the file again, or you can
 create a duplicate. A failure before the connection opens, such as a
 refused connection or an untrusted certificate, does not add this note.
 
+### Issue comment add
+
+`issue comment add IDENTIFIER --body-file PATH` adds a comment to one of
+your issues. The body is the text of the file. Write `-` to read all of
+stdin. The command prints nothing and exits with status 0.
+
+```sh
+$ hprb issue comment add INFRA-12 --body-file note.md
+$ echo "Fixed in the next deploy." | hprb issue comment add INFRA-12 \
+    --body-file -
+```
+
+With `--json`, it prints one line with the new comment:
+
+```json
+{"comment":{"id":3,"body":"Fixed in the next deploy.","created_at":"2026-12-02T10:00:00.000Z","updated_at":"2026-12-02T10:00:00.000Z","via":"agent"}}
+```
+
+The `via` value is the name of the API token that made the comment, or
+`null`. The command checks the identifier and the flag before it reads
+your login, so a usage error sends no request. A body that is not valid
+UTF-8 is refused. When the body is empty, the command prints
+`Body can't be blank` and exits with status 1. When no issue of yours has
+the identifier, it prints `Issue not found (HTTP 404)`.
+
+### Issue comment list
+
+`issue comment list IDENTIFIER` prints the comments of one of your
+issues, oldest first. Each comment has a header line with its creation
+time, exactly as the server sends it, and then the body. A comment that
+you made with an API token adds `via` and the name of the token to the
+header. A blank line separates two comments.
+
+```sh
+$ hprb issue comment list INFRA-12
+2026-12-01T10:00:00.000Z
+Start with the staging keys.
+
+2026-12-02T10:00:00.000Z via agent
+Fixed in the next deploy.
+```
+
+When the issue has no comments, it prints `No comments.`. With `--json`,
+it prints one line with the `id`, `body`, `created_at`, `updated_at` and
+`via` of each comment:
+
+```json
+{"comments":[{"id":1,"body":"Start with the staging keys.","created_at":"2026-12-01T10:00:00.000Z","updated_at":"2026-12-01T10:00:00.000Z","via":null}]}
+```
+
 ### Issue create
 
 `issue create` creates an issue in one of your projects and prints its
@@ -157,10 +212,15 @@ INFRA-13
 | `--status KEY` | The status of the issue. Use the short names, such as `in_progress`. Without this flag, the issue starts in `backlog`. |
 | `--description TEXT` | The description of the issue, as Markdown. |
 | `--description-file PATH` | Read the description from a file. Write `-` to read all of stdin. |
+| `--label NAME` | Give the issue this label. Repeat the flag for more labels. The label must exist. |
+| `--parent IDENTIFIER` | The parent issue, such as `INFRA-9`. It must be in the same project. |
 
 You cannot give `--description` together with `--description-file`.
 Without both flags, the issue has an empty description. Text that is not
-valid UTF-8 is refused.
+valid UTF-8 is refused. Each `--label` is one whole name, so a name with a
+comma stays one label. When a label does not exist, the command prints
+`Unknown Label: NAME`, creates no issue, and exits with status 1. Use
+`label create` to make a label first.
 
 ```sh
 $ hprb issue create --project INFRA --title "Fix the restore job" \
@@ -169,11 +229,17 @@ $ cat notes.md | hprb issue create --project INFRA --title "Notes" \
     --description-file -
 ```
 
+The command prints the identifier on the first line. When the issue has a
+parent, it prints `Parent: IDENTIFIER` on the next line. When the issue
+has labels, it prints `Labels: A, B, C` after that. A script that reads
+the whole output as an identifier must take the first line, or use
+`--json`.
+
 With `--json`, it prints one line with the new issue, in the same shape
-as `issue view --json`:
+as `issue view --json`, without `links`:
 
 ```json
-{"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":""}}
+{"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":"","parent":null,"labels":[]}}
 ```
 
 When the server refuses the issue, the command prints each message on
@@ -184,6 +250,31 @@ yours, it prints `Project not found (HTTP 404)`.
 $ hprb issue create --project INFRA --title " " --status bogus
 hprb: Title can't be blank
 hprb: Status is not included in the list
+```
+
+### Issue link add
+
+`issue link add IDENTIFIER TYPE OTHER` links one of your issues to
+another issue. TYPE is `blocks`, `blocked_by` or `related`. The command
+prints the link as a sentence, with the identifiers as you typed them.
+
+```sh
+$ hprb issue link add INFRA-12 blocks INFRA-14
+INFRA-12 blocks INFRA-14
+$ hprb issue link add INFRA-12 blocked_by INFRA-9
+INFRA-12 is blocked by INFRA-9
+$ hprb issue link add INFRA-12 related OPS-4
+INFRA-12 is related to OPS-4
+```
+
+Any other TYPE, such as `blocked-by`, prints the usage text and exits
+with status 2. The command sends no request in that case. When the
+server refuses the link, for example for a link to the same issue or a
+link that exists, the command prints the message and exits with status 1.
+With `--json`, it prints one line with the link:
+
+```json
+{"link":{"type":"related","issue":{"identifier":"OPS-4","title":"Move the vault","status":"in_progress"}}}
 ```
 
 ### Issue list
@@ -220,8 +311,7 @@ With `--json`, it prints one line with the same fields for each issue as
 
 `issue update IDENTIFIER` changes one of your issues and prints its
 identifier, such as `INFRA-12`. It changes only the fields that you give
-a flag for. It cannot move the issue to another project, and it does not
-change labels.
+a flag for. It cannot move the issue to another project.
 
 ```sh
 $ hprb issue update infra-12 --status in_review \
@@ -236,6 +326,24 @@ INFRA-12
 | `--pr-url URL` | The new PR URL. It must start with `http://` or `https://`. Write `""` to clear it. |
 | `--description TEXT` | The new description, as Markdown. Write `""` to clear it. |
 | `--description-file PATH` | Read the description from a file. Write `-` to read all of stdin. |
+| `--add-label NAME` | Add a label and keep the other labels. Repeat the flag for more labels. |
+| `--remove-label NAME` | Remove a label and keep the other labels. Repeat the flag for more labels. |
+| `--parent IDENTIFIER` | Set the parent issue. Write `""` to clear it. |
+
+With `--add-label` or `--remove-label`, the command first reads the
+issue, and then sends the full set of labels. Label names match without
+regard to letter case, so `--add-label bug` keeps a label `Bug` as it is,
+and `--remove-label bug` removes it. A name that the issue does not have
+changes nothing, and the command still exits with status 0. A label that
+does not exist prints `Unknown Label: NAME`, keeps the labels as they
+are, and exits with status 1. You cannot add and remove the same name in
+one command: the command prints
+`--add-label and --remove-label both name NAME` and exits with status 2.
+The `--parent` value must be in the same project and must not make a loop,
+or the command prints the message from the server and exits with status 1.
+
+The command prints the identifier on the first line, then `Parent:` and
+`Labels:` lines as `issue create` does.
 
 You must give at least one of these flags. Without one, the command
 prints `nothing to update` and the usage text, and exits with status 2.
@@ -259,14 +367,17 @@ hprb: Title can't be blank
 `issue view IDENTIFIER` shows one of your issues. The identifier is the
 project key, a hyphen, and the issue number, such as `INFRA-12`. You can
 write the key in any letter case. The command prints the identifier and
-the title, the status, the PR URL when the issue has one, the issue
-links, and then the description as Markdown.
+the title, the status, the PR URL when the issue has one, the parent
+issue and the labels when it has them, the issue links, and then the
+description as Markdown.
 
 ```sh
 $ hprb issue view infra-12
 INFRA-12  Rotate the backup keys
 Status: in_progress
 PR: https://github.com/jutonz/homepage-rb/pull/1
+Parent: INFRA-9
+Labels: Backup, Security
 
 Blocks:
   INFRA-14  backlog      Restart the backup job
@@ -286,17 +397,43 @@ type that this CLI does not know, the command prints it as a group
 after the known groups, with the type as the label. When the issue has
 no links, the command leaves out the whole block.
 
-The status is the short name, such as `in_progress`. When the issue has
-no PR URL or no description, the command leaves out that part. When no
+The status is the short name, such as `in_progress`. The labels join with
+a comma and a space, so a label with a comma in its name reads like two
+labels; `--json` keeps them apart. When the issue has no PR URL, no
+parent, no labels or no description, the command leaves out that part. When no
 issue has the identifier, it prints `Issue not found`. An identifier
 that a move or a key change made stale also finds nothing. With
 `--json`, it prints one line with the identifier, title, status, project
-key, PR URL, the description as Markdown, and `links`. The `links` value
+key, PR URL, the description as Markdown, `parent` (an identifier or
+`null`), `labels` (an array of names), and `links`. The `links` value
 is an array in the order that the server sends. Each entry has the link
 `type` and the identifier, title and status of the other issue:
 
 ```json
-{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
+{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","parent":"INFRA-9","labels":["Backup","Security"],"links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
+```
+
+### Label list
+
+`label list` prints the name of each of your labels, one per line, in
+name order. When you have no labels, it prints `No labels.`. With
+`--json`, it prints one line with the name of each label:
+
+```json
+{"labels":[{"name":"Backup"},{"name":"Security"}]}
+```
+
+### Label create
+
+`label create NAME` creates a label and prints its name. With `--json`,
+it prints `{"label":{"name":"Backup"}}`. Label names are unique without
+regard to letter case, so a name that exists in another case prints
+`Name has already been taken` and exits with status 1. A name that is too
+long is refused in the same way.
+
+```sh
+$ hprb label create Backup
+Backup
 ```
 
 ### Project list
@@ -322,8 +459,10 @@ prints one line with the `key` and `name` of each project:
 
 - `--json` prints JSON. `whoami` and `login` print
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
-  `gallery list`, `issue create`, `issue list`, `issue update`,
-  `issue view` and `project list` print the shapes above.
+  `gallery list`, `issue comment add`, `issue comment list`,
+  `issue create`, `issue link add`, `issue list`, `issue update`,
+  `issue view`, `label create`, `label list` and `project list` print the
+  shapes above.
   You can also give it after the command.
 - `--version` prints the version.
 - `-h` and `--help` print the usage text.

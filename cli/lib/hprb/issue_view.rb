@@ -19,9 +19,11 @@ module Hprb
     def self.copy_issue(body, origin)
       entry = body["issue"]
       unexpected = Error.new("unexpected response from #{origin}")
-      raise(unexpected) unless valid_entry?(entry)
+      raise(unexpected) unless valid_entry?(entry) && valid_family?(entry)
       issue = {}
       TEXT_KEYS.each { |key| issue[key] = entry[key] }
+      issue["parent"] = entry["parent"]
+      issue["labels"] = entry["labels"]
       issue
     end
 
@@ -34,6 +36,13 @@ module Hprb
       end
     end
 
+    def self.valid_family?(entry)
+      parent = entry["parent"]
+      labels = entry["labels"]
+      entry.key?("parent") && (parent.nil? || parent.is_a?(String)) &&
+        labels.is_a?(Array) && labels.all? { |name| name.is_a?(String) }
+    end
+
     def initialize(issue, links)
       @issue = issue
       @links = links
@@ -43,14 +52,23 @@ module Hprb
       @issue["identifier"]
     end
 
+    def labels
+      @issue["labels"]
+    end
+
     def to_json
       JSON.generate({"issue" => @issue})
+    end
+
+    def summary_lines
+      [@issue["identifier"]] + family_lines
     end
 
     def lines
       out = ["#{@issue["identifier"]}  #{@issue["title"]}"]
       out << "Status: #{@issue["status"]}"
       out << "PR: #{@issue["pr_url"]}" unless @issue["pr_url"].nil?
+      family_lines.each { |line| out << line }
       link_lines = @links.lines
       unless link_lines.empty?
         out << ""
@@ -61,6 +79,16 @@ module Hprb
         out << ""
         text.split("\n").each { |line| out << line }
       end
+      out
+    end
+
+    private
+
+    def family_lines
+      out = []
+      out << "Parent: #{@issue["parent"]}" unless @issue["parent"].nil?
+      names = @issue["labels"]
+      out << "Labels: #{names.join(", ")}" unless names.empty?
       out
     end
   end

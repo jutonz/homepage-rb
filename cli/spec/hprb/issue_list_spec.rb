@@ -2,7 +2,8 @@ require_relative "../support/harness"
 
 RSpec.describe Hprb::IssueList do
   def issue(overrides = {})
-    Parity::StubServer::BARE_ISSUE.merge(overrides)
+    Parity::StubServer::BARE_ISSUE
+      .slice(*Hprb::IssueView::TEXT_KEYS).merge(overrides)
   end
 
   def build(entries)

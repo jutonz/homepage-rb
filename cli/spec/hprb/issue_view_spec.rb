@@ -8,7 +8,8 @@ RSpec.describe Hprb::IssueView do
   def issue(**overrides)
     {
       "identifier" => "A-1", "title" => "t", "status" => "backlog",
-      "project_key" => "A", "pr_url" => nil, "description" => ""
+      "project_key" => "A", "pr_url" => nil, "description" => "",
+      "parent" => nil, "labels" => []
     }.merge(overrides)
   end
 
@@ -29,8 +30,17 @@ RSpec.describe Hprb::IssueView do
     expect(view.to_json).to eq(
       "{\"issue\":{\"identifier\":\"A-1\",\"title\":\"t\"," \
         "\"status\":\"backlog\",\"project_key\":\"A\",\"pr_url\":\"u\"," \
-        "\"description\":\"\"}}"
+        "\"description\":\"\",\"parent\":null,\"labels\":[]}}"
     )
+  end
+
+  it "puts the parent and the labels after the description" do
+    view = build(issue("parent" => "A-9", "labels" => ["x", "y, z"]))
+
+    expect(view.to_json).to end_with(
+      "\"description\":\"\",\"parent\":\"A-9\",\"labels\":[\"x\",\"y, z\"]}}"
+    )
+    expect(view.labels).to eq(["x", "y, z"])
   end
 
   it "reads the identifier" do
@@ -69,7 +79,14 @@ RSpec.describe Hprb::IssueView do
     bad = [
       {}, {"issue" => nil}, {"issue" => []}, {"issue" => 1},
       {"issue" => issue.merge("pr_url" => 5)},
-      {"issue" => issue.except("pr_url")}
+      {"issue" => issue.except("pr_url")},
+      {"issue" => issue.except("parent")},
+      {"issue" => issue.except("labels")},
+      {"issue" => issue("parent" => 5)},
+      {"issue" => issue("labels" => nil)},
+      {"issue" => issue("labels" => "x")},
+      {"issue" => issue("labels" => ["x", 1])},
+      {"issue" => issue("labels" => [nil])}
     ]
     bad += %w[identifier title status project_key description]
       .flat_map do |key|
@@ -98,7 +115,7 @@ RSpec.describe Hprb::IssueView do
     expect(view.to_json).to eq(
       "{\"issue\":{\"identifier\":\"A-1\",\"title\":\"t\"," \
         "\"status\":\"backlog\",\"project_key\":\"A\",\"pr_url\":null," \
-        "\"description\":\"\",\"links\":[" \
+        "\"description\":\"\",\"parent\":null,\"labels\":[],\"links\":[" \
         "{\"type\":\"related\",\"issue\":{\"identifier\":\"B-2\"," \
         "\"title\":\"t\",\"status\":\"backlog\"}}," \
         "{\"type\":\"blocks\",\"issue\":{\"identifier\":\"C-3\"," \
@@ -109,7 +126,7 @@ RSpec.describe Hprb::IssueView do
   it "gives an empty links array in the JSON for an issue without links" do
     view = build_shown([])
 
-    expect(view.to_json).to end_with("\"description\":\"\",\"links\":[]}}")
+    expect(view.to_json).to end_with("\"labels\":[],\"links\":[]}}")
     expect(view.lines).to eq(["A-1  t", "Status: backlog"])
   end
 
@@ -120,7 +137,7 @@ RSpec.describe Hprb::IssueView do
 
     view = build(entry)
 
-    expect(view.to_json).to end_with("\"description\":\"\"}}")
+    expect(view.to_json).to end_with("\"parent\":null,\"labels\":[]}}")
     expect(view.to_json).to include("\"pr_url\":\"u\"")
     expect(view.lines).to eq(["A-1  t", "Status: backlog", "PR: u"])
   end
@@ -162,6 +179,41 @@ RSpec.describe Hprb::IssueView do
     expect(view.lines).to eq([
       "A-1  t", "Status: backlog", "", "Related:", "  B-2  backlog  Two",
       "", "# a"
+    ])
+  end
+
+  it "prints the parent and the labels after the status and the PR" do
+    view = build_shown(
+      [Harness.link("blocks", "B-2", status: "done", title: "Two")],
+      "pr_url" => "u", "parent" => "A-9", "labels" => ["x", "y"],
+      "description" => "d"
+    )
+
+    expect(view.lines).to eq([
+      "A-1  t", "Status: backlog", "PR: u", "Parent: A-9", "Labels: x, y",
+      "", "Blocks:", "  B-2  done  Two", "", "d"
+    ])
+  end
+
+  it "prints the parent alone and the labels alone" do
+    parent = build(issue("parent" => "A-9"))
+    labels = build(issue("labels" => ["x"]))
+
+    expect([parent.lines, labels.lines]).to eq([
+      ["A-1  t", "Status: backlog", "Parent: A-9"],
+      ["A-1  t", "Status: backlog", "Labels: x"]
+    ])
+  end
+
+  it "gives the identifier, the parent and the labels as a summary" do
+    both = build(issue("parent" => "A-9", "labels" => ["x", "y"]))
+    parent = build(issue("parent" => "A-9"))
+    labels = build(issue("labels" => ["x"]))
+    neither = build(issue)
+
+    expect([both, parent, labels, neither].map(&:summary_lines)).to eq([
+      ["A-1", "Parent: A-9", "Labels: x, y"], ["A-1", "Parent: A-9"],
+      ["A-1", "Labels: x"], ["A-1"]
     ])
   end
 
