@@ -1,4 +1,5 @@
 rails: true
+daemon: false
 framework: rspec
 operators:
   - arithmetic

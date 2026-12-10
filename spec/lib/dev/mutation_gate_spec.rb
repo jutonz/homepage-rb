@@ -702,13 +702,13 @@ RSpec.describe MutationGate do
   end
 
   describe "cli/.mutineer.yml" do
-    it "matches the root config except for rails" do
+    it "matches the root config except for the Rails keys" do
       root = File.expand_path("../../..", __dir__)
       app = YAML.safe_load_file(File.join(root, ".mutineer.yml"))
       cli = YAML.safe_load_file(File.join(root, "cli/.mutineer.yml"))
 
-      expect(app).to include("rails" => true)
-      expect(cli).to eq(app.except("rails"))
+      expect(app).to include("rails" => true, "daemon" => false)
+      expect(cli).to eq(app.except("rails", "daemon"))
     end
   end
 
