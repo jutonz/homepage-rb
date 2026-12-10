@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class UserGroupDetailsComponent < ApplicationComponent
   erb_template <<~ERB

@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class PendingInvitationComponent < ApplicationComponent
   erb_template <<~ERB

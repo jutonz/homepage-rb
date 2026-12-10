@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class DetailRowComponent < ApplicationComponent
   erb_template <<~ERB
