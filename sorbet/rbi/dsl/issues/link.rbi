@@ -427,6 +427,12 @@ class Issues::Link
     def link_type_blocks?; end
 
     sig { void }
+    def link_type_duplicate!; end
+
+    sig { returns(T::Boolean) }
+    def link_type_duplicate?; end
+
+    sig { void }
     def link_type_related!; end
 
     sig { returns(T::Boolean) }
@@ -557,6 +563,9 @@ class Issues::Link
     def link_type_blocks(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def link_type_duplicate(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def link_type_related(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
@@ -570,6 +579,9 @@ class Issues::Link
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def not_link_type_blocks(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_link_type_duplicate(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def not_link_type_related(*args, &blk); end
@@ -1122,6 +1134,9 @@ class Issues::Link
     def link_type_blocks(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def link_type_duplicate(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def link_type_related(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
@@ -1135,6 +1150,9 @@ class Issues::Link
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def not_link_type_blocks(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_link_type_duplicate(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def not_link_type_related(*args, &blk); end

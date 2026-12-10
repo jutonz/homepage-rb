@@ -78,11 +78,13 @@ module Issues
     def record_link(kind, link)
       source = T.must(link.source_issue)
       target = T.must(link.target_issue)
-      related = link.link_type_related?
-      record_link_side(kind, source, target, related ? "Related" : "Blocks")
-      record_link_side(
-        kind, target, source, related ? "Related" : "Blocked by"
-      )
+      record_link_side(kind, source, target, reading(link, source))
+      record_link_side(kind, target, source, reading(link, target))
+    end
+
+    sig { params(link: Issues::Link, issue: Issue).returns(String) }
+    def reading(link, issue)
+      Issues::Link::READINGS.fetch(link.spelling_for(issue))
     end
 
     sig do

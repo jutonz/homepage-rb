@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_180413) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -20,7 +20,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   create_enum "galleries_remote_video_download_status", ["pending", "downloading", "completed", "failed"]
   create_enum "galleries_tag_classification", ["none", "subject", "system", "artist"]
   create_enum "issue_activity_kind", ["status_changed", "pr_url_changed", "link_added", "link_removed", "parent_changed"]
-  create_enum "issue_link_type", ["Blocks", "Related"]
+  create_enum "issue_link_type", ["Blocks", "Related", "Duplicate"]
   create_enum "issue_status", ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
 
   create_table "action_text_rich_texts", force: :cascade do |t|

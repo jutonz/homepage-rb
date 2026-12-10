@@ -27,7 +27,7 @@ ISSUE_COMMANDS = "commands: comment add, comment list, create, link add, " \
 COMMENT_ADD_USAGE =
   "usage: hprb issue comment add IDENTIFIER --body-file PATH\n"
 LINK_ADD_USAGE = "usage: hprb issue link add IDENTIFIER " \
-  "blocks|blocked_by|related OTHER\n"
+  "blocks|blocked_by|related|duplicate_of|duplicated_by OTHER\n"
 
 def closed_port
   server = TCPServer.new("127.0.0.1", 0)
@@ -526,6 +526,8 @@ def cases(urls)
              "  HP-100    ready        Second blocks\n" \
              "Blocked by:\n  INFRA-9   done         Audit\n" \
              "Related:\n  OPS-4     in_progress  Vault\n" \
+             "Duplicate of:\n  INFRA-20  backlog      Same bug\n" \
+             "Duplicated by:\n  INFRA-21  ready        Copy\n" \
              "parent:\n  X-1       backlog      Unknown type\n" \
              "\nOne\nTwo\n\n- Three\n"},
     {name: "issue view json", args: ["issue", "view", "INFRA-1", "--json"],
@@ -992,6 +994,12 @@ def cases(urls)
     {name: "issue link add related", args: ["issue", "link", "add",
       "INFRA-1", "related", "INFRA-2"], config: g, status: 0,
      stdout: "INFRA-1 is related to INFRA-2\n"},
+    {name: "issue link add duplicate_of", args: ["issue", "link", "add",
+      "INFRA-1", "duplicate_of", "INFRA-2"], config: g, status: 0,
+     stdout: "INFRA-1 is a duplicate of INFRA-2\n"},
+    {name: "issue link add duplicated_by", args: ["issue", "link", "add",
+      "INFRA-1", "duplicated_by", "INFRA-2"], config: g, status: 0,
+     stdout: "INFRA-1 is duplicated by INFRA-2\n"},
     {name: "issue link add json", args: ["issue", "link", "add", "INFRA-1",
       "related", "INFRA-2", "--json"], config: g, status: 0},
     {name: "issue link add json first", args: ["--json", "issue", "link",

@@ -111,6 +111,60 @@ RSpec.describe Issues::LinksController do
       expect([from_a, from_b]).to eq([["Related"], ["Related"]])
     end
 
+    it "shows a Duplicate link on both pages" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("duplicate_of", b))
+      get(issue_path(a))
+      from_a = [headings, rows]
+      get(issue_path(b))
+      from_b = [headings, rows]
+
+      expect(from_a).to eq(
+        [["Duplicate of"], ["#{b.identifier} #{b.title} Remove"]]
+      )
+      expect(from_b).to eq(
+        [["Duplicated by"], ["#{a.identifier} #{a.title} Remove"]]
+      )
+      expect(Issues::Link.sole).to have_attributes(
+        source_issue: a, target_issue: b, link_type: "duplicate"
+      )
+    end
+
+    it "adds duplicated_by from the original's page" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+
+      post(issue_links_path(b), params: link_params("duplicated_by", a))
+
+      expect(Issues::Link.sole).to have_attributes(
+        source_issue: a, target_issue: b, link_type: "duplicate"
+      )
+    end
+
+    it "shows Cancelled in the streamed panel after a Duplicate add" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:, status: "in_progress")
+      login_as(user)
+
+      post(
+        issue_links_path(a),
+        params: link_params("duplicate_of", b), headers: turbo_stream_headers
+      )
+
+      panel = Capybara.string(response.body[
+        %r{target="issue_properties"><template>(.*?)</template>}m, 1
+      ])
+      expect(panel).to have_css("#issue_properties", text: "Cancelled")
+      expect(stream_page).to have_css("h3", text: "Duplicate of")
+      expect([a, b].map { it.reload.status }).to eq(
+        %w[cancelled in_progress]
+      )
+    end
+
     it "keeps the page and the links when a duplicate is refused" do
       user = create(:user)
       a, b, _ = create_list(:issue, 3, user:)
@@ -236,7 +290,8 @@ RSpec.describe Issues::LinksController do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_content(
-        "Type must be blocks, blocked_by or related"
+        "Type must be blocks, blocked_by, related, duplicate_of or " \
+          "duplicated_by"
       )
       expect(Issues::Link.count).to eq(0)
     end
@@ -281,6 +336,23 @@ RSpec.describe Issues::LinksController do
       expect(stream_page).to have_css("li", text: c.identifier)
       expect(stream_page).not_to have_css("li", text: b.identifier)
       expect(Issues::Link.all).to contain_exactly(bystander)
+    end
+
+    it "removes a Duplicate link, keeps both statuses and replaces the panel" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:, status: "in_progress")
+      link = create(
+        :issues_link, :duplicate, source_issue: a, target_issue: b
+      )
+      login_as(user)
+
+      delete(issue_link_path(b, link), headers: turbo_stream_headers)
+
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_properties">'
+      )
+      expect(Issues::Link.count).to eq(0)
+      expect([a, b].map { it.reload.status }).to eq(%w[in_progress in_progress])
     end
 
     it "removes the last link of a group and its heading" do
@@ -402,6 +474,40 @@ RSpec.describe Issues::LinksController do
       expect(c.activity_entries).to be_empty
     end
 
+    it "writes the Duplicate readings and the status change" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:, status: "ready")
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("duplicate_of", b))
+
+      expect(sentences(a)).to eq([
+        ["link_added", "Duplicate of", b.identifier],
+        ["status_changed", nil, nil]
+      ])
+      expect(sentences(b)).to eq(
+        [["link_added", "Duplicated by", a.identifier]]
+      )
+    end
+
+    it "writes removed entries with the Duplicate readings" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      link = create(
+        :issues_link, :duplicate, source_issue: a, target_issue: b
+      )
+      login_as(user)
+
+      delete(issue_link_path(a, link))
+
+      expect(sentences(a)).to eq(
+        [["link_removed", "Duplicate of", b.identifier]]
+      )
+      expect(sentences(b)).to eq(
+        [["link_removed", "Duplicated by", a.identifier]]
+      )
+    end
+
     it "writes nothing for a refused link" do
       user = create(:user)
       a, b = create_pair(:issue, user:)
@@ -443,6 +549,7 @@ RSpec.describe Issues::LinksController do
 
       expect(response.body).to include(
         '<turbo-stream action="replace" target="issue_links">',
+        '<turbo-stream action="replace" target="issue_properties">',
         '<turbo-stream action="replace" target="issue_timeline">'
       )
       expect(timeline_page).to have_text(

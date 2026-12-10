@@ -60,6 +60,26 @@ RSpec.describe Issues::LinksQuery, ".call" do
     ])
   end
 
+  it "reads and orders Duplicate links from each side" do
+    user = create(:user)
+    a, b, c, d = create_list(:issue, 4, user:)
+    create(:issues_link, :duplicate, source_issue: c, target_issue: a)
+    create(:issues_link, :duplicate, source_issue: a, target_issue: b)
+    create(:issues_link, :related, source_issue: a, target_issue: d)
+    create(:issues_link, source_issue: a, target_issue: d)
+
+    from_a = described_class.call(issue: a)
+    from_b = described_class.call(issue: b)
+
+    expect(summary(from_a)).to eq([
+      ["blocks", d.identifier],
+      ["related", d.identifier],
+      ["duplicate_of", b.identifier],
+      ["duplicated_by", c.identifier]
+    ])
+    expect(summary(from_b)).to eq([["duplicated_by", a.identifier]])
+  end
+
   it "breaks a tie on creation time by id across both sides" do
     user = create(:user)
     a, d, e = create_list(:issue, 3, user:)

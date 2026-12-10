@@ -62,6 +62,21 @@ RSpec.describe Api::IssuesController do
       })
     end
 
+    it "lists a Duplicate link as duplicate_of and duplicated_by" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, :duplicate, source_issue: a, target_issue: b)
+      headers = api_headers_for(user)
+
+      get("/api/issues/#{a.identifier}", headers:)
+      from_duplicate = json_response["issue"]["links"].map { it["type"] }
+      get("/api/issues/#{b.identifier}", headers:)
+      from_original = json_response["issue"]["links"].map { it["type"] }
+
+      expect(from_duplicate).to eql(["duplicate_of"])
+      expect(from_original).to eql(["duplicated_by"])
+    end
+
     it "lists the same links as the links endpoint" do
       user = create(:user)
       a, b, c = create_list(:issue, 3, user:)

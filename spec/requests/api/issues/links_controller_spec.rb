@@ -13,6 +13,21 @@ RSpec.describe Api::Issues::LinksController do
   end
 
   describe "show" do
+    it "lists a Duplicate link from each side" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, :duplicate, source_issue: a, target_issue: b)
+      headers = api_headers_for(user)
+
+      get("/api/issues/#{a.identifier}/links", headers:)
+      from_duplicate = json_response
+      get("/api/issues/#{b.identifier}/links", headers:)
+      from_original = json_response
+
+      expect(from_duplicate).to eql({"links" => [entry(b, "duplicate_of")]})
+      expect(from_original).to eql({"links" => [entry(a, "duplicated_by")]})
+    end
+
     it "lists the links from the side of the url issue" do
       user = create(:user)
       a, b, c, d = create_list(:issue, 4, user:, status: :in_progress)
@@ -121,6 +136,80 @@ RSpec.describe Api::Issues::LinksController do
       expect(link.link_type).to eq("related")
     end
 
+    it "stores duplicate_of with the url issue as the duplicate" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:, status: "ready")
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "duplicate_of", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to eql({"link" => entry(b, "duplicate_of")})
+      expect(Issues::Link.sole).to have_attributes(
+        source_issue: a, target_issue: b, link_type: "duplicate"
+      )
+      expect([a, b].map { it.reload.status }).to eq(%w[cancelled ready])
+    end
+
+    it "stores duplicated_by with the url issue as the original" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:, status: "ready")
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "duplicated_by", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to eql(
+        {"link" => entry(b.reload, "duplicated_by")}
+      )
+      expect(Issues::Link.sole).to have_attributes(
+        source_issue: b, target_issue: a, link_type: "duplicate"
+      )
+      expect([a, b].map { it.reload.status }).to eq(%w[ready cancelled])
+    end
+
+    it "keeps a done duplicate Done" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      a.update!(status: "done")
+      path = "/api/issues/#{a.identifier}/links"
+
+      post(
+        path,
+        params: {type: "duplicate_of", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(a.reload.status).to eq("done")
+      expect(Issues::Link.count).to eq(1)
+    end
+
+    it "refuses the reverse pair of a Duplicate link" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, :duplicate, source_issue: a, target_issue: b)
+      path = "/api/issues/#{a.identifier}/links"
+
+      post(
+        path,
+        params: {type: "duplicated_by", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Issue already has a link of this type"]}
+      )
+      expect(Issues::Link.count).to eq(1)
+    end
+
     it "accepts identifiers in any letter case" do
       user = create(:user)
       project = create(:issues_project, user:, key: "InFra")
@@ -143,7 +232,8 @@ RSpec.describe Api::Issues::LinksController do
       )
       a, b = project.issues.order(:number)
       headers = api_headers_for(user)
-      message = "Type must be blocks, blocked_by or related"
+      message = "Type must be blocks, blocked_by, related, duplicate_of or " \
+        "duplicated_by"
 
       results = [{type: "bogus"}, {}].map do |extra|
         params = extra.merge(issue: b.identifier)
@@ -277,6 +367,33 @@ RSpec.describe Api::Issues::LinksController do
       expect(Issues::Link.all).to contain_exactly(bystander)
     end
 
+    it "removes a Duplicate link by the spelling of each side" do
+      user = create(:user)
+      a, b, c = create_list(:issue, 3, user:, status: "in_progress")
+      create(:issues_link, :duplicate, source_issue: a, target_issue: b)
+      create(:issues_link, :duplicate, source_issue: c, target_issue: a)
+      headers = api_headers_for(user)
+
+      delete(
+        "/api/issues/#{b.identifier}/links",
+        params: {type: "duplicate_of", issue: a.identifier}, headers:
+      )
+      wrong_side = response.status
+      delete(
+        "/api/issues/#{b.identifier}/links",
+        params: {type: "duplicated_by", issue: a.identifier}, headers:
+      )
+      first = response.status
+      delete(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "duplicate_of", issue: c.identifier}, headers:
+      )
+
+      expect([wrong_side, first, response.status]).to eq([404, 204, 404])
+      expect(Issues::Link.sole).to have_attributes(source_issue: c)
+      expect([a, b, c].map { it.reload.status }).to all(eq("in_progress"))
+    end
+
     it "removes a blocked_by link from the blocked side" do
       user = create(:user)
       project = create(
@@ -328,7 +445,8 @@ RSpec.describe Api::Issues::LinksController do
       foreign = create(:issue)
       create(:issues_link, source_issue: a, target_issue: b)
       headers = api_headers_for(user)
-      type_message = "Type must be blocks, blocked_by or related"
+      type_message = "Type must be blocks, blocked_by, related, " \
+        "duplicate_of or duplicated_by"
       cases = [
         [{type: "bogus", issue: b.identifier}, type_message],
         [{issue: b.identifier}, type_message],
@@ -422,6 +540,25 @@ RSpec.describe Api::Issues::LinksController do
       )
       expect(readings(b)).to eq(
         [["link_added", "Blocked by", a.identifier, "CLI"]]
+      )
+    end
+
+    it "writes the Duplicate entries carrying the token name" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:, status: "ready")
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "duplicate_of", issue: b.identifier},
+        headers: api_headers_for(user, name: "CLI")
+      )
+
+      expect(readings(a)).to eq([
+        ["link_added", "Duplicate of", b.identifier, "CLI"],
+        ["status_changed", nil, nil, "CLI"]
+      ])
+      expect(readings(b)).to eq(
+        [["link_added", "Duplicated by", a.identifier, "CLI"]]
       )
     end
 

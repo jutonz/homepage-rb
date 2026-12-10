@@ -242,6 +242,18 @@ RSpec.describe Issues::ActivityRecorder do
       expect(readings).to eq(%w[Related Related])
     end
 
+    it "writes the Duplicate readings for a duplicate link" do
+      source, target = create_pair(:issue, user: create(:user))
+      link = build(
+        :issues_link, :duplicate, source_issue: source, target_issue: target
+      )
+
+      described_class.new.add_link(link)
+
+      readings = [source, target].map { it.activity_entries.sole.link_reading }
+      expect(readings).to eq(["Duplicate of", "Duplicated by"])
+    end
+
     it "copies the token name onto both entries" do
       source, target = create_pair(:issue, user: create(:user))
       token = build_stubbed(:api_token, name: "CLI")
@@ -297,6 +309,18 @@ RSpec.describe Issues::ActivityRecorder do
         link_reading: "Blocked by",
         other_issue_identifier: source.identifier
       )
+    end
+
+    it "writes the Duplicate readings when a Duplicate link is removed" do
+      source, target = create_pair(:issue, user: create(:user))
+      link = create(
+        :issues_link, :duplicate, source_issue: source, target_issue: target
+      )
+
+      described_class.new.remove_link(link)
+
+      readings = [source, target].map { it.activity_entries.sole.link_reading }
+      expect(readings).to eq(["Duplicate of", "Duplicated by"])
     end
 
     it "keeps the link when an entry write fails" do

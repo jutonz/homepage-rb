@@ -47,10 +47,11 @@ module Hprb
     ISSUE_LINK_USAGE = "usage: hprb issue link <command> [options]\n" \
       "commands: add"
     ISSUE_LINK_ADD_USAGE = "usage: hprb issue link add IDENTIFIER " \
-      "blocks|blocked_by|related OTHER"
+      "blocks|blocked_by|related|duplicate_of|duplicated_by OTHER"
     LINK_PHRASES = {
       "blocks" => "blocks", "blocked_by" => "is blocked by",
-      "related" => "is related to"
+      "related" => "is related to", "duplicate_of" => "is a duplicate of",
+      "duplicated_by" => "is duplicated by"
     }
     LABEL_USAGE = "usage: hprb label <command> [options]\n" \
       "commands: create, list"

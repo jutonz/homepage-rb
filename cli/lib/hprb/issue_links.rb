@@ -2,7 +2,8 @@ module Hprb
   class IssueLinks
     LABELS = {
       "blocks" => "Blocks", "blocked_by" => "Blocked by",
-      "related" => "Related"
+      "related" => "Related", "duplicate_of" => "Duplicate of",
+      "duplicated_by" => "Duplicated by"
     }
     ISSUE_KEYS = ["identifier", "title", "status"]
 

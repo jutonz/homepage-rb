@@ -28,9 +28,28 @@ module Issues
     belongs_to(:source_issue, class_name: "Issue")
     belongs_to(:target_issue, class_name: "Issue")
 
+    SPELLINGS = T.let(
+      {
+        "blocks" => %w[blocks blocked_by],
+        "related" => %w[related related],
+        "duplicate" => %w[duplicate_of duplicated_by]
+      }.freeze,
+      T::Hash[String, T::Array[String]]
+    )
+    READINGS = T.let(
+      {
+        "blocks" => "Blocks",
+        "blocked_by" => "Blocked by",
+        "related" => "Related",
+        "duplicate_of" => "Duplicate of",
+        "duplicated_by" => "Duplicated by"
+      }.freeze,
+      T::Hash[String, String]
+    )
+
     enum(
       :link_type,
-      {blocks: "Blocks", related: "Related"},
+      {blocks: "Blocks", related: "Related", duplicate: "Duplicate"},
       validate: true,
       prefix: true
     )
@@ -45,6 +64,12 @@ module Issues
         where(source_issue: issue).or(where(target_issue: issue))
       }
     )
+
+    sig { params(issue: Issue).returns(String) }
+    def spelling_for(issue)
+      side = (source_issue_id == issue.id) ? 0 : 1
+      SPELLINGS.fetch(link_type).fetch(side)
+    end
 
     private
 

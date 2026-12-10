@@ -16,6 +16,10 @@ RSpec.describe Hprb::CLI, "issue" do
     "\"title\":\"Audit\",\"status\":\"done\"}}," \
     "{\"type\":\"related\",\"issue\":{\"identifier\":\"OPS-4\"," \
     "\"title\":\"Vault\",\"status\":\"in_progress\"}}," \
+    "{\"type\":\"duplicate_of\",\"issue\":{\"identifier\":\"INFRA-20\"," \
+    "\"title\":\"Same bug\",\"status\":\"backlog\"}}," \
+    "{\"type\":\"duplicated_by\",\"issue\":{\"identifier\":\"INFRA-21\"," \
+    "\"title\":\"Copy\",\"status\":\"ready\"}}," \
     "{\"type\":\"blocks\",\"issue\":{\"identifier\":\"HP-100\"," \
     "\"title\":\"Second blocks\",\"status\":\"ready\"}}," \
     "{\"type\":\"parent\",\"issue\":{\"identifier\":\"X-1\"," \
@@ -51,6 +55,10 @@ RSpec.describe Hprb::CLI, "issue" do
           "  INFRA-9   done         Audit\n" \
           "Related:\n" \
           "  OPS-4     in_progress  Vault\n" \
+          "Duplicate of:\n" \
+          "  INFRA-20  backlog      Same bug\n" \
+          "Duplicated by:\n" \
+          "  INFRA-21  ready        Copy\n" \
           "parent:\n" \
           "  X-1       backlog      Unknown type\n" \
           "\nOne\nTwo\n\n- Three\n", ""],
