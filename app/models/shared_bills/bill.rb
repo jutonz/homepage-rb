@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # == Schema Information
 #
@@ -36,6 +36,7 @@ module SharedBills
     validates :period_end, presence: true
     validate :period_end_after_period_start
 
+    sig { returns(ActiveRecord::Relation) }
     def self.with_payee_info
       select(
         "#{table_name}.*",
@@ -53,6 +54,7 @@ module SharedBills
 
     private
 
+    sig { void }
     def period_end_after_period_start
       period_end = T.let(self.period_end, NilableTime)
       period_start = T.let(self.period_start, NilableTime)
