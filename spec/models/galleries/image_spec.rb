@@ -116,6 +116,17 @@ RSpec.describe Galleries::Image do
     end
   end
 
+  describe "#add_tags" do
+    it "adds every tag in the array to the image" do
+      image = create(:galleries_image)
+      tag1, tag2 = create_pair(:galleries_tag, gallery: image.gallery)
+
+      image.add_tags([tag1, tag2])
+
+      expect(image.reload.tag_ids).to contain_exactly(tag1.id, tag2.id)
+    end
+  end
+
   describe "#add_tag" do
     it "adds a tag to the image" do
       image = create(:galleries_image)
