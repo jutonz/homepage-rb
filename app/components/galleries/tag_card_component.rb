@@ -1,20 +1,23 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class TagCardComponent < ApplicationComponent
-    CLASSIFICATION_CARD_CLASSES = {
-      "none" =>
-        "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-      "subject" =>
-        "bg-purple-50 border-purple-200 " \
-        "hover:bg-purple-100 hover:border-purple-300",
-      "system" =>
-        "bg-red-50 border-red-200 " \
-        "hover:bg-red-100 hover:border-red-300",
-      "artist" =>
-        "bg-teal-50 border-teal-200 " \
-        "hover:bg-teal-100 hover:border-teal-300"
-    }.freeze
+    CLASSIFICATION_CARD_CLASSES = T.let(
+      {
+        "none" =>
+          "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+        "subject" =>
+          "bg-purple-50 border-purple-200 " \
+          "hover:bg-purple-100 hover:border-purple-300",
+        "system" =>
+          "bg-red-50 border-red-200 " \
+          "hover:bg-red-100 hover:border-red-300",
+        "artist" =>
+          "bg-teal-50 border-teal-200 " \
+          "hover:bg-teal-100 hover:border-teal-300"
+      }.freeze,
+      T::Hash[String, String]
+    )
 
     erb_template <<~ERB
       <%= link_to(
@@ -37,7 +40,10 @@ module Galleries
     sig { params(tag: Galleries::Tag).void }
     def initialize(tag:)
       @tag = tag
-      @card_classes = card_classes_for(tag.classification)
+      @card_classes = T.let(
+        card_classes_for(tag.classification),
+        String
+      )
     end
 
     private

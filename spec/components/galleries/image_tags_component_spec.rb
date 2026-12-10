@@ -41,4 +41,21 @@ RSpec.describe Galleries::ImageTagsComponent, type: :component do
 
     expect(page).to have_css("[data-role=tag]", text: "×")
   end
+
+  it "loads the galleries of all tags in one query" do
+    gallery = create(:gallery)
+    image = create(:galleries_image, gallery:)
+    tags = create_list(:galleries_tag, 3, gallery:)
+    tags.each { image.add_tag(it) }
+    component = described_class.new(image:)
+    queries = []
+    subscriber = ->(*, payload) { queries << payload[:sql] }
+
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+      render_inline(component)
+    end
+
+    gallery_loads = queries.grep(/FROM "galleries" WHERE/)
+    expect(gallery_loads.size).to eq(1)
+  end
 end

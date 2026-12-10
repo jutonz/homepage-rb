@@ -1,13 +1,16 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class TagPillComponent < ApplicationComponent
-    CLASSIFICATION_COLORS = {
-      "none" => :gray,
-      "subject" => :purple,
-      "system" => :red,
-      "artist" => :teal
-    }.freeze
+    CLASSIFICATION_COLORS = T.let(
+      {
+        "none" => :gray,
+        "subject" => :purple,
+        "system" => :red,
+        "artist" => :teal
+      }.freeze,
+      T::Hash[String, Symbol]
+    )
 
     renders_many :actions
 
@@ -32,7 +35,10 @@ module Galleries
     sig { params(tag: Galleries::Tag).void }
     def initialize(tag:)
       @tag = tag
-      @color = CLASSIFICATION_COLORS.fetch(tag.classification, :gray)
+      @color = T.let(
+        CLASSIFICATION_COLORS.fetch(tag.classification, :gray),
+        Symbol
+      )
     end
   end
 end

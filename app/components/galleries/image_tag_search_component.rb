@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class ImageTagSearchComponent < ApplicationComponent
@@ -29,8 +29,8 @@ module Galleries
     sig { params(tag_search: Galleries::TagSearch).void }
     def initialize(tag_search:)
       @tag_search = tag_search
-      @gallery = tag_search.gallery
-      @image = tag_search.image
+      @gallery = T.let(tag_search.gallery, Gallery)
+      @image = T.let(tag_search.image, T.nilable(Galleries::Image))
     end
   end
 end
