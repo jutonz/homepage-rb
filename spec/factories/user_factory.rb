@@ -23,6 +23,11 @@ FactoryBot.define do
     access_token { "fake_token_#{foreign_id}" }
     refresh_token { "refresh_token" }
 
+    trait :concurrency do
+      email { ConcurrencyUser::EMAIL }
+      foreign_id { ConcurrencyUser::FOREIGN_ID }
+    end
+
     trait :with_valid_token do
       access_token { build(:access_token, user: instance) }
     end
