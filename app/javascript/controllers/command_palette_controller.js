@@ -3,6 +3,13 @@ import { isTest } from "util/rails_env"
 
 const SEARCH_PAUSE_MS = 200
 const TEST_SEARCH_PAUSE_MS = 50
+const CTRL_NAVIGATION_KEYS = { j: "ArrowDown", k: "ArrowUp" }
+
+function navigationKey(event) {
+  const ctrlOnly = event.ctrlKey && !event.metaKey && !event.altKey &&
+    !event.shiftKey
+  return (ctrlOnly && CTRL_NAVIGATION_KEYS[event.key]) || event.key
+}
 
 export default class extends BaseController {
   static targets = ["query", "results"]
@@ -38,13 +45,14 @@ export default class extends BaseController {
   navigate(event) {
     const results = this.visibleResults
     const index = results.indexOf(this.active)
-    if (event.key === "ArrowDown") {
+    const key = navigationKey(event)
+    if (key === "ArrowDown") {
       event.preventDefault()
       this.activate(results[Math.min(index + 1, results.length - 1)])
-    } else if (event.key === "ArrowUp") {
+    } else if (key === "ArrowUp") {
       event.preventDefault()
       this.activate(results[Math.max(index - 1, 0)])
-    } else if (event.key === "Enter") {
+    } else if (key === "Enter") {
       event.preventDefault()
       const target = this.active
       target?.click()
