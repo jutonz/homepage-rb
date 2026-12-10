@@ -102,6 +102,14 @@ RSpec.describe Settings::Api::TokensController do
   end
 
   describe "new" do
+    it "shows the new token form" do
+      login_as(create(:user))
+
+      get(new_settings_api_token_path)
+
+      expect(page).to have_field("Name")
+    end
+
     it "requires authentication" do
       get(new_settings_api_token_path)
 
