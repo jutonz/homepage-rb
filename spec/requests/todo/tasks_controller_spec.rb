@@ -149,10 +149,11 @@ RSpec.describe Todo::TasksController do
 
     it "shows error messages" do
       user = create(:user)
+      task = create(:todo_task, user:)
       login_as(user)
       params = {todo_task: {name: ""}}
 
-      post(todo_tasks_path, params:)
+      put(todo_task_path(task), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_text("can't be blank")
