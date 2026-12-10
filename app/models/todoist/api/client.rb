@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # frozen_string_literal: true
 
@@ -7,22 +7,49 @@ module Todoist
     class Client
       URL = "https://api.todoist.com"
 
-      def self.get(...) = new.get(...)
+      sig do
+        params(
+          path: String,
+          params: T.nilable(T::Hash[String, T.untyped])
+        ).returns(Faraday::Response)
+      end
+      def self.get(path, params = nil) = new.get(path, params)
 
-      def self.post(...) = new.post(...)
+      sig do
+        params(
+          path: String,
+          params: T.nilable(T::Hash[String, T.untyped])
+        ).returns(Faraday::Response)
+      end
+      def self.post(path, params = nil) = new.post(path, params)
 
+      sig { void }
       def initialize
-        @connection = build_connection
+        @connection = T.let(build_connection, Faraday::Connection)
       end
 
-      def get(...) = connection.get(...)
+      sig do
+        params(
+          path: String,
+          params: T.nilable(T::Hash[String, T.untyped])
+        ).returns(Faraday::Response)
+      end
+      def get(path, params = nil) = connection.get(path, params)
 
-      def post(...) = connection.post(...)
+      sig do
+        params(
+          path: String,
+          params: T.nilable(T::Hash[String, T.untyped])
+        ).returns(Faraday::Response)
+      end
+      def post(path, params = nil) = connection.post(path, params)
 
       private
 
+      sig { returns(Faraday::Connection) }
       attr_reader :connection
 
+      sig { returns(Faraday::Connection) }
       def build_connection
         Faraday.new(url: URL) do |conn|
           conn.headers["Authorization"] = "Bearer #{api_key}"
@@ -33,6 +60,7 @@ module Todoist
         end
       end
 
+      sig { returns(T.nilable(String)) }
       def api_key
         Rails.application.credentials.todoist_api_key
       end

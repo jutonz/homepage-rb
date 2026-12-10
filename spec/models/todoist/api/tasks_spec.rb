@@ -54,6 +54,23 @@ RSpec.describe Todoist::Api::Tasks do
       ))
     end
 
+    it "parses completed_at when present" do
+      json = {
+        "id" => "6cVrPg9WXPhx4XjX",
+        "project_id" => "6JRjhMXMmhwq3WVX",
+        "labels" => [],
+        "added_at" => "2025-07-30T11:40:04Z",
+        "completed_at" => "2025-07-31T11:40:04Z",
+        "due" => nil,
+        "content" => "hi",
+        "description" => "desc"
+      }
+
+      result = described_class.from_json(json)
+
+      expect(result.completed_at).to eq(Time.parse("2025-07-31T11:40:04Z"))
+    end
+
     it "handles due being blank" do
       json = {
         "user_id" => "40386552",
