@@ -69,6 +69,28 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(root["data-action"]).to eq("keydown@window->issue-board#navigate")
   end
 
+  it "fills the height and scrolls each list on its own" do
+    component = described_class.new(issues: [])
+
+    render_inline(component)
+
+    root = page.find("[data-controller='issue-board']")
+    expect(root[:class].split).to include(
+      "flex", "flex-col", "flex-1", "min-h-100", "-mb-4", "overflow-x-auto"
+    )
+    expect(root.find("> div")[:class].split).to include(
+      "flex-1", "min-h-0"
+    )
+    column = page.first("[data-role=board-column]")
+    expect(column.find("h2")[:class].split).to include("px-4", "pt-3")
+    list = column.find("[data-issue-board-target=column]")
+    expect(list[:class].split).to include(
+      "flex-1", "min-h-0", "overflow-y-auto", "px-2", "pt-1", "pb-4",
+      "scroll-py-2"
+    )
+    expect(list[:class].split).not_to include("min-h-24")
+  end
+
   it "carries a hidden failure flash for the client" do
     component = described_class.new(issues: [])
 

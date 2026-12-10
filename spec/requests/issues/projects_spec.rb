@@ -196,6 +196,29 @@ RSpec.describe Issues::ProjectsController do
       )
     end
 
+    it "gives the Board page a viewport-high body and a filling main" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(page).to have_css("body.flex.flex-col.h-dvh")
+      expect(page).to have_css("main.flex-1.min-h-0.container.my-10")
+    end
+
+    it "leaves the body and main of other pages unchanged" do
+      user = create(:user)
+      login_as(user)
+
+      get(projects_path)
+
+      expect(page).to have_css("body:not([class])")
+      expect(page.find("main")[:class].split).to eq(
+        %w[container mx-auto my-10 lg:mt-28 px-5 flex flex-col]
+      )
+    end
+
     it "counts only the issues in this project" do
       user = create(:user)
       project = create(:issues_project, user:)

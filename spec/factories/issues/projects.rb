@@ -29,6 +29,18 @@ FactoryBot.define do
     trait(:web) { key { "WEB" } }
     trait(:infra) { key { "INFRA" } }
 
+    trait(:long_board) do
+      transient { backlog_count { 30 } }
+
+      after(:create) do |project, evaluator|
+        user = project.user
+        create_list(
+          :issue, evaluator.backlog_count, user:, project:, status: :backlog
+        ) { |issue, index| issue.update!(title: "L#{index}") }
+        create(:issue, user:, project:, title: "S", status: :ready)
+      end
+    end
+
     trait(:with_issues) do
       transient { issues_count { 3 } }
 

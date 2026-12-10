@@ -1,3 +1,6 @@
+<% content_for(:body_class, "flex flex-col h-dvh") %>
+<% content_for(:main_class, "flex-1 min-h-0") %>
+
 <%= render(HeaderComponent.new(title: @project.name)) do |header| %>
   <%= header.with_crumb("Home", home_path) %>
   <%= header.with_crumb("Projects", projects_path) %>
