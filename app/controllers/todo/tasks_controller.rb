@@ -15,7 +15,9 @@ module Todo
     end
 
     def create
-      @task = authorize(current_user.todo_tasks.new(task_params))
+      @task = authorize(
+        T.cast(current_user.todo_tasks.new(task_params), Todo::Task)
+      )
 
       if @task.save
         redirect_to(todo_tasks_path, notice: "Created task")

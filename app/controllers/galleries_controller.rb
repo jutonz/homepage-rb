@@ -44,7 +44,9 @@ class GalleriesController < ApplicationController
   end
 
   def create
-    @gallery = authorize(current_user.galleries.new(gallery_params))
+    @gallery = authorize(
+      T.cast(current_user.galleries.new(gallery_params), Gallery)
+    )
 
     if @gallery.save
       redirect_to @gallery, notice: "Gallery was successfully created."

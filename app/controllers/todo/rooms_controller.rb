@@ -15,7 +15,9 @@ module Todo
     end
 
     def create
-      @room = authorize(current_user.todo_rooms.new(room_params))
+      @room = authorize(
+        T.cast(current_user.todo_rooms.new(room_params), Todo::Room)
+      )
 
       if @room.save
         redirect_to(todo_rooms_path, notice: "Created room")

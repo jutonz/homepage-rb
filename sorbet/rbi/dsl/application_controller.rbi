@@ -35,7 +35,7 @@ class ApplicationController
     sig { params(scope: T.untyped).returns(T.untyped) }
     def pundit_policy_scope(scope); end
 
-    sig { returns(T.untyped) }
+    sig { returns(T.nilable(::User)) }
     def pundit_user; end
   end
 

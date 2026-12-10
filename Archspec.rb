@@ -8,7 +8,11 @@ component(:channels, in: "app/channels/**/*.rb")
 component(:components, in: "app/components/**/*.rb")
 component(:controllers, in: "app/controllers/**/*.rb")
 component(:forms, in: "app/forms/**/*.rb")
-component(:helpers, in: "app/helpers/**/*.rb")
+component(
+  :helpers,
+  in: "app/helpers/**/*.rb",
+  except: "app/helpers/warden_helper.rb"
+)
 component(:jobs, in: "app/jobs/**/*.rb")
 component(:mailers, in: "app/mailers/**/*.rb")
 component(:models, in: "app/models/**/*.rb")
