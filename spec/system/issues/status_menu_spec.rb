@@ -190,9 +190,9 @@ RSpec.describe "Issue Status menu", type: :system do
     open_page(issue)
     page.send_keys([:shift, "s"])
     expect(menu_open?).to be(false)
-    find_field("Find a Parent Issue").click
+    find_field("Comment").click
     page.send_keys("s")
-    expect(find_field("Find a Parent Issue").value).to eq("s")
+    expect(find_field("Comment").value).to eq("s")
     expect(menu_open?).to be(false)
     page.execute_script(
       "document.querySelector('[aria-label=\"Change status\"]').focus()"

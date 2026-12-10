@@ -1,16 +1,33 @@
 require "rails_helper"
 
 RSpec.describe "Issue parent", type: :system do
-  def search_for(text)
-    wait_for_stimulus("auto-submit-form")
-    fill_in("Find a Parent Issue", with: text)
+  def open_parent_mode
+    open_palette
+    find("[data-palette-action]", text: /parent/i).click
+    expect(page).to have_css("[data-command-palette-target=chip]")
+  end
+
+  def palette_field
+    find_field("Search Issues and Projects")
+  end
+
+  def parent_rows
+    "[data-command-palette-target=parentResults] [data-role=palette-result]"
   end
 
   def parent_section
     page.find("h2", text: "Parent", exact_text: true).ancestor("section")
   end
 
-  it "sets, changes and removes a parent in place", :js do
+  def chip_text
+    find("[data-command-palette-target=chip]").text
+  end
+
+  def action_labels
+    page.all("[data-palette-action]").map { it["data-palette-action"] }
+  end
+
+  it "sets, changes and removes a parent from the palette", :js do
     user = create(:user)
     project = create(:issues_project, :web, user:)
     current = create(:issue, user:, project:, title: "Current")
@@ -19,22 +36,51 @@ RSpec.describe "Issue parent", type: :system do
     login_as(user)
 
     visit(issue_path(current))
-    search_for("first")
-    within("#issue_parent_search_results") do
-      expect(page).to have_button("#{first.identifier} First candidate")
-      expect(page).to have_content("Set as parent")
-      expect(page).not_to have_button(second.identifier, exact: false)
-    end
-    click_button("#{first.identifier} First candidate")
+    open_palette
+    palette_field.fill_in(with: "parent")
+    expect(page).to have_css(
+      "[data-palette-action][data-active]", text: "Add parent"
+    )
+    expect(action_labels).to eq(["Add parent"])
+    palette_field.send_keys(:enter)
+
+    expect(chip_text).to eq("Add parent")
+    expect(page).to have_no_css("[data-palette-action]")
+    expect(page).to have_text("Type to search Issues")
+    expect(page).to have_no_css(parent_rows)
+    expect(page).to have_field("Search Issues and Projects", with: "")
+    palette_field.send_keys(:backspace)
+    expect(page).to have_css(
+      "[data-palette-action][data-active]", text: "Create Issue"
+    )
+    expect(action_labels.size).to eq(5)
+    find("[data-palette-action]", text: "Add parent").click
+    palette_field.fill_in(with: "first")
+    expect(page).to have_css(parent_rows, count: 1)
+    expect(page).to have_css(
+      "#{parent_rows}[data-active]", text: "First candidate"
+    )
+    expect(page).to have_content("Set as parent")
+    expect(page).to have_no_text("Type to search Issues")
+    palette_field.send_keys(:enter)
 
     expect(parent_section).to have_link(
       "#{first.identifier} First candidate", href: issue_path(first)
     )
     expect(page).to have_content("Set the parent to #{first.identifier}")
-    expect(page).not_to have_css("#issue_parent_search_results button")
 
-    search_for("second")
-    click_button("#{second.identifier} Second candidate")
+    reopen_palette_after_refresh
+    expect(page).to have_no_css("[data-command-palette-target=chip]")
+    expect(action_labels.last).to eq("Change parent")
+    expect(action_labels).not_to include("Add parent")
+    find("[data-palette-action]", text: "Change parent").click
+    expect(chip_text).to eq("Change parent")
+    expect(page.evaluate_script("document.activeElement.ariaLabel")).to eq(
+      "Search Issues and Projects"
+    )
+    palette_field.fill_in(with: "second")
+    expect(page).to have_css(parent_rows, count: 1)
+    find(parent_rows, text: "Second candidate").click
 
     expect(parent_section).to have_link(
       "#{second.identifier} Second candidate", href: issue_path(second)
@@ -42,11 +88,133 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_content(
       "Changed the parent from #{first.identifier} to #{second.identifier}"
     )
-
+    expect(parent_section).to have_button("Change parent")
     click_button("Remove parent")
 
     expect(parent_section).to have_text("None")
+    expect(parent_section).to have_button("Add parent")
     expect(page).to have_content("Removed the parent #{second.identifier}")
-    expect(current.reload.parent_id).to be_nil
+  end
+
+  it "moves the active result with arrows and stops at the ends", :js do
+    user = create(:user)
+    project = create(:issues_project, :web, user:)
+    current = create(:issue, user:, project:, title: "Current")
+    create(:issue, user:, project:, title: "Cand one")
+    create(:issue, user:, project:, title: "Cand two")
+    create(:issue, user:, project:, title: "Cand three")
+    login_as(user)
+    visit(issue_path(current))
+    open_parent_mode
+
+    palette_field.fill_in(with: "cand")
+    expect(page).to have_css(parent_rows, count: 3)
+    active = "#{parent_rows}[data-active]"
+    expect(page).to have_css(active, text: "Cand three")
+    palette_field.send_keys(:up)
+    expect(page).to have_css(active, text: "Cand three")
+    palette_field.send_keys(:down, :down)
+    expect(page).to have_css(active, text: "Cand one")
+    palette_field.send_keys(:down)
+    expect(page).to have_css(active, text: "Cand one")
+    palette_field.send_keys(:up)
+    expect(page).to have_css(active, text: "Cand two")
+    expect(page).to have_css("[data-active]", count: 1)
+  end
+
+  it "opens the mode from the panel, backs out, and resets on Escape",
+    :js do
+    user = create(:user)
+    current = create(:issue, user:)
+    login_as(user)
+    visit(issue_path(current))
+    wait_for_stimulus("command-palette")
+
+    within("aside[aria-label='Properties panel']") do
+      click_button("Add parent")
+    end
+
+    expect(page).to have_css("dialog[open][aria-label='Command palette']")
+    expect(chip_text).to eq("Add parent")
+    expect(page.evaluate_script("document.activeElement.ariaLabel")).to eq(
+      "Search Issues and Projects"
+    )
+    palette_field.fill_in(with: "ab")
+    palette_field.send_keys(:backspace)
+    expect(palette_field.value).to eq("a")
+    expect(page).to have_css("[data-command-palette-target=chip]")
+    palette_field.send_keys(:backspace)
+    expect(palette_field.value).to eq("")
+    expect(page).to have_css("[data-command-palette-target=chip]")
+
+    palette_field.send_keys(:backspace)
+
+    expect(page).to have_no_css("[data-command-palette-target=chip]")
+    expect(page).to have_no_text("Type to search Issues")
+    expect(page).to have_css("[data-palette-action]", text: "Add parent")
+    expect(page).to have_css("dialog[open]")
+
+    find("[data-palette-action]", text: "Add parent").click
+    palette_field.fill_in(with: "abc")
+    palette_field.send_keys(:escape)
+
+    expect(page).to have_no_css("dialog[open]")
+    open_palette
+    expect(page).to have_field("Search Issues and Projects", with: "")
+    expect(page).to have_no_css("[data-command-palette-target=chip]")
+    expect(page).to have_css("[data-palette-action]", text: "Add parent")
+    find("[data-palette-action]", text: "Add parent").click
+    expect(page).to have_text("Type to search Issues")
+  end
+
+  it "leaves the active action alone on Backspace outside the picker",
+    :js do
+    user = create(:user)
+    current = create(:issue, user:)
+    login_as(user)
+    visit(issue_path(current))
+    open_palette
+    second = "[data-palette-action='#{action_labels.second}'][data-active]"
+    palette_field.send_keys(:down)
+    expect(page).to have_css(second)
+
+    palette_field.send_keys(:backspace)
+
+    expect(page).to have_css(second)
+    expect(page).to have_css("[data-active]", count: 1)
+    expect(page).to have_no_css("[data-command-palette-target=chip]")
+  end
+
+  it "drops a reply that arrives after clearing the input or Escape", :js do
+    user = create(:user)
+    project = create(:issues_project, :web, user:)
+    current = create(:issue, user:, project:, title: "Current")
+    create(:issue, user:, project:, title: "Slow candidate")
+    login_as(user)
+    visit(issue_path(current))
+    open_parent_mode
+    delay_fetch(matching: "parent_search")
+
+    palette_field.fill_in(with: "slow")
+    expect(page).to have_css("body[data-started='1']")
+    palette_field.fill_in(with: "")
+    expect(page).to have_css("body[data-settled='1'][data-started='1']")
+
+    expect(page).to have_no_css(parent_rows, visible: :all)
+    expect(page).to have_text("Type to search Issues")
+    palette_field.fill_in(with: "slow")
+    expect(page).to have_css("body[data-started='2']")
+    palette_field.send_keys(:escape)
+    expect(page).to have_css("body[data-settled='2']")
+    open_palette
+
+    expect(page).to have_field("Search Issues and Projects", with: "")
+    expect(page).to have_no_css(parent_rows, visible: :all)
+
+    find("[data-palette-action]", text: "Add parent").click
+    palette_field.fill_in(with: "slow")
+
+    expect(page).to have_css(parent_rows, text: "Slow candidate")
+    expect(page).to have_css("body[data-settled='3']")
   end
 end

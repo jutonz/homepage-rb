@@ -65,28 +65,34 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     expect(form).to have_button("Remove parent")
   end
 
-  it "wires the picker search to the parent search and its frame" do
+  it "shows an Add parent button that opens the palette mode" do
     issue = build_stubbed(:issue)
 
     render_panel(issue)
 
-    search = parent_section.find("form")
-    expect(search[:action]).to eq(issue_parent_search_path(issue))
-    expect(search[:method]).to eq("get")
-    expect(search[:"data-turbo-frame"]).to eq(
-      Issues::ParentSearchResultsComponent::FRAME_ID
+    button = parent_section.find("button", text: "Add parent")
+    expect(button[:type]).to eq("button")
+    expect(button[:commandfor]).to eq(
+      Issues::KeyboardShortcutsComponent::PALETTE_ID
     )
-    expect(search[:"data-controller"]).to eq("auto-submit-form")
-    expect(search).to have_css(
-      "input[type=search][aria-label='Find a Parent Issue']" \
-      "[name=query][autocomplete=off]" \
-      "[data-auto-submit-form-target=query]" \
-      "[data-action='input->auto-submit-form#submit']"
+    expect(button[:command]).to eq("--add-parent")
+    expect(parent_section).not_to have_button("Change parent")
+    expect(parent_section).not_to have_css(
+      "input, turbo-frame, form[method=get]"
     )
-    expect(parent_section).to have_css(
-      "turbo-frame##{Issues::ParentSearchResultsComponent::FRAME_ID}" \
-      "[target='_top']"
-    )
+  end
+
+  it "shows a Change parent button and Remove parent for a parent" do
+    parent = build_stubbed(:issue)
+    issue = build_stubbed(:issue, project: parent.project, parent:)
+
+    render_panel(issue)
+
+    button = parent_section.find("button", text: "Change parent")
+    expect(button[:command]).to eq("--add-parent")
+    expect(parent_section).not_to have_button("Add parent")
+    expect(parent_section).to have_button("Remove parent")
+    expect(parent_section).not_to have_css("input[type=search]")
   end
 
   it "shows the status pill as the Status menu trigger" do
@@ -231,7 +237,8 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     others.each do |section|
       expect(section).not_to have_css("form, input, select, textarea")
     end
-    expect(parent_section).to have_css("form input[type=search]")
+    expect(parent_section).to have_button("Add parent")
+    expect(parent_section).not_to have_css("input")
     expect(page).not_to have_link("Edit")
   end
 

@@ -4,6 +4,7 @@
   <%= render(
     Issues::KeyboardShortcutsComponent.new(
       project:,
+      issue: (@issue if content_for?(:palette_issue)),
       status_menu_trigger_id: content_for(:status_menu_trigger_id),
       navigation: content_for(:keyboard_navigation)&.to_sym ||
         (:board if project&.persisted?)
