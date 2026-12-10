@@ -1,29 +1,38 @@
-# typed: true
+# typed: strict
 
 module SharedBills
   class BillsController < ApplicationController
     before_action :ensure_authenticated!
     after_action :verify_authorized
 
+    sig { void }
     def new
-      @shared_bill = find_shared_bill
-      @bill = authorize(@shared_bill.bills.new)
-      @bill_form = SharedBills::BillForm.new(bill: @bill, shared_bill: @shared_bill)
-    end
-
-    def edit
-      @shared_bill = find_shared_bill
-      @bill = authorize(find_bill)
-      @bill_form = SharedBills::BillForm.new(bill: @bill, shared_bill: @shared_bill)
-    end
-
-    def create
-      @shared_bill = find_shared_bill
-      @bill = authorize(@shared_bill.bills.new)
-      @bill_form = SharedBills::BillForm.new(
-        bill: @bill,
-        shared_bill: @shared_bill
+      shared_bill = find_shared_bill
+      bill = authorize(shared_bill.bills.new)
+      @shared_bill = T.let(shared_bill, T.nilable(SharedBills::SharedBill))
+      @bill = T.let(bill, T.nilable(SharedBills::Bill))
+      @bill_form = T.let(
+        SharedBills::BillForm.new(bill:, shared_bill:),
+        T.nilable(SharedBills::BillForm)
       )
+    end
+
+    sig { void }
+    def edit
+      shared_bill = find_shared_bill
+      bill = authorize(find_bill(shared_bill))
+      @shared_bill = shared_bill
+      @bill = bill
+      @bill_form = SharedBills::BillForm.new(bill:, shared_bill:)
+    end
+
+    sig { void }
+    def create
+      shared_bill = find_shared_bill
+      bill = authorize(shared_bill.bills.new)
+      @shared_bill = shared_bill
+      @bill = bill
+      @bill_form = SharedBills::BillForm.new(bill:, shared_bill:)
 
       @bill_form.assign(bill_form_params)
 
@@ -41,13 +50,13 @@ module SharedBills
       end
     end
 
+    sig { void }
     def update
-      @shared_bill = find_shared_bill
-      @bill = authorize(find_bill)
-      @bill_form = SharedBills::BillForm.new(
-        bill: @bill,
-        shared_bill: @shared_bill
-      )
+      shared_bill = find_shared_bill
+      bill = authorize(find_bill(shared_bill))
+      @shared_bill = shared_bill
+      @bill = bill
+      @bill_form = SharedBills::BillForm.new(bill:, shared_bill:)
 
       @bill_form.assign(bill_form_params)
 
@@ -65,15 +74,18 @@ module SharedBills
       end
     end
 
+    sig { void }
     def destroy
-      @shared_bill = find_shared_bill
-      @bill = authorize(find_bill)
+      shared_bill = find_shared_bill
+      bill = authorize(find_bill(shared_bill))
+      @shared_bill = shared_bill
+      @bill = bill
 
-      @bill.destroy!
+      bill.destroy!
 
-      period = "#{@bill.period_start.to_date} - #{@bill.period_end.to_date}"
+      period = "#{bill.period_start.to_date} - #{bill.period_end.to_date}"
       redirect_to(
-        shared_bill_path(@shared_bill),
+        shared_bill_path(shared_bill),
         status: :see_other,
         notice: "Bill for #{period} has been removed."
       )
@@ -81,15 +93,21 @@ module SharedBills
 
     private
 
+    sig { returns(SharedBills::SharedBill) }
     def find_shared_bill
       SharedBills::SharedBillPolicy.scope_for(current_user)
         .find(params[:shared_bill_id])
     end
 
-    def find_bill
-      @shared_bill.bills.find(params[:id])
+    sig do
+      params(shared_bill: SharedBills::SharedBill)
+        .returns(SharedBills::Bill)
+    end
+    def find_bill(shared_bill)
+      shared_bill.bills.find(params[:id])
     end
 
+    sig { returns(ActionController::Parameters) }
     def bill_form_params
       params.expect(bill_form: [:period_start, :period_end, payee_amounts: {}])
     end
