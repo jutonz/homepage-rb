@@ -38,9 +38,7 @@ RSpec.describe "Issue Board", type: :system do
   end
 
   def focused_title
-    page.evaluate_script(
-      "document.activeElement.closest('[data-role=issue]')?.textContent ?? ''"
-    ).squish.sub(/\AB-\d+ /, "")
+    focused_row_text("issue").sub(/\AB-\d+ /, "")
   end
 
   def drag(title, to_x, to_y)

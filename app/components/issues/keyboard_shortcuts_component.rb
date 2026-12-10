@@ -8,14 +8,26 @@ module Issues
       ["S", "Change status"],
       ["G then I", "Go to Issues"],
       ["G then P", "Go to Projects"],
-      ["O then I", "Open an Issue"],
-      ["J", "Focus the next Issue"],
-      ["K", "Focus the previous Issue"],
-      ["H", "Focus the Issue in the previous column"],
-      ["L", "Focus the Issue in the next column"],
-      ["Enter", "Open the focused Issue"],
-      ["?", "Show keyboard shortcuts"]
+      ["O then I", "Open an Issue"]
     ].freeze
+
+    NAVIGATION_SHORTCUTS = {
+      :board => [
+        ["J", "Focus the next Issue"],
+        ["K", "Focus the previous Issue"],
+        ["H", "Focus the Issue in the previous column"],
+        ["L", "Focus the Issue in the next column"],
+        ["Enter", "Open the focused Issue"]
+      ],
+      :projects => [
+        ["J", "Focus the next Project"],
+        ["K", "Focus the previous Project"],
+        ["Enter", "Open the focused Project"]
+      ],
+      nil => []
+    }.freeze
+
+    HELP_SHORTCUT = ["?", "Show keyboard shortcuts"].freeze
 
     erb_template <<~ERB
       <div
@@ -142,8 +154,9 @@ module Issues
       </div>
     ERB
 
-    def initialize(project:, status_menu_trigger_id: nil)
+    def initialize(project:, status_menu_trigger_id: nil, navigation: nil)
       @project = project if project&.persisted?
+      @navigation_shortcuts = NAVIGATION_SHORTCUTS.fetch(navigation)
       @status_menu_trigger_id = status_menu_trigger_id
     end
 
@@ -162,9 +175,10 @@ module Issues
     end
 
     def shortcuts
-      SHORTCUTS.reject do |(keys)|
+      general = SHORTCUTS.reject do |(keys)|
         (keys == "C" && !@project) || (keys == "S" && !@status_menu_trigger_id)
       end
+      general + @navigation_shortcuts + [HELP_SHORTCUT]
     end
 
     def actions

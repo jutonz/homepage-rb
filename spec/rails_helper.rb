@@ -58,6 +58,7 @@ RSpec.configure do |config|
   config.include StimulusHelpers, type: :system
   config.include ComputedStyleHelpers, type: :system
   config.include PlaywrightHelpers, type: :system
+  config.include FocusHelpers, type: :system
   config.include ActiveSupport::Testing::TimeHelpers
   config.include Capybara::RSpecMatchers, type: :component
   config.include CapybaraPage, type: :request

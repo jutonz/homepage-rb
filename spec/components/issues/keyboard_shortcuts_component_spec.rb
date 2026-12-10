@@ -132,7 +132,9 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
   end
 
   it "renders the shortcuts dialog in order with a close button" do
-    component = described_class.new(project: build_stubbed(:issues_project))
+    component = described_class.new(
+      project: build_stubbed(:issues_project), navigation: :board
+    )
 
     render_inline(component)
 
@@ -169,18 +171,18 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "J", "K", "H",
-        "L", "Enter", "?"
+        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).not_to include("Create an Issue")
-    expect(labels.size).to eq(10)
+    expect(labels.size).to eq(5)
   end
 
   it "lists the S row after C and names the trigger when given one" do
     project = build_stubbed(:issues_project)
     component = described_class.new(
-      project:, status_menu_trigger_id: "issue_1_status_trigger"
+      project:, status_menu_trigger_id: "issue_1_status_trigger",
+      navigation: :board
     )
 
     render_inline(component)
@@ -223,5 +225,34 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
     expect(rows.map { it.text(:all) }).to include("S")
     expect(rows.map { it.text(:all) }).not_to include("C")
+  end
+
+  it "lists the Project rows for the Projects index" do
+    component = described_class.new(project: nil, navigation: :projects)
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
+    expect(rows.map { it.text(:all) }).to eq(
+      [
+        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "J", "K",
+        "Enter", "?"
+      ]
+    )
+    expect(labels.map { it.text(:all) }).to eq(
+      [
+        "Open the command palette", "Go to Issues", "Go to Projects",
+        "Open an Issue", "Focus the next Project",
+        "Focus the previous Project", "Open the focused Project",
+        "Show keyboard shortcuts"
+      ]
+    )
+  end
+
+  it "raises on an unknown navigation" do
+    expect { described_class.new(project: nil, navigation: :labels) }
+      .to raise_error(KeyError)
   end
 end

@@ -198,9 +198,9 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
 
     get(project_path(project))
 
-    expect(page).to have_css("[data-controller='issue-board']")
+    expect(page).to have_css("[data-controller~='issue-board']")
     expect(page).to have_css(
-      "[data-controller='issue-board'] [data-role=issue]", count: 2
+      "[data-controller~='issue-board'] [data-role=issue]", count: 2
     )
   end
 
@@ -211,7 +211,37 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
 
     get(projects_path)
 
-    expect(page).not_to have_css("[data-controller='issue-board']")
+    expect(page).not_to have_css("[data-controller~='issue-board']")
     expect(page).to have_css("[data-role=project]")
+  end
+
+  it "lists navigation rows by page" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    project = issue.project
+    label = create(:issues_label, user:)
+    login_as(user)
+    paths = {
+      projects: projects_path, new_project: new_project_path,
+      board: project_path(project), edit_project: edit_project_path(project),
+      new_issue: new_project_issue_path(project), issue: issue_path(issue),
+      edit_issue: edit_issue_path(issue), labels: labels_path,
+      new_label: new_label_path, edit_label: edit_label_path(label)
+    }
+    navigation_keys = %w[J K H L Enter]
+    board = navigation_keys
+
+    keys = paths.transform_values do |path|
+      get(path)
+      page.all("[data-role=shortcut-list] dt", visible: :all)
+        .map { it.text(:all) }
+        .select { navigation_keys.include?(it) }
+    end
+
+    expect(keys).to eq(
+      projects: %w[J K Enter], new_project: [], board:, edit_project: board,
+      new_issue: board, issue: board, edit_issue: board, labels: [],
+      new_label: [], edit_label: []
+    )
   end
 end
