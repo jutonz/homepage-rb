@@ -10,11 +10,15 @@ class PillComponent < ApplicationComponent
     teal: "bg-teal-100 text-teal-800"
   }.freeze
 
+  renders_one :icon
   renders_many :actions
 
   erb_template <<~ERB
     <span class="inline-flex items-center px-3 py-1 rounded-full text-sm
                  font-medium <%= @color_classes %> <%= @class_name %>">
+      <% if icon? %>
+        <span class="-ml-1 mr-1.5 inline-flex"><%= icon %></span>
+      <% end %>
       <%= @text %>
       <% actions.each do |action| %>
         <%= action %>

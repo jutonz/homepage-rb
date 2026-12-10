@@ -5,6 +5,7 @@ module Issues
     SHORTCUTS = [
       ["⌘K or Ctrl K", "Open the command palette"],
       ["C", "Create an Issue"],
+      ["S", "Change status"],
       ["G then I", "Go to Issues"],
       ["G then P", "Go to Projects"],
       ["O then I", "Open an Issue"],
@@ -22,6 +23,8 @@ module Issues
         data-keyboard-shortcuts-new-issue-url-value="<%= new_issue_url %>"
         data-keyboard-shortcuts-issues-url-value="<%= issues_url %>"
         data-keyboard-shortcuts-projects-url-value="<%= projects_url %>"
+        data-keyboard-shortcuts-status-menu-trigger-id-value=
+          "<%= @status_menu_trigger_id %>"
         data-action="keydown@window->keyboard-shortcuts#handle:capture"
       >
         <dialog
@@ -139,8 +142,9 @@ module Issues
       </div>
     ERB
 
-    def initialize(project:)
+    def initialize(project:, status_menu_trigger_id: nil)
       @project = project if project&.persisted?
+      @status_menu_trigger_id = status_menu_trigger_id
     end
 
     private
@@ -158,9 +162,9 @@ module Issues
     end
 
     def shortcuts
-      return SHORTCUTS if @project
-
-      SHORTCUTS.reject { |row| row.first == "C" }
+      SHORTCUTS.reject do |(keys)|
+        (keys == "C" && !@project) || (keys == "S" && !@status_menu_trigger_id)
+      end
     end
 
     def actions

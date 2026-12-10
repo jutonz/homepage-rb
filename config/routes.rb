@@ -50,6 +50,7 @@ Rails.application.routes.draw do
 
   resources(:issues, except: %i[index new create]) do
     resource(:position, only: :update, module: :issues)
+    resource(:status, only: :update, module: :issues)
     scope(module: :issues) do
       resources(:links, only: %i[create destroy])
       resources(:comments, only: %i[show create edit update destroy])

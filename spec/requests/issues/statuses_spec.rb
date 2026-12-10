@@ -1,0 +1,162 @@
+require "rails_helper"
+
+RSpec.describe Issues::StatusesController do
+  describe "update" do
+    it "changes the status, records one entry and redirects" do
+      issue = create(:issue)
+      bystander = create(:issue, user: issue.user, status: :ready)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: "in_progress"})
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to be_nil
+      expect(issue.reload.status).to eq("in_progress")
+      expect(bystander.reload.status).to eq("ready")
+      entry = Issues::ActivityEntry.sole
+      expect(entry.issue_id).to eq(issue.id)
+      expect([entry.kind, entry.from_value, entry.to_value])
+        .to eq(["status_changed", "Backlog", "In Progress"])
+    end
+
+    it "shows the new pill and the entry on the Issue page" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: "done"})
+      follow_redirect!
+
+      expect(page).to have_css("aside", text: "Done")
+      expect(page).to have_css("#issue_timeline", text: "Backlog")
+      expect(page).to have_css("#issue_timeline", text: "Done")
+      expect(page).to have_no_css("[data-flash-type]")
+    end
+
+    it "keeps the status and writes no entry for the same status" do
+      issue = create(:issue, status: :ready)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: "ready"})
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(issue_path(issue))
+      expect(issue.reload.status).to eq("ready")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "answers 400 for a blank status" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: ""})
+
+      expect(response).to have_http_status(:bad_request)
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "answers 400 for an array status" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: %w[done]})
+
+      expect(response).to have_http_status(:bad_request)
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "answers 400 for a hash status" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: {key: "done"}})
+
+      expect(response).to have_http_status(:bad_request)
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "alerts for a JSON number status" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(
+        issue_status_path(issue),
+        params: {status: 5}.to_json,
+        headers: {"CONTENT_TYPE" => "application/json"}
+      )
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to eq("The status did not change.")
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "alerts for a string that is not a status key" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: "bogus"})
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to eq("The status did not change.")
+      follow_redirect!
+      expect(page).to have_css(
+        "[data-flash-type='alert']", text: "The status did not change."
+      )
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "alerts for a status label, which is not a key" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(issue_status_path(issue), params: {status: "In Review"})
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to eq("The status did not change.")
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "answers 404 for another user's Issue" do
+      theirs = create(:issue)
+      login_as(create(:user))
+
+      patch(issue_status_path(theirs), params: {status: "done"})
+
+      expect(response).to have_http_status(:not_found)
+      expect(theirs.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "sends a signed-out visitor to sign in and changes nothing" do
+      issue = create(:issue)
+
+      patch(issue_status_path(issue), params: {status: "done"})
+
+      expect(response).to redirect_to(new_session_path)
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "rolls back and alerts when the entry cannot be saved" do
+      issue = create(:issue)
+      login_as(issue.user)
+      allow(Issues::ActivityEntry).to receive(:create!)
+        .and_raise(ActiveRecord::RecordInvalid.new(Issues::ActivityEntry.new))
+
+      patch(issue_status_path(issue), params: {status: "done"})
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to eq("The status did not change.")
+      expect(issue.reload.status).to eq("backlog")
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+  end
+end

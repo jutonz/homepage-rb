@@ -1,7 +1,8 @@
 <% content_for(:keyboard_shortcuts) do %>
   <%= render(
     Issues::KeyboardShortcutsComponent.new(
-      project: @project || @issue&.project
+      project: @project || @issue&.project,
+      status_menu_trigger_id: content_for(:status_menu_trigger_id)
     )
   ) %>
 <% end %>

@@ -38,6 +38,7 @@ RSpec.describe Issues::SubIssuesComponent, type: :component do
     expect(page).not_to have_css("section b")
     expect(links.map { it[:class].split }).to all(include("shrink-0"))
     expect(page.all("section li .whitespace-nowrap").size).to eq(2)
+    expect(page).not_to have_css("section button, section [popover]")
   end
 
   it "orders by number, not by creation or title" do

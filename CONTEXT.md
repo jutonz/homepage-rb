@@ -242,6 +242,12 @@ user asks for them. A Board shows them.
 
 *Avoid*: "archived", "completed" for this.
 
+**Status menu** — the list of the six Issue statuses that opens from
+the Issue status in the Properties panel of an Issue page. A pick in
+it moves the Issue to that Issue status.
+
+*Avoid*: "popup", "popover", "dropdown", "status picker".
+
 **Issue search** — text that narrows an Issue list to the Issues whose
 title, description or Issue identifier contains it, ignoring case. It
 keeps the list's other rules, so it hides closed Issues unless the user

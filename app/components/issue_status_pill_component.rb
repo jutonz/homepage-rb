@@ -14,7 +14,11 @@ class IssueStatusPillComponent < ApplicationComponent
     <%= render(PillComponent.new(
       text: Issue.statuses.fetch(@issue.status),
       color: STATUS_COLORS.fetch(@issue.status)
-    )) %>
+    )) do |pill| %>
+      <% pill.with_icon do %>
+        <%= render(IssueStatusIconComponent.new(status: @issue.status)) %>
+      <% end %>
+    <% end %>
   ERB
 
   sig { params(issue: Issue).void }

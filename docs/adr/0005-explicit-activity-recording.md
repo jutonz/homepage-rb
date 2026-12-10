@@ -13,10 +13,10 @@ records a change to the status, the PR URL or an Issue link. Each entry
 must show the API token name that made the change, and must show the
 values as they were at the time of the change.
 
-Three write paths change a status: the Issue form, the Board drag and
-the Board drop on an empty column. One path changes a PR URL. The web
-and the API each add and remove Issue links. Each path runs in a
-different controller.
+Four write paths change a status: the Issue form, the Status menu on
+the Issue page, the Board drag and the Board drop on an empty column. One
+path changes a PR URL. The web and the API each add and remove Issue
+links. Each path runs in a different controller.
 
 ## Decision
 
@@ -50,9 +50,9 @@ Rejected alternatives:
 
 ## Consequences
 
-A new write path must call the recorder. HPRB-175 (an API update) and
-HPRB-183 (a parent Issue) must do so. A missed call is a silent gap: no
-error, and no entry.
+A new write path must call the recorder. HPRB-175 (an API update),
+HPRB-183 (a parent Issue) and HPRB-224 (the Status menu) must do so. A
+missed call is a silent gap: no error, and no entry.
 
 **Do not remove `requires_new` from `Issue#save_with_labels`.** It looks
 redundant. The recorder wraps that save in its own transaction. Without
