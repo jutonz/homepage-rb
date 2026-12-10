@@ -21,6 +21,20 @@ RSpec.describe Galleries::SocialMediaLinksController do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it "renders the form for the owner of the tag" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      login_as(user)
+
+      get(new_gallery_tag_social_media_link_path(gallery, tag))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(
+        gallery_tag_social_media_links_path(gallery, tag)
+      )
+    end
   end
 
   describe "create" do
@@ -73,6 +87,53 @@ RSpec.describe Galleries::SocialMediaLinksController do
 
       expect(tag.reload.classification).to eq("none")
     end
+
+    it "redirects to the tag after creating a link" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      login_as(user)
+
+      post(
+        gallery_tag_social_media_links_path(gallery, tag),
+        params: {social_media_link: {platform: "reddit", username: "test"}}
+      )
+
+      expect(response).to redirect_to(gallery_tag_path(gallery, tag))
+      expect(flash[:notice]).to eq("Created social media link!")
+    end
+
+    it "re-renders the form when the link is invalid" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      login_as(user)
+
+      post(
+        gallery_tag_social_media_links_path(gallery, tag),
+        params: {social_media_link: {platform: "reddit", username: ""}}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(
+        gallery_tag_social_media_links_path(gallery, tag)
+      )
+      expect(tag.social_media_links.count).to eq(0)
+    end
+
+    it "treats a null username as invalid" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      login_as(user)
+
+      post(
+        gallery_tag_social_media_links_path(gallery, tag),
+        params: {social_media_link: {platform: "reddit", username: nil}}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
   end
 
   describe "edit" do
@@ -96,6 +157,21 @@ RSpec.describe Galleries::SocialMediaLinksController do
       get(edit_gallery_tag_social_media_link_path(gallery, tag, link))
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    it "renders the form for the owner of the tag" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      link = create(:galleries_social_media_link, tag:)
+      login_as(user)
+
+      get(edit_gallery_tag_social_media_link_path(gallery, tag, link))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(
+        gallery_tag_social_media_link_path(gallery, tag, link)
+      )
     end
   end
 
@@ -123,6 +199,42 @@ RSpec.describe Galleries::SocialMediaLinksController do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it "updates the link and redirects to the tag" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      link = create(:galleries_social_media_link, tag:)
+      login_as(user)
+
+      put(
+        gallery_tag_social_media_link_path(gallery, tag, link),
+        params: {social_media_link: {username: "updated"}}
+      )
+
+      expect(response).to redirect_to(gallery_tag_path(gallery, tag))
+      expect(flash[:notice]).to eq("Updated social media link!")
+      expect(link.reload.username).to eq("updated")
+    end
+
+    it "re-renders the form when the update is invalid" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      link = create(:galleries_social_media_link, tag:)
+      login_as(user)
+
+      put(
+        gallery_tag_social_media_link_path(gallery, tag, link),
+        params: {social_media_link: {username: ""}}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include(
+        gallery_tag_social_media_link_path(gallery, tag, link)
+      )
+      expect(link.reload.username).not_to eq("")
+    end
   end
 
   describe "destroy" do
@@ -146,6 +258,22 @@ RSpec.describe Galleries::SocialMediaLinksController do
       delete(gallery_tag_social_media_link_path(gallery, tag, link))
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    it "deletes the link and redirects to the tag" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      link = create(:galleries_social_media_link, tag:)
+      login_as(user)
+
+      delete(gallery_tag_social_media_link_path(gallery, tag, link))
+
+      expect(response).to redirect_to(gallery_tag_path(gallery, tag))
+      expect(flash[:notice]).to eq(
+        "Social media link was successfully deleted."
+      )
+      expect(Galleries::SocialMediaLink.exists?(link.id)).to be(false)
     end
   end
 end
