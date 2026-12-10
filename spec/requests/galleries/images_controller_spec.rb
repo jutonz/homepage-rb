@@ -16,6 +16,25 @@ RSpec.describe Galleries::ImagesController do
     end
   end
 
+  describe "index" do
+    it "returns 404 for a gallery not owned by current user" do
+      gallery = create(:gallery)
+      login_as(create(:user))
+
+      get(gallery_images_path(gallery))
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "requires authentication" do
+      gallery = create(:gallery)
+
+      get(gallery_images_path(gallery))
+
+      expect(response).to redirect_to(new_session_path)
+    end
+  end
+
   describe "show" do
     it "has crumbs" do
       user = create(:user)
@@ -236,6 +255,7 @@ RSpec.describe Galleries::ImagesController do
       delete(gallery_image_path(gallery, image1))
 
       expect(response).to redirect_to(gallery_path(gallery))
+      expect(Galleries::Image.exists?(image1.id)).to be(false)
     end
 
     it "returns 404 when destroying image from gallery not owned by current user" do

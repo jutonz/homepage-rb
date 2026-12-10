@@ -128,6 +128,80 @@ RSpec.describe GalleriesController do
       expect(page).not_to have_text("2 images")
     end
 
+    it "lists the newest images first" do
+      gallery = create(:gallery)
+      older = create(:galleries_image, gallery:, created_at: 2.days.ago)
+      newer = create(:galleries_image, gallery:, created_at: 1.day.ago)
+      login_as(gallery.user)
+
+      get(gallery_path(gallery))
+
+      ids = page.all("[data-role=image-thumbnail]").map { it["data-image-id"] }
+      expect(ids).to eq([newer.id.to_s, older.id.to_s])
+    end
+
+    it "shows only images that carry every filter tag" do
+      gallery = create(:gallery)
+      tag = create(:galleries_tag, gallery:)
+      tagged = create(:galleries_image, gallery:)
+      untagged = create(:galleries_image, gallery:)
+      tagged.add_tag(tag)
+      login_as(gallery.user)
+
+      get(gallery_path(gallery, tag_ids: [tag.id]))
+
+      expect(page).to have_css("[data-image-id='#{tagged.id}']")
+      expect(page).not_to have_css("[data-image-id='#{untagged.id}']")
+    end
+
+    it "shows filter pills only for the requested tags" do
+      gallery = create(:gallery)
+      wanted = create(:galleries_tag, gallery:, name: "wanted")
+      other = create(:galleries_tag, gallery:, name: "other")
+      login_as(gallery.user)
+
+      get(gallery_path(gallery, tag_ids: [wanted.id]))
+
+      expect(page).to have_css(
+        "[data-role=tag-filter-remove-button]",
+        count: 1
+      )
+      expect(page).to have_link("Remove wanted filter")
+      expect(page).not_to have_link("Remove #{other.name} filter")
+    end
+
+    it "keeps filter tags out of the tag search results" do
+      gallery = create(:gallery)
+      filtered = create(:galleries_tag, gallery:, name: "alpha one")
+      create(:galleries_tag, gallery:, name: "alpha two")
+      login_as(gallery.user)
+
+      get(
+        gallery_path(
+          gallery,
+          tag_ids: [filtered.id],
+          tag_search: {query: "alpha"}
+        )
+      )
+
+      results = page.all("[data-role=tag-search-result]").map(&:text)
+      expect(results.size).to eq(1)
+      expect(results.first).to include("alpha two")
+    end
+
+    it "carries unique, non-blank selected ids in select mode" do
+      gallery = create(:gallery)
+      login_as(gallery.user)
+
+      get(
+        gallery_path(gallery, select: true, selected_ids: ["1", "", "1", "2"])
+      )
+
+      values = page.all("input[name='selected_ids[]']", visible: :all)
+        .map { it.value }
+      expect(values).to eq(["1", "2"])
+    end
+
     it "returns 404 for galleries not owned by current user" do
       gallery = create(:gallery)
       other_user = create(:user)
