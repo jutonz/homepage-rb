@@ -1,13 +1,17 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class SocialLinksCreator
-    AUTO_CREATE_SOCIAL_PREFIXES = {
-      "IG:" => "instagram",
-      "RD:" => "reddit",
-      "TT:" => "tiktok"
-    }
+    AUTO_CREATE_SOCIAL_PREFIXES = T.let(
+      {
+        "IG:" => "instagram",
+        "RD:" => "reddit",
+        "TT:" => "tiktok"
+      }.freeze,
+      T::Hash[String, String]
+    )
 
+    sig { params(tag: Galleries::Tag).void }
     def self.call(tag)
       prefix, platform = AUTO_CREATE_SOCIAL_PREFIXES.find do |prefix, _|
         tag.name.start_with?(prefix)
@@ -19,6 +23,12 @@ module Galleries
       classify_from_link(tag, link)
     end
 
+    sig do
+      params(
+        tag: Galleries::Tag,
+        link: Galleries::SocialMediaLink
+      ).void
+    end
     def self.classify_from_link(tag, link)
       tag.update!(classification: "subject") if link.instagram?
     end

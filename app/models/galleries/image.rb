@@ -138,7 +138,13 @@ module Galleries
 
     sig { params(tags: Galleries::Tag).returns(T::Set[Galleries::Tag]) }
     def add_tag(*tags)
-      tags = Array(tags)
+      add_tags(tags)
+    end
+
+    sig do
+      params(tags: T::Array[Galleries::Tag]).returns(T::Set[Galleries::Tag])
+    end
+    def add_tags(tags)
       tags_relation = Tag.where(id: tags.map(&:id)).includes(:auto_add_tags)
       tags_to_add = Set.new(tags_relation + tags_relation.flat_map(&:auto_add_tags))
 
