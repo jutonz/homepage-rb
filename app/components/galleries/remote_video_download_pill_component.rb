@@ -1,13 +1,16 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class RemoteVideoDownloadPillComponent < ApplicationComponent
-    STATUS_COLORS = {
-      "pending" => :gray,
-      "downloading" => :blue,
-      "completed" => :green,
-      "failed" => :red
-    }.freeze
+    STATUS_COLORS = T.let(
+      {
+        "pending" => :gray,
+        "downloading" => :blue,
+        "completed" => :green,
+        "failed" => :red
+      }.freeze,
+      T::Hash[String, Symbol]
+    )
 
     erb_template <<~ERB
       <%= render(PillComponent.new(

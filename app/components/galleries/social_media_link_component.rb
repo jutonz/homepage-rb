@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class SocialMediaLinkComponent < ApplicationComponent
@@ -32,8 +32,8 @@ module Galleries
     sig { params(link: Galleries::SocialMediaLink).void }
     def initialize(link:)
       @link = link
-      @tag = link.tag
-      @gallery = link.gallery
+      @tag = T.let(T.must(link.tag), Galleries::Tag)
+      @gallery = T.let(T.must(link.gallery), Gallery)
     end
 
     private
