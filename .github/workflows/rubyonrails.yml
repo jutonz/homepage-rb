@@ -22,7 +22,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install imagemagick libvips ffmpeg
+      - name: Install apt packages
+        uses: ./.github/actions/apt-install
+        with:
+          packages: imagemagick libvips ffmpeg
       - name: Install Ruby and gems
         uses: ruby/setup-ruby@v1
         with:
@@ -82,7 +85,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install imagemagick libvips ffmpeg
+      - name: Install apt packages
+        uses: ./.github/actions/apt-install
+        with:
+          packages: imagemagick libvips ffmpeg
       - name: Install Ruby and gems
         uses: ruby/setup-ruby@v1
         with:

@@ -1,0 +1,55 @@
+name: Install apt packages
+description: >-
+  Install apt packages without recommends, and cache the downloaded
+  .deb files across runs.
+inputs:
+  packages:
+    description: Space-separated apt package names.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Compute the apt cache key
+      id: apt-key
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        flags="--no-install-recommends -y"
+        hash="$(printf '%s\n%s\n' "$PACKAGES" "$flags" \
+          | sha256sum | cut -c1-16)"
+        {
+          echo "flags=$flags"
+          echo "dir=$HOME/apt-archives"
+          echo "key=apt-v1-$RUNNER_OS-$ImageOS-$ImageVersion-$hash"
+        } >> "$GITHUB_OUTPUT"
+    - name: Restore the apt .deb cache
+      id: apt-cache
+      uses: actions/cache/restore@v6
+      with:
+        # apt keeps an _apt-owned partial/ folder and a root-owned lock
+        # file beside the .deb files, and the cache cannot read either.
+        path: ${{ steps.apt-key.outputs.dir }}/*.deb
+        key: ${{ steps.apt-key.outputs.key }}
+    - name: Install the apt packages
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+        FLAGS: ${{ steps.apt-key.outputs.flags }}
+        ARCHIVES: ${{ steps.apt-key.outputs.dir }}
+      run: |
+        mkdir -p "$ARCHIVES"
+        # The man-db dpkg trigger rebuilds the man page index only when
+        # this file exists.
+        sudo rm -f /var/lib/man-db/auto-update
+        sudo apt-get update
+        sudo apt-get install $FLAGS \
+          -o Dir::Cache::Archives="$ARCHIVES" $PACKAGES
+    - name: Save the apt .deb cache
+      if: >-
+        github.ref == 'refs/heads/main' &&
+        steps.apt-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.apt-key.outputs.dir }}/*.deb
+        key: ${{ steps.apt-key.outputs.key }}
