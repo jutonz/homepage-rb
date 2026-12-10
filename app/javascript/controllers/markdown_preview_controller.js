@@ -3,8 +3,6 @@ import { BaseController } from "controllers/application"
 const LOADING = "Loading preview…"
 const FAILED = "Could not load the preview."
 const EMPTY = "Nothing to preview."
-const SELECTED = ["border-blue-600", "text-gray-900"]
-const UNSELECTED = ["border-transparent", "text-gray-500"]
 
 export default class extends BaseController {
   static targets = [
@@ -27,6 +25,8 @@ export default class extends BaseController {
 
   async preview() {
     this.select(this.previewTabTarget, this.writeTabTarget)
+    this.previewPanelTarget.style.minHeight =
+      `${this.writePanelTarget.offsetHeight}px`
     this.previewPanelTarget.hidden = false
     this.writePanelTarget.hidden = true
     this.outputTarget.replaceChildren()
@@ -71,10 +71,6 @@ export default class extends BaseController {
 
   select(selected, other) {
     selected.setAttribute("aria-selected", "true")
-    selected.classList.remove(...UNSELECTED)
-    selected.classList.add(...SELECTED)
     other.setAttribute("aria-selected", "false")
-    other.classList.remove(...SELECTED)
-    other.classList.add(...UNSELECTED)
   }
 }

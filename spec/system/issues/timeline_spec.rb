@@ -24,15 +24,34 @@ RSpec.describe "Issue Timeline", type: :system do
     issue = create(:issue)
     sign_in_and_open(issue)
     mark_body
+    rest = computed_style(find("form#new_comment"), "borderTopColor")
 
     expect(page).to have_text("No activity yet.")
     click_button("Comment")
     expect(page).to have_text("Body can't be blank")
+    page.execute_script("document.forms.new_comment.dataset.stale = 'yes'")
+    click_button("Comment")
+    expect(page).to have_no_css("form#new_comment[data-stale]")
+    expect(page).to have_css("form#new_comment", count: 1)
+    expect(page).to have_no_css("*:has(> form#new_comment).rounded-lg")
+    expect(page).to have_css("form#new_comment p.text-red-600", count: 1)
     expect(Issues::Comment.count).to eq(0)
 
-    fill_in("Comment", with: "A **bold** note")
+    within("#new_comment") { click_button("Preview") }
+    expect(page).to have_css("#new_comment", text: "Nothing to preview.")
+    within("#new_comment") { click_button("Write") }
+
+    fill_in("Comment", with: "A **bold** note\n\nsecond\n\nthird")
+    find("#new_comment_body").click
+    focused = computed_style(find("form#new_comment"), "borderTopColor")
+    write_height = offset_height(find("form#new_comment"))
     within("#new_comment") { click_button("Preview") }
     expect(page).to have_css("#new_comment_body_preview strong", text: "bold")
+    card = find("form#new_comment")
+    expect(focused).not_to eq(rest)
+    expect(offset_height(card)).to eq(write_height)
+    expect(find_button("Preview")["aria-selected"]).to eq("true")
+    expect(find_button("Write")["aria-selected"]).to eq("false")
     within("#new_comment") { click_button("Write") }
     click_button("Comment")
 
@@ -54,6 +73,8 @@ RSpec.describe "Issue Timeline", type: :system do
     within(item) { click_link("Edit comment") }
     expect(item).to have_no_button("Comment actions", visible: :all)
     expect(item[:class]).to include("border")
+    form = item.find("form:has(textarea)")
+    expect(computed_style(form, "borderTopWidth")).to eq("0px")
     within(item.find("turbo-frame")) do
       fill_in("comment[body]", with: "")
       click_button("Save")
@@ -69,10 +90,17 @@ RSpec.describe "Issue Timeline", type: :system do
     open_menu(item)
     within(item) { click_link("Edit comment") }
     within(item.find("turbo-frame")) do
-      fill_in("comment[body]", with: "Changed")
-      click_button("Save")
+      fill_in("comment[body]", with: "Changed **new**")
+      click_button("Preview")
+      expect(page).to have_css("strong", text: "new")
+      expect(find_button("Preview")["aria-selected"]).to eq("true")
+      click_button("Write")
+      expect(find_button("Write")["aria-selected"]).to eq("true")
+      find("textarea").send_keys([:control, :enter])
     end
     within(item) do
+      expect(page).to have_no_css("textarea")
+      expect(page).to have_css("strong", text: "new")
       expect(page).to have_text("Changed")
       expect(page).to have_text("edited")
     end

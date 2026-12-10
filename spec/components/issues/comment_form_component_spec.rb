@@ -11,7 +11,7 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
     expect(form[:action]).to eq(issue_comments_path(issue))
     expect(form[:"data-controller"]).to eq("submit-shortcut")
     expect(page).to have_css(
-      "textarea#new_comment_body[name='comment[body]'][rows='4']"
+      "textarea#new_comment_body[name='comment[body]'][rows='1']"
     )
     expect(page).to have_button("Comment")
     expect(page).not_to have_link("Cancel")
@@ -63,13 +63,38 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
     expect(page).not_to have_css(".error_notification")
   end
 
-  it "gives the preview panel a height that matches the editor" do
-    comment = build(:issues_comment, issue: build_stubbed(:issue))
+  it "renders the new form as a card with a round Comment button" do
+    comment = build(:issues_comment, issue: build_stubbed(:issue), body: nil)
 
     render_inline(described_class.new(comment:))
 
-    panel = page.find("#new_comment_body_preview", visible: :all)
-    expect(panel[:class]).to eq("min-h-28")
+    form = page.find("form#new_comment")
+    expect(form[:class]).to include(
+      "rounded-lg", "border-gray-200", "bg-white", "px-4", "py-3",
+      "focus-within:border-sky-500"
+    )
+    area = page.find("textarea")
+    expect(area[:placeholder]).to eq("Leave a comment…")
+    button = page.find("button[type='submit']")
+    expect(button[:"aria-label"]).to eq("Comment")
+    expect(button[:title]).to eq("Comment")
+    expect(button[:class]).to include("rounded-full", "bg-sky-500")
+    expect(button[:class]).not_to include("button")
+    expect(button).to have_css("svg[viewbox='0 0 20 20'][aria-hidden='true']")
+    expect(page).to have_css("[role='tablist'].bg-gray-100")
+  end
+
+  it "renders the edit form without card classes or a placeholder" do
+    comment = build_stubbed(:issues_comment, body: "Old text")
+
+    render_inline(described_class.new(comment:))
+
+    form = page.find("form")
+    expect(form[:class]).to eq("simple_form")
+    expect(page.find("textarea")[:placeholder]).to be_nil
+    save = page.find("input[type=submit][value=Save]")
+    expect(save[:class]).to eq("button button--small")
+    expect(page).to have_css("[role='tablist']")
   end
 
   it "wires the Markdown preview to the shared endpoint" do

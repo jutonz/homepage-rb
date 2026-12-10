@@ -2,6 +2,17 @@
 
 module Issues
   class CommentFormComponent < ApplicationComponent
+    CARD_CLASS = "rounded-lg border border-gray-200 bg-white px-4 py-3 my-3 " \
+      "focus-within:border-sky-500 focus-within:ring-1 " \
+      "focus-within:ring-sky-500"
+    SUBMIT_CLASS = "grid size-8 shrink-0 cursor-pointer place-items-center " \
+      "rounded-full bg-sky-500 text-white hover:bg-sky-700 " \
+      "focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 " \
+      "focus-visible:ring-offset-2"
+    ARROW_PATH = "M10 17a.75.75 0 0 1-.75-.75V5.612L5.29 9.77a.75.75 0 0 " \
+      "1-1.08-1.04l5.25-5.5a.75.75 0 0 1 1.08 0l5.25 5.5a.75.75 0 1 " \
+      "1-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0 1 10 17Z"
+
     erb_template <<~ERB
       <% if @comment.persisted? %>
         <%= helpers.turbo_frame_tag(helpers.dom_id(@comment)) do %>
@@ -21,20 +32,26 @@ module Issues
     def form
       helpers.simple_form_for(
         [@comment.issue, @comment],
-        html: {data: {controller: "submit-shortcut"}, class: "mt-3"}
+        html: {
+          data: {controller: "submit-shortcut"},
+          class: @comment.persisted? ? nil : CARD_CLASS
+        }
       ) do |form|
         safe_join([
           errors,
           form.label(:body, "Comment", for: editor_id, class: "sr-only"),
           render(
             MarkdownEditorComponent.new(
-              form:, attribute: :body, id: editor_id, rows: 4,
-              preview_min_height: "min-h-28"
+              form:, attribute: :body, id: editor_id, rows: 1,
+              compact: true, placeholder:
             )
-          ),
-          actions(form)
+          ) { actions(form) }
         ])
       end
+    end
+
+    def placeholder
+      "Leave a comment…" unless @comment.persisted?
     end
 
     def errors
@@ -47,21 +64,38 @@ module Issues
     end
 
     def actions(form)
-      buttons = [
-        form.button(
-          :submit,
-          @comment.persisted? ? "Save" : "Comment",
-          class: "mt-2"
-        )
-      ]
-      if @comment.persisted?
-        buttons << link_to(
-          "Cancel",
-          issue_comment_path(@comment.issue, @comment),
-          class: "ml-2"
-        )
+      @comment.persisted? ? edit_actions(form) : submit_arrow
+    end
+
+    def submit_arrow
+      tag.button(
+        type: "submit",
+        aria: {label: "Comment"},
+        title: "Comment",
+        class: SUBMIT_CLASS
+      ) do
+        tag.svg(
+          viewBox: "0 0 20 20", fill: "currentColor", class: "size-4",
+          aria: {hidden: true}
+        ) do
+          tag.path(
+            "fill-rule": "evenodd", "clip-rule": "evenodd", d: ARROW_PATH
+          )
+        end
       end
-      safe_join(buttons)
+    end
+
+    def edit_actions(form)
+      tag.div(class: "flex items-center gap-3") do
+        safe_join([
+          link_to(
+            "Cancel",
+            issue_comment_path(@comment.issue, @comment),
+            class: "text-sm text-gray-600 hover:text-gray-900"
+          ),
+          form.button(:submit, "Save", class: "button--small")
+        ])
+      end
     end
 
     def editor_id

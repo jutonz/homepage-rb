@@ -1,35 +1,23 @@
 # typed: true
 
 class MarkdownEditorComponent < ApplicationComponent
+  DEFAULT_TAB = "px-3 py-1 text-sm border-b-2 border-transparent " \
+    "text-gray-500 aria-selected:border-blue-600 " \
+    "aria-selected:text-gray-900"
+  COMPACT_TAB = "cursor-pointer rounded px-2 py-0.5 text-xs " \
+    "text-gray-500 aria-selected:bg-white aria-selected:text-gray-900 " \
+    "aria-selected:shadow-sm"
+  COMPACT_TEXTAREA = "block max-h-96 w-full resize-none border-0 p-0 " \
+    "leading-7 field-sizing-content placeholder:text-gray-400 focus:ring-0"
+
   erb_template <<~ERB
     <div
       data-controller="markdown-preview"
       data-markdown-preview-url-value="<%= helpers.markdown_preview_path %>"
     >
-      <div role="tablist" class="mb-2 flex gap-1">
-        <button
-          type="button"
-          role="tab"
-          id="<%= @id %>_write_tab"
-          aria-selected="true"
-          aria-controls="<%= @id %>_write"
-          data-markdown-preview-target="writeTab"
-          data-action="click->markdown-preview#write"
-          class="px-3 py-1 text-sm border-b-2 border-blue-600 text-gray-900"
-        >Write</button>
-        <button
-          type="button"
-          role="tab"
-          id="<%= @id %>_preview_tab"
-          aria-selected="false"
-          aria-controls="<%= @id %>_preview"
-          data-markdown-preview-target="previewTab"
-          data-action="click->markdown-preview#preview"
-          class="
-            px-3 py-1 text-sm border-b-2 border-transparent text-gray-500
-          "
-        >Preview</button>
-      </div>
+      <% unless @compact %>
+        <%= tablist %>
+      <% end %>
       <div
         id="<%= @id %>_write"
         role="tabpanel"
@@ -40,7 +28,8 @@ class MarkdownEditorComponent < ApplicationComponent
           @attribute,
           id: @id,
           rows: @rows,
-          class: "w-full resize-y",
+          placeholder: @placeholder,
+          class: @compact ? COMPACT_TEXTAREA : "w-full resize-y",
           data: {
             markdown_preview_target: "input",
             action: "keydown->submit-shortcut#submit"
@@ -52,7 +41,6 @@ class MarkdownEditorComponent < ApplicationComponent
         role="tabpanel"
         aria-labelledby="<%= @id %>_preview_tab"
         hidden
-        class="<%= @preview_min_height %>"
         data-markdown-preview-target="previewPanel"
       >
         <p
@@ -62,6 +50,12 @@ class MarkdownEditorComponent < ApplicationComponent
         ></p>
         <div data-markdown-preview-target="output"></div>
       </div>
+      <% if @compact %>
+        <div class="mt-2 flex items-center justify-between gap-2">
+          <%= tablist %>
+          <%= content %>
+        </div>
+      <% end %>
     </div>
   ERB
 
@@ -71,16 +65,48 @@ class MarkdownEditorComponent < ApplicationComponent
       attribute: Symbol,
       id: String,
       rows: Integer,
-      preview_min_height: String
+      compact: T::Boolean,
+      placeholder: T.nilable(String)
     ).void
   end
   def initialize(
-    form:, attribute:, id:, rows:, preview_min_height: "min-h-78"
+    form:, attribute:, id:, rows:, compact: false, placeholder: nil
   )
     @form = form
     @attribute = attribute
     @id = id
     @rows = rows
-    @preview_min_height = preview_min_height
+    @compact = compact
+    @placeholder = placeholder
+  end
+
+  private
+
+  def tablist
+    tab_class = @compact ? COMPACT_TAB : DEFAULT_TAB
+    list_class =
+      @compact ? "flex gap-0.5 rounded-md bg-gray-100 p-0.5" : "mb-2 flex gap-1"
+    content_tag(:div, role: "tablist", class: list_class) do
+      safe_join([
+        tab("write", "Write", true, tab_class),
+        tab("preview", "Preview", false, tab_class)
+      ])
+    end
+  end
+
+  def tab(name, label, selected, tab_class)
+    content_tag(
+      :button,
+      label,
+      type: "button",
+      role: "tab",
+      id: "#{@id}_#{name}_tab",
+      class: tab_class,
+      aria: {selected: selected.to_s, controls: "#{@id}_#{name}"},
+      data: {
+        markdown_preview_target: "#{name}Tab",
+        action: "click->markdown-preview##{name}"
+      }
+    )
   end
 end

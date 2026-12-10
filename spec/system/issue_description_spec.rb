@@ -9,6 +9,14 @@ RSpec.describe "Issue description editor", type: :system do
     find("button[role='tab']", text: "Write")
   end
 
+  def tab_border(tab)
+    computed_style(tab, "borderBottomColor")
+  end
+
+  def panel(id)
+    find("##{id}", visible: :all)
+  end
+
   def sign_in_and_open_form
     user = create(:user)
     project = create(:issues_project, user:, name: "Homepage")
@@ -21,18 +29,24 @@ RSpec.describe "Issue description editor", type: :system do
 
     expect(write_tab["aria-selected"]).to eq("true")
     expect(page).to have_css("#issue_description_preview", visible: :hidden)
+    write_height = offset_height(panel("issue_description_write"))
+    page.execute_script(
+      "document.getElementById('issue_description').style.height = '200px'"
+    )
+    resized = offset_height(panel("issue_description_write"))
     fill_in("Description", with: "# Hi\n\n**bold**")
     preview_tab.click
 
     expect(page).to have_css("#issue_description_preview h1", text: "Hi")
+    expect(resized).to be < write_height
+    expect(offset_height(panel("issue_description_preview"))).to eq(resized)
     expect(page).to have_css("#issue_description_preview strong")
     expect(page).not_to have_css("#issue_description_write", visible: :visible)
     expect(preview_tab["aria-selected"]).to eq("true")
     expect(write_tab["aria-selected"]).to eq("false")
-    expect(preview_tab[:class]).to include("border-blue-600")
-    expect(preview_tab[:class]).not_to include("border-transparent")
-    expect(write_tab[:class]).to include("border-transparent")
-    expect(write_tab[:class]).not_to include("border-blue-600")
+    expect(tab_border(preview_tab))
+      .not_to eq(tab_border(write_tab))
+    expect(tab_border(write_tab)).to eq("rgba(0, 0, 0, 0)")
 
     write_tab.click
 
@@ -42,10 +56,8 @@ RSpec.describe "Issue description editor", type: :system do
     expect(page).to have_css("#issue_description_preview", visible: :hidden)
     expect(write_tab["aria-selected"]).to eq("true")
     expect(preview_tab["aria-selected"]).to eq("false")
-    expect(write_tab[:class]).to include("border-blue-600")
-    expect(write_tab[:class]).not_to include("border-transparent")
-    expect(preview_tab[:class]).to include("border-transparent")
-    expect(preview_tab[:class]).not_to include("border-blue-600")
+    expect(tab_border(preview_tab)).to eq("rgba(0, 0, 0, 0)")
+    expect(tab_border(write_tab)).not_to eq("rgba(0, 0, 0, 0)")
   end
 
   it "says there is nothing to preview for a blank description", :js do
