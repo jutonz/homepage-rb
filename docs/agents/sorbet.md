@@ -7,14 +7,18 @@ Prior art: `docs/adr/0001-typed-policy-scopes.md`,
 
 ## The loop
 
-1. Flip only the sigils in the ticket's file list. Change nothing else.
+1. Flip only the sigils in the ticket's file list, and delete those
+   paths from `sorbet/legacy_typed_true.txt`. Change nothing else.
 2. Run `mise exec -- bin/srb tc`. The error list is the work. Record the
    count and the error classes before you write a signature — that is
    the red run, and a count that surprises you means the ticket's file
    list is stale.
 3. Clear each error.
 4. Regenerate any RBI the change invalidates, then run `mise exec --
-   bin/ci`.
+   bin/ci`. It runs `bin/sigil-floor`, which fails on a file that is
+   still listed after it became strict, and on any new entry. A genuine
+   rename of a listed file moves its entry in the same commit; see
+   ADR-0003.
 
 Most errors are `7017` (a method with no `sig`) and clear mechanically.
 The rest are decisions; the sections below carry the ones this repo has

@@ -152,6 +152,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Install Ruby and gems
         uses: ruby/setup-ruby@v1
         with:
@@ -172,6 +174,12 @@ jobs:
       - run: bundle exec standardrb
       - run: bin/archspec check
       - run: bin/srb tc
+      - name: Check the Sorbet sigil floor
+        if: github.event_name == 'pull_request'
+        run: bin/sigil-floor --base "origin/${{ github.base_ref }}"
+      - name: Check the Sorbet sigil floor
+        if: github.event_name != 'pull_request'
+        run: bin/sigil-floor --no-base
       - run: ./bin/brakeman
       - name: Lint ERB templates
         if: ${{ !cancelled() }}

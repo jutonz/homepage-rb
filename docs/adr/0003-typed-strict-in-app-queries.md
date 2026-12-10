@@ -207,3 +207,32 @@ belongs to its own ticket.
 **The specs under `spec/queries/` stay at the default `typed: false`.**
 They are built on factory calls that arrive as `T.untyped`, so a sigil
 there buys nothing until the factory surface is typed.
+
+## Rollout policy
+
+The sigil-floor guard that this ADR named as the follow-up now exists.
+`bin/sigil-floor` runs in `bin/ci` and in the GitHub `lint` job. It
+needs no database and no network, and both places run the same code in
+`lib/dev/sigil_floor.rb`.
+
+**Strict is the default for `app/`.** Every `app/**/*.rb` file must
+carry `# typed: strict` or `# typed: strong`, unless the checked-in list
+`sorbet/legacy_typed_true.txt` names it. A new file must therefore be
+strict from its first commit.
+
+**The list holds legacy files, and it only shrinks.** An entry must
+name an existing file that is exactly `# typed: true`. The check rejects
+a duplicate, a stale path, an entry for a file that is already strict,
+and an entry for a file with no sigil or with `false` or `ignore`. In a
+pull request, the check also rejects every entry that the base branch
+did not list. A conversion PR deletes its files from the list in the
+same commit that raises their sigils.
+
+**A rename moves an entry.** `git diff -M` against the merge-base must
+show the rename. The old path then leaves the list and the new path
+joins it. A new path that git does not detect as a rename of a listed
+file is a new exception, and the check rejects it.
+
+`sorbet/config` is still untouched, so the app does not use a global
+`--typed=strict` override.
+
