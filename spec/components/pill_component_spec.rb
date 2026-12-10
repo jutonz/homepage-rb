@@ -59,4 +59,29 @@ RSpec.describe PillComponent, type: :component do
     expect(page).to have_css("span", text: "hello")
     expect(page).to have_css("span span", text: "X")
   end
+
+  it "renders an icon before the text" do
+    component = described_class.new(text: "hello")
+    render_inline(component) do |c|
+      c.with_icon { "<i data-role=icon></i>".html_safe }
+    end
+
+    pill = page.find("span.rounded-full")
+    expect(pill).to have_css("span.-ml-1[class~='mr-1.5'] i[data-role=icon]")
+    expect(pill.text.squish).to eq("hello")
+    before_text = pill.native.xpath(
+      "span[contains(@class, '-ml-1')]" \
+      "/following-sibling::text()[contains(., 'hello')]"
+    )
+    expect(before_text).not_to be_empty
+  end
+
+  it "renders no icon wrapper without an icon" do
+    component = described_class.new(text: "hello")
+
+    render_inline(component)
+
+    expect(page).to have_css("span.rounded-full", text: "hello")
+    expect(page).not_to have_css("span.-ml-1")
+  end
 end

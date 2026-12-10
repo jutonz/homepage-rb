@@ -54,6 +54,52 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     )
   end
 
+  it "names the Status pill for S on the Issue page" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+    key = "data-keyboard-shortcuts-status-menu-trigger-id-value"
+
+    get(issue_path(issue))
+
+    expect(shortcuts_root[key])
+      .to eq(Issues::StatusMenuComponent.trigger_id(issue))
+    expect(page.all("dt", text: /\AS\z/, visible: :all).size).to eq(1)
+  end
+
+  it "leaves the trigger empty and S out of help on other pages" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    project = issue.project
+    login_as(user)
+    key = "data-keyboard-shortcuts-status-menu-trigger-id-value"
+    others = [
+      project_path(project), edit_project_path(project), edit_issue_path(issue),
+      new_project_issue_path(project), projects_path, labels_path
+    ]
+
+    elsewhere = others.map do |path|
+      get(path)
+      [
+        shortcuts_root[key],
+        page.all("dt", text: /\AS\z/, visible: :all).size
+      ]
+    end
+
+    expect(elsewhere).to eq([["", 0]] * others.size)
+  end
+
+  it "keeps the Status pill id the shortcut names on the Issue page" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+
+    get(issue_path(issue))
+
+    id = shortcuts_root["data-keyboard-shortcuts-status-menu-trigger-id-value"]
+    expect(page).to have_css("button##{id}[aria-label='Change status']")
+  end
+
   it "ties the new Issue page to its project" do
     user = create(:user)
     project = create(:issues_project, user:)

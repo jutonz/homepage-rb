@@ -176,4 +176,52 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(labels.map { it.text(:all) }).not_to include("Create an Issue")
     expect(labels.size).to eq(10)
   end
+
+  it "lists the S row after C and names the trigger when given one" do
+    project = build_stubbed(:issues_project)
+    component = described_class.new(
+      project:, status_menu_trigger_id: "issue_1_status_trigger"
+    )
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
+    expect(root["data-keyboard-shortcuts-status-menu-trigger-id-value"])
+      .to eq("issue_1_status_trigger")
+    expect(rows.map { it.text(:all) }).to eq(
+      [
+        "⌘K or Ctrl K", "C", "S", "G then I", "G then P", "O then I", "J",
+        "K", "H", "L", "Enter", "?"
+      ]
+    )
+    expect(labels.map { it.text(:all) }[2]).to eq("Change status")
+  end
+
+  it "leaves the S row out and the trigger empty without a trigger id" do
+    project = build_stubbed(:issues_project)
+
+    render_inline(described_class.new(project:))
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    expect(rows.map { it.text(:all) }).to include("C")
+    expect(rows.map { it.text(:all) }).not_to include("S")
+    expect(root["data-keyboard-shortcuts-status-menu-trigger-id-value"])
+      .to eq("")
+  end
+
+  it "keeps the S row and drops the C row with no project" do
+    component = described_class.new(
+      project: nil, status_menu_trigger_id: "issue_1_status_trigger"
+    )
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    expect(rows.map { it.text(:all) }).to include("S")
+    expect(rows.map { it.text(:all) }).not_to include("C")
+  end
 end

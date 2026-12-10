@@ -57,6 +57,10 @@ FactoryBot.define do
       project { sibling.project }
     end
 
+    trait(:with_long_description) do
+      description { "x\n\n" * 300 }
+    end
+
     trait(:with_pr_url) { pr_url { "https://github.com/o/r/pull/1" } }
 
     trait(:detached) do

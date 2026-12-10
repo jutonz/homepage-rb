@@ -6,7 +6,7 @@ module Issues
       <aside aria-label="Properties panel" class="flex flex-col gap-4">
         <section>
           <h2 class="mb-1 text-sm font-medium text-gray-500">Status</h2>
-          <%= render(IssueStatusPillComponent.new(issue: @issue)) %>
+          <%= render(Issues::StatusMenuComponent.new(issue: @issue)) %>
         </section>
         <section>
           <h2 class="mb-1 text-sm font-medium text-gray-500">Project</h2>

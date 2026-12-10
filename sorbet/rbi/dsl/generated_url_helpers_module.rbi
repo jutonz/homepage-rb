@@ -253,6 +253,9 @@ module GeneratedUrlHelpersModule
   def issue_position_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_status_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issue_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

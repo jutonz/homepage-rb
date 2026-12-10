@@ -9,7 +9,8 @@ export default class extends BaseController {
   static values = {
     newIssueUrl: String,
     issuesUrl: String,
-    projectsUrl: String
+    projectsUrl: String,
+    statusMenuTriggerId: String
   }
 
   handle(event) {
@@ -42,6 +43,13 @@ export default class extends BaseController {
     } else if (key === "c" && !event.shiftKey && this.newIssueUrlValue) {
       event.preventDefault()
       Turbo.visit(this.newIssueUrlValue)
+    } else if (
+      key === "s" && !event.shiftKey && this.statusMenuTriggerIdValue
+    ) {
+      event.preventDefault()
+      const trigger = document.getElementById(this.statusMenuTriggerIdValue)
+      trigger?.focus()
+      trigger?.click()
     } else if ((key === "g" || key === "o") && !event.shiftKey) {
       event.preventDefault()
       this.prefix = key

@@ -87,14 +87,17 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     )
   end
 
-  it "shows only the status pill in the Status section" do
+  it "shows the status pill as the Status menu trigger" do
     issue = build_stubbed(:issue, status: :in_progress)
 
     render_panel(issue)
 
     status = page.all("aside section")[0]
     expect(status).to have_css("h2", text: "Status")
-    expect(status).to have_css("span", text: "In Progress")
+    expect(status).to have_css(
+      "button[aria-label='Change status'] span.rounded-full",
+      text: "In Progress"
+    )
     expect(status).not_to have_link
     expect(status).not_to have_text("None")
   end
@@ -211,16 +214,18 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     end
   end
 
-  it "holds no form, input or edit control outside the Parent section" do
+  it "holds no form, input or edit control outside Status and Parent" do
     issue = build_stubbed(:issue, :with_pr_url)
 
     render_panel(issue)
 
     expect(page).to have_css("aside section", count: 6)
-    others = page.all("aside section").reject do
-      it.has_css?("h2", text: "Parent", exact_text: true)
+    others = page.all("aside section").reject do |section|
+      %w[Parent Status].any? do |name|
+        section.has_css?("h2", text: name, exact_text: true)
+      end
     end
-    expect(others.size).to eq(5)
+    expect(others.size).to eq(4)
     others.each do |section|
       expect(section).not_to have_css("form, input, select, textarea")
     end

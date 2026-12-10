@@ -20,6 +20,9 @@ RSpec.describe IssueStatusPillComponent, type: :component do
         exact_text: true,
         normalize_ws: true
       )
+      expect(page).to have_css(
+        "span.rounded-full svg[data-status-icon='#{status}']"
+      )
     end
   end
 end
