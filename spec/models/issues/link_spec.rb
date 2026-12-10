@@ -34,7 +34,9 @@ RSpec.describe Issues::Link do
 
   it {
     is_expected.to define_enum_for(:link_type)
-      .with_values(blocks: "Blocks", related: "Related")
+      .with_values(
+        blocks: "Blocks", related: "Related", duplicate: "Duplicate"
+      )
       .backed_by_column_of_type(:enum)
       .with_prefix(:link_type)
       .validating
@@ -122,6 +124,21 @@ RSpec.describe Issues::Link do
       )
     end
 
+    it "refuses a reversed Duplicate link" do
+      first = create(:issues_link, :duplicate)
+      reversed = build(
+        :issues_link,
+        :duplicate,
+        source_issue: first.target_issue,
+        target_issue: first.source_issue
+      )
+
+      expect(reversed).not_to be_valid
+      expect(reversed.errors.full_messages).to eq(
+        ["Target issue already has a link of this type"]
+      )
+    end
+
     it "accepts the other type for the same pair" do
       blocks = create(:issues_link)
       related = build(
@@ -198,7 +215,59 @@ RSpec.describe Issues::Link do
     end
   end
 
+  describe "#spelling_for" do
+    it "reads each link type from the side of the issue" do
+      source, target = build_stubbed_pair(:issue)
+      links = %i[blocks related duplicate].map do
+        build_stubbed(
+          :issues_link, source_issue: source, target_issue: target,
+          link_type: it
+        )
+      end
+
+      from_source = links.map { it.spelling_for(source) }
+      from_target = links.map { it.spelling_for(target) }
+
+      expect(from_source).to eq(%w[blocks related duplicate_of])
+      expect(from_target).to eq(%w[blocked_by related duplicated_by])
+    end
+
+    it "raises for a link type with no spelling" do
+      link = build_stubbed(:issues_link, link_type: "bogus")
+
+      expect { link.spelling_for(link.source_issue) }.to raise_error(KeyError)
+    end
+  end
+
+  describe "READINGS" do
+    it "names the five spellings in group order" do
+      expect(described_class::READINGS.to_a).to eq(
+        [
+          ["blocks", "Blocks"],
+          ["blocked_by", "Blocked by"],
+          ["related", "Related"],
+          ["duplicate_of", "Duplicate of"],
+          ["duplicated_by", "Duplicated by"]
+        ]
+      )
+    end
+  end
+
   describe "the pair index" do
+    it "refuses a reversed Duplicate row that skips validation" do
+      first = create(:issues_link, :duplicate)
+      reversed = build(
+        :issues_link,
+        :duplicate,
+        source_issue: first.target_issue,
+        target_issue: first.source_issue
+      )
+
+      expect {
+        reversed.save!(validate: false)
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
     it "refuses a reversed Blocks row that skips validation" do
       first = create(:issues_link)
       reversed = build(

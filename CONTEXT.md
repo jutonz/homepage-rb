@@ -278,7 +278,7 @@ order.
 *Avoid*: "relation", which names a link between Linear issues;
 "dependency".
 
-**Link type** — the kind of an Issue link: Blocks or Related.
+**Link type** — the kind of an Issue link: Blocks, Related or Duplicate.
 
 **Blocks** — the Link type with a direction: one Issue must finish before
 the other can start. Seen from the Issue that waits, the same Issue link
@@ -289,6 +289,13 @@ a reading of Blocks, not a Link type of its own.
 
 **Related** — the Link type with no direction: two Issues touch the same
 subject.
+
+**Duplicate** — the Link type with a direction: the source Issue repeats the
+work of the target Issue. Adding one moves an open source Issue to Cancelled.
+
+**Duplicate of** and **Duplicated by** — the two readings of a Duplicate link.
+The source Issue reads Duplicate of, and the target Issue reads Duplicated
+by. They are readings of Duplicate, not Link types of their own.
 
 **Parent Issue** — the Issue that another Issue sits under. The two
 Issues are in the same Project. An Issue has at most one Parent Issue,

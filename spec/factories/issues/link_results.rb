@@ -6,6 +6,8 @@ FactoryBot.define do
 
     trait(:blocked_by) { type { "blocked_by" } }
     trait(:related) { type { "related" } }
+    trait(:duplicate_of) { type { "duplicate_of" } }
+    trait(:duplicated_by) { type { "duplicated_by" } }
 
     skip_create
     initialize_with { new(link:, type:, other_issue:) }

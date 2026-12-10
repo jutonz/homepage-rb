@@ -45,6 +45,8 @@ module Parity
       link("blocks", "INFRA-13", "backlog", "Deploy Äpfel ✓"),
       link("blocked_by", "INFRA-9", "done", "Audit"),
       link("related", "OPS-4", "in_progress", "Vault"),
+      link("duplicate_of", "INFRA-20", "backlog", "Same bug"),
+      link("duplicated_by", "INFRA-21", "ready", "Copy"),
       link("blocks", "HP-100", "ready", "Second blocks"),
       link("parent", "X-1", "backlog", "Unknown type")
     ]

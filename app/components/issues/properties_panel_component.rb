@@ -2,8 +2,14 @@
 
 module Issues
   class PropertiesPanelComponent < ApplicationComponent
+    ID = "issue_properties"
+
     erb_template <<~ERB
-      <aside aria-label="Properties panel" class="flex flex-col gap-4">
+      <aside
+        id="<%= ID %>"
+        aria-label="Properties panel"
+        class="flex flex-col gap-4"
+      >
         <section>
           <h2 class="mb-1 text-sm font-medium text-gray-500">Status</h2>
           <%= render(Issues::StatusMenuComponent.new(issue: @issue)) %>

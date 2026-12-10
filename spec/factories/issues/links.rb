@@ -28,5 +28,6 @@ FactoryBot.define do
     link_type { :blocks }
 
     trait(:related) { link_type { :related } }
+    trait(:duplicate) { link_type { :duplicate } }
   end
 end

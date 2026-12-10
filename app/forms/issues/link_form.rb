@@ -4,7 +4,7 @@ module Issues
   class LinkForm
     include ActiveModel::Model
 
-    TYPES = T.let(%w[blocks blocked_by related].freeze, T::Array[String])
+    TYPES = T.let(Issues::Link::READINGS.keys.freeze, T::Array[String])
 
     sig { returns(Issue) }
     attr_reader :issue
@@ -17,7 +17,10 @@ module Issues
 
     validates(
       :type,
-      inclusion: {in: TYPES, message: "must be blocks, blocked_by or related"}
+      inclusion: {
+        in: TYPES,
+        message: "must be #{TYPES.to_sentence(last_word_connector: " or ")}"
+      }
     )
     validate(:other_issue_found)
 
@@ -41,7 +44,10 @@ module Issues
       return false unless valid?
 
       link = Issues::Link.new(oriented_attributes)
-      return true if @recorder.add_link(link)
+      saved = Issue.transaction do
+        @recorder.add_link(link).tap { cancel_duplicate(link) if it }
+      end
+      return true if saved
 
       link.errors.each do |error|
         errors.add(field_for(error.attribute), error.message)
@@ -67,14 +73,21 @@ module Issues
 
     sig { returns(T::Hash[Symbol, T.untyped]) }
     def oriented_attributes
-      case type
-      when "blocked_by"
-        {source_issue: other_issue, target_issue: issue, link_type: "blocks"}
-      when "related"
-        {source_issue: issue, target_issue: other_issue, link_type: "related"}
+      link_type, sides = Issues::Link::SPELLINGS.find { it.last.include?(type) }
+      if T.must(sides).first == type
+        {source_issue: issue, target_issue: other_issue, link_type:}
       else
-        {source_issue: issue, target_issue: other_issue, link_type: "blocks"}
+        {source_issue: other_issue, target_issue: issue, link_type:}
       end
+    end
+
+    sig { params(link: Issues::Link).void }
+    def cancel_duplicate(link)
+      duplicate = T.must(link.source_issue)
+      return unless link.link_type_duplicate?
+      return if Issue::CLOSED_STATUSES.include?(duplicate.status)
+
+      @recorder.save(duplicate) { duplicate.update!(status: "cancelled") }
     end
 
     sig { params(attribute: Symbol).returns(Symbol) }

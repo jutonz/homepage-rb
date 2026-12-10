@@ -55,6 +55,10 @@ module Issues
               Issues::LinksComponent.new(issue:)
             ),
             turbo_stream.replace(
+              Issues::PropertiesPanelComponent::ID,
+              Issues::PropertiesPanelComponent.new(issue:)
+            ),
+            turbo_stream.replace(
               Issues::TimelineComponent::ID,
               Issues::TimelineComponent.new(issue:)
             )

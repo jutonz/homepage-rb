@@ -2,7 +2,7 @@
 
 module Issues
   class LinksQuery
-    GROUPS = T.let(%w[blocks blocked_by related].freeze, T::Array[String])
+    GROUPS = T.let(Issues::Link::READINGS.keys.freeze, T::Array[String])
 
     class Result < T::Struct
       const :link, Issues::Link
@@ -15,14 +15,14 @@ module Issues
       outgoing = issue.source_links.includes(target_issue: :project).map do
         Result.new(
           link: it,
-          type: it.link_type_related? ? "related" : "blocks",
+          type: it.spelling_for(issue),
           other_issue: T.must(it.target_issue)
         )
       end
       incoming = issue.target_links.includes(source_issue: :project).map do
         Result.new(
           link: it,
-          type: it.link_type_related? ? "related" : "blocked_by",
+          type: it.spelling_for(issue),
           other_issue: T.must(it.source_issue)
         )
       end

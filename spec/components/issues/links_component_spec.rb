@@ -38,6 +38,29 @@ RSpec.describe Issues::LinksComponent, type: :component do
     expect(page.all("ul").size).to eq(3)
   end
 
+  it "shows the Duplicate groups after Related" do
+    render_with([
+      build_stubbed(
+        :issues_link_result,
+        :duplicated_by,
+        other_issue: build_stubbed(:issue, title: "O", number: 1)
+      ),
+      build_stubbed(
+        :issues_link_result,
+        :duplicate_of,
+        other_issue: build_stubbed(:issue, title: "U", number: 2)
+      ),
+      build_stubbed(
+        :issues_link_result,
+        :related,
+        other_issue: build_stubbed(:issue, title: "R", number: 3)
+      )
+    ])
+
+    headings = page.all("h3").map { it.text.squish }
+    expect(headings).to eq(["Related", "Duplicate of", "Duplicated by"])
+  end
+
   it "omits a group with no rows" do
     render_with([
       build_stubbed(
@@ -95,7 +118,8 @@ RSpec.describe Issues::LinksComponent, type: :component do
     expect(select[:"aria-label"]).to eq("Link type")
     expect(select[:"data-action"]).to eq("change->auto-submit-form#submit")
     expect(options).to eq([
-      %w[Blocks blocks], ["Blocked by", "blocked_by"], %w[Related related]
+      %w[Blocks blocks], ["Blocked by", "blocked_by"], %w[Related related],
+      ["Duplicate of", "duplicate_of"], ["Duplicated by", "duplicated_by"]
     ])
   end
 

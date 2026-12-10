@@ -255,8 +255,9 @@ hprb: Status is not included in the list
 ### Issue link add
 
 `issue link add IDENTIFIER TYPE OTHER` links one of your issues to
-another issue. TYPE is `blocks`, `blocked_by` or `related`. The command
-prints the link as a sentence, with the identifiers as you typed them.
+another issue. TYPE is `blocks`, `blocked_by`, `related`, `duplicate_of`
+or `duplicated_by`. The command prints the link as a sentence, with the
+identifiers as you typed them.
 
 ```sh
 $ hprb issue link add INFRA-12 blocks INFRA-14
@@ -265,7 +266,14 @@ $ hprb issue link add INFRA-12 blocked_by INFRA-9
 INFRA-12 is blocked by INFRA-9
 $ hprb issue link add INFRA-12 related OPS-4
 INFRA-12 is related to OPS-4
+$ hprb issue link add INFRA-12 duplicate_of INFRA-9
+INFRA-12 is a duplicate of INFRA-9
+$ hprb issue link add INFRA-9 duplicated_by INFRA-12
+INFRA-9 is duplicated by INFRA-12
 ```
+
+A `duplicate_of` link marks the first issue as the duplicate. When that
+issue is open, the server moves it to Cancelled.
 
 Any other TYPE, such as `blocked-by`, prints the usage text and exits
 with status 2. The command sends no request in that case. When the
@@ -385,12 +393,17 @@ Blocked by:
   INFRA-9   done         Audit the vault
 Related:
   OPS-4     in_progress  Move the vault
+Duplicate of:
+  INFRA-20  backlog      Same bug
+Duplicated by:
+  INFRA-21  ready        Copy of this bug
 
 Rotate the keys, then check the restore job.
 ```
 
-The links come in groups with the labels `Blocks:`, `Blocked by:` and
-`Related:`, in that order. A group with no links has no heading. Each
+The links come in groups with the labels `Blocks:`, `Blocked by:`,
+`Related:`, `Duplicate of:` and `Duplicated by:`, in that order. A
+group with no links has no heading. Each
 row has the identifier, the status and the title of the other issue.
 The columns line up under every heading. When the server sends a link
 type that this CLI does not know, the command prints it as a group

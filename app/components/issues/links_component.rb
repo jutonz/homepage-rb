@@ -3,11 +3,7 @@
 module Issues
   class LinksComponent < ApplicationComponent
     ID = "issue_links"
-    GROUPS = {
-      "blocks" => "Blocks",
-      "blocked_by" => "Blocked by",
-      "related" => "Related"
-    }.freeze
+    GROUPS = Issues::Link::READINGS
 
     erb_template <<~ERB
       <section id="<%= ID %>" class="mt-6">

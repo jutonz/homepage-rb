@@ -23,7 +23,9 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
 
     render_panel(issue)
 
-    expect(page).to have_css("aside[aria-label='Properties panel']")
+    expect(page).to have_css(
+      "aside#issue_properties[aria-label='Properties panel']"
+    )
     expect(headings).to eq(
       ["Status", "Project", "Parent", "Labels", "Pull request", "Branch"]
     )

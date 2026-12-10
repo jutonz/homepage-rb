@@ -3,7 +3,7 @@ require_relative "../support/harness"
 RSpec.describe Hprb::CLI, "issue link" do
   def usage
     "hprb: usage: hprb issue link add IDENTIFIER " \
-      "blocks|blocked_by|related OTHER\n"
+      "blocks|blocked_by|related|duplicate_of|duplicated_by OTHER\n"
   end
 
   it "adds a blocks link and prints the sentence" do
@@ -38,6 +38,44 @@ RSpec.describe Hprb::CLI, "issue link" do
       expect(server.requests.map { |request| request[:body] }).to eq([
         "{\"type\":\"blocked_by\",\"issue\":\"INFRA-2\"}",
         "{\"type\":\"related\",\"issue\":\"INFRA-2\"}"
+      ])
+    end
+  end
+
+  it "adds duplicate_of and duplicated_by links with their sentences" do
+    Harness.with_server do |server|
+      env = Harness.env_for(server)
+
+      duplicate = Harness.run(
+        ["issue", "link", "add", "INFRA-1", "duplicate_of", "infra-2"], env:
+      )
+      original = Harness.run(
+        ["issue", "link", "add", "INFRA-1", "duplicated_by", "INFRA-2"],
+        env:
+      )
+
+      expect([duplicate.to_a, original.to_a]).to eq([
+        [0, "INFRA-1 is a duplicate of infra-2\n", ""],
+        [0, "INFRA-1 is duplicated by INFRA-2\n", ""]
+      ])
+      expect(server.requests.map { |request| request[:body] }).to eq([
+        "{\"type\":\"duplicate_of\",\"issue\":\"infra-2\"}",
+        "{\"type\":\"duplicated_by\",\"issue\":\"INFRA-2\"}"
+      ])
+    end
+  end
+
+  it "prints a duplicate link as JSON" do
+    Harness.with_server do |server|
+      argv = ["issue", "link", "add", "INFRA-1", "duplicated_by", "INFRA-2",
+        "--json"]
+
+      outcome = Harness.run(argv, env: Harness.env_for(server))
+
+      expect(outcome.to_a).to eq([
+        0, "{\"link\":{\"type\":\"duplicated_by\",\"issue\":" \
+          "{\"identifier\":\"INFRA-2\",\"title\":\"Other\"," \
+          "\"status\":\"backlog\"}}}\n", ""
       ])
     end
   end
@@ -84,12 +122,13 @@ RSpec.describe Hprb::CLI, "issue link" do
     Harness.with_server do |server|
       env = Harness.env_for(server)
 
-      outcomes = ["blocked-by", "parent", "", "BLOCKS"].map do |type|
+      types = ["blocked-by", "parent", "", "BLOCKS", "duplicate"]
+      outcomes = types.map do |type|
         argv = ["issue", "link", "add", "INFRA-1", type, "INFRA-2"]
         Harness.run(argv, env:).to_a
       end
 
-      expect(outcomes).to eq([[2, "", usage]] * 4)
+      expect(outcomes).to eq([[2, "", usage]] * 5)
       expect(server.requests).to eq([])
     end
   end

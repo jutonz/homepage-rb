@@ -21,6 +21,7 @@ RSpec.describe Hprb::IssueLinks do
 
   it "groups by type in the web order and labels each group" do
     links = build([
+      Harness.link("duplicated_by", "O-1"), Harness.link("duplicate_of", "U-1"),
       Harness.link("related", "R-1"), Harness.link("blocked_by", "D-1"),
       Harness.link("blocks", "B-1"), Harness.link("blocks", "B-2")
     ])
@@ -28,7 +29,9 @@ RSpec.describe Hprb::IssueLinks do
     expect(links.lines).to eq([
       "Blocks:", "  B-1  backlog  t", "  B-2  backlog  t",
       "Blocked by:", "  D-1  backlog  t",
-      "Related:", "  R-1  backlog  t"
+      "Related:", "  R-1  backlog  t",
+      "Duplicate of:", "  U-1  backlog  t",
+      "Duplicated by:", "  O-1  backlog  t"
     ])
   end
 
