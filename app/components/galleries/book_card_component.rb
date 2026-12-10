@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class BookCardComponent < ApplicationComponent
@@ -20,7 +20,7 @@ module Galleries
     sig { params(book: Galleries::Book).void }
     def initialize(book:)
       @book = book
-      @gallery = book.gallery
+      @gallery = T.let(T.must(book.gallery), Gallery)
     end
   end
 end

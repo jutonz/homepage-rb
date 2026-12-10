@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class ImageThumbnailComponent < ApplicationComponent
@@ -63,7 +63,7 @@ module Galleries
     end
     def initialize(image:, select_mode: false, selected_ids: [])
       @image = image
-      @gallery = image.gallery
+      @gallery = T.let(T.must(image.gallery), Gallery)
       @select_mode = select_mode
       @selected_ids = selected_ids
     end
