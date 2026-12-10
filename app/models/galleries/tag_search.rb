@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class TagSearch
@@ -18,6 +18,29 @@ module Galleries
 
     sig { returns(T.nilable(T::Array[Integer])) }
     attr_accessor :excluded_ids
+
+    sig do
+      params(
+        gallery: Gallery,
+        image: T.nilable(Galleries::Image),
+        auto_add_source: T.nilable(Galleries::Tag),
+        query: T.nilable(String),
+        excluded_ids: T.nilable(T::Array[Integer])
+      ).void
+    end
+    def initialize(
+      gallery:,
+      image: nil,
+      auto_add_source: nil,
+      query: nil,
+      excluded_ids: nil
+    )
+      @gallery = T.let(gallery, Gallery)
+      @image = T.let(image, T.nilable(Galleries::Image))
+      @auto_add_source = T.let(auto_add_source, T.nilable(Galleries::Tag))
+      @query = T.let(query, T.nilable(String))
+      @excluded_ids = T.let(excluded_ids, T.nilable(T::Array[Integer])) # mutineer:disable-line return_nil -- sig void
+    end
 
     sig do
       returns(

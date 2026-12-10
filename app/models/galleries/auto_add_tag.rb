@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # == Schema Information
 #
@@ -33,12 +33,14 @@ module Galleries
 
     private
 
+    sig { void }
     def prevent_self_reference
       if tag_id == auto_add_tag_id
         errors.add(:auto_add_tag, "cannot be the same as the tag")
       end
     end
 
+    sig { void }
     def prevent_circular_reference
       return unless tag && auto_add_tag
 

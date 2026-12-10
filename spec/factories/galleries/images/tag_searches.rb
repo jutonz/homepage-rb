@@ -3,6 +3,8 @@ FactoryBot.define do
     skip_create
     gallery factory: :gallery
 
+    initialize_with { new(gallery:) }
+
     trait :with_image do
       image { association(:galleries_image, gallery: instance.gallery) }
     end

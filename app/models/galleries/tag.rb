@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # == Schema Information
 #
@@ -61,6 +61,7 @@ module Galleries
       presence: true,
       uniqueness: {scope: :gallery_id}
 
+    sig { params(gallery: Gallery).returns(Galleries::Tag) }
     def self.tagging_needed(gallery)
       gallery
         .tags
@@ -68,6 +69,7 @@ module Galleries
         .find_or_create_by(name: TAGGING_NEEDED_NAME)
     end
 
+    sig { params(gallery: Gallery).returns(Galleries::Tag) }
     def self.video(gallery)
       gallery
         .tags
@@ -75,14 +77,18 @@ module Galleries
         .find_or_create_by(name: VIDEO_NAME)
     end
 
+    sig { returns(String) }
     def display_name
       "#{name} (#{image_tags_count})"
     end
 
+    sig { returns(T::Array[Galleries::RelatedTagsQuery::Result]) }
     def related_tags = RelatedTagsQuery.call(tag: self)
 
+    sig { returns(T::Boolean) }
     def tagging_needed? = name == TAGGING_NEEDED_NAME
 
+    sig { returns(T::Array[Integer]) }
     def unavailable_auto_add_tag_ids = [id] + auto_add_tag_ids
   end
 end
