@@ -7,11 +7,12 @@ module Galleries
 
     sig { void }
     def show
-      @gallery = T.let(find_gallery, T.nilable(Gallery))
+      gallery = find_gallery
+      @gallery = T.let(gallery, T.nilable(Gallery))
       authorize(@gallery, :show?)
       @tag_search = T.let(
         Galleries::TagSearch.new(
-          gallery: @gallery,
+          gallery:,
           query: params.dig(:tag_search, :query),
           auto_add_source: find_auto_add_source
         ),

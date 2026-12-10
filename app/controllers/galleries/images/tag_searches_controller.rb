@@ -8,11 +8,12 @@ module Galleries
 
       sig { void }
       def show
-        @gallery = T.let(find_gallery, T.nilable(Gallery))
+        gallery = find_gallery
+        @gallery = T.let(gallery, T.nilable(Gallery))
         @image = T.let(find_image, T.nilable(Galleries::Image))
         authorize(@gallery, :show?)
         tag_search = TagSearch.new(
-          gallery: @gallery,
+          gallery:,
           image: @image,
           query: tag_search_params[:query]
         )
