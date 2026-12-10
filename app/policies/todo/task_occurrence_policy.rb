@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Todo
   class TaskOccurrencePolicy < ApplicationPolicy
@@ -11,12 +11,14 @@ module Todo
       model.joins(:todo_task).where(todo_tasks: {user:})
     end
 
+    sig { returns(T.nilable(T::Boolean)) }
     def create?
       user_owns_task?
     end
 
     private
 
+    sig { returns(T.nilable(T::Boolean)) }
     def user_owns_task?
       user && record.todo_task&.user == user
     end
