@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class HeaderComponent < ApplicationComponent
   erb_template <<~ERB

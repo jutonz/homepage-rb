@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class FlashComponent < ApplicationComponent
   DISMISS_DELAY_MS = 5000

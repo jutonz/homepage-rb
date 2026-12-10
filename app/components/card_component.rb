@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class CardComponent < ApplicationComponent
   erb_template <<~ERB

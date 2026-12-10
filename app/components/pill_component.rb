@@ -1,14 +1,17 @@
-# typed: true
+# typed: strict
 
 class PillComponent < ApplicationComponent
-  COLOR_CLASSES = {
-    blue: "bg-blue-100 text-blue-800",
-    green: "bg-green-100 text-green-800",
-    gray: "bg-gray-100 text-gray-800",
-    red: "bg-red-100 text-red-800",
-    purple: "bg-purple-100 text-purple-800",
-    teal: "bg-teal-100 text-teal-800"
-  }.freeze
+  COLOR_CLASSES = T.let(
+    {
+      blue: "bg-blue-100 text-blue-800",
+      green: "bg-green-100 text-green-800",
+      gray: "bg-gray-100 text-gray-800",
+      red: "bg-red-100 text-red-800",
+      purple: "bg-purple-100 text-purple-800",
+      teal: "bg-teal-100 text-teal-800"
+    }.freeze,
+    T::Hash[Symbol, String]
+  )
 
   renders_one :icon
   renders_many :actions
@@ -35,7 +38,7 @@ class PillComponent < ApplicationComponent
   end
   def initialize(text:, color: :blue, class_name: nil)
     @text = text
-    @color_classes = color_classes_for(color)
+    @color_classes = T.let(color_classes_for(color), String)
     @class_name = class_name
   end
 
