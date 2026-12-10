@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Api
   module Webhooks
@@ -7,6 +7,7 @@ module Api
       skip_after_action :verify_authorized
       before_action :verify_webhook_signature
 
+      sig { void }
       def create
         event_name = params[:event_name]
         event_data = params[:event_data]
@@ -23,26 +24,29 @@ module Api
 
       private
 
+      sig { params(event_data: ActionController::Parameters).void }
       def handle_task_completion(event_data)
         todoist_task_id = event_data[:id]
         task_occurrence = Todo::TaskOccurrence.find_by(todoist_task_id:)
 
         if task_occurrence&.scheduled?
           task_occurrence.complete!
-          broadcast_task_update(task_occurrence.todo_task)
+          broadcast_task_update(T.must(task_occurrence.todo_task))
         end
       end
 
+      sig { params(event_data: ActionController::Parameters).void }
       def handle_task_uncompletion(event_data)
         todoist_task_id = event_data[:id]
         task_occurrence = Todo::TaskOccurrence.find_by(todoist_task_id:)
 
         if task_occurrence&.completed?
           task_occurrence.update!(completed_at: nil)
-          broadcast_task_update(task_occurrence.todo_task)
+          broadcast_task_update(T.must(task_occurrence.todo_task))
         end
       end
 
+      sig { params(task: Todo::Task).void }
       def broadcast_task_update(task)
         task.rooms.each do |room|
           Turbo::StreamsChannel.broadcast_replace_to(
@@ -54,6 +58,7 @@ module Api
         end
       end
 
+      sig { void }
       def verify_webhook_signature
         signature = request.headers["X-Todoist-Hmac-SHA256"]
         payload = request.raw_post
@@ -71,6 +76,7 @@ module Api
           end
       end
 
+      sig { returns(String) }
       def client_secret
         Rails.application.credentials.todoist.client_secret
       end

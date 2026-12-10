@@ -110,10 +110,11 @@ RSpec.describe Todo::RoomsController do
 
     it "shows error messages" do
       user = create(:user)
+      room = create(:todo_room, user:)
       login_as(user)
       params = {todo_room: {name: ""}}
 
-      post(todo_rooms_path, params:)
+      put(todo_room_path(room), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_text("can't be blank")
@@ -172,6 +173,15 @@ RSpec.describe Todo::RoomsController do
   end
 
   describe "new" do
+    it "renders the form" do
+      login_as(create(:user))
+
+      get(new_todo_room_path)
+
+      expect(response).to have_http_status(:ok)
+      expect(page).to have_text("New Room")
+    end
+
     it "requires authentication" do
       get(new_todo_room_path)
 
