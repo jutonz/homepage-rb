@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class ImageTagsComponent < ApplicationComponent
@@ -25,8 +25,11 @@ module Galleries
     sig { params(image: Galleries::Image).void }
     def initialize(image:)
       @image = image
-      @gallery = image.gallery
-      @tags = image.tags.includes(:gallery).order(:name)
+      @gallery = T.let(T.must(image.gallery), Gallery)
+      @tags = T.let(
+        image.tags.includes(:gallery).order(:name),
+        ActiveRecord::Relation
+      )
     end
   end
 end
