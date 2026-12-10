@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # == Schema Information
 #
@@ -38,6 +38,7 @@ module Galleries
     validates :platform, presence: true
     validates :username, presence: true, uniqueness: {scope: :platform}
 
+    sig { returns(T.nilable(String)) }
     def href
       case platform
       when "instagram" then "https://instagram.com/#{username}"
