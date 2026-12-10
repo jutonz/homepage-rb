@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 class ApplicationPolicy
@@ -22,7 +22,7 @@ class ApplicationPolicy
   # resolves to.
   sig { returns(T.class_of(ActiveRecord::Base)) }
   def self.model
-    T.must(name).delete_suffix("Policy").constantize
+    name.delete_suffix("Policy").constantize
   end
 
   sig { params(user: T.nilable(User)).returns(ActiveRecord::Relation) }
@@ -30,35 +30,43 @@ class ApplicationPolicy
     raise NoMethodError, "You must define .scope_for in #{self}"
   end
 
+  sig { params(user: T.nilable(User), record: Record).void }
   def initialize(user, record)
     @user = user
     @record = record
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def index?
     false
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def show?
     false
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def create?
     false
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def new?
     create?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def update?
     false
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def edit?
     update?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def destroy?
     false
   end
