@@ -12,23 +12,63 @@ function navigationKey(event) {
 }
 
 export default class extends BaseController {
-  static targets = ["query", "results"]
-  static values = { url: String }
+  static targets = ["query", "results", "chip", "parentResults", "parentHint"]
+  static values = { url: String, parentUrl: String }
 
   connect() {
+    this.filterActions()
+  }
+
+  command(event) {
+    if (event.command !== "--add-parent") return
+    if (!this.element.open) this.element.showModal()
+    this.enterParentMode()
+  }
+
+  // Turbo's morph removes the open attribute but leaves a modal dialog in
+  // the top layer, which blocks the whole page.
+  dismiss() {
+    if (this.element.open) this.element.close()
+  }
+
+  enterParentMode() {
+    this.clearSearch()
+    this.resultsTarget.hidden = true
+    this.chipTarget.hidden = false
+    this.parentResultsTarget.hidden = false
+    this.parentHintTarget.hidden = false
+    this.queryTarget.focus()
+    this.activate(null)
+  }
+
+  leaveParentMode() {
+    this.clearSearch()
+    this.resultsTarget.hidden = false
+    if (this.hasChipTarget) this.chipTarget.hidden = true
+    if (this.hasParentResultsTarget) this.parentResultsTarget.hidden = true
     this.filterActions()
   }
 
   search() {
     clearTimeout(this.pending)
     this.frame.innerHTML = ""
-    this.filterActions()
+    if (this.parentMode) {
+      const blank = this.queryTarget.value.trim() === ""
+      this.parentHintTarget.hidden = !blank
+      if (blank) {
+        this.frame.removeAttribute("src")
+        return
+      }
+    } else {
+      this.filterActions()
+    }
     const pause = isTest() ? TEST_SEARCH_PAUSE_MS : SEARCH_PAUSE_MS
     this.pending = setTimeout(() => this.load(), pause)
   }
 
   load() {
-    const url = new URL(this.urlValue, window.location.origin)
+    const base = this.parentMode ? this.parentUrlValue : this.urlValue
+    const url = new URL(base, window.location.origin)
     url.searchParams.set("query", this.queryTarget.value)
     this.frame.src = url.toString()
   }
@@ -52,6 +92,11 @@ export default class extends BaseController {
     } else if (key === "ArrowUp") {
       event.preventDefault()
       this.activate(results[Math.max(index - 1, 0)])
+    } else if (
+      key === "Backspace" && this.parentMode && this.queryTarget.value === ""
+    ) {
+      event.preventDefault()
+      this.leaveParentMode()
     } else if (key === "Enter") {
       event.preventDefault()
       const target = this.active
@@ -72,25 +117,38 @@ export default class extends BaseController {
   }
 
   reset() {
+    if (this.parentMode) this.leaveParentMode()
+    this.clearSearch()
+    this.filterActions()
+  }
+
+  clearSearch() {
     clearTimeout(this.pending)
     this.queryTarget.value = ""
     // Turbo 2.0 cancels the frame's in-flight fetch when its src is removed.
     // Without this, a slow response renders into the closed palette.
     this.frame.removeAttribute("src")
     this.frame.innerHTML = ""
-    this.filterActions()
   }
 
   get active() {
     return this.element.querySelector("[data-active]")
   }
 
+  get parentMode() {
+    return this.hasChipTarget && !this.chipTarget.hidden
+  }
+
+  get resultScope() {
+    return this.parentMode ? this.parentResultsTarget : this.element
+  }
+
   get visibleResults() {
-    return [...this.element.querySelectorAll("[data-role=palette-result]")]
-      .filter((element) => !element.hidden)
+    const rows = this.resultScope.querySelectorAll("[data-role=palette-result]")
+    return [...rows].filter((element) => !element.hidden)
   }
 
   get frame() {
-    return this.element.querySelector("turbo-frame")
+    return this.resultScope.querySelector("turbo-frame")
   }
 }

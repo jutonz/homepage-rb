@@ -11,7 +11,11 @@ module Issues
             helpers.issue_parent_path(@issue),
             method: :patch,
             params: {parent_id: other.id},
-            class: "block w-full px-3 py-2 text-left"
+            data: {role: "palette-result"},
+            class: "
+              block w-full px-3 py-2 text-left rounded-sm
+              data-active:bg-sky-100
+            "
           ) do %>
             <span class="text-gray-500"><%= other.identifier %></span>
             <%= other.title %>

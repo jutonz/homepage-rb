@@ -106,6 +106,18 @@ RSpec.describe Issues::ParentsController do
       expect(Issues::ActivityEntry.count).to eq(0)
     end
 
+    it "refuses a request that names no parent with an alert" do
+      _, child = family
+
+      patch(issue_parent_path(child))
+
+      expect(response).to redirect_to(issue_path(child))
+      follow_redirect!
+      expect(alert).to eq("Parent not found")
+      expect(child.reload.parent_id).to be_nil
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
     it "answers 404 for another user's issue" do
       create(:user).then { login_as(it) }
       theirs, other = create_pair(:issue)

@@ -32,6 +32,20 @@ RSpec.describe Issues::ParentSearchResultsComponent, type: :component do
     expect(page).not_to have_content("No Issues match")
   end
 
+  it "marks each row as a palette result that can show as active" do
+    first = build_stubbed(:issue, number: 3)
+    second = build_stubbed(:issue, number: 4)
+    render_with(issues: [first, second])
+
+    buttons = page.all("button")
+    expect(buttons.map { it["data-role"] }).to eq(
+      %w[palette-result palette-result]
+    )
+    expect(buttons.map { it[:class].split }).to all(
+      include("data-active:bg-sky-100")
+    )
+  end
+
   it "shows the empty message when a query matches nothing" do
     render_with(issues: [], query: "zzz")
 

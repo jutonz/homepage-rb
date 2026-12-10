@@ -1,3 +1,5 @@
+<% content_for(:palette_issue, @issue.to_param) %>
+
 <% content_for(
   :status_menu_trigger_id,
   Issues::StatusMenuComponent.trigger_id(@issue)

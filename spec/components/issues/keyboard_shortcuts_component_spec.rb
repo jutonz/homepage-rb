@@ -88,6 +88,89 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
+  it "lists the Add parent action last for an Issue with no parent" do
+    issue = build_stubbed(:issue)
+
+    render_inline(described_class.new(project: issue.project, issue:))
+
+    actions = action_links
+    expect(actions.size).to eq(5)
+    expect(actions.last.text.squish).to eq("Add parent")
+    expect(actions.last["data-palette-action"]).to eq("Add parent")
+    expect(actions.last["data-role"]).to eq("palette-result")
+    expect(actions.last[:type]).to eq("button")
+    expect(actions.last[:commandfor]).to eq(described_class::PALETTE_ID)
+    expect(actions.last[:command]).to eq("--add-parent")
+    expect(page).to have_css(
+      "dialog##{described_class::PALETTE_ID}[aria-label='Command palette']",
+      visible: :all
+    )
+    expect(page).not_to have_css("[data-palette-action]", text: "Change")
+  end
+
+  it "lists Change parent and no Add parent for an Issue with a parent" do
+    parent = build_stubbed(:issue)
+    issue = build_stubbed(:issue, project: parent.project, parent:)
+
+    render_inline(described_class.new(project: issue.project, issue:))
+
+    labels = action_links.map { it["data-palette-action"] }
+    expect(labels.last).to eq("Change parent")
+    expect(labels).not_to include("Add parent")
+    expect(page.find("[data-command-palette-target=chip]", visible: :all)
+      .text(:all)).to eq("Change parent")
+  end
+
+  it "renders a hidden chip, hint and parent frame for an Issue" do
+    issue = build_stubbed(:issue)
+
+    render_inline(described_class.new(project: issue.project, issue:))
+
+    dialog = page.find("dialog##{described_class::PALETTE_ID}", visible: :all)
+    chip = dialog.find("[data-command-palette-target=chip]", visible: :all)
+    expect(chip.text(:all)).to eq("Add parent")
+    expect(chip[:hidden]).not_to be_nil
+    expect(dialog["data-command-palette-parent-url-value"]).to eq(
+      issue_parent_search_path(issue)
+    )
+    expect(dialog["data-action"]).to include(
+      "command->command-palette#command"
+    )
+    parent_results = dialog.find(
+      "[data-command-palette-target=parentResults]", visible: :all
+    )
+    expect(parent_results[:hidden]).not_to be_nil
+    expect(parent_results).to have_css(
+      "[data-command-palette-target=parentHint]",
+      text: "Type to search Issues", visible: :all
+    )
+    expect(parent_results).to have_css(
+      "turbo-frame##{Issues::ParentSearchResultsComponent::FRAME_ID}" \
+        "[target='_top']",
+      visible: :all
+    )
+  end
+
+  it "renders no chip, parent frame or parent URL without an Issue" do
+    component = described_class.new(project: nil)
+
+    render_inline(component)
+
+    dialog = page.find("dialog##{described_class::PALETTE_ID}", visible: :all)
+    expect(dialog["data-command-palette-parent-url-value"]).to be_blank
+    expect(dialog).not_to have_css(
+      "[data-command-palette-target=chip]", visible: :all
+    )
+    expect(dialog).not_to have_css(
+      "[data-command-palette-target=parentResults]", visible: :all
+    )
+    expect(page).not_to have_css(
+      "turbo-frame##{Issues::ParentSearchResultsComponent::FRAME_ID}",
+      visible: :all
+    )
+    expect(action_links.size).to eq(3)
+  end
+
   it "renders the palette dialog with a labelled search field" do
     component = described_class.new(project: nil)
 

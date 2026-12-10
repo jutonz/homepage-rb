@@ -40,11 +40,15 @@ module Issues
         data-action="keydown@window->keyboard-shortcuts#handle:capture"
       >
         <dialog
+          id="<%= PALETTE_ID %>"
           data-keyboard-shortcuts-target="palette"
           data-controller="command-palette"
           data-command-palette-url-value="<%= helpers.palette_search_path %>"
+          data-command-palette-parent-url-value="<%= parent_search_url %>"
           data-action="
             close->command-palette#reset
+            command->command-palette#command
+            turbo:submit-end->command-palette#dismiss
             turbo:frame-load->command-palette#frameLoaded
           "
           aria-label="Command palette"
@@ -54,19 +58,31 @@ module Issues
           "
         >
           <%# type="search" makes the first Escape clear the text in Chromium %>
-          <input
-            type="text"
-            autofocus
-            autocomplete="off"
-            aria-label="Search Issues and Projects"
-            placeholder="Search Issues and Projects…"
-            data-command-palette-target="query"
-            data-action="
-              input->command-palette#search
-              keydown->command-palette#navigate
-            "
-            class="w-full border-0 border-b border-gray-200 p-3"
-          >
+          <div class="flex items-center border-b border-gray-200">
+            <% if @issue %>
+              <span
+                hidden
+                data-command-palette-target="chip"
+                class="
+                  ml-3 shrink-0 whitespace-nowrap rounded-sm bg-sky-100
+                  px-2 py-0.5 text-sm
+                "
+              ><%= parent_action_label %></span>
+            <% end %>
+            <input
+              type="text"
+              autofocus
+              autocomplete="off"
+              aria-label="Search Issues and Projects"
+              placeholder="Search Issues and Projects…"
+              data-command-palette-target="query"
+              data-action="
+                input->command-palette#search
+                keydown->command-palette#navigate
+              "
+              class="w-full border-0 p-3"
+            >
+          </div>
           <div
             data-command-palette-target="results"
             class="max-h-96 overflow-y-auto p-1"
@@ -85,6 +101,19 @@ module Issues
                   <kbd class="text-xs text-gray-500"><%= keys %></kbd>
                 <% end %>
               <% end %>
+              <% if @issue %>
+                <button
+                  type="button"
+                  commandfor="<%= PALETTE_ID %>"
+                  command="--add-parent"
+                  data-role="palette-result"
+                  data-palette-action="<%= parent_action_label %>"
+                  class="
+                    flex w-full justify-between px-3 py-2 rounded-sm
+                    data-active:bg-sky-100
+                  "
+                ><span><%= parent_action_label %></span></button>
+              <% end %>
             </div>
             <%# target="_top" makes a result link leave the frame %>
             <%= helpers.turbo_frame_tag(
@@ -92,6 +121,22 @@ module Issues
               target: "_top"
             ) %>
           </div>
+          <% if @issue %>
+            <div
+              hidden
+              data-command-palette-target="parentResults"
+              class="max-h-96 overflow-y-auto p-1"
+            >
+              <p
+                data-command-palette-target="parentHint"
+                class="px-3 py-2 text-gray-500"
+              >Type to search Issues</p>
+              <%= helpers.turbo_frame_tag(
+                Issues::ParentSearchResultsComponent::FRAME_ID,
+                target: "_top"
+              ) %>
+            </div>
+          <% end %>
         </dialog>
 
         <dialog
@@ -154,7 +199,12 @@ module Issues
       </div>
     ERB
 
-    def initialize(project:, status_menu_trigger_id: nil, navigation: nil)
+    PALETTE_ID = "command_palette"
+
+    def initialize(
+      project:, status_menu_trigger_id: nil, navigation: nil, issue: nil
+    )
+      @issue = issue
       @project = project if project&.persisted?
       @navigation_shortcuts = NAVIGATION_SHORTCUTS.fetch(navigation)
       @status_menu_trigger_id = status_menu_trigger_id
@@ -168,6 +218,14 @@ module Issues
 
     def issues_url
       @project ? helpers.project_path(@project) : helpers.projects_path
+    end
+
+    def parent_search_url
+      helpers.issue_parent_search_path(@issue) if @issue
+    end
+
+    def parent_action_label
+      @issue.parent_id ? "Change parent" : "Add parent"
     end
 
     def projects_url

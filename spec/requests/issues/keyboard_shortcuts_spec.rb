@@ -27,6 +27,50 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     expect(counts).to eq([1] * paths.size)
   end
 
+  it "offers the parent action on the Issue page only" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    project = issue.project
+    login_as(user)
+    others = [
+      project_path(project), projects_path, edit_issue_path(issue),
+      new_project_issue_path(project)
+    ]
+
+    get(issue_path(issue))
+    on_issue = page.all("[data-palette-action]", visible: :all)
+      .map { it["data-palette-action"] }
+    others_actions = others.map do |path|
+      get(path)
+      expect(page).to have_css(
+        "dialog##{Issues::KeyboardShortcutsComponent::PALETTE_ID}",
+        visible: :all
+      )
+      page.all("[data-palette-action]", visible: :all)
+        .map { it["data-palette-action"] }
+    end
+
+    expect(on_issue.last).to eq("Add parent")
+    others_actions.each do |actions|
+      expect(actions).not_to include("Add parent", "Change parent")
+      expect(actions).to include("Go to Projects")
+    end
+  end
+
+  it "names Change parent on the page of an Issue with a parent" do
+    user = create(:user)
+    parent = create(:issue, user:)
+    issue = create(:issue, user:, project: parent.project, parent:)
+    login_as(user)
+
+    get(issue_path(issue))
+
+    actions = page.all("[data-palette-action]", visible: :all)
+      .map { it["data-palette-action"] }
+    expect(actions.last).to eq("Change parent")
+    expect(actions).not_to include("Add parent")
+  end
+
   it "ties a project page to its project" do
     user = create(:user)
     project = create(:issues_project, user:)
