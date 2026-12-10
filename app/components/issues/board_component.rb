@@ -6,20 +6,25 @@ module Issues
 
     erb_template <<~ERB
       <div
-        class="mt-6 overflow-x-auto pb-4"
+        class="
+          flex flex-col flex-1 min-h-100 mt-6 -mb-4 pb-4 overflow-x-auto
+        "
         data-controller="issue-board"
         data-action="keydown@window->issue-board#navigate"
       >
-        <div class="flex gap-4 w-max">
+        <div class="flex flex-1 min-h-0 gap-4 w-max">
           <% columns.each do |status, label, issues| %>
             <section
-              class="flex flex-col w-72 shrink-0 rounded-lg bg-gray-50 p-2"
+              class="flex flex-col w-72 shrink-0 rounded-lg bg-gray-50"
               aria-label="<%= label %>"
               data-role="board-column"
             >
-              <h2 class="px-2 py-1 font-semibold"><%= label %></h2>
+              <h2 class="px-4 pt-3 font-semibold"><%= label %></h2>
               <div
-                class="flex flex-col grow gap-2 min-h-24"
+                class="
+                  flex flex-col flex-1 min-h-0 gap-2 px-2 pt-1 pb-4
+                  overflow-y-auto scroll-py-2
+                "
                 data-issue-board-target="column"
                 data-status="<%= status %>"
               >

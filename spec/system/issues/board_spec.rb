@@ -503,4 +503,209 @@ RSpec.describe "Issue Board", type: :system do
     expect(titles("ready")).to eq(%w[R])
     expect(order(project)).to eq(%w[R A B C])
   end
+
+  def metrics(status)
+    result = page.evaluate_script(<<~JS)
+      (() => {
+        const list = document.querySelector(
+          "#{column(status)}"
+        )
+        const label = list.previousElementSibling.getBoundingClientRect()
+        const root = document.querySelector("[data-controller=issue-board]")
+        return {
+          clientHeight: list.clientHeight,
+          columnHeight: list.parentElement.getBoundingClientRect().height,
+          gap: window.innerHeight -
+            list.parentElement.getBoundingClientRect().bottom,
+          scrollHeight: list.scrollHeight,
+          scrollTop: list.scrollTop,
+          labelTop: label.top,
+          pageHeight: document.documentElement.scrollHeight,
+          innerHeight: window.innerHeight,
+          scrollY: window.scrollY,
+          rootScrollWidth: root.scrollWidth,
+          rootClientWidth: root.clientWidth
+        }
+      })()
+    JS
+    result.symbolize_keys
+  end
+
+  def scroll_list(status, to)
+    page.execute_script(
+      "document.querySelector(\"#{column(status)}\").scrollTop = #{to}"
+    )
+  end
+
+  def focused_visible?(status)
+    page.evaluate_script(<<~JS)
+      (() => {
+        const list = document.querySelector("#{column(status)}")
+        const card = document.activeElement
+        const box = card.getBoundingClientRect()
+        const area = list.getBoundingClientRect()
+        return box.top >= area.top && box.bottom <= area.bottom
+      })()
+    JS
+  end
+
+  def focus_report(status)
+    metrics(status).slice(:scrollTop, :scrollY, :pageHeight, :innerHeight)
+      .merge(title: focused_title, visible: focused_visible?(status))
+  end
+
+  def open_long_board
+    project = create(:issues_project, :long_board, key: "B")
+    login_as(project.user)
+    open_board(project)
+  end
+
+  it "keeps the page still and scrolls only a long column", :js do
+    open_long_board
+    short = metrics("ready")
+
+    before = metrics("backlog")
+    scroll_list("backlog", 200)
+    after = metrics("backlog")
+
+    expect(before[:scrollHeight]).to be > before[:clientHeight]
+    expect(after[:scrollTop]).to be > 0
+    expect(after[:labelTop]).to eq(before[:labelTop])
+    expect(after[:scrollY]).to eq(0)
+    expect(after[:pageHeight]).to eq(after[:innerHeight])
+    expect(after[:gap]).to eq(40)
+    expect(metrics("ready")[:scrollTop]).to eq(0)
+    expect(short[:clientHeight]).to eq(before[:clientHeight])
+  end
+
+  it "keeps a minimum column height and scrolls the page", :js do
+    open_long_board
+
+    pw.set_viewport_size(width: 1400, height: 400)
+
+    expect(settled(384) { metrics("ready")[:columnHeight] }).to eq(384)
+    expect(metrics("ready")[:pageHeight]).to be > 400
+  end
+
+  it "scrolls a long column with J, K and H", :js do
+    open_long_board
+    shown = {}
+
+    page.send_keys(*(["j"] * 20))
+    shown[:j] = focus_report("backlog")
+    page.send_keys(*(["k"] * 19))
+    shown[:k] = focus_report("backlog")
+    page.send_keys(*(["j"] * 20), "l")
+    page.send_keys("h")
+    shown[:h] = focus_report("backlog")
+
+    expect(shown[:j]).to include(title: "L10", visible: true)
+    expect(shown[:j][:scrollTop]).to be > 0
+    expect(shown[:j][:scrollY]).to eq(0)
+    expect(shown[:k]).to include(title: "L29", visible: true)
+    expect(shown[:h][:title]).to start_with("L")
+    expect(shown[:h]).to include(visible: true, scrollY: 0)
+    expect(shown[:h][:pageHeight]).to eq(shown[:h][:innerHeight])
+  end
+
+  it "drops a card below the last card of a scrolled long column", :js do
+    open_long_board
+    scroll_list("backlog", 100_000)
+    area = box("section[aria-label='Backlog']")
+
+    x, y = center(box(card("S")))
+    pw.mouse.move(x, y)
+    pw.mouse.down
+    pw.mouse.move(x + 5, y + 5, steps: 5)
+    pw.mouse.move(area["x"] + 20, area["y"] + area["height"] - 3, steps: 20)
+    pw.mouse.move(area["x"] + 20, area["y"] + area["height"] - 2, steps: 2)
+    sleep(0.3)
+    pw.mouse.up
+
+    expect(settled("S") { titles("backlog").last }).to eq("S")
+    expect(settled("backlog") { issue("S").status }).to eq("backlog")
+  end
+
+  it "scrolls a long column while a card is held near its bottom", :js do
+    open_long_board
+    area = box(column("backlog"))
+    x, y = center(box(card("S")))
+    pw.mouse.move(x, y)
+    pw.mouse.down
+    pw.mouse.move(x + 5, y + 5, steps: 5)
+    edge = area["y"] + area["height"] - 10
+    pw.mouse.move(area["x"] + 20, edge, steps: 20)
+    10.times do
+      pw.mouse.move(area["x"] + 20, edge + 1, steps: 2)
+      pw.mouse.move(area["x"] + 20, edge, steps: 2)
+      sleep(0.1)
+    end
+
+    scrolled = settled(true) { metrics("backlog")[:scrollTop] > 0 }
+    pw.mouse.up
+
+    expect(scrolled).to be(true)
+    expect(settled("backlog") { issue("S").status }).to eq("backlog")
+    expect(metrics("backlog")[:scrollY]).to eq(0)
+  end
+
+  def ring_visible?(status)
+    page.evaluate_script(<<~JS)
+      (() => {
+        const list = document.querySelector("#{column(status)}")
+        const box = document.activeElement.getBoundingClientRect()
+        const area = list.getBoundingClientRect()
+        const ring = 4
+        return box.top - ring >= area.top &&
+          box.bottom + ring <= area.bottom &&
+          box.left - ring >= area.left &&
+          box.right + ring <= area.left + list.clientWidth
+      })()
+    JS
+  end
+
+  it "keeps the focus ring inside a long column on each J and K", :js do
+    open_long_board
+
+    clipped = []
+    30.times do
+      page.send_keys("j")
+      clipped << focused_title unless ring_visible?("backlog")
+    end
+    29.times do
+      page.send_keys("k")
+      clipped << focused_title unless ring_visible?("backlog")
+    end
+
+    expect(clipped).to eq([])
+  end
+
+  it "shows the refused-drop flash fixed above the Board", :js do
+    open_long_board
+    pw.set_viewport_size(width: 1400, height: 500)
+    pw.route(
+      "**/issues/*/position",
+      ->(route, _request) { route.fulfill(status: 422, body: "") }
+    )
+    page.execute_script("window.scrollTo(0, 100000)")
+
+    drag_into("in_progress", "S")
+
+    expect(page).to have_css("[data-role=flash]", text: flash_text)
+    flash = page.evaluate_script(<<~JS)
+      (() => {
+        const box = document.querySelector("[data-role=flash]")
+          .getBoundingClientRect()
+        const hit = document.elementFromPoint(
+          box.left + box.width / 2, box.top + box.height / 2
+        )
+        return {
+          gap: window.innerHeight - box.bottom,
+          onTop: !!hit.closest("[data-role=flash]"),
+          scrolled: window.scrollY > 0
+        }
+      })()
+    JS
+    expect(flash).to eq({"gap" => 80, "onTop" => true, "scrolled" => true})
+  end
 end

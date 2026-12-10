@@ -18,12 +18,17 @@
     <%= Sentry.get_trace_propagation_meta.html_safe %> <%# herb:disable erb-no-unsafe-raw %>
   </head>
 
-  <body>
-    <main class="container mx-auto my-10 lg:mt-28 px-5 flex flex-col">
+  <%= tag.body(class: content_for(:body_class)) do %>
+    <%= tag.main(
+      class: [
+        "container mx-auto my-10 lg:mt-28 px-5 flex flex-col",
+        content_for(:main_class)
+      ]
+    ) do %>
       <%= render("layouts/flash") %>
       <%= yield %>
-    </main>
+    <% end %>
 
     <%= yield(:keyboard_shortcuts) %>
-  </body>
+  <% end %>
 </html>
