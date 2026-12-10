@@ -20,6 +20,7 @@ RSpec.describe Galleries::BulkTagsController do
 
       expect(image1.reload.tags).to include(tag)
       expect(image2.reload.tags).to include(tag)
+      expect(flash[:notice]).to eq("Tag added to selected images")
     end
 
     it "redirects back to gallery in select mode with selected IDs on success" do
@@ -133,6 +134,7 @@ RSpec.describe Galleries::BulkTagsController do
           tag_ids: [filter_tag.id]
         )
       )
+      expect(flash[:alert]).to eq("Could not add tag")
     end
 
     it "ignores image IDs from other galleries" do

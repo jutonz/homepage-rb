@@ -42,9 +42,5 @@ app/controllers/api/issues/comments_controller.rb
 app/controllers/api/issues/labels_controller.rb
 app/controllers/api/issues/links_controller.rb
 app/controllers/api/issues/projects_controller.rb
-app/controllers/galleries/bulk_deletes_controller.rb
-app/controllers/galleries/bulk_tags_controller.rb
-app/controllers/galleries/bulk_uploads_controller.rb
-app/controllers/galleries/bulk_uploads/tags_controller.rb
 app/controllers/galleries/images/books_controller.rb
 app/controllers/todo/tasks/occurrences_controller.rb
