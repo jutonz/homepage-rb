@@ -75,6 +75,34 @@ RSpec.describe UserGroupsController do
       expect(page).to have_text("1 member")
     end
 
+    it "lists pending invitations with the newest first" do
+      user_group = create(:user_group)
+      older = create(
+        :user_group_invitation,
+        user_group:,
+        email: "older@example.com",
+        created_at: 2.days.ago
+      )
+      newer = create(
+        :user_group_invitation,
+        user_group:,
+        email: "newer@example.com",
+        created_at: 1.day.ago
+      )
+      create(
+        :user_group_invitation,
+        :accepted,
+        user_group:,
+        email: "accepted@example.com"
+      )
+      login_as(user_group.owner)
+
+      get(user_group_path(user_group))
+
+      emails = page.all("div.font-medium").map(&:text)
+      expect(emails).to eq([newer.email, older.email])
+    end
+
     it "returns 404 for groups not owned by current user" do
       user_group = create(:user_group)
       other_user = create(:user)

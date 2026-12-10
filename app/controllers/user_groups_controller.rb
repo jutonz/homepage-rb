@@ -1,27 +1,42 @@
-# typed: true
+# typed: strict
 
 class UserGroupsController < ApplicationController
   before_action :ensure_authenticated!
   after_action :verify_authorized
 
+  sig { void }
   def index
     authorize(UserGroup)
-    @user_groups = UserGroupPolicy.scope_for(current_user).order(:name)
+    @user_groups = T.let(
+      UserGroupPolicy.scope_for(current_user).order(:name),
+      T.nilable(ActiveRecord::Relation)
+    )
   end
 
+  sig { void }
   def show
-    @user_group = authorize(find_user_group)
-    @pending_invitations = @user_group.user_group_invitations.pending.order(created_at: :desc)
+    user_group = authorize(find_user_group)
+    @user_group = T.let(user_group, T.nilable(UserGroup))
+    @pending_invitations = T.let(
+      user_group
+        .user_group_invitations
+        .merge(UserGroupInvitation.pending)
+        .order(created_at: :desc),
+      T.nilable(ActiveRecord::Relation)
+    )
   end
 
+  sig { void }
   def new
     @user_group = authorize(current_user.owned_user_groups.new)
   end
 
+  sig { void }
   def edit
     @user_group = authorize(find_user_group)
   end
 
+  sig { void }
   def create
     @user_group =
       UserGroupCreator
@@ -35,6 +50,7 @@ class UserGroupsController < ApplicationController
     end
   end
 
+  sig { void }
   def update
     @user_group = authorize(find_user_group)
 
@@ -45,6 +61,7 @@ class UserGroupsController < ApplicationController
     end
   end
 
+  sig { void }
   def destroy
     @user_group = authorize(find_user_group)
     @user_group.destroy!
@@ -58,10 +75,12 @@ class UserGroupsController < ApplicationController
 
   private
 
+  sig { returns(UserGroup) }
   def find_user_group
     UserGroupPolicy.scope_for(current_user).find(params[:id])
   end
 
+  sig { returns(ActionController::Parameters) }
   def user_group_params
     params.expect(user_group: [:name])
   end
