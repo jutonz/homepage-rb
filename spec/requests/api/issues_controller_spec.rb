@@ -722,6 +722,13 @@ RSpec.describe Api::IssuesController do
       )
     end
 
+    def infra_issue(user, **attributes)
+      create(
+        :issue, :with_pr_url, user:, project_key: "INFRA",
+        description: "Old", **attributes
+      )
+    end
+
     def label_names(issue)
       issue.reload.labels.map(&:name)
     end
@@ -762,7 +769,7 @@ RSpec.describe Api::IssuesController do
 
     it "changes status, pr_url and description together" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
 
       patch(
         "/api/issues/INFRA-1",
@@ -806,7 +813,7 @@ RSpec.describe Api::IssuesController do
 
     it "refuses a status that is a display name and changes nothing" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
       before = snapshot(issue)
 
       patch(
@@ -825,7 +832,7 @@ RSpec.describe Api::IssuesController do
 
     it "refuses a status that is not a string and changes nothing" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
       before = snapshot(issue)
 
       patch(
@@ -844,7 +851,7 @@ RSpec.describe Api::IssuesController do
 
     it "refuses a pr_url that is not an HTTP URL" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
       before = snapshot(issue)
 
       patch(
@@ -861,7 +868,7 @@ RSpec.describe Api::IssuesController do
 
     it "clears the pr_url and the description with empty strings" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
 
       patch(
         "/api/issues/INFRA-1",
@@ -915,7 +922,7 @@ RSpec.describe Api::IssuesController do
 
     it "clears a description and a pr_url that are not strings" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
 
       patch(
         "/api/issues/INFRA-1",
@@ -962,7 +969,7 @@ RSpec.describe Api::IssuesController do
 
     it "refuses a title that is not a string and changes nothing" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
       before = snapshot(issue)
 
       patch(
@@ -979,7 +986,7 @@ RSpec.describe Api::IssuesController do
 
     it "refuses a title of 256 characters and changes nothing" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
       before = snapshot(issue)
 
       patch(
@@ -996,7 +1003,7 @@ RSpec.describe Api::IssuesController do
 
     it "accepts a title of 255 characters" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = infra_issue(user)
 
       patch(
         "/api/issues/INFRA-1",
@@ -1011,7 +1018,7 @@ RSpec.describe Api::IssuesController do
 
     it "lists every validation error in one reply" do
       user = create(:user)
-      labelled_issue(user)
+      infra_issue(user)
 
       patch(
         "/api/issues/INFRA-1",
