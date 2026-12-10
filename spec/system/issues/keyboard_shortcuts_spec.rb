@@ -20,6 +20,14 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     find_field("Search Issues and Projects")
   end
 
+  def open_issue_field
+    find_field("Search Issues", exact: true)
+  end
+
+  def open_issue_dialog
+    "dialog[open][aria-label='Open an Issue']"
+  end
+
   def focused_text
     page.evaluate_script("document.activeElement.textContent").squish
   end
@@ -561,6 +569,273 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(rows).to eq(0)
     page.driver.with_playwright_page do |playwright|
       playwright.unroute("**/palette_search**")
+    end
+    visit(projects_path)
+  end
+
+  it "opens the Open an Issue modal with O I on a Board", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+
+    page.send_keys("o", "i")
+
+    expect(page).to have_css(open_issue_dialog)
+    expect(page.evaluate_script("document.activeElement.ariaLabel")).to eq(
+      "Search Issues"
+    )
+    expect(page).to have_no_css("#{open_issue_dialog} a")
+    expect(page).to have_no_content("No Issues match")
+  end
+
+  it "shows no results and no message for a query of only spaces", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    page.execute_script(<<~JS)
+      document.body.dataset.frameLoads = 0
+      document.addEventListener("turbo:frame-load", () => {
+        document.body.dataset.frameLoads =
+          Number(document.body.dataset.frameLoads) + 1
+      })
+    JS
+
+    open_issue_field.fill_in(with: "login")
+    expect(page).to have_css("body[data-frame-loads='1']")
+    expect(page).to have_css("#{open_issue_dialog} a")
+    open_issue_field.fill_in(with: "   ")
+
+    expect(page).to have_css("body[data-frame-loads='2']")
+    expect(page).to have_no_css("#{open_issue_dialog} a")
+    expect(page).to have_no_content("No Issues match")
+  end
+
+  it "opens the modal on an Issue page and the Projects index", :js do
+    projects = seed
+    visit(issue_path(projects[:home].issues.first))
+    ready("command-palette")
+
+    page.send_keys("o", "i")
+
+    expect(page).to have_css(open_issue_dialog)
+    visit(projects_path)
+    ready("command-palette")
+    page.send_keys("o", "i")
+    expect(page).to have_css(open_issue_dialog)
+  end
+
+  it "ignores O I in a text field or under another dialog", :js do
+    projects = seed
+    visit(new_project_issue_path(projects[:infra]))
+    ready("command-palette")
+
+    page.send_keys("o", "i")
+
+    expect(find_field("Title").value).to eq("oi")
+    expect(page).to have_no_css("dialog[open]")
+    blur_focus
+    page.send_keys("?")
+    page.send_keys("o", "i")
+    expect(page).to have_no_css(open_issue_dialog)
+    expect(page).to have_css("dialog[open][aria-label='Keyboard shortcuts']")
+  end
+
+  it "opens the modal with O then Shift I but not Shift O then I", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    record_visits
+
+    page.send_keys("o", [:shift, "i"])
+
+    expect(page).to have_css(open_issue_dialog)
+    page.send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
+    page.send_keys([:shift, "o"], "i")
+    expect(dialog_open?).to be(false)
+    expect(visits).to eq([])
+  end
+
+  it "does not start an O sequence with a modifier held", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+
+    page.send_keys([:meta, "o"], "i")
+    page.send_keys([:control, "o"], "i")
+    page.send_keys([:alt, "o"], "i")
+
+    expect(dialog_open?).to be(false)
+    page.send_keys("o", "i")
+    expect(page).to have_css(open_issue_dialog)
+  end
+
+  it "ends an O sequence on another key and ignores that key", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("issue-board", "command-palette")
+    record_visits
+
+    page.send_keys("o", "j", "i")
+
+    expect(dialog_open?).to be(false)
+    expect(active_tag).to eq("BODY")
+    page.send_keys("o", "c")
+    page.send_keys("o", "p")
+    expect(page).to have_current_path(project_path(projects[:infra]))
+    expect(visits).to eq([])
+    sleep(0.5)
+    page.send_keys("o")
+    sleep(0.7)
+    page.send_keys("i")
+    expect(page).to have_css(open_issue_dialog)
+  end
+
+  it "goes with G I without opening the Open an Issue modal", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.execute_script(<<~JS)
+      window.__visits = []
+      document.addEventListener("turbo:before-visit", (event) => {
+        window.__visits.push(event.detail.url)
+        event.preventDefault()
+      })
+    JS
+
+    page.send_keys("g", "i")
+
+    expect(visits.map { URI(it).path }).to eq([project_path(projects[:infra])])
+    expect(dialog_open?).to be(false)
+  end
+
+  it "expires a lone O and crosses no prefix with the other", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    record_visits
+
+    page.send_keys("o")
+    sleep(1.2)
+    page.send_keys("i")
+    page.send_keys("g", "o")
+    page.send_keys("o", "g", "i")
+    page.send_keys("g", "o", "i")
+
+    expect(dialog_open?).to be(false)
+    expect(visits).to eq([])
+    page.send_keys("o")
+    sleep(0.8)
+    page.send_keys("i")
+    expect(page).to have_css(open_issue_dialog)
+  end
+
+  it "still goes with G I and G P, and with Shift held", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready
+
+    page.send_keys("g", "p")
+    expect(page).to have_current_path(projects_path)
+    visit(project_path(projects[:infra]))
+    ready
+    page.send_keys("g", [:shift, "p"])
+    expect(page).to have_current_path(projects_path)
+    visit(issue_path(projects[:home].issues.first))
+    ready
+    page.send_keys("g", [:shift, "i"])
+    expect(page).to have_current_path(project_path(projects[:home]))
+  end
+
+  it "searches all Projects and moves the active result, then opens it", :js do
+    projects = seed
+    create(:issue, user: projects[:home].user, project: projects[:home],
+      title: "Fix login again")
+    visit(project_path(projects[:infra]))
+    ready("command-palette", "issue-board")
+    page.send_keys("o", "i")
+    expect(page).to have_css(open_issue_dialog)
+    record_visits
+
+    page.send_keys("ocjg?")
+
+    expect(open_issue_field.value).to eq("ocjg?")
+    expect(visits).to eq([])
+    expect(active_tag).to eq("INPUT")
+    open_issue_field.fill_in(with: "FIX LOGIN")
+    expect(page).to have_css(
+      "#{open_issue_dialog} [data-role=palette-result][data-active]",
+      text: "HOME-2 Fix login again"
+    )
+    open_issue_field.send_keys(:up)
+    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
+    open_issue_field.send_keys(:down)
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.send_keys(:down)
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.send_keys(:enter)
+
+    expect(page).to have_css("h1", text: "HOME-1 Fix login")
+    expect(page).to have_current_path(
+      issue_path(projects[:home].issues.find_by!(title: "Fix login"))
+    )
+  end
+
+  it "ignores Enter with no results and opens a clicked result", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    open_issue_field.fill_in(with: "zzzz")
+    expect(page).to have_css("#{open_issue_dialog} p", text: "No Issues match")
+
+    open_issue_field.send_keys(:enter)
+
+    expect(page).to have_css(open_issue_dialog)
+    expect(page).to have_current_path(project_path(projects[:infra]))
+    open_issue_field.fill_in(with: "login")
+    find("#{open_issue_dialog} [data-role=palette-result]").click
+    expect(page).to have_css("h1", text: "HOME-1 Fix login")
+  end
+
+  it "clears the modal on Escape", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    open_issue_field.fill_in(with: "login")
+    expect(page).to have_css("#{open_issue_dialog} [data-role=palette-result]")
+
+    open_issue_field.send_keys(:escape)
+
+    expect(page).to have_no_css("dialog[open]")
+    page.send_keys("o", "i")
+    expect(page).to have_field("Search Issues", with: "", exact: true)
+    expect(page).to have_no_css("#{open_issue_dialog} a")
+  end
+
+  it "shows nothing for a search that answers after the modal closes", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.driver.with_playwright_page do |playwright|
+      playwright.route("**/open_issue_search**", ->(route, _request) {
+        sleep(1.0)
+        route.continue
+      })
+      playwright.keyboard.type("oi")
+      playwright.keyboard.type("login")
+      sleep(0.3)
+      playwright.keyboard.press("Escape")
+      sleep(2)
+      playwright.keyboard.type("oi")
+    end
+
+    expect(page).to have_field("Search Issues", with: "", exact: true)
+    expect(page).to have_no_css("#{open_issue_dialog} a")
+    page.driver.with_playwright_page do |playwright|
+      playwright.unroute("**/open_issue_search**")
     end
     visit(projects_path)
   end

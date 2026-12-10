@@ -109,6 +109,28 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
+  it "renders the Open an Issue dialog with its own search" do
+    component = described_class.new(project: nil)
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Open an Issue']", visible: :all)
+    expect(dialog["data-controller"]).to eq("command-palette")
+    expect(dialog["data-keyboard-shortcuts-target"]).to eq("openIssue")
+    expect(dialog["data-command-palette-url-value"]).to eq(
+      open_issue_search_path
+    )
+    expect(dialog).to have_css(
+      "input[type='text'][aria-label='Search Issues'][autofocus]" \
+        "[placeholder='Search Issues…'][data-command-palette-target='query']",
+      visible: :all
+    )
+    expect(dialog).to have_css(
+      "turbo-frame#open_issue_results[target='_top']", visible: :all
+    )
+    expect(dialog).not_to have_css("[data-palette-action]", visible: :all)
+  end
+
   it "renders the shortcuts dialog in order with a close button" do
     component = described_class.new(project: build_stubbed(:issues_project))
 
@@ -120,14 +142,15 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(dialog).to have_css("h3", text: "Keyboard shortcuts", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "C", "G then I", "G then P", "J", "K", "H", "L",
-        "Enter", "?"
+        "⌘K or Ctrl K", "C", "G then I", "G then P", "O then I", "J", "K",
+        "H", "L", "Enter", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).to eq(
       [
         "Open the command palette", "Create an Issue", "Go to Issues",
-        "Go to Projects", "Focus the next Issue", "Focus the previous Issue",
+        "Go to Projects", "Open an Issue", "Focus the next Issue",
+        "Focus the previous Issue",
         "Focus the Issue in the previous column",
         "Focus the Issue in the next column", "Open the focused Issue",
         "Show keyboard shortcuts"
@@ -146,11 +169,11 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "G then I", "G then P", "J", "K", "H", "L", "Enter",
-        "?"
+        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "J", "K", "H",
+        "L", "Enter", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).not_to include("Create an Issue")
-    expect(labels.size).to eq(9)
+    expect(labels.size).to eq(10)
   end
 end

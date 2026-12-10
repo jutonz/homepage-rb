@@ -5,7 +5,7 @@ import { shortcutBlocked, plainKey } from "util/keyboard"
 const SEQUENCE_TIMEOUT_MS = 1000
 
 export default class extends BaseController {
-  static targets = ["palette", "help"]
+  static targets = ["palette", "openIssue", "help"]
   static values = {
     newIssueUrl: String,
     issuesUrl: String,
@@ -21,14 +21,18 @@ export default class extends BaseController {
       return
     }
 
+    if (this.prefix && event.key === "Shift") return
+
     const key = plainKey(event)
     if (key === null) return
 
-    if (this.pendingG) {
+    if (this.prefix) {
+      const prefix = this.prefix
       this.endSequence()
       event.preventDefault()
-      if (key === "i") Turbo.visit(this.issuesUrlValue)
-      if (key === "p") Turbo.visit(this.projectsUrlValue)
+      if (prefix === "g" && key === "i") Turbo.visit(this.issuesUrlValue)
+      if (prefix === "g" && key === "p") Turbo.visit(this.projectsUrlValue)
+      if (prefix === "o" && key === "i") this.openIssueTarget.showModal()
       return
     }
 
@@ -38,9 +42,10 @@ export default class extends BaseController {
     } else if (key === "c" && !event.shiftKey && this.newIssueUrlValue) {
       event.preventDefault()
       Turbo.visit(this.newIssueUrlValue)
-    } else if (key === "g" && !event.shiftKey) {
+    } else if ((key === "g" || key === "o") && !event.shiftKey) {
       event.preventDefault()
-      this.pendingG = setTimeout(() => this.endSequence(), SEQUENCE_TIMEOUT_MS)
+      this.prefix = key
+      this.timer = setTimeout(() => this.endSequence(), SEQUENCE_TIMEOUT_MS)
     }
   }
 
@@ -50,7 +55,7 @@ export default class extends BaseController {
   }
 
   endSequence() {
-    clearTimeout(this.pendingG)
-    this.pendingG = null
+    clearTimeout(this.timer)
+    this.prefix = null
   }
 }
