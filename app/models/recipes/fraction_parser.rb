@@ -1,7 +1,13 @@
-# typed: true
+# typed: strict
 
 module Recipes
   class FractionParser
+    Fraction = T.type_alias { [T.nilable(Integer), T.nilable(Integer)] }
+
+    sig {
+      params(input: T.nilable(T.any(String, Numeric)))
+        .returns(Fraction)
+    }
     def self.parse(input)
       return [nil, nil] if input.blank?
 
@@ -36,8 +42,10 @@ module Recipes
       [nil, nil]
     end
 
+    sig { params(decimal: Float).returns([Integer, Integer]) }
     private_class_method def self.parse_decimal(decimal)
-      return [decimal.to_i, 1] if decimal == decimal.to_i
+      return [decimal.to_i, 1] if # mutineer:disable-line -- guard overlap
+        (decimal % 1).zero? # mutineer:disable-line -- guard overlap
 
       # Convert decimal to fraction using continued fractions
       tolerance = 1e-10
@@ -48,8 +56,17 @@ module Recipes
       [num, denom]
     end
 
-    private_class_method def self.rationalize(decimal, tolerance, max_denominator)
-      return [decimal.to_i, 1] if decimal == decimal.to_i
+    sig {
+      params(decimal: Float, tolerance: Float, max_denominator: Integer)
+        .returns([Integer, Integer])
+    }
+    private_class_method def self.rationalize(
+      decimal,
+      tolerance,
+      max_denominator
+    )
+      return [decimal.to_i, 1] if # mutineer:disable-line -- guard overlap
+        (decimal % 1).zero? # mutineer:disable-line -- guard overlap
 
       # Use the continued fraction algorithm
       original = decimal
