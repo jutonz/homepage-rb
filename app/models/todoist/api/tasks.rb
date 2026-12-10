@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # frozen_string_literal: true
 
@@ -15,8 +15,10 @@ module Todoist
         :labels,
         :project_id
       ) do
-        def update(...) = T.unsafe(Todoist::Api::Tasks).update(id, ...)
+        sig { params(params: T::Hash[String, T.untyped]).returns(Task) }
+        def update(params) = Todoist::Api::Tasks.update(id, params)
 
+        sig { returns(T::Boolean) }
         def completed? = completed_at.present?
       end
 
@@ -26,6 +28,7 @@ module Todoist
         :is_recurring
       )
 
+      sig { params(id: String).returns(Task) }
       def self.get(id)
         Todoist::Api::Client
           .get("/api/v1/tasks/#{id}")
@@ -34,6 +37,16 @@ module Todoist
       end
 
       # https://developer.todoist.com/api/v1#tag/Tasks/operation/create_task_api_v1_tasks_post
+      sig do
+        params(
+          content: String,
+          description: T.nilable(String),
+          project_id: T.nilable(String),
+          labels: T::Array[String],
+          due_string: T.nilable(String),
+          due_date: T.nilable(String)
+        ).returns(Task)
+      end
       def self.create(
         content:,
         description: nil,
@@ -58,6 +71,7 @@ module Todoist
       end
 
       # https://developer.todoist.com/api/v1/#tag/Tasks/operation/get_tasks_by_filter_api_v1_tasks_filter_get
+      sig { returns(T::Array[Task]) }
       def self.rollable
         params = {"query" => "@rollable,overdue"}
 
@@ -69,6 +83,12 @@ module Todoist
       end
 
       # https://developer.todoist.com/api/v1/#tag/Tasks/operation/update_task_api_v1_tasks__task_id__post
+      sig do
+        params(
+          id: String,
+          params: T::Hash[String, T.untyped]
+        ).returns(Task)
+      end
       def self.update(id, params)
         Todoist::Api::Client
           .post("/api/v1/tasks/#{id}", params)
@@ -76,6 +96,7 @@ module Todoist
           .then { from_json(it) }
       end
 
+      sig { params(json: T::Hash[String, T.untyped]).returns(Task) }
       def self.from_json(json)
         due =
           if json["due"].present?
@@ -94,7 +115,8 @@ module Todoist
           labels: json["labels"] || [],
           project_id: json["project_id"],
           added_at: json["added_at"] ? Time.parse(json["added_at"]) : nil,
-          completed_at: json["completed_at"] ? Time.parse(json["completed_at"]) : nil
+          completed_at:
+            json["completed_at"] ? Time.parse(json["completed_at"]) : nil
         )
       end
     end
