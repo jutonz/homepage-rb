@@ -1,13 +1,17 @@
-# typed: true
+# typed: strict
 
 require "prometheus_exporter/client"
 
 module AirGradient
   class MeasuresJob < ApplicationJob
-    SENSORS = Rails.application.credentials.air_gradient_sensors.map do |sensor|
-      Sensor.new(name: sensor[:name], url: sensor[:url])
-    end
+    SENSORS = T.let(
+      Rails.application.credentials.air_gradient_sensors.map do |sensor|
+        Sensor.new(name: sensor[:name], url: sensor[:url])
+      end,
+      T::Array[Sensor]
+    )
 
+    sig { void }
     def perform
       return unless Rails.application.config.x.enable_metrics
       SENSORS.each do |sensor|
@@ -17,6 +21,7 @@ module AirGradient
 
     private
 
+    sig { params(sensor: Sensor).void }
     def fetch_and_upload_metrics(sensor:)
       measures = sensor.current_measures
 

@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module AirGradient
   MeasuresData = Data.define(
@@ -15,6 +15,7 @@ module AirGradient
   class Measures < MeasuresData
     PATH = "/measures/current"
 
+    sig { params(url: String).returns(Measures) }
     def self.current(url:)
       Client
         .new(url:)
@@ -22,6 +23,7 @@ module AirGradient
         .then { from_json(it.body) }
     end
 
+    sig { params(json: T::Hash[String, T.untyped]).returns(Measures) }
     def self.from_json(json)
       new(
         co2: json["rco2"],
@@ -35,8 +37,10 @@ module AirGradient
       )
     end
 
+    sig { params(celsius: T.any(Integer, Float)).returns(Float) }
     def self.c_to_f(celsius)
-      ((celsius * 9.0 / 5) + 32).round(1)
+      # Sorbet types Float#round as Integer or Float; with digits it is Float.
+      T.cast(((celsius * 9.0 / 5) + 32).round(1), Float)
     end
   end
 end
