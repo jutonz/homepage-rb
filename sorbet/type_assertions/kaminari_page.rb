@@ -16,5 +16,9 @@ module KaminariPageTypeAssertions
       tag.images.order(:id).page(1),
       Galleries::Image::PrivateAssociationRelation
     )
+    T.assert_type!(
+      tag.images.order(:id).page(1).per(1),
+      Galleries::Image::PrivateAssociationRelation
+    )
   end
 end

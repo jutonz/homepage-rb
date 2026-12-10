@@ -1,25 +1,33 @@
-# typed: true
+# typed: strict
 
 module Galleries
   module Books
     class ReadsController < ApplicationController
       before_action :ensure_authenticated!
 
+      sig { void }
       def show
-        @gallery = find_gallery
-        @book = authorize(find_book)
-        @images = @book.images.includes(file_attachment: :blob)
+        gallery = find_gallery
+        book = authorize(find_book(gallery))
+        @gallery = T.let(gallery, T.nilable(Gallery))
+        @book = T.let(book, T.nilable(Galleries::Book))
+        @images = T.let(
+          book.images.includes(file_attachment: :blob),
+          T.nilable(ActiveRecord::Relation)
+        )
       end
 
       private
 
+      sig { returns(Gallery) }
       def find_gallery
         GalleryPolicy.scope_for(current_user).find(params[:gallery_id])
       end
 
-      def find_book
+      sig { params(gallery: Gallery).returns(Galleries::Book) }
+      def find_book(gallery)
         Galleries::BookPolicy.scope_for(current_user)
-          .where(gallery: @gallery)
+          .where(gallery:)
           .find(params[:book_id])
       end
     end
