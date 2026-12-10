@@ -23,11 +23,12 @@ module Parity
       "identifier" => "INFRA-1", "title" => "Fix Äpfel ✓",
       "status" => "in_progress", "project_key" => "INFRA",
       "pr_url" => "https://github.com/o/r/pull/1",
-      "description" => "One\nTwo\n\n- Three"
+      "description" => "One\nTwo\n\n- Three",
+      "parent" => "INFRA-9", "labels" => ["A", "B, C"]
     }
     BARE_ISSUE = ISSUE.merge(
       "identifier" => "INFRA-2", "title" => "Bare", "status" => "backlog",
-      "pr_url" => nil, "description" => ""
+      "pr_url" => nil, "description" => "", "parent" => nil, "labels" => []
     )
     SPACED_ISSUE = ISSUE.merge(
       "identifier" => "In-fra x-3", "project_key" => "In-fra x"
@@ -71,7 +72,10 @@ module Parity
       ]),
       "/api/issues/BAD-6" => ISSUE.merge("links" => [
         {"type" => "blocks", "issue" => []}
-      ])
+      ]),
+      "/api/issues/BAD-7" => ISSUE.except("parent").merge("links" => []),
+      "/api/issues/BAD-8" => ISSUE.merge("labels" => "A", "links" => []),
+      "/api/issues/BAD-9" => ISSUE.merge("labels" => ["A", 1], "links" => [])
     }
     LIST_ISSUES = [
       ISSUE.merge("identifier" => "INFRA-12", "title" => "Rotate Äpfel"),
@@ -82,6 +86,20 @@ module Parity
       )
     ]
     ISSUES_PATH = "/api/issues"
+    LABELS_PATH = "/api/issues/labels"
+    LABELS = [{"name" => "A"}, {"name" => "B, C"}]
+    ISSUE_SUBPATH = %r{\A/api/issues/([^/]+)/(comments|links)\z}
+    COMMENT_ISSUES = ["INFRA-1", "INFRA-2"]
+    COMMENTS = [
+      {"id" => 1, "body" => "First\nline two",
+       "created_at" => "2026-12-01T10:00:00.000Z",
+       "updated_at" => "2026-12-01T10:00:00.000Z", "via" => nil},
+      {"id" => 2, "body" => "Äpfel ✓",
+       "created_at" => "2026-12-02T10:00:00.000Z",
+       "updated_at" => "2026-12-02T10:00:00.000Z", "via" => "agent"}
+    ]
+    UNKNOWN_LABEL = "Unknown Label: UNKNOWN"
+    UNKNOWN_PARENT = "Parent not found"
     STATUS_LIST = "backlog, ready, in_progress, in_review, done, cancelled"
     STATUSES = STATUS_LIST.split(", ")
     PROJECTS = [
@@ -170,6 +188,9 @@ module Parity
       return route(token, path) unless token == "good-token"
       images = IMAGES_PATH.match(path)
       return images_route(images[1], body) if images
+      return label_create(body) if path == LABELS_PATH
+      subpath = ISSUE_SUBPATH.match(path)
+      return subpath_create(subpath[1], subpath[2], body) if subpath
       return route(token, path) unless path == ISSUES_PATH
       fields = JSON.parse(body)
       if fields["project"] == "NOPE"
@@ -180,6 +201,7 @@ module Parity
       if fields.key?("status") && !STATUSES.include?(fields["status"])
         errors << "Status is not included in the list"
       end
+      errors.concat(family_errors(fields))
       unless errors.empty?
         return ["422 Unprocessable Content", "application/json",
           JSON.generate({"errors" => errors})]
@@ -189,9 +211,61 @@ module Parity
         "title" => fields["title"],
         "status" => fields.fetch("status", "backlog"),
         "project_key" => fields["project"], "pr_url" => nil,
-        "description" => fields.fetch("description", "")
+        "description" => fields.fetch("description", ""),
+        "parent" => fields["parent"].to_s.empty? ? nil : fields["parent"],
+        "labels" => fields.fetch("labels", [])
       }
       ["201 Created", "application/json", JSON.generate({"issue" => issue})]
+    end
+
+    def family_errors(fields)
+      errors = []
+      errors << UNKNOWN_LABEL if fields.fetch("labels", []).include?("UNKNOWN")
+      errors << UNKNOWN_PARENT if fields["parent"] == "NOPE-1"
+      errors
+    end
+
+    def label_create(body)
+      name = JSON.parse(body)["name"].to_s.strip
+      if LABELS.any? { |label| label["name"].casecmp?(name) }
+        return unprocessable("Name has already been taken")
+      end
+      ["201 Created", "application/json",
+        JSON.generate({"label" => {"name" => name}})]
+    end
+
+    def subpath_create(identifier, kind, body)
+      unless COMMENT_ISSUES.include?(identifier)
+        return error_reply("404 Not Found", "Issue not found")
+      end
+      fields = JSON.parse(body)
+      if kind == "comments"
+        comment_create(fields["comment"]["body"])
+      else
+        link_create(identifier, fields)
+      end
+    end
+
+    def comment_create(text)
+      return unprocessable("Body can't be blank") if text.to_s.strip.empty?
+      comment = COMMENTS.last.merge("id" => 3, "body" => text)
+      ["201 Created", "application/json",
+        JSON.generate({"comment" => comment})]
+    end
+
+    def link_create(identifier, fields)
+      if fields["issue"] == identifier
+        return unprocessable("Issue cannot link to itself")
+      end
+      link = self.class.link(
+        fields["type"], fields["issue"], "backlog", "Other"
+      )
+      ["201 Created", "application/json", JSON.generate({"link" => link})]
+    end
+
+    def unprocessable(message)
+      ["422 Unprocessable Content", "application/json",
+        JSON.generate({"errors" => [message]})]
     end
 
     def images_route(gallery, body)
@@ -234,14 +308,18 @@ module Parity
       if fields.key?("status") && !STATUSES.include?(fields["status"])
         errors << "Status is not included in the list"
       end
+      errors.concat(family_errors(fields))
       unless errors.empty?
         return ["422 Unprocessable Content", "application/json",
           JSON.generate({"errors" => errors})]
       end
-      updated = issue.merge(
-        fields.slice("title", "status", "pr_url", "description")
+      updated = issue.except("links").merge(
+        fields.slice(
+          "title", "status", "pr_url", "description", "parent", "labels"
+        )
       )
       updated["pr_url"] = nil if updated["pr_url"] == ""
+      updated["parent"] = nil if updated["parent"] == ""
       ["200 OK", "application/json", JSON.generate({"issue" => updated})]
     end
 
@@ -295,11 +373,16 @@ module Parity
       projects = path == PROJECTS_PATH
       case token
       when "good-token" then good_issue_reply(path, projects)
-      when "empty-list-token"
-        projects ? json_ok("{\"projects\":[]}") : nil
+      when "empty-list-token" then empty_reply(path)
       when "bad-shape-token" then json_ok("{\"items\":[]}")
       when "extra-keys-token" then extra_keys_reply(projects)
       end
+    end
+
+    def empty_reply(path)
+      return json_ok("{\"projects\":[]}") if path == PROJECTS_PATH
+      return json_ok("{\"labels\":[]}") if path == LABELS_PATH
+      nil
     end
 
     def list_path?(path)
@@ -308,10 +391,20 @@ module Parity
 
     def good_issue_reply(path, projects)
       return json_ok(JSON.generate({"projects" => PROJECTS})) if projects
+      return json_ok(JSON.generate({"labels" => LABELS})) if path == LABELS_PATH
+      subpath = ISSUE_SUBPATH.match(path)
+      return comments_reply(subpath[1]) if subpath && subpath[2] == "comments"
       issue = ISSUES[path]
       return json_ok(JSON.generate({"issue" => issue})) if issue
       ["404 Not Found", "application/json",
         JSON.generate({"error" => "Issue not found"})]
+    end
+
+    def comments_reply(identifier)
+      return error_reply("404 Not Found", "Issue not found") unless
+        COMMENT_ISSUES.include?(identifier)
+      comments = (identifier == "INFRA-1") ? COMMENTS : []
+      json_ok(JSON.generate({"comments" => comments}))
     end
 
     def extra_keys_reply(projects)

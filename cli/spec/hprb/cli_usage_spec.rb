@@ -1,16 +1,24 @@
 require_relative "../support/harness"
 
 RSpec.describe Hprb::CLI, "usage" do
+  def help_text
+    "usage: hprb [--json] [--version] <command> [options]\n" \
+      "commands: login, whoami, gallery list, gallery upload,\n" \
+      "  issue comment add, issue comment list, issue create,\n" \
+      "  issue link add, issue list, issue update, issue view,\n" \
+      "  label create, label list, project list\n"
+  end
+
   it "prints the version as JSON with --json" do
     outcome = Harness.run(["--json", "--version"])
 
-    expect(outcome.to_a).to eq([0, "{\"version\":\"0.9.0\"}\n", ""])
+    expect(outcome.to_a).to eq([0, "{\"version\":\"0.10.0\"}\n", ""])
   end
 
   it "lets --version win over a command after it" do
     outcome = Harness.run(["--version", "login"], stdin: "")
 
-    expect(outcome.to_a).to eq([0, "hprb 0.9.0\n", ""])
+    expect(outcome.to_a).to eq([0, "hprb 0.10.0\n", ""])
   end
 
   it "prints the usage text to stdout for --help and -h" do
@@ -19,9 +27,7 @@ RSpec.describe Hprb::CLI, "usage" do
 
     expect([long.status, long.stdout.start_with?("usage: hprb"), long.stderr])
       .to eq([0, true, ""])
-    expect(long.stdout).to include(
-      "gallery list, gallery upload, issue create, issue list"
-    )
+    expect(long.stdout).to eq(help_text)
     expect(short.to_a).to eq(long.to_a)
   end
 
@@ -29,10 +35,7 @@ RSpec.describe Hprb::CLI, "usage" do
     outcome = Harness.run([])
 
     expect([outcome.status, outcome.stdout, outcome.stderr]).to eq(
-      [2, "", "hprb: usage: hprb [--json] [--version] <command> " \
-        "[options]\ncommands: login, whoami, gallery list, " \
-        "gallery upload, issue create, issue list, issue update, " \
-        "issue view, project list\n"]
+      [2, "", "hprb: #{help_text}"]
     )
   end
 

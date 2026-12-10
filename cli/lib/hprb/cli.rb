@@ -7,29 +7,54 @@ require_relative "settings"
 require_relative "config_file"
 require_relative "client"
 require_relative "trust_store"
+require_relative "comment_list"
 require_relative "gallery_list"
 require_relative "issue_list"
 require_relative "issue_links"
 require_relative "issue_view"
+require_relative "label_change"
+require_relative "label_list"
 require_relative "project_list"
 require_relative "upload_progress"
 
 module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami, gallery list, gallery upload, " \
-      "issue create, issue list, issue update, issue view, project list"
+      "commands: login, whoami, gallery list, gallery upload,\n" \
+      "  issue comment add, issue comment list, issue create,\n" \
+      "  issue link add, issue list, issue update, issue view,\n" \
+      "  label create, label list, project list"
     GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
       "commands: list, upload"
     GALLERY_UPLOAD_USAGE = "usage: hprb gallery upload --gallery ID FILE..."
     ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
-      "commands: create, list, update, view"
+      "commands: comment add, comment list, create, link add, list, " \
+      "update, view"
     ISSUE_CREATE_USAGE = "usage: hprb issue create --project KEY " \
       "--title TITLE [--status KEY]\n" \
-      "  [--description TEXT | --description-file PATH]"
+      "  [--description TEXT | --description-file PATH]\n" \
+      "  [--label NAME]... [--parent IDENTIFIER]"
     ISSUE_UPDATE_USAGE = "usage: hprb issue update IDENTIFIER " \
       "[--title TITLE] [--status KEY] [--pr-url URL]\n" \
-      "  [--description TEXT | --description-file PATH]"
+      "  [--description TEXT | --description-file PATH]\n" \
+      "  [--add-label NAME]... [--remove-label NAME]... " \
+      "[--parent IDENTIFIER]"
+    ISSUE_COMMENT_USAGE = "usage: hprb issue comment <command> [options]\n" \
+      "commands: add, list"
+    ISSUE_COMMENT_ADD_USAGE =
+      "usage: hprb issue comment add IDENTIFIER --body-file PATH"
+    ISSUE_COMMENT_LIST_USAGE = "usage: hprb issue comment list IDENTIFIER"
+    ISSUE_LINK_USAGE = "usage: hprb issue link <command> [options]\n" \
+      "commands: add"
+    ISSUE_LINK_ADD_USAGE = "usage: hprb issue link add IDENTIFIER " \
+      "blocks|blocked_by|related OTHER"
+    LINK_PHRASES = {
+      "blocks" => "blocks", "blocked_by" => "is blocked by",
+      "related" => "is related to"
+    }
+    LABEL_USAGE = "usage: hprb label <command> [options]\n" \
+      "commands: create, list"
+    LABEL_CREATE_USAGE = "usage: hprb label create NAME"
     ISSUE_VIEW_USAGE = "usage: hprb issue view IDENTIFIER"
     PROJECT_USAGE = "usage: hprb project <command> [options]\n" \
       "commands: list"
@@ -89,6 +114,7 @@ module Hprb
       when "whoami" then whoami(args)
       when "gallery" then gallery(args)
       when "issue" then issue(args)
+      when "label" then label(args)
       when "project" then project(args)
       else raise(UsageError.new("unknown command: #{command}"))
       end
@@ -202,7 +228,9 @@ module Hprb
     def issue(args)
       subcommand = args.shift
       case subcommand
+      when "comment" then issue_comment(args)
       when "create" then issue_create(args)
+      when "link" then issue_link(args)
       when "list" then issue_list(args)
       when "update" then issue_update(args)
       when "view" then issue_view(args)
@@ -247,6 +275,8 @@ module Hprb
       status = nil
       text = nil
       file = nil
+      labels = []
+      parent = nil
       parser = OptionParser.new
       parser.on("--json") { @json = true }
       parser.on("--project KEY") { |value| project = value }
@@ -254,6 +284,8 @@ module Hprb
       parser.on("--status KEY") { |value| status = value }
       parser.on("--description TEXT") { |value| text = value }
       parser.on("--description-file PATH") { |value| file = value }
+      parser.on("--label NAME") { |value| labels << value }
+      parser.on("--parent IDENTIFIER") { |value| parent = value }
       parser.parse!(args)
       reject_extra(args)
       if !text.nil? && !file.nil?
@@ -269,14 +301,12 @@ module Hprb
       payload["status"] = status unless status.nil?
       text = read_description(file) unless file.nil?
       payload["description"] = text unless text.nil?
+      payload["labels"] = labels unless labels.empty?
+      payload["parent"] = parent unless parent.nil?
       view = IssueView.from_response(
         client.post("/api/issues", utf8_payload(payload)), client.origin
       )
-      if @json
-        @stdout.puts(view.to_json)
-      else
-        @stdout.puts(view.identifier)
-      end
+      print_summary(view)
     end
 
     def issue_update(args)
@@ -285,6 +315,9 @@ module Hprb
       pr_url = nil
       text = nil
       file = nil
+      add = []
+      remove = []
+      parent = nil
       parser = OptionParser.new
       parser.on("--json") { @json = true }
       parser.on("--title TITLE") { |value| title = value }
@@ -292,6 +325,9 @@ module Hprb
       parser.on("--pr-url URL") { |value| pr_url = value }
       parser.on("--description TEXT") { |value| text = value }
       parser.on("--description-file PATH") { |value| file = value }
+      parser.on("--add-label NAME") { |value| add << value }
+      parser.on("--remove-label NAME") { |value| remove << value }
+      parser.on("--parent IDENTIFIER") { |value| parent = value }
       parser.parse!(args)
       identifier = args.shift.to_s
       raise(UsageError.new(ISSUE_UPDATE_USAGE)) if identifier.empty?
@@ -301,7 +337,15 @@ module Hprb
           "--description and --description-file cannot be used together"
         ))
       end
-      if [title, status, pr_url, text, file].all? { |value| value.nil? }
+      change = LabelChange.new(utf8_names(add), utf8_names(remove))
+      both = change.conflict
+      unless both.nil?
+        raise(UsageError.new(
+          "--add-label and --remove-label both name #{both}"
+        ))
+      end
+      fields = [title, status, pr_url, text, file, parent]
+      if fields.all? { |value| value.nil? } && change.empty?
         raise(UsageError.new("nothing to update\n#{ISSUE_UPDATE_USAGE}"))
       end
       client = logged_in_client(Settings.resolve(@env, config_file.read))
@@ -311,27 +355,172 @@ module Hprb
       payload["pr_url"] = pr_url unless pr_url.nil?
       text = read_description(file) unless file.nil?
       payload["description"] = text unless text.nil?
+      payload["parent"] = parent unless parent.nil?
       path = "/api/issues/#{URI.encode_uri_component(identifier)}"
+      unless change.empty?
+        current = IssueView.from_show_response(client.get(path), client.origin)
+        payload["labels"] = change.apply(current.labels)
+      end
       view = IssueView.from_response(
         client.patch(path, utf8_payload(payload)), client.origin
       )
+      print_summary(view)
+    end
+
+    def print_summary(view)
       if @json
         @stdout.puts(view.to_json)
       else
-        @stdout.puts(view.identifier)
+        view.summary_lines.each { |line| @stdout.puts(line) } # mutineer:disable-line collection_method -- dispatch discards the return value
+      end
+    end
+
+    def issue_comment(args)
+      subcommand = args.shift
+      case subcommand
+      when "add" then issue_comment_add(args)
+      when "list" then issue_comment_list(args)
+      when nil then raise(UsageError.new(ISSUE_COMMENT_USAGE))
+      else
+        raise(UsageError.new(
+          "unknown issue comment command: #{subcommand}\n" \
+          "#{ISSUE_COMMENT_USAGE}"
+        ))
+      end
+    end
+
+    def issue_comment_add(args)
+      file = nil
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.on("--body-file PATH") { |value| file = value }
+      parser.parse!(args)
+      identifier = args.shift.to_s
+      if identifier.empty? || file.nil?
+        raise(UsageError.new(ISSUE_COMMENT_ADD_USAGE))
+      end
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      payload = utf8_payload({"body" => read_description(file)})
+      body = client.post(comments_path(identifier), {"comment" => payload})
+      entry = CommentList.copy_entry(body["comment"], client.origin)
+      @stdout.puts(JSON.generate({"comment" => entry})) if @json
+    end
+
+    def issue_comment_list(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      identifier = args.shift.to_s
+      raise(UsageError.new(ISSUE_COMMENT_LIST_USAGE)) if identifier.empty?
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      body = client.get(comments_path(identifier))
+      print_lines(CommentList.from_response(body, client.origin))
+    end
+
+    def comments_path(identifier)
+      "/api/issues/#{URI.encode_uri_component(identifier)}/comments"
+    end
+
+    def issue_link(args)
+      subcommand = args.shift
+      case subcommand
+      when "add" then issue_link_add(args)
+      when nil then raise(UsageError.new(ISSUE_LINK_USAGE))
+      else
+        raise(UsageError.new(
+          "unknown issue link command: #{subcommand}\n#{ISSUE_LINK_USAGE}"
+        ))
+      end
+    end
+
+    def issue_link_add(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      identifier = args.shift.to_s
+      type = args.shift.to_s
+      other = args.shift.to_s
+      if identifier.empty? || other.empty? || !LINK_PHRASES.key?(type)
+        raise(UsageError.new(ISSUE_LINK_ADD_USAGE))
+      end
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      path = "/api/issues/#{URI.encode_uri_component(identifier)}/links"
+      body = client.post(
+        path, utf8_payload({"type" => type, "issue" => other})
+      )
+      links = IssueLinks.from_entries([body["link"]], client.origin)
+      if @json
+        @stdout.puts(JSON.generate({"link" => links.entries.first})) # mutineer:disable-line collection_method -- links holds one entry, so first and last agree
+      else
+        @stdout.puts("#{identifier} #{LINK_PHRASES[type]} #{other}")
+      end
+    end
+
+    def label(args)
+      subcommand = args.shift
+      case subcommand
+      when "create" then label_create(args)
+      when "list" then label_list(args)
+      when nil then raise(UsageError.new(LABEL_USAGE))
+      else
+        raise(UsageError.new(
+          "unknown label command: #{subcommand}\n#{LABEL_USAGE}"
+        ))
+      end
+    end
+
+    def label_list(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      body = client.get("/api/issues/labels")
+      print_lines(LabelList.from_response(body, client.origin))
+    end
+
+    def label_create(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      name = args.shift.to_s
+      raise(UsageError.new(LABEL_CREATE_USAGE)) if name.empty?
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      body = client.post(
+        "/api/issues/labels", utf8_payload({"name" => name})
+      )
+      created = LabelList.created_name(body, client.origin)
+      if @json
+        @stdout.puts(JSON.generate({"label" => {"name" => created}}))
+      else
+        @stdout.puts(created)
       end
     end
 
     def utf8_payload(payload)
       out = {}
       payload.each do |key, value|
-        text = value.dup.force_encoding(Encoding::UTF_8)
-        unless text.valid_encoding?
-          raise(Error.new("#{key} is not valid UTF-8"))
+        out[key] = if value.is_a?(Array)
+          value.map { |item| utf8_text(key, item) }
+        else
+          utf8_text(key, value)
         end
-        out[key] = text
       end
       out
+    end
+
+    def utf8_names(names)
+      utf8_payload({"labels" => names})["labels"]
+    end
+
+    def utf8_text(key, value)
+      text = value.dup.force_encoding(Encoding::UTF_8)
+      raise(Error.new("#{key} is not valid UTF-8")) unless text.valid_encoding?
+      text
     end
 
     def read_description(path)

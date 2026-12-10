@@ -205,6 +205,17 @@ module Harness
   def self.url_of(server)
     "http://127.0.0.1:#{server.port}"
   end
+
+  def self.env_for(server, token = "good-token")
+    {"HOME" => "/nonexistent", "HPRB_URL" => url_of(server),
+     "HPRB_API_TOKEN" => token}
+  end
+
+  def self.sent_requests(server)
+    server.requests.map do |request|
+      [request[:verb], request[:path], request[:body].force_encoding("UTF-8")]
+    end
+  end
 end
 
 RSpec.configure do |config|
