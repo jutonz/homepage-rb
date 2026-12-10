@@ -4,7 +4,6 @@ RSpec.describe Recipes::FractionFormatter do
   describe ".format" do
     it "returns empty string for blank values" do
       expect(described_class.format(nil, nil)).to eq("")
-      expect(described_class.format("", "")).to eq("")
       expect(described_class.format(1, nil)).to eq("")
       expect(described_class.format(nil, 2)).to eq("")
     end

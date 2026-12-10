@@ -52,7 +52,7 @@ module Recipes
       if num && denom
         self.numerator = num
         self.denominator = denom
-        self.quantity = num.to_f / denom
+        write_attribute(:quantity, num.to_f / denom)
       else
         # Clear fraction fields if invalid
         self.numerator = nil
