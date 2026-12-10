@@ -64,6 +64,7 @@ Rails.application.routes.draw do
     end
     resources(:labels, except: :show)
     resource(:palette_search, only: :show)
+    resource(:open_issue_search, only: :show)
     resource(:markdown_preview, only: :create)
   end
 

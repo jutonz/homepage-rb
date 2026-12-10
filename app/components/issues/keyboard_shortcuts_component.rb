@@ -7,6 +7,7 @@ module Issues
       ["C", "Create an Issue"],
       ["G then I", "Go to Issues"],
       ["G then P", "Go to Projects"],
+      ["O then I", "Open an Issue"],
       ["J", "Focus the next Issue"],
       ["K", "Focus the previous Issue"],
       ["H", "Focus the Issue in the previous column"],
@@ -73,6 +74,41 @@ module Issues
             <%# target="_top" makes a result link leave the frame %>
             <%= helpers.turbo_frame_tag(
               Issues::PaletteResultsComponent::FRAME_ID,
+              target: "_top"
+            ) %>
+          </div>
+        </dialog>
+
+        <dialog
+          data-keyboard-shortcuts-target="openIssue"
+          data-controller="command-palette"
+          data-command-palette-url-value="<%= helpers.open_issue_search_path %>"
+          data-action="
+            close->command-palette#reset
+            turbo:frame-load->command-palette#frameLoaded
+          "
+          aria-label="Open an Issue"
+          class="
+            mx-auto mt-24 w-[calc(100%-2rem)] max-w-lg rounded-lg p-0
+            backdrop:bg-black/50
+          "
+        >
+          <input
+            type="text"
+            autofocus
+            autocomplete="off"
+            aria-label="Search Issues"
+            placeholder="Search Issues…"
+            data-command-palette-target="query"
+            data-action="
+              input->command-palette#search
+              keydown->command-palette#navigate
+            "
+            class="w-full border-0 border-b border-gray-200 p-3"
+          >
+          <div class="max-h-96 overflow-y-auto p-1">
+            <%= helpers.turbo_frame_tag(
+              Issues::OpenIssueResultsComponent::FRAME_ID,
               target: "_top"
             ) %>
           </div>
