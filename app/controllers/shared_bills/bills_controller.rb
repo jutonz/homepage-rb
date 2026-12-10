@@ -28,7 +28,10 @@ module SharedBills
       @bill_form.assign(bill_form_params)
 
       if @bill_form.save
-        period = "#{@bill_form.period_start.to_date} - #{@bill_form.period_end.to_date}"
+        period = [
+          T.must(@bill_form.period_start).to_date,
+          T.must(@bill_form.period_end).to_date
+        ].join(" - ")
         redirect_to(
           shared_bill_path(@shared_bill),
           notice: "Bill for #{period} was added."
@@ -49,7 +52,10 @@ module SharedBills
       @bill_form.assign(bill_form_params)
 
       if @bill_form.save
-        period = "#{@bill_form.period_start.to_date} - #{@bill_form.period_end.to_date}"
+        period = [
+          T.must(@bill_form.period_start).to_date,
+          T.must(@bill_form.period_end).to_date
+        ].join(" - ")
         redirect_to(
           shared_bill_path(@shared_bill),
           notice: "Bill for #{period} was updated."
