@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # == Schema Information
 #
@@ -29,6 +29,7 @@ module Api
 
     before_validation :generate_token
 
+    sig { returns(T.nilable(String)) }
     def generate_token
       existing = T.let(token, T.nilable(String))
       self.token = SecureRandom.hex(32) if existing.nil?

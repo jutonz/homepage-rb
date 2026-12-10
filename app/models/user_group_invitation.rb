@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # == Schema Information
 #
@@ -52,26 +52,34 @@ class UserGroupInvitation < ActiveRecord::Base
 
   normalizes :email, with: -> { it.strip.downcase }
 
+  sig { returns(ActiveRecord::Relation) }
   def self.expired = where("expires_at < ?", Time.current)
 
+  sig { returns(ActiveRecord::Relation) }
   def self.accepted = where.not(accepted_at: nil)
 
+  sig { returns(ActiveRecord::Relation) }
   def self.pending = where(accepted_at: nil)
 
+  sig { returns(ActiveRecord::Relation) }
   def self.active = pending.where("expires_at >= ?", Time.current)
 
+  sig { returns(T::Boolean) }
   def expired?
     expires_at < Time.current
   end
 
+  sig { returns(T::Boolean) }
   def accepted?
     accepted_at.present?
   end
 
+  sig { returns(T::Boolean) }
   def pending?
     accepted_at.nil?
   end
 
+  sig { returns(T.any(UserGroupMembership, FalseClass)) }
   def accept!
     return false if expired? || accepted?
 
