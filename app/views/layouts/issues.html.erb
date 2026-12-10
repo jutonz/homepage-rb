@@ -1,8 +1,12 @@
+<% project = @project || @issue&.project %>
+
 <% content_for(:keyboard_shortcuts) do %>
   <%= render(
     Issues::KeyboardShortcutsComponent.new(
-      project: @project || @issue&.project,
-      status_menu_trigger_id: content_for(:status_menu_trigger_id)
+      project:,
+      status_menu_trigger_id: content_for(:status_menu_trigger_id),
+      navigation: content_for(:keyboard_navigation)&.to_sym ||
+        (:board if project&.persisted?)
     )
   ) %>
 <% end %>
