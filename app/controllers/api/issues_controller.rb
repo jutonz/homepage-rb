@@ -53,7 +53,9 @@ module Api
     end
 
     def create
-      issue = authorize(current_user.issues.new(create_attributes))
+      issue = authorize(
+        T.cast(current_user.issues.new(create_attributes), Issue)
+      )
       resolved = ::Issues::LabelNamesQuery.call(
         labels: ::Issues::LabelPolicy.scope_for(current_user),
         names: params.fetch(:labels, [])

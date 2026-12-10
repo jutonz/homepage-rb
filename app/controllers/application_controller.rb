@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class ApplicationController < ActionController::Base
   include WardenHelper
@@ -21,6 +21,7 @@ class ApplicationController < ActionController::Base
 
   private
 
+  sig { returns(T.nilable(User)) }
   def pundit_user
     current_user
   end
