@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Plants
   class PlantImagePolicy < ApplicationPolicy
@@ -11,32 +11,39 @@ module Plants
       model.joins(:plant).where(plants_plants: {user:})
     end
 
+    sig { returns(T::Boolean) }
     def new?
       plant_owner?
     end
 
+    sig { returns(T::Boolean) }
     def create?
       plant_owner?
     end
 
+    sig { returns(T::Boolean) }
     def destroy?
       plant_owner?
     end
 
+    sig { returns(T::Boolean) }
     def show?
       plant_owner?
     end
 
+    sig { returns(T::Boolean) }
     def edit?
       plant_owner?
     end
 
+    sig { returns(T::Boolean) }
     def update?
       plant_owner?
     end
 
     private
 
+    sig { returns(T::Boolean) }
     def plant_owner?
       user.present? && record.plant&.user == user
     end
