@@ -4,6 +4,7 @@ CI.run do
   step "Standard", "bin/standardrb"
   step "ArchSpec", "bin/archspec check"
   step "Sorbet", "bin/srb tc"
+  step "Sigil floor", "bin/sigil-floor"
   step "Tapioca DSL", "bin/tapioca dsl --verify --workers 1"
   step "Tapioca gem", "bin/tapioca gem --verify"
 

@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+require "bundler/setup"
+require "optparse"
+require_relative "../lib/dev/sigil_floor"
+
+root = File.expand_path("..", __dir__)
+base = nil
+detect = true
+OptionParser.new do |opts|
+  opts.banner = "Usage: bin/sigil-floor [--base REF | --no-base]"
+  opts.on("--no-base", "Skip the check for added legacy entries") do
+    detect = false
+  end
+  opts.on("--base REF", "Reject legacy entries added since REF") do |ref|
+    base = ref
+  end
+end.parse!
+
+if base.nil? && detect
+  %w[origin/main main].each do |ref|
+    ok = system("git", "rev-parse", "--verify", "--quiet", ref,
+      chdir: root, out: File::NULL)
+    if ok
+      base = ref
+      break
+    end
+  end
+  unless base
+    warn("sigil-floor: no origin/main or main, skipping the expansion check")
+  end
+end
+
+begin
+  violations = SigilFloor.new(root:, base:).violations
+rescue SigilFloor::BaseUnavailable => error
+  warn("sigil-floor: #{error.message}")
+  exit(2)
+end
+
+if violations.empty?
+  puts("sigil-floor: ok")
+else
+  warn(violations)
+  warn("sigil-floor: #{violations.size} violation(s)." \
+    " See docs/agents/sorbet.md.")
+  exit(1)
+end
