@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class UserGroupPolicy < UserOwnedPolicy
   Record = type_member { {fixed: UserGroup} }
@@ -11,6 +11,7 @@ class UserGroupPolicy < UserOwnedPolicy
 
   private
 
+  sig { returns(T.nilable(User)) }
   def owner
     record.owner
   end

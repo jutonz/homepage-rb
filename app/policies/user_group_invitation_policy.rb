@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class UserGroupInvitationPolicy < ApplicationPolicy
   Record = type_member { {fixed: UserGroupInvitation} }
@@ -9,14 +9,17 @@ class UserGroupInvitationPolicy < ApplicationPolicy
     model.joins(:user_group).where(user_groups: {owner: user})
   end
 
+  sig { returns(T::Boolean) }
   def create?
     user.present? && user == record.user_group&.owner
   end
 
+  sig { returns(T::Boolean) }
   def destroy?
     user.present? && user == record.user_group&.owner
   end
 
+  sig { returns(T::Boolean) }
   def show?
     # Anyone can view an invitation (public link with token)
     true

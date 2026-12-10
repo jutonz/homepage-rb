@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class UserOwnedPolicy < ApplicationPolicy
   # Untyped upper bound so `owner` below can reach `record.user` without
@@ -16,40 +16,49 @@ class UserOwnedPolicy < ApplicationPolicy
     model.where(user:)
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def index?
     user.present?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def show?
     user_owns_record?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def create?
     user.present?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def new?
     user.present?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def edit?
     user_owns_record?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def update?
     user_owns_record?
   end
 
+  sig { returns(T.nilable(T::Boolean)) }
   def destroy?
     user_owns_record?
   end
 
   private
 
+  sig { returns(T.nilable(T::Boolean)) }
   def user_owns_record?
     user.present? && owner == user
   end
 
+  sig { returns(T.untyped) }
   def owner
     record.user
   end
