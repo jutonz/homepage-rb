@@ -49,7 +49,9 @@ RSpec.describe Galleries::ImageTagsComponent, type: :component do
     tags.each { image.add_tag(it) }
     component = described_class.new(image:)
     queries = []
-    subscriber = ->(*, payload) { queries << payload[:sql] }
+    subscriber = ->(_name, _start, _finish, _id, payload) do
+      queries << payload[:sql]
+    end
 
     ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
       render_inline(component)
