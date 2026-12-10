@@ -42,7 +42,7 @@ FactoryBot.define do
     end
 
     trait(:with_issues) do
-      transient { issues_count { 3 } }
+      transient { issues_count { 2 } }
 
       after(:create) do |project, evaluator|
         create_list(

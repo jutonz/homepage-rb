@@ -475,8 +475,8 @@ RSpec.describe Issue do
   end
 
   describe "#reposition" do
-    def seed
-      project = create(:issues_project, :with_issues, issues_count: 5)
+    def seed(issues_count: 5)
+      project = create(:issues_project, :with_issues, issues_count:)
       [project, project.issues.order(:position).to_a]
     end
 
@@ -525,7 +525,7 @@ RSpec.describe Issue do
     end
 
     it "changes nothing when the issue is already in that place" do
-      project, (_a, b, c) = seed
+      project, (_a, b, c) = seed(issues_count: 3)
       before = snapshot(project)
 
       result = b.reposition(target: c, side: "before")
@@ -569,7 +569,7 @@ RSpec.describe Issue do
     end
 
     it "never changes a status" do
-      _project, (a, b) = seed
+      _project, (a, b) = seed(issues_count: 2)
       b.update!(status: :done)
 
       a.reposition(target: b, side: "after")
@@ -592,7 +592,7 @@ RSpec.describe Issue do
     end
 
     it "accepts a status that equals the current one" do
-      project, (a, b, c) = seed
+      project, (a, b, c) = seed(issues_count: 3)
 
       result = a.reposition(target: c, side: "after", status: "backlog")
 
@@ -602,7 +602,7 @@ RSpec.describe Issue do
     end
 
     it "refuses an unknown status and changes nothing" do
-      project, (a, b) = seed
+      project, (a, b) = seed(issues_count: 2)
       before = snapshot(project)
 
       result = a.reposition(target: b, side: "after", status: "bogus")
@@ -613,7 +613,7 @@ RSpec.describe Issue do
     end
 
     it "moves an issue that is invalid for another reason when no status" do
-      project, (a, b, c) = seed
+      project, (a, b, c) = seed(issues_count: 3)
       a.update_column(:title, "x" * 300)
 
       result = a.reload.reposition(target: c, side: "after")
@@ -623,7 +623,7 @@ RSpec.describe Issue do
     end
 
     it "rolls the shift back when the status cannot be saved" do
-      project, (a, _b, c) = seed
+      project, (a, _b, c) = seed(issues_count: 3)
       before = snapshot(project)
       issue = Issue.find(a.id)
       allow(issue).to receive(:save!).and_raise(ActiveRecord::RecordInvalid)
@@ -637,7 +637,7 @@ RSpec.describe Issue do
     end
 
     it "refuses a side other than before or after" do
-      project, (a, b) = seed
+      project, (a, b) = seed(issues_count: 2)
       before = snapshot(project)
 
       result = a.reposition(target: b, side: "beside")
@@ -647,7 +647,7 @@ RSpec.describe Issue do
     end
 
     it "refuses the issue itself as target" do
-      project, (a, *) = seed
+      project, (a, *) = seed(issues_count: 2)
       before = snapshot(project)
 
       result = a.reposition(target: a, side: "after")
@@ -657,7 +657,7 @@ RSpec.describe Issue do
     end
 
     it "refuses a target in another project and keeps both orders" do
-      project, (a, *) = seed
+      project, (a, *) = seed(issues_count: 2)
       other = create(:issues_project, user: project.user)
       target = create(:issue, user: project.user, project: other)
       before = Issue.order(:id).pluck(:id, :position)
@@ -669,7 +669,7 @@ RSpec.describe Issue do
     end
 
     it "refuses a target that another request deleted after the lookup" do
-      project, (a, b) = seed
+      project, (a, b) = seed(issues_count: 2)
       Issue.where(id: b.id).delete_all
       before = snapshot(project)
 
@@ -680,7 +680,7 @@ RSpec.describe Issue do
     end
 
     it "refuses a move of an issue that another request deleted" do
-      project, (a, b) = seed
+      project, (a, b) = seed(issues_count: 2)
       Issue.where(id: a.id).delete_all
       before = snapshot(project)
 
