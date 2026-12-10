@@ -1,3 +1,4 @@
+require "etc"
 require "fileutils"
 require "json"
 require "open3"
@@ -6,6 +7,7 @@ require "io/console"
 require "socket"
 require "tmpdir"
 require_relative "certs"
+require_relative "host"
 require_relative "stub_server"
 
 ROOT = File.expand_path("..", __dir__)
@@ -187,6 +189,7 @@ def cases(urls)
   h = urls[:http]
   s = urls[:https]
   dead = urls[:dead]
+  no_route = Parity::Host.no_route_url(Etc.uname[:sysname])
   good = "good-token\n"
   old = "{\"url\":\"x\",\"api_token\":\"old\"}\n"
   saved = lambda do |url, token|
@@ -265,9 +268,9 @@ def cases(urls)
            "HTTPS_PROXY" => h},
      stderr: "hprb: cannot reach http://hprb-nonexistent.invalid: " \
        "host not found\n"},
-    {name: "login no route", args: ["login", "--url", "http://0.0.0.1"],
+    {name: "login no route", args: ["login", "--url", no_route],
      stdin: good, status: 1,
-     stderr: "hprb: cannot reach http://0.0.0.1: no route to host\n"},
+     stderr: "hprb: cannot reach #{no_route}: no route to host\n"},
     {name: "login bad url with HOME unset",
      args: ["login", "--url", "nope"], stdin: good, unset: ["HOME"],
      status: 2, stderr: "hprb: invalid URL: nope\n"},

@@ -524,8 +524,9 @@ binary first:
 ruby cli/parity/run.rb
 ```
 
-The `hprb CLI` workflow in `.github/workflows/cli.yml` builds the binary
-and runs the parity suite on macOS.
+The `hprb CLI` workflow in `.github/workflows/cli.yml` runs the parity
+suite on Linux. It builds and checks the release binary on macOS only when
+a release is due.
 
 ## Release
 

@@ -1,0 +1,66 @@
+#!/usr/bin/env ruby
+require "json"
+require "open3"
+
+LAST_ATTEMPT = 4
+FAILED = %w[failure cancelled timed_out startup_failure]
+
+def fail_with(message)
+  warn("rerun-unassigned: #{message}")
+  exit(1)
+end
+
+def gh(*args)
+  output, error, status = Open3.capture3("gh", *args)
+  [output, error, status.success?]
+end
+
+def api(path)
+  output, error, ok = gh("api", path)
+  fail_with("gh api #{path}: #{error.strip}") unless ok
+  JSON.parse(output)
+end
+
+def completed?(path)
+  output, _error, ok = gh("api", path, "--jq", ".status")
+  ok && # mutineer:disable-line operand_removal -- gh prints nothing on error
+    output.strip == "completed"
+end
+
+def wait_for(path)
+  sleep(Float(ENV.fetch("RERUN_POLL_SECONDS", "30"))) until completed?(path)
+end
+
+def macos?(job)
+  job.fetch("labels").any? { |label| label.start_with?("macos") }
+end
+
+def unassigned?(job)
+  job["conclusion"] == "cancelled" && job["runner_id"].to_i.zero? &&
+    job.fetch("steps").empty?
+end
+
+def due?(run, jobs)
+  failed = jobs.select { |job| FAILED.include?(job["conclusion"]) }
+  run["conclusion"] == "failure" && run["run_attempt"] < LAST_ATTEMPT &&
+    failed.any? && failed.all? { |job| macos?(job) && unassigned?(job) }
+end
+
+def rerun(repo, id)
+  attempt = 1
+  loop do
+    path = "repos/#{repo}/actions/runs/#{id}/attempts/#{attempt}"
+    wait_for(path)
+    unless due?(api(path), api("#{path}/jobs?per_page=100").fetch("jobs"))
+      puts("attempt #{attempt}: no re-run")
+      return
+    end
+    _output, error, ok = gh("run", "rerun", id, "--failed", "--repo", repo)
+    fail_with("gh run rerun #{id}: #{error.strip}") unless ok
+    puts("attempt #{attempt}: the macOS job got no runner; re-running")
+    attempt += 1
+  end
+end
+
+fail_with("usage: rerun-unassigned REPO RUN_ID") if ARGV.size != 2
+rerun(*ARGV)

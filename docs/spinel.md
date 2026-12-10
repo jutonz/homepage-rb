@@ -49,8 +49,25 @@ includes both fixes. A return to a master pin needs a new ADR.
    ```
 4. Raise the patch number in `cli/lib/hprb/version.rb`, and in the
    version specs.
-5. Open a pull request. The macOS parity job decides if the upgrade
+5. Open a pull request. The Linux parity check decides if the upgrade
    is good.
+
+## Build on Linux
+
+Linux (Ubuntu 24.04 arm64) is a supported build host for the parity
+check. It is not a host for a release.
+
+- Install `libssl-dev` before you build Spinel. Without it, Spinel drops
+  its `openssl` package with no message, and `hprb` cannot link.
+- `cli/bin/build` finds the static OpenSSL archives with
+  `cc -print-file-name`.
+- GNU ld needs the generated C file before the archives. With the
+  archives first, the link fails on `sp_IntArray_pack`.
+- The static binary was 9.9 MB on the rig.
+- The `login no route` parity case uses `224.0.0.1` on Linux. Linux
+  refuses a TCP connect to a multicast address before it sends a packet.
+  A unicast address such as `0.0.0.1` leaves the host, so the network
+  decides: Docker refuses it and a GitHub runner drops it.
 
 ## Build Spinel
 

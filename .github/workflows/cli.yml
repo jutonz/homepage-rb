@@ -6,7 +6,6 @@ on:
     # GitHub ignores paths filters for tag pushes.
     tags: ["cli-v*"]
   pull_request:
-    paths: ["cli/**", ".github/workflows/cli.yml"]
 permissions:
   contents: read
 concurrency:
@@ -15,13 +14,88 @@ concurrency:
     || 'release' }}
   cancel-in-progress: false
 jobs:
-  native:
-    runs-on: macos-15
-    timeout-minutes: 45
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      cli: ${{ steps.files.outputs.cli }}
+    steps:
+      - name: Check whether the pull request touches the CLI
+        id: files
+        run: |
+          files="$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" \
+            --jq '.[].filename')"
+          if grep -qE '^(cli/|\.github/workflows/cli\.yml$)' \
+              <<< "$files"; then
+            echo "cli=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cli=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+  # A job that an if: skips reports Success and satisfies a required
+  # check, so a failed changes job runs this check instead of skipping
+  # it:
+  # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions
+  linux:
+    needs: changes
+    if: >-
+      !cancelled() && (needs.changes.result != 'success'
+      || needs.changes.outputs.cli == 'true')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
     outputs:
       due: ${{ steps.due.outputs.due }}
       tag: ${{ steps.due.outputs.tag }}
       version: ${{ steps.due.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+      - name: Install OpenSSL
+        uses: ./.github/actions/apt-install
+        with:
+          packages: libssl-dev
+      - name: Name the Spinel cache key
+        id: pin
+        run: |
+          pin="$(cat cli/.spinel-version)"
+          echo "key=spinel-$pin-$RUNNER_OS-$RUNNER_ARCH" >> "$GITHUB_OUTPUT"
+      - name: Cache Spinel
+        id: spinel
+        uses: actions/cache@v6
+        with:
+          path: ~/spinel
+          key: ${{ steps.pin.outputs.key }}
+      - name: Build Spinel
+        if: steps.spinel.outputs.cache-hit != 'true'
+        run: cli/bin/install-spinel "$HOME/spinel"
+      - name: Build hprb
+        run: SPINEL_PREFIX="$HOME/spinel" cli/bin/build
+      - name: Build the certificate probe
+        run: |
+          SPINEL_PREFIX="$HOME/spinel" \
+            cli/bin/build parity/cert_probe.rb build/cert_probe
+      - name: Run the parity cases
+        run: ruby cli/parity/run.rb
+      - name: Run the certificate probe
+        run: ruby cli/parity/cert_probe_run.rb cli/build/cert_probe
+      - name: Check whether the release is due
+        id: due
+        if: github.event_name == 'push'
+        run: cli/bin/release-due cli/build/hprb origin >> "$GITHUB_OUTPUT"
+  darwin:
+    needs: linux
+    if: >-
+      startsWith(github.ref, 'refs/tags/cli-v')
+      || needs.linux.outputs.due == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -53,34 +127,21 @@ jobs:
         run: ruby cli/parity/run.rb
       - name: Run the certificate probe
         run: ruby cli/parity/cert_probe_run.rb cli/build/cert_probe
-      - name: Check whether the release is due
-        id: due
-        if: github.event_name == 'push'
-        run: cli/bin/release-due cli/build/hprb origin >> "$GITHUB_OUTPUT"
       - name: Package the release
-        if: >-
-          startsWith(github.ref, 'refs/tags/cli-v')
-          || steps.due.outputs.due == 'true'
         run: |
           cli/bin/package-release "$TAG" cli/build/hprb cli/build/release
         env:
           TAG: >-
             ${{ startsWith(github.ref, 'refs/tags/cli-v') && github.ref_name
-            || steps.due.outputs.tag }}
+            || needs.linux.outputs.tag }}
       - name: Keep the release files
-        if: >-
-          startsWith(github.ref, 'refs/tags/cli-v')
-          || steps.due.outputs.due == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: release
           path: cli/build/release
           if-no-files-found: error
   release:
-    needs: native
-    if: >-
-      startsWith(github.ref, 'refs/tags/cli-v')
-      || needs.native.outputs.due == 'true'
+    needs: [linux, darwin]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -100,13 +161,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          VERSION: ${{ needs.native.outputs.version }}
+          VERSION: ${{ needs.linux.outputs.version }}
       # A tag that GITHUB_TOKEN pushes starts no workflow run, so this
       # run creates the release tag itself instead of pushing a tag
       # for the cli-v* trigger:
       # https://docs.github.com/en/actions/concepts/security/github_token
       - name: Create the release and its tag
-        if: needs.native.outputs.due == 'true'
+        if: needs.linux.outputs.due == 'true'
         run: |
           gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
@@ -114,14 +175,15 @@ jobs:
             --notes "Install with brew install jutonz/tap/hprb."
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.native.outputs.tag }}
-          VERSION: ${{ needs.native.outputs.version }}
+          TAG: ${{ needs.linux.outputs.tag }}
+          VERSION: ${{ needs.linux.outputs.version }}
   tap:
-    needs: [native, release]
+    needs: [linux, darwin, release]
     if: >-
       !cancelled() && github.event_name == 'push'
-      && needs.native.result == 'success'
-      && contains(fromJSON('["success", "skipped"]'), needs.release.result)
+      && needs.linux.result == 'success'
+      && needs.darwin.result == 'success'
+      && needs.release.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -141,7 +203,7 @@ jobs:
         run: |
           cli/bin/tap-due tap/Formula/hprb.rb "$VERSION" >> "$GITHUB_OUTPUT"
         env:
-          VERSION: ${{ needs.native.outputs.version }}
+          VERSION: ${{ needs.linux.outputs.version }}
       - name: Fetch the release formula
         if: steps.tap.outputs.due == 'true'
         run: |
@@ -149,7 +211,7 @@ jobs:
             --pattern hprb.rb --dir tap/Formula --clobber
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.native.outputs.tag }}
+          TAG: ${{ needs.linux.outputs.tag }}
       - name: Push the formula to the tap
         if: steps.tap.outputs.due == 'true'
         run: |
@@ -161,4 +223,4 @@ jobs:
             41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: *bot-email
-          VERSION: ${{ needs.native.outputs.version }}
+          VERSION: ${{ needs.linux.outputs.version }}
