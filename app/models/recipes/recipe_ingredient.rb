@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 # == Schema Information
 #
@@ -46,6 +46,7 @@ module Recipes
 
     validate :fraction_is_valid
 
+    sig { params(value: T.nilable(T.any(String, Numeric))).void }
     def quantity_string=(value)
       num, denom = Recipes::FractionParser.parse(value)
 
@@ -59,11 +60,12 @@ module Recipes
         self.denominator = nil
         # Try to parse as decimal for backward compatibility
         if value.present? && value.to_f > 0
-          self.quantity = value.to_f
+          write_attribute(:quantity, value.to_f)
         end
       end
     end
 
+    sig { returns(String) }
     def quantity_string
       if numerator.present? && denominator.present?
         Recipes::FractionFormatter.format(numerator, denominator)
@@ -74,6 +76,7 @@ module Recipes
       end
     end
 
+    sig { params(use_unicode: T::Boolean).returns(String) }
     def formatted_quantity(use_unicode: false)
       if numerator.present? && denominator.present?
         Recipes::FractionFormatter.format(numerator, denominator, use_unicode:)
@@ -86,6 +89,7 @@ module Recipes
 
     private
 
+    sig { void }
     def fraction_is_valid
       numerator = self.numerator
       denominator = self.denominator
