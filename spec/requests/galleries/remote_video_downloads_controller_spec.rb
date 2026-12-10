@@ -320,6 +320,26 @@ RSpec.describe Galleries::RemoteVideoDownloadsController do
         .to have_received(:perform_later).with(download)
     end
 
+    it "broadcasts the reset row to the gallery stream" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      download = create(
+        :galleries_remote_video_download, :failed, gallery:
+      )
+      login_as(user)
+      allow(Galleries::RemoteVideoDownloadJob).to receive(:perform_later)
+      allow(Turbo::StreamsChannel).to receive(:broadcast_replace_to)
+
+      post(gallery_remote_video_download_retries_path(gallery, download))
+
+      expect(Turbo::StreamsChannel).to have_received(
+        :broadcast_replace_to
+      ).with(
+        gallery.remote_video_downloads_stream_name,
+        hash_including(target: "remote_video_download_#{download.id}")
+      )
+    end
+
     it "resets a downloading download and re-enqueues the job" do
       user = create(:user)
       gallery = create(:gallery, user:)
