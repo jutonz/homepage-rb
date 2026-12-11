@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Api
   class IssuesController < BaseController
@@ -17,6 +17,7 @@ module Api
       render(json: {error: error.message}, status: :unprocessable_entity)
     end
 
+    sig { void }
     def index
       authorize(Issue)
       issues = ::Issues::ListQuery.call(
@@ -30,6 +31,7 @@ module Api
       render(json: {issues: issues.map { |issue| entry(issue) }})
     end
 
+    sig { void }
     def show
       issue = authorize(find_issue)
       links = ::Issues::LinksQuery.call(issue:).map do
@@ -38,6 +40,7 @@ module Api
       render(json: {issue: entry(issue).merge(links:)})
     end
 
+    sig { void }
     def update
       issue = authorize(find_issue)
       issue.assign_attributes(update_attributes)
@@ -52,10 +55,9 @@ module Api
       end
     end
 
+    sig { void }
     def create
-      issue = authorize(
-        T.cast(current_user.issues.new(create_attributes), Issue)
-      )
+      issue = authorize(current_user.issues.new(create_attributes))
       resolved = ::Issues::LabelNamesQuery.call(
         labels: ::Issues::LabelPolicy.scope_for(current_user),
         names: params.fetch(:labels, [])
@@ -72,6 +74,12 @@ module Api
 
     private
 
+    sig do
+      params(
+        issue: Issue,
+        resolved: T.nilable(::Issues::LabelNamesQuery::Result)
+      ).returns(T::Boolean)
+    end
     def save_update(issue, resolved)
       recorder = ::Issues::ActivityRecorder.new(token: current_api_token)
       recorder.save(issue) do
@@ -83,6 +91,7 @@ module Api
       end
     end
 
+    sig { params(issue: Issue, extra_errors: T::Array[String]).void }
     def render_refusal(issue, extra_errors)
       issue.validate
       extra_errors.each { issue.errors.add(:base, it) }
@@ -92,6 +101,7 @@ module Api
       )
     end
 
+    sig { returns(::Issues::ParentParamQuery::Result) }
     def resolve_parent
       ::Issues::ParentParamQuery.call(
         issues: IssuePolicy.scope_for(current_user),
@@ -99,6 +109,7 @@ module Api
       )
     end
 
+    sig { returns(Issue) }
     def find_issue
       ::Issues::IdentifierQuery.call(
         issues: IssuePolicy.scope_for(current_user),
@@ -106,6 +117,10 @@ module Api
       )
     end
 
+    sig do
+      params(names: T.untyped)
+        .returns(T.nilable(::Issues::LabelNamesQuery::Result))
+    end
     def resolve_labels(names)
       return nil if names.nil?
 
@@ -115,6 +130,7 @@ module Api
       )
     end
 
+    sig { returns(T::Hash[Symbol, T.untyped]) }
     def update_attributes
       ::Issues::UpdateAttributes.call(
         title: params[:title],
@@ -124,6 +140,7 @@ module Api
       )
     end
 
+    sig { returns(T::Hash[Symbol, T.untyped]) }
     def create_attributes
       ::Issues::CreateAttributes.call(
         projects: ::Issues::ProjectPolicy.scope_for(current_user),
@@ -134,18 +151,20 @@ module Api
       )
     end
 
+    sig { params(name: Symbol).returns(T.nilable(String)) }
     def string_param(name)
       value = params[name]
       return nil if value.nil?
       value.is_a?(String) ? value : ""
     end
 
+    sig { params(issue: Issue).returns(T::Hash[Symbol, T.untyped]) }
     def entry(issue)
       {
         identifier: issue.identifier,
         title: issue.title,
         status: issue.status,
-        project_key: issue.project.key,
+        project_key: T.must(issue.project).key,
         parent: issue.parent&.identifier,
         pr_url: issue.pr_url,
         description: issue.description,
