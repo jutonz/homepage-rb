@@ -1,8 +1,11 @@
 require "fileutils"
 require "open3"
 require "tmpdir"
+require_relative "../support/unbundled_process"
 
 RSpec.describe "cli/bin/package-release" do
+  include UnbundledProcess
+
   def script
     File.expand_path("../../bin/package-release", __dir__)
   end
@@ -27,9 +30,9 @@ RSpec.describe "cli/bin/package-release" do
       esac
     SH
     out_dir = File.join(dir, out)
-    env = {"PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}"}
+    env = {"PATH" => unbundled_path(File.join(dir, "shims"))}
     args ||= [tag, binary, out_dir]
-    Open3.capture3(env, script, *args)
+    capture_unbundled(env, script, *args)
   end
 
   def read_formula(dir)
@@ -160,9 +163,9 @@ RSpec.describe "cli/bin/package-release" do
     Dir.mktmpdir do |dir|
       shim(dir, "shims/lipo", "echo arm64")
       binary = shim(dir, "hprb", "exit 1")
-      env = {"PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}"}
+      env = {"PATH" => unbundled_path(File.join(dir, "shims"))}
 
-      _out, err, status = Open3.capture3(
+      _out, err, status = capture_unbundled(
         env, script, "cli-v0.1.0", binary, File.join(dir, "out")
       )
 
@@ -261,9 +264,9 @@ RSpec.describe "cli/bin/package-release" do
       shim(dir, "hprb", "exit 0")
       File.chmod(0o644, binary)
       shim(dir, "shims/lipo", "echo arm64")
-      env = {"PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}"}
+      env = {"PATH" => unbundled_path(File.join(dir, "shims"))}
 
-      out, err, status = Open3.capture3(
+      out, err, status = capture_unbundled(
         env, script, "cli-v0.1.0", binary, File.join(dir, "out")
       )
 
