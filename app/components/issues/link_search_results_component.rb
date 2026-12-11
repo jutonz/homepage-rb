@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class LinkSearchResultsComponent < ApplicationComponent
@@ -24,15 +24,24 @@ module Issues
       <% end %>
     ERB
 
+    sig do
+      params(
+        issue: Issue,
+        issues: T::Array[Issue],
+        type: String,
+        query: String
+      ).void
+    end
     def initialize(issue:, issues:, type:, query:)
-      @issue = issue
-      @issues = issues
-      @type = type
-      @query = query
+      @issue = T.let(issue, Issue)
+      @issues = T.let(issues, T::Array[Issue])
+      @type = T.let(type, String)
+      @query = T.let(query, String)
     end
 
     private
 
+    sig { returns(T::Boolean) }
     def empty_result?
       @query.present? && @issues.none?
     end

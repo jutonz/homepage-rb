@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class PaletteResultsComponent < ApplicationComponent
@@ -44,12 +44,14 @@ module Issues
       <% end %>
     ERB
 
+    sig { params(search: Issues::PaletteSearch).void }
     def initialize(search:)
-      @search = search
+      @search = T.let(search, Issues::PaletteSearch)
     end
 
     private
 
+    sig { returns(T::Boolean) }
     def empty_result?
       @search.query.present? &&
         @search.projects.none? &&

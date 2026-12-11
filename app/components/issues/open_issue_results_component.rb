@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class OpenIssueResultsComponent < ApplicationComponent
@@ -24,13 +24,20 @@ module Issues
       <% end %>
     ERB
 
+    sig do
+      params(
+        issues: T::Enumerable[Issue],
+        query: T.nilable(String)
+      ).void
+    end
     def initialize(issues:, query:)
-      @issues = issues
-      @query = query
+      @issues = T.let(issues, T::Enumerable[Issue])
+      @query = T.let(query, T.nilable(String))
     end
 
     private
 
+    sig { returns(T::Boolean) }
     def empty_result?
       @query.present? && @issues.none?
     end
