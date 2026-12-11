@@ -1,11 +1,4 @@
 app/components/copy_button_component.rb
-app/components/galleries/auto_add_tag_search_component.rb
-app/components/galleries/tag_searches/result_actions/auto_add_component.rb
-app/components/galleries/tag_searches/result_actions/base_component.rb
-app/components/galleries/tag_searches/result_actions/bulk_add_tag_component.rb
-app/components/galleries/tag_searches/result_actions/bulk_upload_tag_component.rb
-app/components/galleries/tag_searches/result_actions/gallery_component.rb
-app/components/galleries/tag_searches/result_actions/image_component.rb
 app/components/issue_form_component.rb
 app/components/issue_status_icon_component.rb
 app/components/issue_status_pill_component.rb

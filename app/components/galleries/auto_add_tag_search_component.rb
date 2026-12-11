@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class AutoAddTagSearchComponent < ApplicationComponent
@@ -25,8 +25,11 @@ module Galleries
     sig { params(tag_search: Galleries::TagSearch).void }
     def initialize(tag_search:)
       @tag_search = tag_search
-      @gallery = tag_search.gallery
-      @auto_add_source = tag_search.auto_add_source
+      @gallery = T.let(tag_search.gallery, Gallery)
+      @auto_add_source = T.let(
+        tag_search.auto_add_source,
+        T.nilable(Galleries::Tag)
+      )
     end
   end
 end
