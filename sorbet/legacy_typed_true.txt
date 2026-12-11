@@ -1,7 +1,4 @@
-app/components/copy_button_component.rb
 app/components/issue_form_component.rb
-app/components/issue_status_icon_component.rb
-app/components/issue_status_pill_component.rb
 app/components/issues/activity_entry_component.rb
 app/components/issues/board_component.rb
 app/components/issues/comment_component.rb
@@ -20,8 +17,5 @@ app/components/issues/properties_panel_component.rb
 app/components/issues/status_menu_component.rb
 app/components/issues/sub_issues_component.rb
 app/components/issues/timeline_component.rb
-app/components/markdown_component.rb
-app/components/markdown_editor_component.rb
-app/components/relative_time_component.rb
 app/controllers/galleries/images/books_controller.rb
 app/controllers/todo/tasks/occurrences_controller.rb

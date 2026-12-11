@@ -1,14 +1,17 @@
-# typed: true
+# typed: strict
 
 class IssueStatusIconComponent < ApplicationComponent
-  COLORS = {
-    "backlog" => "text-gray-400",
-    "ready" => "text-blue-500",
-    "in_progress" => "text-purple-500",
-    "in_review" => "text-teal-500",
-    "done" => "text-green-600",
-    "cancelled" => "text-red-500"
-  }.freeze
+  COLORS = T.let(
+    {
+      "backlog" => "text-gray-400",
+      "ready" => "text-blue-500",
+      "in_progress" => "text-purple-500",
+      "in_review" => "text-teal-500",
+      "done" => "text-green-600",
+      "cancelled" => "text-red-500"
+    }.freeze,
+    T::Hash[String, String]
+  )
 
   erb_template <<~ERB
     <svg
@@ -29,6 +32,7 @@ class IssueStatusIconComponent < ApplicationComponent
 
   private
 
+  sig { returns(T.nilable(ActiveSupport::SafeBuffer)) }
   def shape
     case @status
     when "backlog"
@@ -46,6 +50,7 @@ class IssueStatusIconComponent < ApplicationComponent
     end
   end
 
+  sig { params(path: String).returns(ActiveSupport::SafeBuffer) }
   def ring_with(path)
     safe_join([
       tag.circle(cx: 8, cy: 8, r: 6),
@@ -53,6 +58,7 @@ class IssueStatusIconComponent < ApplicationComponent
     ])
   end
 
+  sig { params(path: String).returns(ActiveSupport::SafeBuffer) }
   def disc_with(path)
     safe_join([
       tag.circle(cx: 8, cy: 8, r: 7, fill: "currentColor"),

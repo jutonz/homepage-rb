@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class MarkdownEditorComponent < ApplicationComponent
   DEFAULT_TAB = "px-3 py-1 text-sm border-b-2 border-transparent " \
@@ -82,6 +82,7 @@ class MarkdownEditorComponent < ApplicationComponent
 
   private
 
+  sig { returns(ActiveSupport::SafeBuffer) }
   def tablist
     tab_class = @compact ? COMPACT_TAB : DEFAULT_TAB
     list_class =
@@ -94,6 +95,14 @@ class MarkdownEditorComponent < ApplicationComponent
     end
   end
 
+  sig do
+    params(
+      name: String,
+      label: String,
+      selected: T::Boolean,
+      tab_class: String
+    ).returns(ActiveSupport::SafeBuffer)
+  end
   def tab(name, label, selected, tab_class)
     content_tag(
       :button,

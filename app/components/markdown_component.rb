@@ -1,23 +1,33 @@
-# typed: true
+# typed: strict
 
 class MarkdownComponent < ApplicationComponent
-  OPTIONS = {
-    render: {unsafe: false},
-    extension: {
-      table: true,
-      tasklist: true,
-      strikethrough: true,
-      autolink: true,
-      tagfilter: true
-    }
-  }.freeze
-  SANITIZER = Rails::HTML5::SafeListSanitizer
-  ALLOWED_TAGS =
+  OPTIONS = T.let(
+    {
+      render: {unsafe: false},
+      extension: {
+        table: true,
+        tasklist: true,
+        strikethrough: true,
+        autolink: true,
+        tagfilter: true
+      }
+    }.freeze,
+    T::Hash[Symbol, T::Hash[Symbol, T::Boolean]]
+  )
+  SANITIZER = T.let(
+    Rails::HTML5::SafeListSanitizer,
+    T.class_of(Rails::HTML5::SafeListSanitizer)
+  )
+  ALLOWED_TAGS = T.let(
     (SANITIZER.allowed_tags.to_a + %w[table thead tbody tr th td input])
-      .freeze
-  ALLOWED_ATTRIBUTES =
+      .freeze,
+    T::Array[String]
+  )
+  ALLOWED_ATTRIBUTES = T.let(
     (SANITIZER.allowed_attributes.to_a + %w[type checked disabled align])
-      .freeze
+      .freeze,
+    T::Array[String]
+  )
 
   erb_template <<~ERB
     <div class="prose prose-gray max-w-none">

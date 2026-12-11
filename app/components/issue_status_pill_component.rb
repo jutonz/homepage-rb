@@ -1,14 +1,17 @@
-# typed: true
+# typed: strict
 
 class IssueStatusPillComponent < ApplicationComponent
-  STATUS_COLORS = {
-    "backlog" => :gray,
-    "ready" => :blue,
-    "in_progress" => :purple,
-    "in_review" => :teal,
-    "done" => :green,
-    "cancelled" => :red
-  }.freeze
+  STATUS_COLORS = T.let(
+    {
+      "backlog" => :gray,
+      "ready" => :blue,
+      "in_progress" => :purple,
+      "in_review" => :teal,
+      "done" => :green,
+      "cancelled" => :red
+    }.freeze,
+    T::Hash[String, Symbol]
+  )
 
   erb_template <<~ERB
     <%= render(PillComponent.new(
