@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class CommentComponent < ApplicationComponent
@@ -89,18 +89,22 @@ module Issues
       </li>
     ERB
 
+    sig { params(comment: Issues::Comment).returns(String) }
     def self.item_id(comment)
       "#{ActionView::RecordIdentifier.dom_id(comment)}_item"
     end
 
+    sig { params(comment: Issues::Comment).void }
     def initialize(comment:)
-      @comment = comment
+      @comment = T.let(comment, Issues::Comment)
     end
 
     private
 
-    def author = @comment.issue.user.email
+    sig { returns(String) }
+    def author = T.must(T.must(@comment.issue).user).email
 
+    sig { returns(String) }
     def menu_id = "#{helpers.dom_id(@comment)}_actions"
   end
 end

@@ -1,5 +1,0 @@
-app/components/issues/activity_entry_component.rb
-app/components/issues/board_component.rb
-app/components/issues/comment_component.rb
-app/components/issues/comment_form_component.rb
-app/components/issues/timeline_component.rb

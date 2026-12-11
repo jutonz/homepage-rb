@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class ActivityEntryComponent < ApplicationComponent
@@ -82,16 +82,19 @@ module Issues
       </li>
     ERB
 
+    sig { params(entry: Issues::ActivityEntry).void }
     def initialize(entry:)
-      @entry = entry
+      @entry = T.let(entry, Issues::ActivityEntry)
     end
 
     private
 
+    sig { returns(T.noreturn) }
     def raise_missing_icon
       raise(ArgumentError, "No icon for kind #{@entry.kind}")
     end
 
+    sig { returns(T.any(String, ActiveSupport::SafeBuffer)) }
     def sentence
       case @entry.kind
       when "status_changed"
@@ -105,6 +108,7 @@ module Issues
       end
     end
 
+    sig { returns(ActiveSupport::SafeBuffer) }
     def pr_url_sentence
       from = @entry.from_value
       to = @entry.to_value
@@ -119,6 +123,7 @@ module Issues
       end
     end
 
+    sig { returns(String) }
     def parent_sentence
       from = @entry.from_value
       to = @entry.to_value
@@ -131,6 +136,7 @@ module Issues
       end
     end
 
+    sig { returns(ActiveSupport::SafeBuffer) }
     def link_sentence
       verb = (@entry.kind == "link_added") ? "Added" : "Removed"
       safe_join([
@@ -138,6 +144,7 @@ module Issues
       ])
     end
 
+    sig { returns(T.nilable(T.any(String, ActiveSupport::SafeBuffer))) }
     def other_issue_label
       identifier = @entry.other_issue_identifier
       other_id = @entry.other_issue_id
@@ -150,6 +157,7 @@ module Issues
       )
     end
 
+    sig { params(url: T.nilable(String)).returns(ActiveSupport::SafeBuffer) }
     def url_link(url)
       link_to(
         url,
