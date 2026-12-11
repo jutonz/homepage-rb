@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class TimelineComponent < ApplicationComponent
@@ -24,9 +24,15 @@ module Issues
       </section>
     ERB
 
+    sig { params(issue: Issue, comment: T.nilable(Issues::Comment)).void }
     def initialize(issue:, comment: nil)
-      @items = Issues::TimelineQuery.call(issue:)
-      @comment = comment || Issues::Comment.new(issue:)
+      @items = T.let(
+        Issues::TimelineQuery.call(issue:),
+        T::Array[Issues::TimelineQuery::Item]
+      )
+      @comment = T.let(
+        comment || Issues::Comment.new(issue:), Issues::Comment
+      )
     end
   end
 end

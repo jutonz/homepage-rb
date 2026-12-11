@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class BoardComponent < ApplicationComponent
@@ -73,11 +73,14 @@ module Issues
 
     sig { params(issues: T::Enumerable[Issue]).void }
     def initialize(issues:)
-      @issues = issues
+      @issues = T.let(issues, T::Enumerable[Issue])
     end
 
     private
 
+    sig do
+      returns(T::Array[[T.any(String, Symbol), String, T::Array[Issue]]])
+    end
     def columns
       by_status = @issues.group_by(&:status)
       Issue.statuses.map do |status, label|

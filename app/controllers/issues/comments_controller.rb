@@ -67,7 +67,7 @@ module Issues
           render(
             turbo_stream: turbo_stream.replace(
               Issues::TimelineComponent::ID,
-              Issues::TimelineComponent.new(issue: comment.issue)
+              Issues::TimelineComponent.new(issue: T.must(comment.issue))
             )
           )
         end

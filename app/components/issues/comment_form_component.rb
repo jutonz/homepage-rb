@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class CommentFormComponent < ApplicationComponent
@@ -23,12 +23,14 @@ module Issues
       <% end %>
     ERB
 
+    sig { params(comment: Issues::Comment).void }
     def initialize(comment:)
-      @comment = comment
+      @comment = T.let(comment, Issues::Comment)
     end
 
     private
 
+    sig { returns(ActiveSupport::SafeBuffer) }
     def form
       helpers.simple_form_for(
         [@comment.issue, @comment],
@@ -50,10 +52,12 @@ module Issues
       end
     end
 
+    sig { returns(T.nilable(String)) }
     def placeholder
       "Leave a comment…" unless @comment.persisted?
     end
 
+    sig { returns(T.nilable(ActiveSupport::SafeBuffer)) }
     def errors
       messages = @comment.errors.full_messages
       return if messages.empty?
@@ -63,10 +67,12 @@ module Issues
       )
     end
 
+    sig { params(form: T.untyped).returns(ActiveSupport::SafeBuffer) }
     def actions(form)
       @comment.persisted? ? edit_actions(form) : submit_arrow
     end
 
+    sig { returns(ActiveSupport::SafeBuffer) }
     def submit_arrow
       tag.button(
         type: "submit",
@@ -85,6 +91,7 @@ module Issues
       end
     end
 
+    sig { params(form: T.untyped).returns(ActiveSupport::SafeBuffer) }
     def edit_actions(form)
       tag.div(class: "flex items-center gap-3") do
         safe_join([
@@ -98,6 +105,7 @@ module Issues
       end
     end
 
+    sig { returns(String) }
     def editor_id
       "#{helpers.dom_id(@comment)}_body"
     end
