@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class LinksComponent < ApplicationComponent
@@ -53,9 +53,13 @@ module Issues
       </section>
     ERB
 
+    sig { params(issue: Issue).void }
     def initialize(issue:)
-      @issue = issue
-      @results = Issues::LinksQuery.call(issue:)
+      @issue = T.let(issue, Issue)
+      @results = T.let(
+        Issues::LinksQuery.call(issue:),
+        T::Array[Issues::LinksQuery::Result]
+      )
     end
   end
 end

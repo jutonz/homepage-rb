@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class LinkRowComponent < ApplicationComponent
@@ -26,9 +26,10 @@ module Issues
       </li>
     ERB
 
+    sig { params(issue: Issue, result: Issues::LinksQuery::Result).void }
     def initialize(issue:, result:)
-      @issue = issue
-      @result = result
+      @issue = T.let(issue, Issue)
+      @result = T.let(result, Issues::LinksQuery::Result)
     end
   end
 end

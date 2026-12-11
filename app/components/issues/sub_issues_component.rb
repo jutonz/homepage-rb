@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class SubIssuesComponent < ApplicationComponent
@@ -23,10 +23,15 @@ module Issues
       </section>
     ERB
 
+    sig { params(issue: Issue).void }
     def initialize(issue:)
-      @sub_issues = issue.sub_issues.includes(:project).order(:number).to_a
+      @sub_issues = T.let(
+        issue.sub_issues.includes(:project).order(:number).to_a,
+        T::Array[Issue]
+      )
     end
 
+    sig { returns(T::Boolean) }
     def render?
       @sub_issues.any?
     end
