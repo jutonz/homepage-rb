@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   class SimilarImagesComponent < ApplicationComponent
@@ -45,12 +45,14 @@ module Galleries
     def initialize(image:, scope:, title: "Similar Images", page: 1)
       @title = title
       @image = image
-      @similar_images =
+      @similar_images = T.let(
         scope
           .includes(:gallery)
           .includes(file_attachment: :blob)
           .page(page)
-          .per(PER_PAGE)
+          .per(PER_PAGE),
+        ActiveRecord::Relation
+      )
     end
   end
 end

@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   module TagSearches
@@ -59,7 +59,7 @@ module Galleries
       def initialize(tag:, image:, related_tags:)
         @tag = tag
         @image = image
-        @gallery = image.gallery
+        @gallery = T.let(image.gallery, T.nilable(Gallery))
         @related_tags = related_tags
       end
     end

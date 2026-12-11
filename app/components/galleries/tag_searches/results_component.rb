@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Galleries
   module TagSearches
@@ -58,8 +58,9 @@ module Galleries
         turbo_frame_tag: "tag-search-results"
       )
         @tag_search = tag_search
-        @gallery = tag_search.gallery
-        @image = tag_search.image
+        @gallery = T.let(tag_search.gallery, Gallery)
+        @image =
+          T.let(tag_search.image, T.nilable(Galleries::Image))
         @mode = mode
         @_turbo_frame_tag = turbo_frame_tag
       end
