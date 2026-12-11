@@ -17,5 +17,3 @@ app/components/issues/properties_panel_component.rb
 app/components/issues/status_menu_component.rb
 app/components/issues/sub_issues_component.rb
 app/components/issues/timeline_component.rb
-app/controllers/galleries/images/books_controller.rb
-app/controllers/todo/tasks/occurrences_controller.rb
