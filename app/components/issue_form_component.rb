@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class IssueFormComponent < ApplicationComponent
   erb_template <<~ERB
