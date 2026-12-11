@@ -19,6 +19,18 @@ RSpec.describe Galleries::BulkUploadsController do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it "renders the upload form with the tag search" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+
+      get(new_gallery_bulk_upload_path(gallery))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(gallery.name)
+      expect(response.body).to include("Tags to apply")
+    end
   end
 
   describe "create" do
