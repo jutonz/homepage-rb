@@ -1,0 +1,29 @@
+name: "hprb CLI re-run"
+on:
+  workflow_run:
+    workflows: ["hprb CLI"]
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  rerun:
+    # The loop below re-runs and watches every later attempt itself, so
+    # this job acts only on the first attempt. GitHub does not document
+    # whether a re-run that GITHUB_TOKEN starts sends workflow_run again.
+    if: >-
+      github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+      - name: Re-run the macOS job when GitHub assigned it no runner
+        run: cli/bin/rerun-unassigned "$GITHUB_REPOSITORY" "$RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}

@@ -4,14 +4,25 @@ set -eu
 cd "$(dirname "$0")/.."
 : "${SPINEL_PREFIX:?set SPINEL_PREFIX to a Spinel install}"
 SPINEL="$SPINEL_PREFIX/bin/spinel"
-OPENSSL="$(brew --prefix openssl@3)/lib"
 ENTRY="${1:-exe/hprb.rb}"
 OUT="${2:-build/hprb}"
 NAME="$(basename "$OUT")"
 mkdir -p build
+LDD_ALLOWED='^[[:space:]]*(linux-vdso\.so\.1|/lib/ld-linux[^ ]*'
+LDD_ALLOWED="$LDD_ALLOWED|lib[cm]\.so\.6) "
+
+static_archive() {
+  case "$(uname -s)" in
+    Darwin) echo "$(brew --prefix openssl@3)/lib/$1" ;;
+    *) cc -print-file-name="$1" ;;
+  esac
+}
 
 "$SPINEL" "$ENTRY" --print-build > "build/$NAME.plan.txt"
 "$SPINEL" "$ENTRY" -c -o "build/$NAME.c" --force
+
+SSL="$(static_archive libssl.a)"
+CRYPTO="$(static_archive libcrypto.a)"
 
 set --
 while read -r kind value; do
@@ -21,8 +32,8 @@ while read -r kind value; do
     link|runtime) set -- "$@" "$value" ;;
     lib)
       case "$value" in
-        -lssl) set -- "$@" "$OPENSSL/libssl.a" ;;
-        -lcrypto) set -- "$@" "$OPENSSL/libcrypto.a" ;;
+        -lssl) set -- "$@" "$SSL" ;;
+        -lcrypto) set -- "$@" "$CRYPTO" ;;
         -L*) ;;
         *) set -- "$@" "$value" ;;
       esac
@@ -30,12 +41,21 @@ while read -r kind value; do
   esac
 done < "build/$NAME.plan.txt"
 
-cc -O2 "$@" "build/$NAME.c" -Wl,-dead_strip -o "$OUT"
-
-extra="$(otool -L "$OUT" | tail -n +2 |
-  grep -v /usr/lib/libSystem.B.dylib || true)"
+case "$(uname -s)" in
+  Darwin)
+    cc -O2 "build/$NAME.c" "$@" -Wl,-dead_strip -o "$OUT"
+    extra="$(otool -L "$OUT" | tail -n +2 |
+      grep -v /usr/lib/libSystem.B.dylib || true)"
+    allowed="libSystem"
+    ;;
+  *)
+    cc -O2 "build/$NAME.c" "$@" -Wl,--gc-sections -o "$OUT"
+    extra="$(ldd "$OUT" | grep -Ev "$LDD_ALLOWED" || true)"
+    allowed="the C runtime"
+    ;;
+esac
 if [ -n "$extra" ]; then
-  echo "hprb links more than libSystem:" >&2
+  echo "hprb links more than $allowed:" >&2
   echo "$extra" >&2
   exit 1
 fi
