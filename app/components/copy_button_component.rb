@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 class CopyButtonComponent < ApplicationComponent
   RESET_DELAY_MS = 2000
