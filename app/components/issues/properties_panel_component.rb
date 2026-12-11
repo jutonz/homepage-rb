@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Issues
   class PropertiesPanelComponent < ApplicationComponent

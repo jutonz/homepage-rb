@@ -1,14 +1,20 @@
-# typed: true
+# typed: strict
 
 module Issues
   class StatusMenuComponent < ApplicationComponent
-    ROW_CLASS = "
-      flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left
-      text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100
-      focus:outline-none
-    ".squish
+    ROW_CLASS = T.let(
+      "
+        flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left
+        text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100
+        focus:outline-none
+      ".squish,
+      String
+    )
 
-    KEY_CLASS = "w-4 text-center font-sans text-xs text-gray-400"
+    KEY_CLASS = T.let(
+      "w-4 text-center font-sans text-xs text-gray-400",
+      String
+    )
 
     erb_template <<~ERB
       <button
@@ -84,10 +90,12 @@ module Issues
       </div>
     ERB
 
+    sig { params(issue: Issue).returns(String) }
     def self.trigger_id(issue)
       "#{ActionView::RecordIdentifier.dom_id(issue)}_status_trigger"
     end
 
+    sig { params(issue: Issue).returns(String) }
     def self.menu_id(issue)
       "#{ActionView::RecordIdentifier.dom_id(issue)}_status_menu"
     end
@@ -99,8 +107,17 @@ module Issues
 
     private
 
+    sig { returns(String) }
     def menu_id = self.class.menu_id(@issue)
 
+    sig do
+      params(
+        key: String,
+        label: String,
+        index: Integer,
+        current: T::Boolean
+      ).returns(ActiveSupport::SafeBuffer)
+    end
     def row(key, label, index, current:)
       safe_join([
         render(IssueStatusIconComponent.new(status: key)),
@@ -110,6 +127,7 @@ module Issues
       ].compact)
     end
 
+    sig { returns(ActiveSupport::SafeBuffer) }
     def check
       tag.svg(
         viewBox: "0 0 20 20",

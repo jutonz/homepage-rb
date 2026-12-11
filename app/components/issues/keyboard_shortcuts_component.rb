@@ -1,33 +1,44 @@
-# typed: true
+# typed: strict
 
 module Issues
   class KeyboardShortcutsComponent < ApplicationComponent
-    SHORTCUTS = [
-      ["⌘K or Ctrl K", "Open the command palette"],
-      ["C", "Create an Issue"],
-      ["S", "Change status"],
-      ["G then I", "Go to Issues"],
-      ["G then P", "Go to Projects"],
-      ["O then I", "Open an Issue"]
-    ].freeze
+    Shortcut = T.type_alias { [String, String] }
 
-    NAVIGATION_SHORTCUTS = {
-      :board => [
-        ["J", "Focus the next Issue"],
-        ["K", "Focus the previous Issue"],
-        ["H", "Focus the Issue in the previous column"],
-        ["L", "Focus the Issue in the next column"],
-        ["Enter", "Open the focused Issue"]
-      ],
-      :projects => [
-        ["J", "Focus the next Project"],
-        ["K", "Focus the previous Project"],
-        ["Enter", "Open the focused Project"]
-      ],
-      nil => []
-    }.freeze
+    SHORTCUTS = T.let(
+      [
+        ["⌘K or Ctrl K", "Open the command palette"],
+        ["C", "Create an Issue"],
+        ["S", "Change status"],
+        ["G then I", "Go to Issues"],
+        ["G then P", "Go to Projects"],
+        ["O then I", "Open an Issue"]
+      ].freeze,
+      T::Array[Shortcut]
+    )
 
-    HELP_SHORTCUT = ["?", "Show keyboard shortcuts"].freeze
+    NAVIGATION_SHORTCUTS = T.let(
+      {
+        :board => [
+          ["J", "Focus the next Issue"],
+          ["K", "Focus the previous Issue"],
+          ["H", "Focus the Issue in the previous column"],
+          ["L", "Focus the Issue in the next column"],
+          ["Enter", "Open the focused Issue"]
+        ],
+        :projects => [
+          ["J", "Focus the next Project"],
+          ["K", "Focus the previous Project"],
+          ["Enter", "Open the focused Project"]
+        ],
+        nil => []
+      }.freeze,
+      T::Hash[T.nilable(Symbol), T::Array[Shortcut]]
+    )
+
+    HELP_SHORTCUT = T.let(
+      ["?", "Show keyboard shortcuts"].freeze,
+      Shortcut
+    )
 
     erb_template <<~ERB
       <div
@@ -201,37 +212,58 @@ module Issues
 
     PALETTE_ID = "command_palette"
 
+    sig do
+      params(
+        project: T.nilable(Issues::Project),
+        status_menu_trigger_id: T.nilable(String),
+        navigation: T.nilable(Symbol),
+        issue: T.nilable(Issue)
+      ).void
+    end
     def initialize(
       project:, status_menu_trigger_id: nil, navigation: nil, issue: nil
     )
       @issue = issue
-      @project = project if project&.persisted?
-      @navigation_shortcuts = NAVIGATION_SHORTCUTS.fetch(navigation)
+      @project = T.let(
+        (project if project&.persisted?),
+        T.nilable(Issues::Project)
+      )
+      @navigation_shortcuts = T.let(
+        NAVIGATION_SHORTCUTS.fetch(navigation),
+        T::Array[Shortcut]
+      )
       @status_menu_trigger_id = status_menu_trigger_id
     end
 
     private
 
+    sig { returns(T.nilable(String)) }
     def new_issue_url
       helpers.new_project_issue_path(@project) if @project
     end
 
+    sig { returns(String) }
     def issues_url
       @project ? helpers.project_path(@project) : helpers.projects_path
     end
 
+    sig { returns(T.nilable(String)) }
     def parent_search_url
       helpers.issue_parent_search_path(@issue) if @issue
     end
 
+    sig { returns(String) }
     def parent_action_label
-      @issue.parent_id ? "Change parent" : "Add parent"
+      parent_id = T.must(@issue).parent_id
+      parent_id ? "Change parent" : "Add parent"
     end
 
+    sig { returns(String) }
     def projects_url
       helpers.projects_path
     end
 
+    sig { returns(T::Array[Shortcut]) }
     def shortcuts
       general = SHORTCUTS.reject do |(keys)|
         (keys == "C" && !@project) || (keys == "S" && !@status_menu_trigger_id)
@@ -239,6 +271,7 @@ module Issues
       general + @navigation_shortcuts + [HELP_SHORTCUT]
     end
 
+    sig { returns(T::Array[T::Array[T.nilable(String)]]) }
     def actions
       [
         (["Create Issue", new_issue_url, "C"] if @project),
