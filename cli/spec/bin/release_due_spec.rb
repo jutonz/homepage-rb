@@ -1,8 +1,10 @@
 require "fileutils"
-require "open3"
 require "tmpdir"
+require_relative "../support/unbundled_process"
 
 RSpec.describe "cli/bin/release-due" do
+  include UnbundledProcess
+
   def script
     File.expand_path("../../bin/release-due", __dir__)
   end
@@ -24,8 +26,8 @@ RSpec.describe "cli/bin/release-due" do
         *) exit 3 ;;
       esac
     SH
-    env = {"PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}"}
-    Open3.capture3(env, script, *(args || [binary, "origin"]))
+    env = {"PATH" => unbundled_path(File.join(dir, "shims"))}
+    capture_unbundled(env, script, *(args || [binary, "origin"]))
   end
 
   it "reports a release as due when the remote has no release tag" do

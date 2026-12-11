@@ -1,12 +1,13 @@
 require "fileutils"
 require "json"
-require "open3"
 require "timeout"
 require "tmpdir"
 require_relative "../support/script_files"
+require_relative "../support/unbundled_process"
 
 RSpec.describe "cli/bin/rerun-unassigned" do
   include ScriptFiles
+  include UnbundledProcess
 
   def script
     File.expand_path("../../bin/rerun-unassigned", __dir__)
@@ -68,7 +69,7 @@ RSpec.describe "cli/bin/rerun-unassigned" do
   end
 
   def run_script(env, *args)
-    Open3.popen3(env, script, *args) do |stdin, stdout, stderr, waiter|
+    popen_unbundled(env, script, *args) do |stdin, stdout, stderr, waiter|
       stdin.close
       out = Thread.new { stdout.read }
       err = Thread.new { stderr.read }
@@ -83,7 +84,7 @@ RSpec.describe "cli/bin/rerun-unassigned" do
   def rerun(dir, *args, rerun_fails: false)
     install_gh(dir)
     env = {
-      "PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}",
+      "PATH" => unbundled_path(File.join(dir, "shims")),
       "GH_LOG" => File.join(dir, "gh.log"),
       "GH_DATA" => File.join(dir, "data"),
       "RERUN_POLL_SECONDS" => "0",
