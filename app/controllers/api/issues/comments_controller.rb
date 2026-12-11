@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Api
   module Issues
@@ -10,6 +10,7 @@ module Api
         render(json: {error: "Issue not found"}, status: :not_found)
       end
 
+      sig { void }
       def index
         issue = authorize(find_issue, :show?)
         comments = ::Issues::Comment.where(issue:).order(:created_at, :id)
@@ -17,6 +18,7 @@ module Api
         render(json: {comments: comments.map { entry(it) }})
       end
 
+      sig { void }
       def create
         issue = authorize(find_issue, :update?)
         comment = ::Issues::Comment.new(
@@ -37,6 +39,7 @@ module Api
 
       private
 
+      sig { returns(Issue) }
       def find_issue
         ::Issues::IdentifierQuery.call(
           issues: IssuePolicy.scope_for(current_user),
@@ -44,6 +47,10 @@ module Api
         )
       end
 
+      sig do
+        params(comment: ::Issues::Comment)
+          .returns(T::Hash[Symbol, T.untyped])
+      end
       def entry(comment)
         {
           id: comment.id,

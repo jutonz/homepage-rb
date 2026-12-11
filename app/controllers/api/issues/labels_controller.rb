@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Api
   module Issues
@@ -6,12 +6,14 @@ module Api
       before_action :ensure_authenticated!
       after_action :verify_authorized
 
+      sig { void }
       def index
         authorize(::Issues::Label)
         labels = ::Issues::LabelPolicy.scope_for(current_user).in_name_order
         render(json: {labels: labels.map { |label| entry(label) }})
       end
 
+      sig { void }
       def create
         label = authorize(current_user.issues_labels.new(name: name_param))
 
@@ -27,11 +29,13 @@ module Api
 
       private
 
+      sig { returns(T.nilable(String)) }
       def name_param
         value = params[:name]
         value if value.is_a?(String)
       end
 
+      sig { params(label: ::Issues::Label).returns(T::Hash[Symbol, T.untyped]) }
       def entry(label)
         {name: label.name}
       end

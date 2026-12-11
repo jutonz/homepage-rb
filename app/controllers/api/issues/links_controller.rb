@@ -1,4 +1,4 @@
-# typed: true
+# typed: strict
 
 module Api
   module Issues
@@ -10,6 +10,7 @@ module Api
         render(json: {error: "Issue not found"}, status: :not_found)
       end
 
+      sig { void }
       def show
         issue = authorize(find_issue, :show?)
         results = ::Issues::LinksQuery.call(issue:)
@@ -21,6 +22,7 @@ module Api
         render(json: {links:})
       end
 
+      sig { void }
       def create
         issue = authorize(find_issue, :update?)
         form = link_form(issue)
@@ -28,7 +30,7 @@ module Api
         if form.save
           render(
             json: {link: LinkEntry.call(
-              type: form.type, other_issue: form.other_issue
+              type: T.must(form.type), other_issue: T.must(form.other_issue)
             )},
             status: :created
           )
@@ -37,6 +39,7 @@ module Api
         end
       end
 
+      sig { void }
       def destroy
         issue = authorize(find_issue, :update?)
         form = link_form(issue)
@@ -55,16 +58,19 @@ module Api
 
       private
 
+      sig { returns(ActiveRecord::Relation) }
       def issues
         IssuePolicy.scope_for(current_user)
       end
 
+      sig { returns(Issue) }
       def find_issue
         ::Issues::IdentifierQuery.call(
           issues:, identifier: params[:issue_identifier]
         )
       end
 
+      sig { returns(T.nilable(Issue)) }
       def other_issue
         ::Issues::IdentifierQuery.call(
           issues:, identifier: params[:issue].to_s
@@ -73,6 +79,7 @@ module Api
         nil
       end
 
+      sig { params(issue: Issue).returns(::Issues::LinkForm) }
       def link_form(issue)
         ::Issues::LinkForm.new(
           issue:,
@@ -82,10 +89,12 @@ module Api
         )
       end
 
+      sig { returns(::Issues::ActivityRecorder) }
       def activity_recorder
         ::Issues::ActivityRecorder.new(token: current_api_token)
       end
 
+      sig { params(form: ::Issues::LinkForm).void }
       def render_errors(form)
         render(
           json: {errors: form.errors.full_messages},
