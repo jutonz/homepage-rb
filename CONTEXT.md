@@ -256,6 +256,11 @@ asks for them.
 *Avoid*: "filter" alone; "palette search", which names the Cmd+K
 lookup; "Tag search", which finds tags.
 
+**Recent Issues** — the user's open Issues, most recently changed
+first. A new Comment does not count as a change.
+
+*Avoid*: "touched", "recently viewed".
+
 **Board** — the view of one Project's Issues, with one column for each
 Issue status, in Issue status order. A Board shows every Issue of the
 Project, open and closed, in the order the user sets for the Project.

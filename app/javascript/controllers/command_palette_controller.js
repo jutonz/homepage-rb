@@ -51,14 +51,14 @@ export default class extends BaseController {
 
   search() {
     clearTimeout(this.pending)
+    // Removing src cancels only a reply that has not arrived. Turbo still
+    // renders one that has, so dropStaleRender skips it.
+    this.frame.removeAttribute("src")
     this.frame.innerHTML = ""
     if (this.parentMode) {
       const blank = this.queryTarget.value.trim() === ""
       this.parentHintTarget.hidden = !blank
-      if (blank) {
-        this.frame.removeAttribute("src")
-        return
-      }
+      if (blank) return
     } else {
       this.filterActions()
     }
@@ -71,6 +71,13 @@ export default class extends BaseController {
     const url = new URL(base, window.location.origin)
     url.searchParams.set("query", this.queryTarget.value)
     this.frame.src = url.toString()
+  }
+
+  dropStaleRender(event) {
+    const { render } = event.detail
+    event.detail.render = (frame, newFrame) => {
+      if (frame.hasAttribute("src")) render(frame, newFrame)
+    }
   }
 
   filterActions() {

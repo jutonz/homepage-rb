@@ -9,16 +9,86 @@ RSpec.describe Issues::OpenIssueSearchQuery do
     ).to_a
   end
 
-  it "returns no Issues for a blank query, nil or only spaces" do
+  it "lists open Issues for a blank query, nil or only spaces" do
     user = create(:user)
-    create(:issue, user:, title: "Anything")
+    older = create(:issue, user:, updated_at: 2.hours.ago)
+    newer = create(:issue, user:, updated_at: 1.hour.ago)
 
-    results = [
-      call(user, ""), call(user, "   "), call(user, nil),
-      call(user, "anything")
-    ]
+    results = [call(user, ""), call(user, "   "), call(user, nil)]
 
-    expect(results.map(&:size)).to eq([0, 0, 0, 1])
+    expect(results).to eq([[newer, older]] * 3)
+  end
+
+  it "lists Issues from every Project, whatever their open status" do
+    user = create(:user)
+    infra = create(:issues_project, user:, key: "INFRA")
+    home = create(:issues_project, user:, key: "HOME")
+    statuses = %i[backlog ready in_progress in_review]
+    issues = statuses.each_with_index.map do |status, index|
+      project = index.even? ? infra : home
+      create(
+        :issue, user:, project:, status:, updated_at: (index + 1).hours.ago
+      )
+    end
+
+    expect(call(user, "")).to eq(issues)
+  end
+
+  it "breaks an updated_at tie with the newest id first" do
+    user = create(:user)
+    tie_time = 2.hours.ago
+    oldest = create(:issue, user:, updated_at: 3.hours.ago)
+    first = create(:issue, user:, updated_at: tie_time)
+    second = create(:issue, user:, updated_at: tie_time)
+    newest = create(:issue, user:, updated_at: 1.hour.ago)
+
+    expect(call(user, "")).to eq([newest, second, first, oldest])
+  end
+
+  it "lists at most 8 open Issues and drops the oldest" do
+    user = create(:user)
+    create_list(:issue, 7, user:, updated_at: 1.day.ago)
+    seven = call(user, "").size
+    create(:issue, user:, updated_at: 1.day.ago)
+    eight = call(user, "").size
+    oldest = create(:issue, user:, updated_at: 5.days.ago)
+
+    nine = call(user, "")
+
+    expect([seven, eight, nine.size]).to eq([7, 8, 8])
+    expect(nine).not_to include(oldest)
+  end
+
+  it "leaves out closed and foreign Issues however new" do
+    user = create(:user)
+    open = create(:issue, user:, updated_at: 1.day.ago)
+    create(:issue, user:, status: :done, updated_at: 1.minute.ago)
+    create(:issue, user:, status: :cancelled, updated_at: 1.minute.ago)
+    create(:issue, updated_at: 1.minute.ago)
+
+    expect(call(user, "")).to eq([open])
+  end
+
+  it "moves an Issue to the top after an edit, not after a Comment" do
+    user = create(:user)
+    old = create(:issue, user:, updated_at: 3.days.ago)
+    mid = create(:issue, user:, updated_at: 2.days.ago)
+    newer = create(:issue, user:, updated_at: 1.day.ago)
+    create(:issues_comment, issue: old)
+    create(:issues_activity_entry, issue: old)
+    before = call(user, "")
+
+    old.update!(title: "Edited")
+    after_title = call(user, "")
+    mid.update!(description: "Edited")
+    after_description = call(user, "")
+    newer.update!(status: :ready)
+    after_status = call(user, "")
+
+    expect(before).to eq([newer, mid, old])
+    expect(after_title).to eq([old, newer, mid])
+    expect(after_description).to eq([mid, old, newer])
+    expect(after_status).to eq([newer, mid, old])
   end
 
   it "matches title, description and identifier ignoring case" do
