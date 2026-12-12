@@ -210,6 +210,26 @@ RSpec.describe "Issue Board", type: :system do
     expect(data[:bystander].reload.position).to eq(0)
   end
 
+  it "moves and opens a card that has Labels", :js do
+    user = create(:user)
+    project = create(:issues_project, user:, key: "B")
+    tagged = create(:issue, user:, project:, title: "Tagged")
+    label = create(:issues_label, user:, name: "Bug")
+    create(:issues_issue_label, issue: tagged, label:)
+    login_as(user)
+    open_board(project)
+
+    drag_into("ready", "Tagged")
+
+    expect(settled("ready") { tagged.reload.status }).to eq("ready")
+    expect(page).to have_css(
+      "#{column("ready")} #{card("Tagged")} ul[aria-label='Labels'] li",
+      text: "Bug"
+    )
+    find(card("Tagged")).click
+    expect(page).to have_current_path(issue_path(tagged))
+  end
+
   it "opens the Issue on the first click after a drag that ends where it began",
     :js do
     data = seed

@@ -47,7 +47,7 @@ module Issues
       @issues = T.let(
         IssuePolicy.scope_for(current_user)
           .where(project: @project)
-          .includes(:project)
+          .preload(:project, :labels)
           .order(:position),
         T.nilable(T.all(ActiveRecord::Relation, T::Enumerable[Issue]))
       )

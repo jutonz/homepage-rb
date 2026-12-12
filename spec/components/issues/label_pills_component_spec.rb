@@ -14,6 +14,30 @@ RSpec.describe Issues::LabelPillsComponent, type: :component do
     expect(page).to have_css("li span.bg-gray-100", count: 2)
   end
 
+  it "renders the small size as a tight, capped list of small pills" do
+    labels = [build_stubbed(:issues_label, name: "Bug")]
+
+    render_inline(described_class.new(labels:, size: :small))
+
+    list = page.find("ul[aria-label='Labels']")
+    expect(list[:class].split).to include("gap-1", "mt-2")
+    expect(list[:class].split).not_to include("gap-2")
+    expect(list.find("li")[:class].split).to include("max-w-full")
+    expect(list).to have_css("li span.text-xs.px-2.py-0\\.5", text: "Bug")
+  end
+
+  it "renders the medium size with an 8px gap and no top margin" do
+    labels = [build_stubbed(:issues_label, name: "Bug")]
+
+    render_inline(described_class.new(labels:))
+
+    list = page.find("ul[aria-label='Labels']")
+    expect(list[:class].split).to include("gap-2")
+    expect(list[:class].split).not_to include("mt-2", "gap-1")
+    expect(list).to have_css("li span.text-sm.px-3.py-1", text: "Bug")
+    expect(list).not_to have_css("span.truncate")
+  end
+
   it "renders nothing without labels" do
     render_inline(described_class.new(labels: []))
 

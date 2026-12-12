@@ -338,6 +338,28 @@ RSpec.describe Issues::ProjectsController do
       expect(issue_rows.size).to eq(3)
     end
 
+    it "shows each card's Labels in name order, ignoring case" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      labels = %w[c A b].map { create(:issues_label, user:, name: it) }
+      first, second = create_pair(:issue, user:, project:)
+      plain = create(:issue, user:, project:)
+      [first, second].each do |issue|
+        labels.each { create(:issues_issue_label, issue:, label: it) }
+      end
+      login_as(user)
+
+      get(project_path(project))
+
+      lists = [first, second].map do |issue|
+        page.all("[data-issue-id='#{issue.id}'] ul[aria-label='Labels'] li")
+          .map { it.text.squish }
+      end
+      expect(lists).to eq([%w[A b c], %w[A b c]])
+      expect(page).to have_css("ul[aria-label='Labels']", count: 2)
+      expect(page.find("[data-issue-id='#{plain.id}']")).not_to have_css("ul")
+    end
+
     it "shows every issue of a status with no pagination" do
       user = create(:user)
       project = create(:issues_project, user:, key: "P1")
