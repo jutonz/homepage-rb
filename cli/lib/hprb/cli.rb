@@ -1,6 +1,7 @@
 require "io/console"
 require "json"
 require "optparse"
+require "sqlite3"
 require_relative "error"
 require_relative "version"
 require_relative "settings"
@@ -117,8 +118,21 @@ module Hprb
       when "issue" then issue(args)
       when "label" then label(args)
       when "project" then project(args)
+      when "sqlite-probe" then sqlite_probe(args)
       else raise(UsageError.new("unknown command: #{command}"))
       end
+    end
+
+    def sqlite_probe(args)
+      db = SQLite3::Database.new(args[0] || "probe.sqlite3")
+      db.execute("CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, v TEXT)")
+      db.transaction { db.execute("INSERT INTO t (v) VALUES (?)", ["x"]) }
+      count = db.get_first_value("SELECT count(*) FROM t")
+      @stdout.puts("rows=#{count} header=#{SQLite3::SQLITE_VERSION} " \
+        "loaded=#{SQLite3::SQLITE_LOADED_VERSION}")
+      db.execute("PRAGMA compile_options").each { |r| @stdout.puts(r[0]) }
+      db.close
+      0
     end
 
     def print_version
@@ -589,7 +603,7 @@ module Hprb
     def read_token
       line = if @stdin.tty?
         @stderr.print("API token: ")
-        value = @stdin.noecho { |io| io.gets }
+        value = @stdin.noecho { @stdin.gets }
         @stderr.puts("")
         value
       else

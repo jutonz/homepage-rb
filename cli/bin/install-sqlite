@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+
+PREFIX="${1:?usage: install-sqlite PREFIX}"
+case "$PREFIX" in
+  /*) ;;
+  *) PREFIX="$PWD/$PREFIX" ;;
+esac
+read -r ZIP SHA3 < "$(dirname "$0")/../.sqlite-version"
+SRC="$(mktemp -d)"
+trap 'rm -rf "${SRC:?}"' EXIT
+
+curl -fsSL -o "$SRC/sqlite.zip" "https://sqlite.org/$ZIP"
+# sqlite.org publishes SHA3-256, which macOS LibreSSL cannot compute.
+actual="$(ruby -ropenssl -e \
+  'puts OpenSSL::Digest.new("SHA3-256").file(ARGV[0]).hexdigest' \
+  "$SRC/sqlite.zip")"
+if [ "$actual" != "$SHA3" ]; then
+  echo "SQLite SHA3-256 mismatch: got $actual, want $SHA3" >&2
+  exit 1
+fi
+unzip -q -j "$SRC/sqlite.zip" -d "$SRC/amalgamation"
+
+mkdir -p "$PREFIX/include" "$PREFIX/lib/pkgconfig"
+cc -c -O2 \
+  -DSQLITE_ENABLE_COLUMN_METADATA \
+  -DSQLITE_OMIT_LOAD_EXTENSION \
+  -DSQLITE_DEFAULT_WAL_SYNCHRONOUS=1 \
+  -DSQLITE_USE_URI=1 \
+  "$SRC/amalgamation/sqlite3.c" -o "$SRC/sqlite3.o"
+rm -f "$PREFIX/lib/libsqlite3.a"
+ar rcs "$PREFIX/lib/libsqlite3.a" "$SRC/sqlite3.o"
+cp "$SRC/amalgamation/sqlite3.h" "$SRC/amalgamation/sqlite3ext.h" \
+  "$PREFIX/include/"
+version="$(sed -n 's/^#define SQLITE_VERSION *"\(.*\)"/\1/p' \
+  "$PREFIX/include/sqlite3.h")"
+cat > "$PREFIX/lib/pkgconfig/sqlite3.pc" <<PC
+prefix=$PREFIX
+Name: SQLite
+Description: SQL database engine
+Version: $version
+Libs: -L\${prefix}/lib -lsqlite3 -lm
+Cflags: -I\${prefix}/include
+PC

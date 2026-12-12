@@ -23,6 +23,7 @@ static_archive() {
 
 SSL="$(static_archive libssl.a)"
 CRYPTO="$(static_archive libcrypto.a)"
+SQLITE="$SPINEL_PREFIX/sqlite/lib/libsqlite3.a"
 
 set --
 while read -r kind value; do
@@ -34,6 +35,7 @@ while read -r kind value; do
       case "$value" in
         -lssl) set -- "$@" "$SSL" ;;
         -lcrypto) set -- "$@" "$CRYPTO" ;;
+        -lsqlite3) set -- "$@" "$SQLITE" ;;
         -L*) ;;
         *) set -- "$@" "$value" ;;
       esac

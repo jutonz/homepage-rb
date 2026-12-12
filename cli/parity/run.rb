@@ -70,6 +70,7 @@ end
 
 def spawn_env(home, kase, places)
   env = {"HOME" => home, "PATH" => ENV.fetch("PATH")}
+  env["GEM_PATH"] = ENV["GEM_PATH"] if ENV["GEM_PATH"]
   env["SSL_CERT_FILE"] = places["%CA%"] if kase[:trust]
   kase.fetch(:env, {}).each { |key, value| env[key] = fill(value, places) }
   kase.fetch(:unset, []).each { |key| env.delete(key) }

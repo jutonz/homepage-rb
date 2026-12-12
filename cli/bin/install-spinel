@@ -10,9 +10,24 @@ PIN="$(cat "$(dirname "$0")/../.spinel-version")"
 SRC="$(mktemp -d)"
 trap 'rm -rf "${SRC:?}"' EXIT
 
+"$(dirname "$0")/install-sqlite" "$PREFIX/sqlite"
+# Spinel's Makefile and its C extension builder find SQLite through
+# pkg-config, and drop the sqlite3 package with no message without it.
+command -v pkg-config > /dev/null || {
+  echo "install-spinel needs pkg-config" >&2
+  exit 1
+}
+export PKG_CONFIG_PATH="$PREFIX/sqlite/lib/pkgconfig"
+
 git clone https://github.com/matz/spinel.git "$SRC"
 git -C "$SRC" checkout "$PIN"
 cd "$SRC"
 make deps
 make -j8
 make install PREFIX="$PREFIX"
+
+NATIVE="$PREFIX/lib/spinel/packages/sqlite3/build/cext/sqlite3_native.a"
+if [ ! -f "$NATIVE" ]; then
+  echo "Spinel built no sqlite3 package" >&2
+  exit 1
+fi
