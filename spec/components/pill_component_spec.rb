@@ -50,6 +50,43 @@ RSpec.describe PillComponent, type: :component do
     }.to raise_error(KeyError, "key not found: :asdf")
   end
 
+  it "renders at the medium size with bare text by default" do
+    render_inline(described_class.new(text: "plain"))
+
+    pill = page.find("span.rounded-full")
+    expect(pill[:class].split).to include("px-3", "py-1", "text-sm")
+    expect(pill[:class].split).not_to include("text-xs", "max-w-full")
+    expect(pill).not_to have_css("span.truncate")
+    expect(pill.text.squish).to eq("plain")
+  end
+
+  it "renders the same output for an explicit medium size" do
+    render_inline(described_class.new(text: "plain"))
+    default_html = rendered_content
+
+    render_inline(described_class.new(text: "plain", size: :medium))
+
+    expect(rendered_content).to eq(default_html)
+    expect(page).to have_css("span.rounded-full.px-3.py-1.text-sm")
+  end
+
+  it "renders the small size tight, capped, with truncating text" do
+    render_inline(described_class.new(text: "tiny", size: :small))
+
+    pill = page.find("span.rounded-full")
+    expect(pill[:class].split).to include(
+      "px-2", "py-0.5", "text-xs", "max-w-full"
+    )
+    expect(pill[:class].split).not_to include("px-3", "py-1", "text-sm")
+    expect(pill).to have_css("span.truncate", text: "tiny")
+  end
+
+  it "raises error for unsupported size" do
+    expect {
+      described_class.new(text: "huge", size: :huge)
+    }.to raise_error(KeyError, "key not found: :huge")
+  end
+
   it "renders actions inside the pill after the text" do
     component = described_class.new(text: "hello")
     render_inline(component) do |c|

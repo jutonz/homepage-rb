@@ -264,6 +264,12 @@ Project has one Board.
 
 *Avoid*: "kanban"; "column" as a name for an Issue status.
 
+**Card** — one Issue as the Board shows it: its Issue identifier, title
+and Labels. A Card is a link to the Issue, and the user drags it
+between Issue statuses.
+
+*Avoid*: "tile", "row".
+
 **Issue identifier** — an Issue's Project key plus its number in that
 Project, such as `INFRA-3`. It changes only when the Project key
 changes. The app never reuses a number.

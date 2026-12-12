@@ -23,10 +23,14 @@ RSpec.describe Issues::BoardComponent, type: :component do
 
   it "puts each card in the column of its status, in the given order" do
     project = build_stubbed(:issues_project, key: "P1")
-    first = build_stubbed(:issue, project:, number: 1, title: "First")
-    second = build_stubbed(:issue, project:, number: 2, title: "Second")
+    first = build_stubbed(
+      :issue, project:, number: 1, title: "First", labels: []
+    )
+    second = build_stubbed(
+      :issue, project:, number: 2, title: "Second", labels: []
+    )
     done = build_stubbed(
-      :issue, project:, number: 3, title: "Third", status: :done
+      :issue, project:, number: 3, title: "Third", status: :done, labels: []
     )
     component = described_class.new(issues: [first, done, second])
 
@@ -47,7 +51,9 @@ RSpec.describe Issues::BoardComponent, type: :component do
 
   it "gives each card its id, links and no browser drag" do
     project = build_stubbed(:issues_project, key: "P1")
-    issue = build_stubbed(:issue, project:, number: 1, title: "First")
+    issue = build_stubbed(
+      :issue, project:, number: 1, title: "First", labels: []
+    )
     component = described_class.new(issues: [issue])
 
     render_inline(component)
@@ -58,6 +64,99 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(card["href"]).to eq(issue_path(issue))
     expect(card["draggable"]).to eq("false")
     expect(card).to have_css("span.text-gray-500", text: "P1-1")
+  end
+
+  it "shows each card's own Labels in a list after its title" do
+    project = build_stubbed(:issues_project, key: "P1")
+    bug = build_stubbed(:issues_label, name: "Bug")
+    ui = build_stubbed(:issues_label, name: "UI")
+    first = build_stubbed(
+      :issue, project:, number: 1, title: "First", labels: [bug]
+    )
+    second = build_stubbed(
+      :issue, project:, number: 2, title: "Second", labels: [bug, ui]
+    )
+    component = described_class.new(issues: [first, second])
+
+    render_inline(component)
+
+    lists = page.all("[data-role=issue] ul[aria-label='Labels']")
+    expect(lists.size).to eq(2)
+    expect(lists.map { |list| list.all("li").map { it.text.squish } }).to eq(
+      [%w[Bug], %w[Bug UI]]
+    )
+    card = page.find("[data-issue-id='#{second.id}']")
+    expect(card.text.squish).to eq("P1-2 Second Bug UI")
+    expect(card).to have_css("li span.bg-gray-100.text-xs", count: 2)
+    expect(card).to have_css("ul.gap-1.mt-2")
+  end
+
+  it "renders no list or spacing for an unlabelled card beside a tagged one" do
+    project = build_stubbed(:issues_project, key: "P1")
+    plain = build_stubbed(
+      :issue, project:, number: 1, title: "Plain", labels: []
+    )
+    tagged = build_stubbed(
+      :issue, project:, number: 2, title: "Tagged",
+      labels: [build_stubbed(:issues_label, name: "Bug")]
+    )
+    component = described_class.new(issues: [plain, tagged])
+
+    render_inline(component)
+
+    expect(page).to have_css("ul[aria-label='Labels']", count: 1)
+    expect(page.find("[data-issue-id='#{tagged.id}']")).to have_css(
+      "ul[aria-label='Labels'] li", text: "Bug"
+    )
+    unlabelled = page.find("[data-issue-id='#{plain.id}']")
+    expect(unlabelled).not_to have_css("ul")
+    expect(unlabelled).not_to have_css(".mt-2")
+    expect(unlabelled.text.squish).to eq("P1-1 Plain")
+  end
+
+  it "shows every Label of a card with no count" do
+    project = build_stubbed(:issues_project, key: "P1")
+    labels = Array.new(9) { |i| build_stubbed(:issues_label, name: "L#{i}") }
+    issue = build_stubbed(:issue, project:, title: "Many", labels:)
+    component = described_class.new(issues: [issue])
+
+    render_inline(component)
+
+    expect(page).to have_css("ul[aria-label='Labels'] li", count: 9)
+    expect(page.all("li").map { it.text.squish }).to eq(labels.map(&:name))
+    expect(page).not_to have_content("+")
+  end
+
+  it "keeps a long Label name whole and escapes Label markup" do
+    project = build_stubbed(:issues_project, key: "P1")
+    long = "Supercalifragilisticexpialidocious" * 2
+    labels = [
+      build_stubbed(:issues_label, name: long),
+      build_stubbed(:issues_label, name: "<b>&")
+    ]
+    issue = build_stubbed(:issue, project:, title: "Odd", labels:)
+    component = described_class.new(issues: [issue])
+
+    render_inline(component)
+
+    card = page.find("[data-role=issue]")
+    expect(card).to have_css("li span.truncate", text: long)
+    expect(card).to have_css("li", text: "<b>&")
+    expect(card).not_to have_css("b")
+  end
+
+  it "adds no link, button or focus target inside a labelled card" do
+    project = build_stubbed(:issues_project, key: "P1")
+    labels = [build_stubbed(:issues_label, name: "Bug")]
+    issue = build_stubbed(:issue, project:, title: "Tagged", labels:)
+    component = described_class.new(issues: [issue])
+
+    render_inline(component)
+
+    card = page.find("[data-role=issue]")
+    expect(card).to have_css("ul li", text: "Bug")
+    expect(card).not_to have_css("a, button, [tabindex]")
+    expect(page).to have_css("a[data-role=issue]", count: 1)
   end
 
   it "binds the Stimulus controller and the move keys" do

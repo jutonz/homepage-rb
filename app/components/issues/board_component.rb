@@ -49,6 +49,11 @@ module Issues
                   ) do %>
                     <span class="text-gray-500"><%= issue.identifier %></span>
                     <%= issue.title %>
+                    <%= render(
+                      Issues::LabelPillsComponent.new(
+                        labels: issue.labels, size: :small
+                      )
+                    ) %>
                   <% end %>
                 <% end %>
               </div>

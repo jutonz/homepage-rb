@@ -13,16 +13,28 @@ class PillComponent < ApplicationComponent
     T::Hash[Symbol, String]
   )
 
+  SIZE_CLASSES = T.let(
+    {
+      medium: "px-3 py-1 text-sm",
+      small: "max-w-full px-2 py-0.5 text-xs"
+    }.freeze,
+    T::Hash[Symbol, String]
+  )
+
   renders_one :icon
   renders_many :actions
 
   erb_template <<~ERB
-    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm
+    <span class="inline-flex items-center rounded-full <%= @size_classes %>
                  font-medium <%= @color_classes %> <%= @class_name %>">
       <% if icon? %>
         <span class="-ml-1 mr-1.5 inline-flex"><%= icon %></span>
       <% end %>
-      <%= @text %>
+      <% if @size == :small %>
+        <span class="truncate"><%= @text %></span>
+      <% else %>
+        <%= @text %>
+      <% end %>
       <% actions.each do |action| %>
         <%= action %>
       <% end %>
@@ -33,11 +45,14 @@ class PillComponent < ApplicationComponent
     params(
       text: String,
       color: Symbol,
-      class_name: T.nilable(String)
+      class_name: T.nilable(String),
+      size: Symbol
     ).void
   end
-  def initialize(text:, color: :blue, class_name: nil)
+  def initialize(text:, color: :blue, class_name: nil, size: :medium)
     @text = text
+    @size = size
+    @size_classes = T.let(SIZE_CLASSES.fetch(size), String)
     @color_classes = T.let(color_classes_for(color), String)
     @class_name = class_name
   end
