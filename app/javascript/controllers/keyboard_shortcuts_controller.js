@@ -33,7 +33,7 @@ export default class extends BaseController {
       event.preventDefault()
       if (prefix === "g" && key === "i") Turbo.visit(this.issuesUrlValue)
       if (prefix === "g" && key === "p") Turbo.visit(this.projectsUrlValue)
-      if (prefix === "o" && key === "i") this.openIssueTarget.showModal()
+      if (prefix === "o" && key === "i") this.openIssue()
       return
     }
 
@@ -55,6 +55,11 @@ export default class extends BaseController {
       this.prefix = key
       this.timer = setTimeout(() => this.endSequence(), SEQUENCE_TIMEOUT_MS)
     }
+  }
+
+  openIssue() {
+    this.openIssueTarget.showModal()
+    this.dispatch("open-issue", { target: this.openIssueTarget })
   }
 
   isPaletteChord(event) {

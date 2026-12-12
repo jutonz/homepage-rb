@@ -61,6 +61,7 @@ module Issues
             command->command-palette#command
             turbo:submit-end->command-palette#dismiss
             turbo:frame-load->command-palette#frameLoaded
+            turbo:before-frame-render->command-palette#dropStaleRender
           "
           aria-label="Command palette"
           class="
@@ -157,6 +158,8 @@ module Issues
           data-action="
             close->command-palette#reset
             turbo:frame-load->command-palette#frameLoaded
+            turbo:before-frame-render->command-palette#dropStaleRender
+            keyboard-shortcuts:open-issue->command-palette#load
           "
           aria-label="Open an Issue"
           class="

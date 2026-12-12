@@ -136,6 +136,9 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(dialog["data-action"]).to include(
       "command->command-palette#command"
     )
+    expect(dialog["data-action"]).to include(
+      "turbo:before-frame-render->command-palette#dropStaleRender"
+    )
     parent_results = dialog.find(
       "[data-command-palette-target=parentResults]", visible: :all
     )
@@ -212,6 +215,12 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
       "turbo-frame#open_issue_results[target='_top']", visible: :all
     )
     expect(dialog).not_to have_css("[data-palette-action]", visible: :all)
+    expect(dialog["data-action"].split.sort).to eq([
+      "close->command-palette#reset",
+      "keyboard-shortcuts:open-issue->command-palette#load",
+      "turbo:before-frame-render->command-palette#dropStaleRender",
+      "turbo:frame-load->command-palette#frameLoaded"
+    ])
   end
 
   it "renders the shortcuts dialog in order with a close button" do

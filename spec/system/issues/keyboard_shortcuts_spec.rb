@@ -28,6 +28,10 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     "dialog[open][aria-label='Open an Issue']"
   end
 
+  def recent_rows
+    "#{open_issue_dialog} [data-role=palette-result]"
+  end
+
   def focused_text
     page.evaluate_script("document.activeElement.textContent").squish
   end
@@ -691,6 +695,51 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     visit(projects_path)
   end
 
+  it "drops a palette reply for an earlier query during a later key", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys([:meta, "k"])
+    page.execute_script(<<~JS)
+      window.__renders = []
+      document.addEventListener("turbo:frame-render", (event) => {
+        const src = event.target.getAttribute("src") || ""
+        window.__renders.push(new URL(src, location.origin).searchParams
+          .get("query"))
+      })
+    JS
+    page.driver.with_playwright_page do |playwright|
+      playwright.route(/palette_search\?query=inf$/, ->(route, _request) {
+        Thread.new do
+          sleep(0.3)
+          route.continue
+        end
+      })
+      playwright.keyboard.type("inf")
+      sleep(0.15)
+      playwright.evaluate(<<~JS)
+        () => {
+          const input = document.querySelector(
+            "[data-command-palette-target=query]"
+          )
+          let ticks = 0
+          const timer = setInterval(() => {
+            input.value = "infr"
+            input.dispatchEvent(new Event("input", {bubbles: true}))
+            if (++ticks >= 30) clearInterval(timer)
+          }, 20)
+        }
+      JS
+      sleep(1.2)
+    end
+
+    expect(page).to have_css("turbo-frame [data-role=palette-result]")
+    expect(page.evaluate_script("window.__renders")).to eq(["infr"])
+    page.driver.with_playwright_page do |playwright|
+      playwright.unroute(/palette_search\?query=inf$/)
+    end
+  end
+
   it "opens the Open an Issue modal with O I on a Board", :js do
     projects = seed
     visit(project_path(projects[:infra]))
@@ -702,15 +751,338 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page.evaluate_script("document.activeElement.ariaLabel")).to eq(
       "Search Issues"
     )
-    expect(page).to have_no_css("#{open_issue_dialog} a")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
     expect(page).to have_no_content("No Issues match")
   end
 
-  it "shows no results and no message for a query of only spaces", :js do
+  it "lists Recent Issues and moves the active row with the keys", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.execute_script(<<~JS)
+      window.__fetches = []
+      document.addEventListener("turbo:before-fetch-request", (event) => {
+        window.__fetches.push(event.detail.url.toString())
+      })
+    JS
+
+    page.send_keys("o", "i")
+
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    expect(page).to have_css("#{recent_rows} time", count: 8)
+    expect(page.evaluate_script("window.__fetches").size).to eq(1)
+    expect(page.evaluate_script("window.__fetches").first).to end_with(
+      "query="
+    )
+    open_issue_field.send_keys(:up, [:control, "k"])
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.send_keys(:down)
+    expect(page).to have_css("[data-active]", text: "INFRA-12")
+    open_issue_field.send_keys([:control, "j"])
+    expect(page).to have_css("[data-active]", text: "INFRA-11")
+    open_issue_field.send_keys(:down, :down, :down, :down, :down)
+    expect(page).to have_css("[data-active]", text: "INFRA-6")
+    open_issue_field.send_keys(:down, [:control, "j"])
+    expect(page).to have_css("[data-active]", text: "INFRA-6")
+    open_issue_field.send_keys(:up, :up, :up, :up, :up, :up, :up, :up)
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.send_keys(:enter)
+    expect(page).to have_css("h1", text: "HOME-1 Fix login")
+  end
+
+  it "opens a clicked Recent Issue", :js do
     projects = seed
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys("o", "i")
+    expect(page).to have_css(recent_rows, count: 8)
+
+    find(recent_rows, text: "INFRA-12").click
+
+    expect(page).to have_current_path(
+      issue_path(projects[:infra].issues.find_by!(number: 12))
+    )
+  end
+
+  it "shows a changed Issue first and drops a closed one on reopen", :js do
+    projects = seed
+    infra = projects[:infra]
+    visit(project_path(infra))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
+    expect(page).to have_no_css("#open_issue_results a", visible: :all)
+
+    infra.issues.find_by!(number: 3).update!(title: "Edited title")
+    projects[:home].issues.first.update!(status: :done)
+    page.send_keys("o", "i")
+
+    expect(page).to have_css("[data-active]", text: "INFRA-3 Edited title")
+    expect(page).to have_no_css(recent_rows, text: "HOME-1")
+    expect(page).to have_css(recent_rows, count: 8)
+  end
+
+  it "swaps the Recent list for search and back as the user types", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+
+    open_issue_field.fill_in(with: "login")
+    expect(page).to have_no_css("#{open_issue_dialog} h4")
+    expect(page).to have_css(recent_rows, count: 1)
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.fill_in(with: "zzzz")
+    expect(page).to have_css("#{open_issue_dialog} p", text: "No Issues match")
+    expect(page).to have_no_css("#{open_issue_dialog} h4")
+    expect(page).to have_no_css(recent_rows)
+    open_issue_field.fill_in(with: "infra")
+    expect(page).to have_css(recent_rows, count: 8)
+    expect(page).to have_css("[data-active]", text: "INFRA-12")
+    open_issue_field.send_keys(:down, :down)
+    expect(page).to have_css("[data-active]", text: "INFRA-10")
+    open_issue_field.fill_in(with: "")
+
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    expect(page).to have_css(recent_rows, count: 8)
+  end
+
+  it "shows the Recent list after a key typed and deleted at once", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+
+    page.execute_script(<<~JS)
+      const input = document.querySelector(
+        "dialog[aria-label='Open an Issue'] input"
+      )
+      input.value = "x"
+      input.dispatchEvent(new Event("input", {bubbles: true}))
+      input.value = ""
+      input.dispatchEvent(new Event("input", {bubbles: true}))
+    JS
+
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+  end
+
+  it "shows nothing when the user has no open Issues", :js do
+    user = create(:user)
+    project = create(:issues_project, user:)
+    create(:issue, user:, project:, status: :done)
+    create(:issue, user:, project:, status: :cancelled)
+    login_as(user)
+    visit(project_path(project))
+    ready("command-palette")
+    page.execute_script(<<~JS)
+      window.__loads = 0
+      document.addEventListener("turbo:frame-load", () => window.__loads++)
+    JS
+
+    page.send_keys("o", "i")
+
+    expect(page).to have_css(open_issue_dialog)
+    sleep(0.5)
+    expect(page.evaluate_script("window.__loads")).to eq(1)
+    expect(page).to have_no_css("#{open_issue_dialog} h4")
+    expect(page).to have_no_css(recent_rows)
+    expect(page).to have_no_content("No Issues match")
+  end
+
+  it "drops a Recent reply that lands after the modal closes", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.execute_script(<<~JS)
+      window.__fetches = 0
+      document.addEventListener("turbo:before-fetch-request", () => {
+        window.__fetches++
+      })
+    JS
+    page.driver.with_playwright_page do |playwright|
+      playwright.route("**/open_issue_search**", ->(route, _request) {
+        Thread.new do
+          sleep(0.8)
+          route.continue
+        end
+      })
+      playwright.keyboard.type("oi")
+      sleep(0.2)
+      playwright.keyboard.press("Escape")
+      sleep(1.2)
+    end
+
+    expect(page).to have_no_css("dialog[open]")
+    expect(page.evaluate_script("window.__fetches")).to eq(1)
+    expect(
+      page.evaluate_script(
+        "document.querySelectorAll('#open_issue_results a').length"
+      )
+    ).to eq(0)
+    page.driver.with_playwright_page do |playwright|
+      playwright.unroute("**/open_issue_search**")
+    end
+    page.send_keys("o", "i")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
+    expect(page.evaluate_script("window.__fetches")).to eq(2)
+  end
+
+  def record_open_issue_renders
+    page.execute_script(<<~JS)
+      window.__renders = []
+      document.addEventListener("turbo:frame-render", () => {
+        const input = document.querySelector(
+          "dialog[aria-label='Open an Issue'] input"
+        )
+        const frame = document.getElementById("open_issue_results")
+        window.__renders.push(
+          (frame.querySelector("h4") ? "recent:" : "search:") + input.value
+        )
+      })
+    JS
+  end
+
+  it "never renders a Recent reply that lands while the user types", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    record_open_issue_renders
+    page.driver.with_playwright_page do |playwright|
+      playwright.route(/open_issue_search\?query=$/, ->(route, _request) {
+        Thread.new do
+          sleep(0.3)
+          route.continue
+        end
+      })
+      playwright.keyboard.type("oi")
+      playwright.evaluate(<<~JS)
+        () => {
+          const input = document.querySelector(
+            "dialog[aria-label='Open an Issue'] input"
+          )
+          let ticks = 0
+          const timer = setInterval(() => {
+            input.value = "login"
+            input.dispatchEvent(new Event("input", {bubbles: true}))
+            if (++ticks >= 30) clearInterval(timer)
+          }, 20)
+        }
+      JS
+      sleep(1.2)
+    end
+
+    expect(page).to have_css(recent_rows, count: 1, text: "HOME-1 Fix login")
+    expect(page).to have_no_css("#{open_issue_dialog} h4")
+    expect(page.evaluate_script("window.__renders")).to eq(["search:login"])
+    page.driver.with_playwright_page do |playwright|
+      playwright.unroute(/open_issue_search\?query=$/)
+    end
+  end
+
+  it "keeps search results when the Recent reply would land after", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    record_open_issue_renders
+    page.driver.with_playwright_page do |playwright|
+      playwright.route(/open_issue_search\?query=$/, ->(route, _request) {
+        Thread.new do
+          sleep(1.0)
+          route.continue
+        end
+      })
+      playwright.keyboard.type("oi")
+      playwright.keyboard.type("login")
+      sleep(1.5)
+    end
+
+    expect(page).to have_css(recent_rows, count: 1, text: "HOME-1 Fix login")
+    expect(page).to have_no_css("#{open_issue_dialog} h4")
+    expect(page.evaluate_script("window.__renders")).to eq(["search:login"])
+    page.driver.with_playwright_page do |playwright|
+      playwright.unroute(/open_issue_search\?query=$/)
+    end
+  end
+
+  it "never renders a Recent reply that arrived before the first key", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.execute_script(<<~JS)
+      window.__shown = []
+      const input = document.querySelector(
+        "dialog[aria-label='Open an Issue'] input"
+      )
+      const frame = document.getElementById("open_issue_results")
+      window.addEventListener("turbo:before-frame-render", () => {
+        input.value = "login"
+        input.dispatchEvent(new Event("input", {bubbles: true}))
+      }, {once: true})
+      new MutationObserver(() => {
+        if (frame.querySelector("a")) {
+          window.__shown.push(
+            (frame.querySelector("h4") ? "recent:" : "search:") + input.value
+          )
+        }
+      }).observe(frame, {childList: true, subtree: true})
+    JS
+
+    page.send_keys("o", "i")
+
+    expect(page).to have_css(recent_rows, count: 1)
+    expect(page).to have_no_css("#{open_issue_dialog} h4")
+    expect(page.evaluate_script("window.__shown").uniq).to eq(["search:login"])
+  end
+
+  it "keeps long titles on one line with the time at the right", :js do
+    projects = seed
+    projects[:home].issues.first.update!(
+      title: "<b>bold</b> #{"very long title " * 12}"
+    )
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    expect(page).to have_css(recent_rows, count: 8)
+    expect(page).to have_css(recent_rows, text: "<b>bold</b>")
+
+    measures = lambda do
+      page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("#open_issue_results a")].map((a) => [
+          Math.round(a.getBoundingClientRect().height),
+          Math.round(a.querySelector("time").getBoundingClientRect().right)
+        ])
+      JS
+    end
+    desktop = measures.call
+    page.driver.with_playwright_page do |playwright|
+      playwright.viewport_size = {width: 375, height: 800}
+    end
+    phone = measures.call
+
+    expect(page).to have_no_css("#{recent_rows} b")
+    expect(desktop.map(&:first).uniq.size).to eq(1)
+    expect(desktop.map(&:last).uniq.size).to eq(1)
+    expect(phone.map(&:first).uniq.size).to eq(1)
+    expect(phone.map(&:last).uniq.size).to eq(1)
+  end
+
+  it "shows the Recent list again for a query of only spaces", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys("o", "i")
+    expect(page).to have_css(recent_rows, count: 8)
     page.execute_script(<<~JS)
       document.body.dataset.frameLoads = 0
       document.addEventListener("turbo:frame-load", () => {
@@ -721,11 +1093,12 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
     open_issue_field.fill_in(with: "login")
     expect(page).to have_css("body[data-frame-loads='1']")
-    expect(page).to have_css("#{open_issue_dialog} a")
+    expect(page).to have_css(recent_rows, count: 1)
     open_issue_field.fill_in(with: "   ")
 
     expect(page).to have_css("body[data-frame-loads='2']")
-    expect(page).to have_no_css("#{open_issue_dialog} a")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
     expect(page).to have_no_content("No Issues match")
   end
 
@@ -736,11 +1109,13 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
     page.send_keys("o", "i")
 
-    expect(page).to have_css(open_issue_dialog)
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
     visit(projects_path)
     ready("command-palette")
     page.send_keys("o", "i")
-    expect(page).to have_css(open_issue_dialog)
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
   end
 
   it "ignores O I in a text field or under another dialog", :js do
@@ -999,14 +1374,18 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     ready("command-palette")
     page.send_keys("o", "i")
     open_issue_field.fill_in(with: "login")
-    expect(page).to have_css("#{open_issue_dialog} [data-role=palette-result]")
+    expect(page).to have_css(recent_rows, count: 1)
 
     open_issue_field.send_keys(:escape)
 
     expect(page).to have_no_css("dialog[open]")
+    expect(page).to have_field(
+      "Search Issues", with: "", exact: true, visible: :all
+    )
     page.send_keys("o", "i")
     expect(page).to have_field("Search Issues", with: "", exact: true)
-    expect(page).to have_no_css("#{open_issue_dialog} a")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
   end
 
   it "shows nothing for a search that answers after the modal closes", :js do
@@ -1027,7 +1406,8 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     end
 
     expect(page).to have_field("Search Issues", with: "", exact: true)
-    expect(page).to have_no_css("#{open_issue_dialog} a")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    expect(page).to have_css(recent_rows, count: 8)
     page.driver.with_playwright_page do |playwright|
       playwright.unroute("**/open_issue_search**")
     end
