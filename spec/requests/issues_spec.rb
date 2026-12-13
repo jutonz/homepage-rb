@@ -5,6 +5,10 @@ RSpec.describe IssuesController do
     page.all("div.text-md a").map { [it.text, it[:href]] }
   end
 
+  def progress
+    page.find("[data-sub-issue-progress]").text.squish
+  end
+
   def panel
     page.find("aside[aria-label='Properties panel']")
   end
@@ -389,6 +393,98 @@ RSpec.describe IssuesController do
       )
       expect(page.all("section li a").map(&:text)).to eq([bottom.identifier])
       expect(page).to have_css("h2", text: "Sub-issues", count: 1)
+    end
+
+    it "counts a Sub-issue that became Done" do
+      parent = create(:issue)
+      child = create(:issue, :sibling_of, sibling: parent, parent:)
+      create(:issue, :sibling_of, sibling: parent, parent:)
+      login_as(parent.user)
+      child.update!(status: :done)
+
+      get(issue_path(parent))
+
+      expect(progress).to eq("1 of 2 closed")
+    end
+
+    it "stops counting a Sub-issue that became open again" do
+      parent = create(:issue)
+      child = create(:issue, :sibling_of, sibling: parent, parent:)
+      create(:issue, :sibling_of, sibling: parent, parent:)
+      child.update!(status: :done)
+      login_as(parent.user)
+      child.update!(status: :ready)
+
+      get(issue_path(parent))
+
+      expect(progress).to eq("0 of 2 closed")
+    end
+
+    it "drops a Sub-issue whose parent was removed" do
+      parent = create(:issue)
+      child = create(:issue, :sibling_of, sibling: parent, parent:)
+      create(:issue, :sibling_of, sibling: parent, parent:)
+      login_as(parent.user)
+      child.update!(parent: nil)
+
+      get(issue_path(parent))
+
+      expect(progress).to eq("0 of 1 closed")
+    end
+
+    it "drops a moved Sub-issue from the old parent's count" do
+      parent = create(:issue)
+      other = create(:issue, :sibling_of, sibling: parent)
+      child = create(:issue, :sibling_of, sibling: parent, parent:)
+      create(:issue, :sibling_of, sibling: parent, parent:)
+      child.update!(status: :done)
+      login_as(parent.user)
+      child.update!(parent: other)
+
+      get(issue_path(parent))
+
+      expect(progress).to eq("0 of 1 closed")
+    end
+
+    it "counts a moved Sub-issue on the new parent" do
+      parent = create(:issue)
+      other = create(:issue, :sibling_of, sibling: parent)
+      child = create(:issue, :sibling_of, sibling: parent, parent:)
+      child.update!(status: :done)
+      login_as(parent.user)
+      child.update!(parent: other)
+
+      get(issue_path(other))
+
+      expect(progress).to eq("1 of 1 closed")
+    end
+
+    it "shows no progress once the last Sub-issue is removed" do
+      parent = create(:issue)
+      child = create(:issue, :sibling_of, sibling: parent, parent:)
+      login_as(parent.user)
+      child.update!(parent: nil)
+
+      get(issue_path(parent))
+
+      expect(page).to have_css("h1")
+      expect(page).not_to have_css("h2", text: "Sub-issues")
+      expect(page).not_to have_css("[data-sub-issue-progress]")
+      expect(page).not_to have_css("[data-sub-issue-progress-bar]")
+    end
+
+    it "drops a deleted closed Sub-issue from both counts" do
+      parent = create(:issue)
+      child = create(:issue, :sibling_of, sibling: parent, parent:)
+      create(:issue, :sibling_of, sibling: parent, parent:)
+      create(:issue, :sibling_of, sibling: parent, parent:, status: :done)
+      child.update!(status: :cancelled)
+      login_as(parent.user)
+      child.destroy!
+
+      get(issue_path(parent))
+
+      expect(progress).to eq("1 of 2 closed")
     end
 
     it "shows a bottom Issue its parent and no Sub-issues" do
