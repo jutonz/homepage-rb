@@ -480,6 +480,92 @@ prints one line with the `key` and `name` of each project:
 - `--version` prints the version.
 - `-h` and `--help` print the usage text.
 
+## Import from Linear
+
+`cli/bin/import-linear` copies every issue of one Linear team into one Project
+in the app. It is a Ruby script. It uses only the Ruby standard library,
+and it runs the `linear` and `hprb` commands, so both must be on your
+`PATH`. Run it from a checkout of this repository:
+
+```sh
+cli/bin/import-linear --team HPRB --project HPRB --dry-run
+cli/bin/import-linear --team HPRB --project HPRB
+```
+
+| Flag | What it does |
+| ---- | ------------ |
+| `--team KEY` | The Linear team key. Required. |
+| `--project KEY` | The key of the Project in the app, in any letter case. Required. |
+| `--dry-run` | Read everything and write nothing. |
+| `-h`, `--help` | Print the help and exit with status 0. |
+
+Each issue becomes an Issue with the same number, so `HPRB-57` in Linear
+becomes `P-57` in Project `P`. A number that Linear does not have becomes
+a Cancelled Issue titled `Missing from Linear`. Each Issue gets the title,
+the description, the status, the Labels, the Parent Issue, the Issue
+links, the pull request URL and the Comments of the Linear issue. The last
+line of each description is `Migrated from Linear: <url>`. The script
+creates the Issues first, then the Parent Issues and the Issue links, then
+the Comments.
+
+A run that stops partway is safe to start again. The second run changes
+only what differs from Linear. It never deletes a Comment or an Issue
+link.
+
+### Dry run
+
+`--dry-run` runs every read and every check, and it makes no write. It
+prints one line for each planned `label`, `create`, `placeholder` and
+`update`, then `Dry run: nothing was written.`, then the summary. It
+prints each skipped item as a warning on stderr. It reports the same
+conflicts and over-limit fields as a real run, and it exits with status 1
+when it finds any.
+
+The summary has one line for each count:
+
+```
+Issues created: 3
+Issues updated: 0
+Placeholders created: 1
+Labels created: 1
+Comments added: 2
+Issue links added: 1
+Warnings: 0
+```
+
+### Set up a dedicated API token
+
+Every write goes through `hprb`, so the Issues, Comments and Labels belong
+to the owner of the token that `hprb` uses. Use a token that is only for
+the import:
+
+1. Create a token named `linear-import` in the app at Settings → API →
+   Tokens (`/settings/api/tokens`).
+2. Run the script with `HPRB_API_TOKEN=<token>`, or run `hprb login` with
+   that token first.
+
+Each imported Comment then shows `via linear-import`. You can tell the
+imported Comments from your own.
+
+### What stops a run
+
+The script writes nothing, prints each problem on stderr, and exits with
+status 1 when it finds one of these:
+
+- `hprb` is older than 0.11.0. That version added Duplicate links.
+- The Project has an Issue at an imported number that this script did not
+  make. The script knows its own Issues by the backlink on the last line
+  of the description, or by the text of a placeholder.
+- The Project has no Issue at a number below its highest Issue. The app
+  never reuses a number, so the script cannot fill it.
+- A title is longer than 255 characters, a Comment is longer than 10,000
+  characters, or a Label name is longer than 50 characters. The script
+  never shortens text.
+- The team or the Project does not exist, or `linear` or `hprb` fails.
+- An Issue gets another number than the one that the script expects.
+
+A usage error exits with status 2 and calls neither command.
+
 ## Settings
 
 `hprb` uses the first value that it finds, in this order:
