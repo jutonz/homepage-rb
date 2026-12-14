@@ -155,6 +155,80 @@ RSpec.describe Galleries::Image do
       image.add_tag(tag)
     end
 
+    it "classifies a TT: tag as subject" do
+      image = create(:galleries_image)
+      tag = create(:galleries_tag, gallery: image.gallery, name: "TT:alice")
+
+      image.add_tag(tag)
+
+      expect(tag.reload.classification).to eq("subject")
+    end
+
+    it "classifies an RD: tag as subject" do
+      image = create(:galleries_image)
+      tag = create(:galleries_tag, gallery: image.gallery, name: "RD:alice")
+
+      image.add_tag(tag)
+
+      expect(tag.reload.classification).to eq("subject")
+    end
+
+    it "classifies a TT: tag reached through an auto-add rule" do
+      image = create(:galleries_image)
+      gallery = image.gallery
+      main_tag = create(:galleries_tag, gallery:)
+      auto_tag = create(:galleries_tag, gallery:, name: "TT:alice")
+      create(:galleries_auto_add_tag, tag: main_tag, auto_add_tag: auto_tag)
+
+      image.add_tag(main_tag)
+
+      expect(image.reload.tag_ids).to include(auto_tag.id)
+      expect(auto_tag.reload.classification).to eq("subject")
+    end
+
+    it "keeps a system RD: tag as system" do
+      image = create(:galleries_image)
+      tag = create(
+        :galleries_tag,
+        gallery: image.gallery,
+        name: "RD:alice",
+        classification: "system"
+      )
+
+      image.add_tag(tag)
+
+      expect(image.reload.tag_ids).to include(tag.id)
+      expect(tag.reload.classification).to eq("system")
+    end
+
+    it "keeps an artist IG: tag as artist" do
+      image = create(:galleries_image)
+      tag = create(
+        :galleries_tag,
+        gallery: image.gallery,
+        name: "IG:alice",
+        classification: "artist"
+      )
+
+      image.add_tag(tag)
+
+      expect(image.reload.tag_ids).to include(tag.id)
+      expect(tag.reload.classification).to eq("artist")
+    end
+
+    it "keeps one link and one subject when a tag is added again" do
+      gallery = create(:gallery)
+      image1, image2 = create_pair(:galleries_image, gallery:)
+      tag = create(:galleries_tag, gallery:, name: "RD:alice")
+      image1.add_tag(tag)
+
+      image2.add_tag(tag)
+
+      expect(image2.reload.tag_ids).to include(tag.id)
+      expect(tag.reload.classification).to eq("subject")
+      expect(tag.social_media_links.count).to eq(1)
+    end
+
     it "automatically adds auto_add_tags when adding a tag" do
       image = create(:galleries_image)
       gallery = image.gallery

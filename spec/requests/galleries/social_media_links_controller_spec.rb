@@ -74,7 +74,21 @@ RSpec.describe Galleries::SocialMediaLinksController do
       expect(tag.reload.classification).to eq("subject")
     end
 
-    it "does not classify the tag as subject for non-instagram links" do
+    it "classifies the tag as subject when a tiktok link is created" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      login_as(user)
+
+      post(
+        gallery_tag_social_media_links_path(gallery, tag),
+        params: {social_media_link: {platform: "tiktok", username: "test"}}
+      )
+
+      expect(tag.reload.classification).to eq("subject")
+    end
+
+    it "classifies the tag as subject when a reddit link is created" do
       user = create(:user)
       gallery = create(:gallery, user:)
       tag = create(:galleries_tag, gallery:, user:)
@@ -85,7 +99,42 @@ RSpec.describe Galleries::SocialMediaLinksController do
         params: {social_media_link: {platform: "reddit", username: "test"}}
       )
 
+      expect(tag.reload.classification).to eq("subject")
+    end
+
+    it "does not classify the tag as subject for a url link" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, user:)
+      login_as(user)
+
+      post(
+        gallery_tag_social_media_links_path(gallery, tag),
+        params: {social_media_link: {platform: "url", username: "a.example"}}
+      )
+
+      expect(tag.social_media_links.count).to eq(1)
       expect(tag.reload.classification).to eq("none")
+    end
+
+    it "keeps an artist tag as artist when a tiktok link is created" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(
+        :galleries_tag,
+        gallery:,
+        user:,
+        classification: "artist"
+      )
+      login_as(user)
+
+      post(
+        gallery_tag_social_media_links_path(gallery, tag),
+        params: {social_media_link: {platform: "tiktok", username: "test"}}
+      )
+
+      expect(tag.social_media_links.count).to eq(1)
+      expect(tag.reload.classification).to eq("artist")
     end
 
     it "redirects to the tag after creating a link" do

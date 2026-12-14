@@ -30,7 +30,10 @@ module Galleries
       ).void
     end
     def self.classify_from_link(tag, link)
-      tag.update!(classification: "subject") if link.instagram?
+      return unless tag.classification_none?
+      return unless AUTO_CREATE_SOCIAL_PREFIXES.value?(link.platform)
+
+      tag.update!(classification: "subject")
     end
   end
 end
