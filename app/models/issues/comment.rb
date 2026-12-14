@@ -24,7 +24,7 @@ module Issues
   class Comment < ApplicationRecord
     belongs_to(:issue)
 
-    validates(:body, presence: true, length: {maximum: 10_000})
+    validates(:body, presence: true, length: {maximum: 25_000})
     normalizes(:body, with: -> { it.gsub(/\r\n?/, "\n") })
 
     sig { returns(T::Boolean) }

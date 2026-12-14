@@ -1,7 +1,7 @@
 module Hprb
   module LinearImport
     class Command
-      NEEDED_VERSION = "0.11.0"
+      NEEDED_VERSION = "0.11.1"
       USAGE = "Usage: import-linear --team KEY --project KEY [--dry-run]"
       HELP = <<~TEXT
         #{USAGE}

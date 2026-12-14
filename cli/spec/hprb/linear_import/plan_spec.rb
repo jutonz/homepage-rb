@@ -500,8 +500,8 @@ RSpec.describe Hprb::LinearImport::Plan do
   end
 
   it "counts a Comment body in characters, after CRLF becomes LF" do
-    exact = "é" * 9_999 + "\r\n"
-    over = "é" * 10_001
+    exact = "é" * 24_999 + "\r\n"
+    over = "é" * 25_001
     issues = [
       linear(1, comments: [exact]), linear(2, comments: [over])
     ]
@@ -509,7 +509,7 @@ RSpec.describe Hprb::LinearImport::Plan do
     plan = build(issues)
 
     expect(plan.offenders).to eq(
-      ["HPRB-2 comment has 10001 characters; the limit is 10000"]
+      ["HPRB-2 comment has 25001 characters; the limit is 25000"]
     )
   end
 
@@ -528,7 +528,7 @@ RSpec.describe Hprb::LinearImport::Plan do
   it "lists offenders of every kind, together with conflicts" do
     issue = linear(
       1, title: "t" * 256, labels: ["l" * 51],
-      comments: ["c" * 10_001]
+      comments: ["c" * 25_001]
     )
 
     taken = app_issue(2, description: "x")
