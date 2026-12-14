@@ -28,7 +28,22 @@ RSpec.describe HomesController do
         "Organize your work into projects and track each project's issues."
       )
       expect(page).to have_link("View Projects", href: projects_path)
-      expect(page).to have_link("View Labels", href: labels_path)
+      expect(page).not_to have_link(href: labels_path)
+    end
+
+    it "shows only View Projects on the Projects card at root" do
+      user = create(:user)
+      create(:issues_project, user:)
+      create(:issues_label, user:)
+      login_as(user)
+
+      get(root_path)
+
+      card = page.find("h3", text: "Projects").ancestor("div.bg-white")
+      expect(card).to have_link("View Projects", href: projects_path)
+      expect(card).to have_link(count: 1)
+      expect(page).not_to have_link("View Labels")
+      expect(page).not_to have_link(href: labels_path)
     end
   end
 end
