@@ -74,6 +74,7 @@ RSpec.describe "Issue properties panel", type: :system do
     issue = create(:issue, user:, project_key: "INFRA")
     login_as(user)
     grant_clipboard
+    playwright.clock.install
     visit(issue_path(issue))
     expect(page).to have_css("[data-copy-loaded]")
 
@@ -84,22 +85,19 @@ RSpec.describe "Issue properties panel", type: :system do
     expect(live_region_text).to eq("Copied")
     expect(clipboard_becomes?(issue.branch_name)).to be(true)
 
-    sleep(1.5)
+    playwright.clock.run_for(1500)
     overwrite_clipboard("stale")
     focus_copy_button
     page.send_keys(:enter)
     expect(clipboard_becomes?(issue.branch_name)).to be(true)
-    sleep(1.0)
+    playwright.clock.run_for(1000)
     expect_name("Copied")
     expect(page).to have_css("aside [data-copy-target=successIcon]")
 
     overwrite_clipboard("stale")
     page.send_keys(:space)
     expect(clipboard_becomes?(issue.branch_name)).to be(true)
-    expect(page).to have_css(
-      "aside [data-copy-target=idleIcon]",
-      wait: 4
-    )
+    playwright.clock.run_for(2000)
     expect_idle
   end
 
@@ -107,6 +105,7 @@ RSpec.describe "Issue properties panel", type: :system do
     user = create(:user)
     issue = create(:issue, user:)
     login_as(user)
+    playwright.clock.install
 
     visit(issue_path(issue))
     expect(page).to have_css("[data-copy-loaded]")
@@ -117,10 +116,7 @@ RSpec.describe "Issue properties panel", type: :system do
     expect(page).not_to have_css("aside [data-copy-target=idleIcon]")
     expect_name("Copy failed")
     expect(live_region_text).to eq("Copy failed")
-    expect(page).to have_css(
-      "aside [data-copy-target=idleIcon]",
-      wait: 4
-    )
+    playwright.clock.run_for(2000)
     expect_idle
   end
 
@@ -132,6 +128,7 @@ RSpec.describe "Issue properties panel", type: :system do
     errors = []
     playwright.on("console", ->(m) { errors << m.text if m.type == "error" })
     playwright.on("pageerror", ->(e) { errors << e.to_s })
+    playwright.clock.install
     visit(issue_path(issue))
     expect(page).to have_css("[data-copy-loaded]")
     page.execute_script(
@@ -143,7 +140,7 @@ RSpec.describe "Issue properties panel", type: :system do
     expect_name("Copied")
     within("aside") { click_link(issue.project.name) }
     expect(page).to have_current_path(project_path(issue.project))
-    sleep(2.5)
+    playwright.clock.run_for(2500)
 
     expect(errors).to eq([])
     expect(page.evaluate_script("window.oldStatus.textContent"))
