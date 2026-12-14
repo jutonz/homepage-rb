@@ -103,7 +103,7 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:18
   def initialize(driver:, internal_logger:, playwright_browser:, page_options:, record_video: T.unsafe(nil), callback_on_save_trace: T.unsafe(nil), default_timeout: T.unsafe(nil), default_navigation_timeout: T.unsafe(nil)); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:390
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:391
   def accept_modal(dialog_type, **options, &block); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:210
@@ -112,16 +112,16 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:58
   def clear_browser_contexts; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:330
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:331
   def close_window(handle); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:70
   def current_url; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:298
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:299
   def current_window_handle; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:396
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:397
   def dismiss_modal(dialog_type, **options, &block); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:194
@@ -139,7 +139,7 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:118
   def find_xpath(query, **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:381
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:382
   def fullscreen_window(handle); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:166
@@ -151,10 +151,10 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:146
   def html; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:371
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:372
   def maximize_window(handle); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:302
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:303
   def open_new_window(kind = T.unsafe(nil)); end
 
   # Not used by Capybara::Session.
@@ -166,7 +166,7 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:96
   def refresh; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:346
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:347
   def resize_window_to(handle, width, height); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:134
@@ -184,7 +184,7 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:245
   def switch_to_frame(frame); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:322
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:323
   def switch_to_window(handle); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:160
@@ -199,13 +199,13 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:76
   def visit(path); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:294
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:295
   def window_handles; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:340
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:341
   def window_size(handle); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:449
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:450
   def with_playwright_page(&block); end
 
   private
@@ -225,24 +225,24 @@ class Capybara::Playwright::Browser
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:92
   def firefox?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:313
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:314
   def on_window(handle, &block); end
 
   # Capybara follows Selenium's outer window size semantics.
   #
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:353
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:354
   def outer_window_size(page); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:290
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:291
   def pages; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:402
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:403
   def unwrap_node(args); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:357
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:358
   def viewport_size_for(page, width, height); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:412
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/browser.rb:413
   def wrap_node(arg); end
 end
 
@@ -369,106 +369,106 @@ class Capybara::Playwright::Driver < ::Capybara::Driver::Base
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:9
   def initialize(app, **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:147
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:148
   def accept_modal(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:135
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:136
   def active_element(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:143
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:144
   def close_window(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:120
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:121
   def current_url(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:138
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:139
   def current_window_handle(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:148
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:149
   def dismiss_modal(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:131
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:132
   def evaluate_async_script(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:130
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:131
   def evaluate_script(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:129
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:130
   def execute_script(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:124
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:125
   def find_css(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:123
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:124
   def find_xpath(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:142
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:143
   def fullscreen_window(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:127
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:128
   def go_back(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:128
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:129
   def go_forward(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:126
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:127
   def html(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:108
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:109
   def invalid_element_errors; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:141
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:142
   def maximize_window(*, **, &); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:25
   def needs_server?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:115
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:116
   def no_such_window_error; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:145
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:146
   def open_new_window(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:122
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:123
   def refresh(*, **, &); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:84
   def reset!; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:140
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:141
   def resize_window_to(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:133
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:134
   def response_headers(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:132
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:133
   def save_screenshot(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:136
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:137
   def send_keys(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:134
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:135
   def status_code(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:137
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:138
   def switch_to_frame(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:146
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:147
   def switch_to_window(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:125
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:126
   def title(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:121
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:122
   def visit(*, **, &); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:24
   def wait?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:144
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:145
   def window_handles(*, **, &); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:139
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/driver.rb:140
   def window_size(*, **, &); end
 
   private
