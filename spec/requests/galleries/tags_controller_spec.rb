@@ -259,9 +259,64 @@ RSpec.describe Galleries::TagsController do
       gallery = create(:gallery, user:)
       login_as(user)
 
-      post(gallery_tags_path(gallery), params: {tag: {name: "IG:someuser"}})
+      params = {tag: {name: "IG:alice", classification: "none"}}
 
-      expect(Galleries::Tag.last.classification).to eq("subject")
+      post(gallery_tags_path(gallery), params:)
+
+      tag = Galleries::Tag.last
+      expect(tag.classification).to eq("subject")
+      expect(tag.social_media_links.first).to have_attributes(
+        platform: "instagram",
+        username: "alice"
+      )
+    end
+
+    it "classifies TT: prefixed tags as subject on create" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+      params = {tag: {name: "TT:alice", classification: "none"}}
+
+      post(gallery_tags_path(gallery), params:)
+
+      tag = Galleries::Tag.last
+      expect(tag.classification).to eq("subject")
+      expect(tag.social_media_links.first).to have_attributes(
+        platform: "tiktok",
+        username: "alice"
+      )
+    end
+
+    it "classifies RD: prefixed tags as subject on create" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+      params = {tag: {name: "RD:alice", classification: "none"}}
+
+      post(gallery_tags_path(gallery), params:)
+
+      tag = Galleries::Tag.last
+      expect(tag.classification).to eq("subject")
+      expect(tag.social_media_links.first).to have_attributes(
+        platform: "reddit",
+        username: "alice"
+      )
+    end
+
+    it "keeps the chosen classification of a TT: prefixed tag" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+      params = {tag: {name: "TT:alice", classification: "artist"}}
+
+      post(gallery_tags_path(gallery), params:)
+
+      tag = Galleries::Tag.last
+      expect(tag.classification).to eq("artist")
+      expect(tag.social_media_links.first).to have_attributes(
+        platform: "tiktok",
+        username: "alice"
+      )
     end
 
     it "does not classify non-IG: prefixed tags as subject" do
@@ -388,6 +443,20 @@ RSpec.describe Galleries::TagsController do
 
       expect(response).to redirect_to(gallery_tag_path(gallery, tag))
       expect(tag.reload.name).to eql("after")
+    end
+
+    it "does not link or classify a tag renamed to a prefixed name" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:, name: "alice")
+      login_as(user)
+      params = {tag: {name: "TT:alice"}}
+
+      put(gallery_tag_path(gallery, tag), params:)
+
+      expect(tag.reload.name).to eql("TT:alice")
+      expect(tag.classification).to eql("none")
+      expect(tag.social_media_links.count).to eq(0)
     end
 
     it "updates a tag's classification" do
