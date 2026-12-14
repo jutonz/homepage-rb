@@ -99,6 +99,20 @@ RSpec.describe Api::Issues::CommentsController do
       expect(issue.activity_entries).to be_empty
     end
 
+    it "stores a body of 25,000 characters unchanged" do
+      user = create(:user)
+      issue = create(:issue, user:)
+
+      post(
+        "/api/issues/#{issue.identifier}/comments",
+        params: {comment: {body: "a" * 25_000}},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(issue.comments.pluck(:body)).to eq(["a" * 25_000])
+    end
+
     it "gives a null via under a session cookie" do
       user = create(:user)
       issue = create(:issue, user:)
@@ -134,13 +148,13 @@ RSpec.describe Api::Issues::CommentsController do
 
       post(
         "/api/issues/#{issue.identifier}/comments",
-        params: {comment: {body: "a" * 10_001}},
+        params: {comment: {body: "a" * 25_001}},
         headers: api_headers_for(user)
       )
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response).to eql(
-        {"errors" => ["Body is too long (maximum is 10000 characters)"]}
+        {"errors" => ["Body is too long (maximum is 25000 characters)"]}
       )
       expect(Issues::Comment.count).to eq(0)
     end

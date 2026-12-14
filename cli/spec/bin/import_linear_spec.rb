@@ -35,7 +35,7 @@ RSpec.describe "cli/bin/import-linear" do
       #!/bin/sh
       echo "hprb $*" >> "$CALL_LOG"
       case "$*" in
-        "--json --version") echo '{"version":"0.11.0"}' ;;
+        "--json --version") echo '{"version":"0.11.1"}' ;;
         "--json project list")
           echo '{"projects":[{"key":"HPRB","name":"HPRB"}]}' ;;
         "--json issue list --project HPRB --all") echo '{"issues":[]}' ;;

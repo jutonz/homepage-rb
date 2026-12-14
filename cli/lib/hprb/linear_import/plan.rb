@@ -63,7 +63,7 @@ module Hprb
 
     class PlanBuilder
       TITLE_LIMIT = 255
-      COMMENT_LIMIT = 10_000
+      COMMENT_LIMIT = 25_000
       LABEL_LIMIT = 50
       PLACEHOLDER_TITLE = "Missing from Linear"
       FAMILIES = {"blocks" => :blocks, "duplicate" => :duplicate}

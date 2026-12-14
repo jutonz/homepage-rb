@@ -23,17 +23,26 @@ require "rails_helper"
 RSpec.describe Issues::Comment do
   it { is_expected.to belong_to(:issue) }
   it { is_expected.to validate_presence_of(:body) }
-  it { is_expected.to validate_length_of(:body).is_at_most(10_000) }
+  it { is_expected.to validate_length_of(:body).is_at_most(25_000) }
 
   it do
     is_expected.to normalize(:body).from("a\r\nb\rc").to("a\nb\nc")
   end
 
   it "counts a Windows line break once against the limit" do
-    comment = build(:issues_comment, body: "a\r\n" * 3_333 + "a")
+    comment = build(:issues_comment, body: "a" * 24_000 + "\r\n" * 1_000)
 
     expect(comment).to be_valid
-    expect(comment.body.length).to eq(6_667)
+    expect(comment.body.length).to eq(25_000)
+  end
+
+  it "counts a multibyte character once against the limit" do
+    fits = build(:issues_comment, body: "é" * 25_000)
+    over = build(:issues_comment, body: "é" * 25_001)
+
+    expect(fits).to be_valid
+    expect(fits.body.bytesize).to eq(50_000)
+    expect(over).not_to be_valid
   end
 
   describe "#edited?" do

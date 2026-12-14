@@ -49,14 +49,14 @@ RSpec.describe Issues::CommentsController do
       expect(Issues::Comment.count).to eq(1)
     end
 
-    it "saves a Comment of 10,000 characters" do
+    it "saves a Comment of 25,000 characters" do
       user = create(:user)
       issue = create(:issue, user:)
       login_as(user)
 
       post(
         issue_comments_path(issue),
-        params: {comment: {body: "a" * 10_000}}
+        params: {comment: {body: "a" * 25_000}}
       )
 
       expect(Issues::Comment.count).to eq(1)
@@ -88,13 +88,13 @@ RSpec.describe Issues::CommentsController do
 
       post(
         issue_comments_path(issue),
-        params: {comment: {body: "a" * 10_001}},
+        params: {comment: {body: "a" * 25_001}},
         headers: turbo_stream_headers
       )
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(stream_page).to have_text(
-        "Body is too long (maximum is 10000 characters)"
+        "Body is too long (maximum is 25000 characters)"
       )
       expect(Issues::Comment.count).to eq(0)
     end

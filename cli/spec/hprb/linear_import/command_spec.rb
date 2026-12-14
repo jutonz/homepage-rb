@@ -114,6 +114,18 @@ RSpec.describe Hprb::LinearImport::Command do
     expect(runner.comment_bodies("HPRB-1")).to eq([text])
   end
 
+  it "imports Comments between the old and the new limit" do
+    texts = ["m" * 10_001, "é" * 24_999 + "\r\n"]
+    runner = fake([linear(1, comments: texts)])
+
+    status, _out, err = import(runner)
+
+    expect([status, err]).to eq([0, ""])
+    expect(runner.comment_bodies("HPRB-1").map(&:length)).to eq(
+      [10_001, 25_000]
+    )
+  end
+
   it "adds Comments in creation order under the token name" do
     comments = [
       FakeImportClis.comment("third", at: "2026-01-03T00:00:00Z"),
@@ -473,24 +485,24 @@ RSpec.describe Hprb::LinearImport::Command do
     )
   end
 
-  it "stops before any other call when hprb is older than 0.11.0" do
-    runner = fake([linear(1)], version: "0.10.0")
+  it "stops before any other call when hprb is older than 0.11.1" do
+    runner = fake([linear(1)], version: "0.11.0")
 
     status, out, err = import(runner)
 
     expect([status, out, err]).to eq(
-      [1, "", "import-linear: hprb 0.10.0 is too old; " \
-        "this command needs 0.11.0 or later\n"]
+      [1, "", "import-linear: hprb 0.11.0 is too old; " \
+        "this command needs 0.11.1 or later\n"]
     )
     expect(runner.calls).to eq([%w[hprb --json --version]])
   end
 
   it "compares the version as numbers" do
-    statuses = %w[0.9.0 0.11.0 0.12.3 1.0.0 0.100.0].map do |version|
+    statuses = %w[0.9.0 0.11.0 0.11.1 0.12.3 1.0.0 0.100.0].map do |version|
       import(fake([], version:)).first
     end
 
-    expect(statuses).to eq([1, 0, 0, 0, 0])
+    expect(statuses).to eq([1, 1, 0, 0, 0, 0])
   end
 
   it "prints the help for --help and -h, and calls no CLI" do
@@ -506,6 +518,7 @@ RSpec.describe Hprb::LinearImport::Command do
     )
     expect(long[1]).to include("--dry-run")
     expect(long[1]).to include("API token")
+    expect(long[1]).to include("hprb must be version 0.11.1 or later")
     expect(long[2]).to eq("")
     expect(runner.calls).to eq([])
   end

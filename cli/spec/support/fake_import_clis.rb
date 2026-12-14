@@ -103,7 +103,7 @@ module FakeImportClis
 
     attr_reader :calls, :writes
 
-    def initialize(teams: {}, projects: {}, labels: [], version: "0.11.0")
+    def initialize(teams: {}, projects: {}, labels: [], version: "0.11.1")
       @teams = teams
       @projects = projects.transform_values { Project.new(0, {}) }
       @labels = labels.dup
@@ -339,7 +339,7 @@ module FakeImportClis
       find(identifier)
       body = body.gsub(/\r\n?/, "\n")
       refuse("body is blank") if body.strip.empty?
-      refuse("body is too long") if body.length > 10_000
+      refuse("body is too long") if body.length > 25_000
       @clock += 1
       comment = {
         "id" => @clock, "body" => body, "created_at" => "t#{@clock}",

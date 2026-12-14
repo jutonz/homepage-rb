@@ -552,13 +552,13 @@ imported Comments from your own.
 The script writes nothing, prints each problem on stderr, and exits with
 status 1 when it finds one of these:
 
-- `hprb` is older than 0.11.0. That version added Duplicate links.
+- `hprb` is older than 0.11.1.
 - The Project has an Issue at an imported number that this script did not
   make. The script knows its own Issues by the backlink on the last line
   of the description, or by the text of a placeholder.
 - The Project has no Issue at a number below its highest Issue. The app
   never reuses a number, so the script cannot fill it.
-- A title is longer than 255 characters, a Comment is longer than 10,000
+- A title is longer than 255 characters, a Comment is longer than 25,000
   characters, or a Label name is longer than 50 characters. The script
   never shortens text.
 - The team or the Project does not exist, or `linear` or `hprb` fails.
