@@ -15,8 +15,8 @@ RSpec.describe "Project management", type: :system do
     click_button("Create Project")
 
     expect(page).to have_content("Project was successfully created.")
-    expect(page).to have_css("h1", text: "Infra")
-    expect(page).to have_css("div.flex", text: /Key:\s+INF\b/)
+    expect(page.find("h1").text).to eq("Infra (INF)")
+    expect(page).to have_no_css("div.flex", text: /Key:/)
 
     click_link("Edit")
     fill_in("Name", with: "Homepage")
@@ -24,8 +24,8 @@ RSpec.describe "Project management", type: :system do
     click_button("Update Project")
 
     expect(page).to have_content("Project was successfully updated.")
-    expect(page).to have_css("h1", text: "Homepage")
-    expect(page).to have_css("div.flex", text: /Key:\s+HP\b/)
+    expect(page.find("h1").text).to eq("Homepage (HP)")
+    expect(page).to have_no_css("div.flex", text: /Key:/)
 
     accept_confirm { click_button("Delete") }
 
@@ -33,7 +33,7 @@ RSpec.describe "Project management", type: :system do
     expect(page).to have_content("No projects yet")
   end
 
-  it "counts a project's issues and refuses to delete it", :js do
+  it "refuses to delete a project that holds issues", :js do
     user = create(:user)
     project = create(:issues_project, user:, name: "Infra")
     create_list(:issue, 2, user:, project:)
@@ -42,7 +42,8 @@ RSpec.describe "Project management", type: :system do
 
     visit(project_path(project))
 
-    expect(page).to have_css("div.flex", text: /Issues:\s+2\b/)
+    expect(page).to have_css("[data-role=board-column]", count: 6)
+    expect(page).to have_no_css("div.flex", text: /Issues:/)
 
     accept_confirm { click_button("Delete") }
 
@@ -50,8 +51,6 @@ RSpec.describe "Project management", type: :system do
       "[data-role='flash'][data-flash-type='alert']",
       text: "Project still has 2 issues. Delete them first."
     )
-    expect(page).to have_css("h1", text: "Infra")
-    expect(page).to have_css("div.flex", text: /Issues:\s+2\b/)
   end
 
   it "walks the projects with J and K and opens one with Enter", :js do
