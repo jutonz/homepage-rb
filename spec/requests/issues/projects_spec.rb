@@ -176,8 +176,8 @@ RSpec.describe Issues::ProjectsController do
       get(project_path(project))
 
       expect(response).to be_successful
-      expect(page).to have_css("h1", text: "Infra")
-      expect(page).to have_css("div.flex", text: /Key:\s+INF\b/)
+      expect(page.find("h1").text.squish).to eq("Infra (INF)")
+      expect(page).to have_no_css("div.flex", text: /Key:/)
       expect(crumbs).to eq([["Home", home_path], ["Projects", projects_path]])
       expect(page).to have_link(
         "New Issue",
@@ -219,7 +219,7 @@ RSpec.describe Issues::ProjectsController do
       )
     end
 
-    it "counts only the issues in this project" do
+    it "shows no Issue count above the Board" do
       user = create(:user)
       project = create(:issues_project, user:)
       other = create(:issues_project, user:)
@@ -229,19 +229,45 @@ RSpec.describe Issues::ProjectsController do
 
       get(project_path(project))
 
-      expect(page).to have_css("div.flex", text: /Issues:\s+2\b/)
+      expect(page).to have_css("[data-role=board-column]", count: 6)
+      expect(page).to have_no_css("div.flex", text: /Issues:/)
     end
 
-    it "counts 0 for a project with no issues" do
+    it "shows no Issue count for a project with no issues" do
       user = create(:user)
       project = create(:issues_project, user:)
-      other = create(:issues_project, user:)
-      create_list(:issue, 3, user:, project: other)
       login_as(user)
 
       get(project_path(project))
 
-      expect(page).to have_css("div.flex", text: /Issues:\s+0\b/)
+      expect(page).to have_css("[data-role=board-column]", count: 6)
+      expect(page).to have_no_css("div.flex", text: /Issues:/)
+    end
+
+    it "shows the name and the key as typed in the heading" do
+      user = create(:user)
+      project = create(:issues_project, user:, name: "Infra", key: "Hp")
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(page.find("h1").text.squish).to eq("Infra (Hp)")
+    end
+
+    it "shows markup in the name and key as literal text" do
+      user = create(:user)
+      project = create(
+        :issues_project,
+        user:,
+        name: "<b>A&B</b>",
+        key: "<i>"
+      )
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(page.find("h1").text.squish).to eq("<b>A&B</b> (<i>)")
+      expect(page).to have_no_css("h1 b, h1 i")
     end
 
     it "shows a Board with a column for each status in order" do
@@ -579,6 +605,14 @@ RSpec.describe Issues::ProjectsController do
       )
       expect(Issues::Project.exists?(project.id)).to be(true)
       expect(Issue.where(id: issues.map(&:id)).count).to eq(2)
+
+      follow_redirect!
+
+      expect(page.find("h1").text.squish).to eq(
+        "#{project.name} (#{project.key})"
+      )
+      expect(page).to have_css("[data-role=board-column]", count: 6)
+      expect(page).to have_no_css("div.flex", text: /Issues:/)
     end
 
     it "uses the singular for a project with one issue" do
