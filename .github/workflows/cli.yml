@@ -89,11 +89,15 @@ jobs:
         id: due
         if: github.event_name == 'push'
         run: cli/bin/release-due cli/build/hprb origin >> "$GITHUB_OUTPUT"
+  # A push run skips the changes job, and a skip passes down the whole
+  # needs chain unless a job's if: uses a status function:
+  # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds
   darwin:
     needs: linux
     if: >-
-      startsWith(github.ref, 'refs/tags/cli-v')
-      || needs.linux.outputs.due == 'true'
+      !cancelled() && needs.linux.result == 'success'
+      && (startsWith(github.ref, 'refs/tags/cli-v')
+      || needs.linux.outputs.due == 'true')
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -142,6 +146,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: [linux, darwin]
+    if: "!cancelled() && needs.darwin.result == 'success'"
     runs-on: ubuntu-latest
     permissions:
       contents: write
