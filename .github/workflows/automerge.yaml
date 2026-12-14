@@ -32,6 +32,7 @@ jobs:
           bullet|semver-minor semver-patch
           capybara-playwright-driver|semver-patch
           csv|semver-patch semver-minor
+          debug|semver-patch semver-minor
           faraday|semver-minor semver-patch
           image_processing|semver-minor semver-patch
           jbuilder|semver-minor semver-patch
