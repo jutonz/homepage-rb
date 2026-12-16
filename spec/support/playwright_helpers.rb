@@ -24,8 +24,10 @@ module PlaywrightHelpers
   def count_clicks
     page.execute_script(<<~JS)
       window.releaseClicks = 0
+      window.turboClicks = 0
       window.addEventListener("click", () => window.releaseClicks++,
         {capture: true})
+      document.addEventListener("turbo:click", () => window.turboClicks++)
     JS
   end
 
@@ -38,6 +40,8 @@ module PlaywrightHelpers
   end
 
   def release_clicks = page.evaluate_script("window.releaseClicks")
+
+  def turbo_clicks = page.evaluate_script("window.turboClicks")
 
   def modifier_key = RUBY_PLATFORM.include?("darwin") ? "Meta" : "Control"
 end

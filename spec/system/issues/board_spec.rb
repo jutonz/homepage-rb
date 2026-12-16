@@ -237,7 +237,6 @@ RSpec.describe "Issue Board", type: :system do
     count_clicks
     x, y = center(box(card("B")))
     drag("B", x, y)
-    sleep(1)
 
     find(card("A")).click
 
@@ -251,8 +250,8 @@ RSpec.describe "Issue Board", type: :system do
     click_on_release
 
     drag_to_top_of("A", "C")
-    sleep(1)
 
+    expect(turbo_clicks).to eq(0)
     expect(page).to have_current_path(project_path(data[:project]))
     expect(release_clicks).to eq(1)
     expect(titles("backlog")).to eq(%w[C A B])
@@ -267,8 +266,8 @@ RSpec.describe "Issue Board", type: :system do
     click_on_release
 
     drag_out_and_back("B", "A")
-    sleep(1)
 
+    expect(turbo_clicks).to eq(0)
     expect(page).to have_current_path(project_path(data[:project]))
     expect(release_clicks).to eq(1)
     expect(titles("backlog")).to eq(%w[A B C])
@@ -279,13 +278,14 @@ RSpec.describe "Issue Board", type: :system do
     data = seed
     open_board(data[:project])
     target = box(card("R"))
+    count_clicks
 
     touch_drag("B", target["x"] + 20, target["y"] + 5)
-    sleep(0.5)
 
+    expect(settled("ready") { issue("B").status }).to eq("ready")
+    expect(turbo_clicks).to eq(0)
     expect(page).to have_current_path(project_path(data[:project]))
     expect(titles("ready")).to eq(%w[B R])
-    expect(settled("ready") { issue("B").status }).to eq("ready")
   end
 
   it "opens the Issue on a tap after a touch drag", :js do
@@ -293,7 +293,7 @@ RSpec.describe "Issue Board", type: :system do
     open_board(data[:project])
     target = box(card("R"))
     touch_drag("B", target["x"] + 20, target["y"] + 5)
-    sleep(0.5)
+    expect(settled("ready") { issue("B").status }).to eq("ready")
 
     tap_card(card("A"))
 
@@ -306,7 +306,7 @@ RSpec.describe "Issue Board", type: :system do
     open_board(data[:project])
     click_on_release
     drag_to_top_of("R", "B")
-    sleep(1)
+    expect(turbo_clicks).to eq(0)
     release_click_count = release_clicks
 
     modified = pw.context.expect_event("page") {
