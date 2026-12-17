@@ -6338,6 +6338,173 @@ Sentry::TelemetryEventBuffer::FLUSH_INTERVAL = T.let(T.unsafe(nil), Integer)
 # pkg:gem/sentry-ruby#lib/sentry/telemetry_event_buffer.rb:18
 Sentry::TelemetryEventBuffer::FLUSH_TIMEOUT = T.let(T.unsafe(nil), Integer)
 
+# pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:4
+module Sentry::TestHelper
+  private
+
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:82
+  def clear_sentry_events; end
+
+  # Extracts SDK's internal exception container (not actual exception objects) from an given event.
+  # @return [Array<Sentry::SingleExceptionInterface>]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:155
+  def extract_sentry_exceptions(event); end
+
+  # Returns the last captured event object.
+  # @return [Event, nil]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:149
+  def last_sentry_event; end
+
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:159
+  def reset_sentry_globals!; end
+
+  # Returns the captured envelope objects.
+  # @return [Array<Envelope>]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:125
+  def sentry_envelopes; end
+
+  # Returns the captured event objects.
+  # @return [Array<Event>]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:119
+  def sentry_events; end
+
+  # @return [Sentry::StructuredLogger, Sentry::DebugStructuredLogger]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:97
+  def sentry_logger; end
+
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:129
+  def sentry_logs; end
+
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:138
+  def sentry_metrics; end
+
+  # Every transport reachable from the current thread's hub and the main
+  # hub, across all stack layers. Used by `clear_sentry_events` so a stale
+  # DummyTransport (e.g. the main hub's base layer that a request-time clone
+  # shares) cannot carry leftover events into the next test.
+  # @return [Array<Transport>]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:111
+  def sentry_test_transports; end
+
+  # @return [Transport]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:102
+  def sentry_transport; end
+
+  # Alters the existing SDK configuration with test-suitable options. Mainly:
+  # - Sets a dummy DSN instead of `nil` or an actual DSN.
+  # - Sets the transport to DummyTransport, which allows easy access to the captured events.
+  # - Disables background worker.
+  # - Makes sure the SDK is enabled under the current environment ("test" in most cases).
+  #
+  # It should be called **before** every test case.
+  #
+  # @yieldparam config [Configuration]
+  # @return [void]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:22
+  def setup_sentry_test(&block); end
+
+  # Clears all stored events and envelopes.
+  # It should be called **after** every test case.
+  # @return [void]
+  #
+  # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:64
+  def teardown_sentry_test; end
+
+  class << self
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:82
+    def clear_sentry_events; end
+
+    # Extracts SDK's internal exception container (not actual exception objects) from an given event.
+    # @return [Array<Sentry::SingleExceptionInterface>]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:155
+    def extract_sentry_exceptions(event); end
+
+    # Returns the last captured event object.
+    # @return [Event, nil]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:149
+    def last_sentry_event; end
+
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:159
+    def reset_sentry_globals!; end
+
+    # Returns the captured envelope objects.
+    # @return [Array<Envelope>]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:125
+    def sentry_envelopes; end
+
+    # Returns the captured event objects.
+    # @return [Array<Event>]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:119
+    def sentry_events; end
+
+    # @return [Sentry::StructuredLogger, Sentry::DebugStructuredLogger]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:97
+    def sentry_logger; end
+
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:129
+    def sentry_logs; end
+
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:138
+    def sentry_metrics; end
+
+    # Every transport reachable from the current thread's hub and the main
+    # hub, across all stack layers. Used by `clear_sentry_events` so a stale
+    # DummyTransport (e.g. the main hub's base layer that a request-time clone
+    # shares) cannot carry leftover events into the next test.
+    # @return [Array<Transport>]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:111
+    def sentry_test_transports; end
+
+    # @return [Transport]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:102
+    def sentry_transport; end
+
+    # Alters the existing SDK configuration with test-suitable options. Mainly:
+    # - Sets a dummy DSN instead of `nil` or an actual DSN.
+    # - Sets the transport to DummyTransport, which allows easy access to the captured events.
+    # - Disables background worker.
+    # - Makes sure the SDK is enabled under the current environment ("test" in most cases).
+    #
+    # It should be called **before** every test case.
+    #
+    # @yieldparam config [Configuration]
+    # @return [void]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:22
+    def setup_sentry_test(&block); end
+
+    # Clears all stored events and envelopes.
+    # It should be called **after** every test case.
+    # @return [void]
+    #
+    # pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:64
+    def teardown_sentry_test; end
+  end
+end
+
+# pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:7
+Sentry::TestHelper::DUMMY_DSN = T.let(T.unsafe(nil), String)
+
+# Not really real, but it will be resolved as a non-local for testing needs
+#
+# pkg:gem/sentry-ruby#lib/sentry/test_helper.rb:10
+Sentry::TestHelper::REAL_DSN = T.let(T.unsafe(nil), String)
+
 # pkg:gem/sentry-ruby#lib/sentry/threaded_periodic_worker.rb:4
 class Sentry::ThreadedPeriodicWorker
   include ::Sentry::LoggingHelper

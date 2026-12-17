@@ -14,3 +14,6 @@ production:
   sync_task_occurrences:
     class: "Todo::SyncTaskOccurrencesJob"
     schedule: "*/5 * * * *" # every 5 minutes
+  spinel_release_check:
+    class: "Spinel::ReleaseCheckJob"
+    schedule: "0 14 * * 1" # weekly, Mondays at 14:00

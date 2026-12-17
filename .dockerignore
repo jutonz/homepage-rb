@@ -37,3 +37,4 @@
 /public/assets
 
 /cli/
+!/cli/.spinel-version
