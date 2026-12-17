@@ -3,7 +3,10 @@
 module Issues
   class ActivityEntryComponent < ApplicationComponent
     erb_template <<~ERB
-      <li class="flex items-start gap-2 py-1 text-sm text-gray-700">
+      <li
+        id="<%= self.class.target_id(@entry) %>"
+        class="flex items-start gap-2 py-1 text-sm text-gray-700"
+      >
         <% case @entry.kind %>
         <% when "status_changed" %>
         <svg viewBox="0 0 16 16" fill="currentColor"
@@ -81,6 +84,11 @@ module Issues
         </span>
       </li>
     ERB
+
+    sig { params(entry: Issues::ActivityEntry).returns(String) }
+    def self.target_id(entry)
+      ActionView::RecordIdentifier.dom_id(entry)
+    end
 
     sig { params(entry: Issues::ActivityEntry).void }
     def initialize(entry:)

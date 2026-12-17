@@ -8,8 +8,44 @@ RSpec.describe Issues::LinkRowComponent, type: :component do
     render_inline(described_class.new(issue:, result:))
 
     expect(page).to have_css(
-      "li##{ActionView::RecordIdentifier.dom_id(result.link)}"
+      "li#issue_#{issue.id}_link_#{result.link.id}"
     )
+    expect(described_class.target_id(issue:, link: result.link)).to eq(
+      "issue_#{issue.id}_link_#{result.link.id}"
+    )
+  end
+
+  it "gives one link a different id on each of its two Issues" do
+    link = build_stubbed(:issues_link)
+    source = link.source_issue
+    target = link.target_issue
+    outgoing = build_stubbed(
+      :issues_link_result, link:, other_issue: target
+    )
+    incoming = build_stubbed(
+      :issues_link_result, link:, other_issue: source
+    )
+
+    render_inline(described_class.new(issue: source, result: outgoing))
+    source_id = page.find("li")[:id]
+    render_inline(described_class.new(issue: target, result: incoming))
+    target_id = page.find("li")[:id]
+
+    expect(source_id).to eq("issue_#{source.id}_link_#{link.id}")
+    expect(target_id).to eq("issue_#{target.id}_link_#{link.id}")
+  end
+
+  it "renders outside a request with the same id" do
+    link = create(:issues_link)
+    issue = link.source_issue
+    result = Issues::LinksQuery.call(issue:).first
+
+    html = ApplicationController.render(
+      described_class.new(issue:, result:), layout: false
+    )
+
+    row = Capybara.string(html).find("li")
+    expect(row[:id]).to eq("issue_#{issue.id}_link_#{link.id}")
   end
 
   it "links to the other issue with its identifier and title" do

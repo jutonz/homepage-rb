@@ -87,6 +87,11 @@ module Issues
       </aside>
     ERB
 
+    sig { params(issue: Issue).returns(String) }
+    def self.container_id(issue)
+      ActionView::RecordIdentifier.dom_id(issue, :properties)
+    end
+
     sig { params(issue: Issue).void }
     def initialize(issue:)
       @issue = issue

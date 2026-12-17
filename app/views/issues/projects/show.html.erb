@@ -30,4 +30,4 @@
   <% end %>
 <% end %>
 
-<%= render(Issues::BoardComponent.new(issues: @issues)) %>
+<%= render(Issues::BoardComponent.new(project: @project, issues: @issues)) %>

@@ -62,6 +62,8 @@ RSpec.describe "Issue Timeline", type: :system do
       expect(page).to have_field("Comment", with: "")
     end
     expect(body_marker).to eq("same body")
+    expect(page).to have_css("#issue_timeline", count: 1)
+    expect(page).to have_css("#timeline_issue_#{issue.id}", count: 1)
 
     item = find("#issue_timeline li")
     expect(item).to have_no_link("Edit comment")
@@ -129,6 +131,22 @@ RSpec.describe "Issue Timeline", type: :system do
     find("#new_comment_body").send_keys([:control, :enter])
     expect(page).to have_css("#issue_timeline li", text: "Shortcut note")
     expect(page).not_to have_text("No activity yet.")
+
+    [1, 0].each do |remaining|
+      item = find("#issue_timeline li", match: :first)
+      open_menu(item)
+      accept_confirm("Delete this comment?") do
+        within(item) { click_button("Delete comment") }
+      end
+      expect(page).to have_css("#issue_timeline li", count: remaining)
+    end
+    expect(page).to have_text("No activity yet.")
+    expect(page).to have_css("#issue_timeline", count: 1)
+    expect(page).to have_css("#timeline_issue_#{issue.id}", visible: :hidden)
+    expect(page).to have_no_css(
+      "#timeline_issue_#{issue.id} li", visible: :all
+    )
+    expect(Issues::Comment.count).to eq(0)
   end
 
   it "opens one menu at a time and closes it on Escape", :js do

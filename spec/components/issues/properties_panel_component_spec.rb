@@ -35,6 +35,21 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     page.find("h2", text: "Parent", exact_text: true).ancestor("section")
   end
 
+  it "names the id of the box that holds it for one Issue" do
+    issue = build_stubbed(:issue)
+    other = build_stubbed(:issue)
+
+    render_panel(issue)
+
+    expect(page).to have_css("aside#issue_properties", count: 1)
+    expect(described_class.container_id(issue)).to eq(
+      "properties_issue_#{issue.id}"
+    )
+    expect(described_class.container_id(other)).not_to eq(
+      described_class.container_id(issue)
+    )
+  end
+
   it "shows None and no Remove parent button without a parent" do
     issue = build_stubbed(:issue)
 
@@ -250,5 +265,17 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     render_inline(described_class.new(issue:))
 
     expect(relation).to have_received(:to_a).once
+  end
+
+  it "renders outside a request with its id" do
+    issue = build_stubbed(:issue)
+
+    html = ApplicationController.render(
+      described_class.new(issue:), layout: false
+    )
+
+    expect(Capybara.string(html)).to have_css(
+      "aside#issue_properties[aria-label='Properties panel']", count: 1
+    )
   end
 end

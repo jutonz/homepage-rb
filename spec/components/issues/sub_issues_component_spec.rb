@@ -8,6 +8,28 @@ RSpec.describe Issues::SubIssuesComponent, type: :component do
 
     expect(page).not_to have_css("section")
     expect(page).not_to have_content("Sub-issues")
+    expect(described_class.target_id(issue)).to eq(
+      "sub_issues_issue_#{issue.id}"
+    )
+  end
+
+  it "gives the section the id of the Parent and each row its own" do
+    user = create(:user)
+    project = create(:issues_project, user:)
+    parent = create(:issue, user:, project:)
+    first = create(:issue, user:, project:, parent:)
+    second = create(:issue, user:, project:, parent:)
+
+    render_inline(described_class.new(issue: parent))
+
+    expect(page).to have_css("section#sub_issues_issue_#{parent.id}", count: 1)
+    expect(page.all("section li").map { it[:id] }).to eq([
+      "sub_issue_row_issue_#{first.id}",
+      "sub_issue_row_issue_#{second.id}"
+    ])
+    expect(described_class.target_id(parent)).to eq(
+      "sub_issues_issue_#{parent.id}"
+    )
   end
 
   it "lists each Sub-issue with link, title and status" do
@@ -243,5 +265,22 @@ RSpec.describe Issues::SubIssuesComponent, type: :component do
 
   def bar_widths
     page.all("[data-sub-issue-progress-bar] span").map { it[:style] }
+  end
+
+  it "renders outside a request with the ids of its Parent and rows" do
+    user = create(:user)
+    project = create(:issues_project, user:)
+    parent = create(:issue, user:, project:)
+    child = create(:issue, user:, project:, parent:)
+
+    html = ApplicationController.render(
+      described_class.new(issue: parent), layout: false
+    )
+
+    expect(Capybara.string(html)).to have_css(
+      "section#sub_issues_issue_#{parent.id} " \
+        "li#sub_issue_row_issue_#{child.id}",
+      count: 1
+    )
   end
 end

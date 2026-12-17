@@ -371,7 +371,10 @@ RSpec.describe IssuesController do
 
       get(issue_path(issue))
 
-      expect(page).to have_css(".prose + section#issue_links h2", text: "Links")
+      expect(page).to have_css(
+        "#description_issue_#{issue.id} + section#issue_links h2",
+        text: "Links"
+      )
       expect(page).to have_link(
         "#{other.identifier} Other one", href: issue_path(other)
       )
@@ -688,6 +691,43 @@ RSpec.describe IssuesController do
         .map { it[:id].presence || "prose" }).to eq(
         %w[prose issue_links issue_timeline]
       )
+    end
+
+    it "gives every live update target its id, once" do
+      user = create(:user)
+      issue = create(:issue, user:, title: "<b>&", description: "Body text")
+      child = create(:issue, :sibling_of, sibling: issue, parent: issue)
+      other = create(:issue, :sibling_of, sibling: issue)
+      link = create(:issues_link, source_issue: issue, target_issue: other)
+      comment = create(:issues_comment, issue:)
+      entry = create(:issues_activity_entry, issue:)
+      login_as(user)
+
+      get(issue_path(issue))
+
+      expect(page).to have_css(
+        "h1 span#header_title_issue_#{issue.id}", text: "<b>&"
+      )
+      expect(page).not_to have_css("h1 b")
+      expect(page).to have_css(
+        "#properties_issue_#{issue.id} > aside#issue_properties"
+      )
+      expect(page).to have_css(
+        "#description_issue_#{issue.id} > .prose", text: "Body text"
+      )
+      expect(page).to have_css(
+        "#description_issue_#{issue.id} + " \
+          "section#sub_issues_issue_#{issue.id} + section#issue_links"
+      )
+      expect(page).to have_css(
+        "section#issue_timeline > ol#timeline_issue_#{issue.id}"
+      )
+      expect(page).to have_css("li#sub_issue_row_issue_#{child.id}")
+      expect(page).to have_css("li#issue_#{issue.id}_link_#{link.id}")
+      expect(page).to have_css("li#comment_#{comment.id}_item")
+      expect(page).to have_css("li#activity_entry_#{entry.id}")
+      ids = page.all("[id]", visible: :all).map { it[:id] }
+      expect(ids).to eq(ids.uniq)
     end
 
     it "shows my issue without a description" do

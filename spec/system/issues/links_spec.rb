@@ -58,6 +58,11 @@ RSpec.describe "Issue links", type: :system do
       expect(page).to have_field("Find an Issue to link", with: "")
       expect(page).not_to have_css("#issue_link_search_results button")
     end
+    expect(page).to have_css("#issue_properties", count: 1)
+    expect(page).to have_css("#properties_issue_#{current.id}", count: 1)
+    expect(page).to have_css(
+      "#properties_issue_#{current.id} > #issue_properties", count: 1
+    )
     expect(body_marker).to eq("same body")
 
     search_for("sea")

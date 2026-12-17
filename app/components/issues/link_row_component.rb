@@ -4,7 +4,7 @@ module Issues
   class LinkRowComponent < ApplicationComponent
     erb_template <<~ERB
       <li
-        id="<%= helpers.dom_id(@result.link) %>"
+        id="<%= self.class.target_id(issue: @issue, link: @result.link) %>"
         class="flex items-center gap-2 py-1"
       >
         <%= link_to(
@@ -25,6 +25,13 @@ module Issues
         ) %>
       </li>
     ERB
+
+    sig { params(issue: Issue, link: Issues::Link).returns(String) }
+    def self.target_id(issue:, link:)
+      ActionView::RecordIdentifier.dom_id(
+        link, ActionView::RecordIdentifier.dom_id(issue)
+      )
+    end
 
     sig { params(issue: Issue, result: Issues::LinksQuery::Result).void }
     def initialize(issue:, result:)
