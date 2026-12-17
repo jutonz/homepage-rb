@@ -57,6 +57,7 @@ Rails.application.routes.draw do
       resource(:link_search, only: :show)
       resource(:parent, only: %i[update destroy])
       resource(:parent_search, only: :show)
+      resource(:label_set, only: :update)
     end
   end
   scope(module: :issues) do

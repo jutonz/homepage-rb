@@ -235,6 +235,9 @@ module GeneratedPathHelpersModule
   def issue_comments_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_label_set_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issue_link_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

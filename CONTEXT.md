@@ -248,6 +248,12 @@ it moves the Issue to that Issue status.
 
 *Avoid*: "popup", "popover", "dropdown", "status picker".
 
+**Label menu** — the list of the user's Labels that opens from the "+"
+in the Labels part of an Issue's Properties panel. A check in it
+attaches that Label to the Issue, and an uncheck detaches it.
+
+*Avoid*: "label picker", "popover", "dropdown".
+
 **Status icon** — the small shape and colour that marks one Issue
 status. The Status menu, the Issue status pill and the Board column
 heading show it.

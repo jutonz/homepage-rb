@@ -250,11 +250,29 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     end
     expect(others.size).to eq(4)
     others.each do |section|
+      next if section.has_css?("h2", text: "Labels", exact_text: true)
+
       expect(section).not_to have_css("form, input, select, textarea")
     end
     expect(parent_section).to have_button("Add parent")
     expect(parent_section).not_to have_css("input")
     expect(page).not_to have_link("Edit")
+  end
+
+  it "shows the pills, then the Label menu trigger, in the Labels section" do
+    issue = create(:issue, :with_labels)
+
+    render_panel(issue)
+
+    section = page.find("h2", text: "Labels", exact_text: true)
+      .ancestor("section")
+    expect(section).to have_css("#issue_labels li", count: 2)
+    expect(section).to have_css(
+      "#issue_labels ~ button[aria-label='Change labels']"
+    )
+    expect(section).to have_css(
+      "[data-controller='label-menu']", visible: :all
+    )
   end
 
   it "loads the labels once" do
