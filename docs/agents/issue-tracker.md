@@ -31,7 +31,8 @@ to check your login.
   use it; create one with `hprb label create <name>`.
 - **Read an issue**: `hprb issue view HPRB-123`, and
   `hprb issue comment list HPRB-123` for its comments. Add `--json` for
-  machine-readable output.
+  machine-readable output; it nests the fields under an `issue` key, as
+  in `{"issue": {"identifier": ..., "description": ...}}`.
 - **List / search issues**: `hprb issue list --project HPRB --all`.
   Add `--search <text>` to match the title, description, or identifier.
   Without `--all` or `--status`, the list leaves out `done` and
@@ -39,6 +40,9 @@ to check your login.
 - **Update status or labels**: `hprb issue update HPRB-123 --status
   in_progress`. Use `--add-label` / `--remove-label` to change labels; each
   flag keeps the other labels.
+- **Replace the description**: `hprb issue update HPRB-123
+  --description-file <path>`. The command replaces the whole description,
+  so read it first and edit a copy.
 - **Comment**: `hprb issue comment add HPRB-123 --body-file <path>`. Write
   `-` as the path to read the body from stdin.
 - **Dependencies**: `hprb issue link add HPRB-123 blocked_by HPRB-456`. The
@@ -74,3 +78,7 @@ The issues moved from Notion to Linear on 2026-09-07, and from Linear to
 `hprb` on 2026-12-13. Each issue kept its Linear identifier. The 60 `Done`
 issues in Notion did not move; they are still readable at
 https://app.notion.com/p/288299751461805a9f70d607c7beef72
+
+Linear still serves stale copies of the issues up to HPRB-259, so
+`linear issue view HPRB-258` succeeds and shows old data. Read and write
+HPRB issues only with `hprb`.
