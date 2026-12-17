@@ -80,12 +80,16 @@ RSpec.configure do |config|
   config.around(:each, real_cable: true) do |example|
     original =
       ActionCable.server.config.cable
+    # ActionCable builds its pubsub adapter once and keeps it until
+    # restart, so each config change needs a restart to take effect.
     ActionCable.server.config.cable =
       {"adapter" => "async"}
+    ActionCable.server.restart
     example.run
   ensure
     ActionCable.server.config.cable =
       original
+    ActionCable.server.restart
   end
 
   config.around(:each) do |example|
