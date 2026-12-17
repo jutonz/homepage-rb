@@ -45,6 +45,11 @@ to check your login.
   so read it first and edit a copy.
 - **Comment**: `hprb issue comment add HPRB-123 --body-file <path>`. Write
   `-` as the path to read the body from stdin.
+- **Parent Issue**: give a new issue its parent with `hprb issue create
+  --project HPRB --title "<title>" --parent HPRB-100`, or set it on an
+  existing issue with `hprb issue update HPRB-123 --parent HPRB-100`.
+  Write `--parent ""` to clear it. The parent must be in the same
+  project and must not make a loop.
 - **Dependencies**: `hprb issue link add HPRB-123 blocked_by HPRB-456`. The
   link types are `blocks`, `blocked_by`, `related`, `duplicate_of`, and
   `duplicated_by`.
