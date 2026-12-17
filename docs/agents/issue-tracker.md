@@ -1,65 +1,76 @@
-# Issue tracker: Linear
+# Issue tracker: hprb
 
-Linear issues and specs for this repo live in the **Homepage RB**
-Linear team (key `HPRB`):
-https://linear.app/jt-project42/team/HPRB
+Issues and specs for this repo live in the `HPRB` project of this app,
+at https://app.jutonz.com. Do not use Linear for this repo.
 
-Tooling: the `linear` CLI (v2.6). Run `linear <command> --help` for flags.
+Tooling: the `hprb` CLI. Run `hprb <command> --help` for flags, and read
+`cli/README.md` for the full behavior of each command. Run `hprb whoami`
+to check your login.
 
 ## Schema
 
-- **Title** — Linear issue title
-- **State**: `Backlog` → `Ready` → `In Progress` → `In Review` → `Done`
-  (`Canceled` / `Duplicate` also exist)
-- **Labels**: `Bug`, `Feature`, `Improvement`, `needs-triage` —
-  workspace-wide labels available to HPRB — and `ready-for-agent`, an HPRB
-  team label. Confirm the current list with
-  `linear label list --team HPRB`.
+- **Identifier** — `HPRB-123`. Write it in any letter case.
+- **Title** — the issue title.
+- **Status**: `backlog` → `ready` → `in_progress` → `in_review` → `done`.
+  `cancelled` also exists. Give a status to a command by its short name,
+  such as `in_progress`.
+- **Labels**: `Bug`, `Feature`, `Improvement`, `needs-triage`,
+  `perf-audit`, `ready-for-agent`, and `ready-for-human`. Confirm the
+  current list with `hprb label list`.
 - **Triage**: a ticket ready for an agent carries `ready-for-agent`. Add it
-  with `linear issue update HPRB-123 --add-label ready-for-agent`, and keep
-  the ticket's state.
+  with `hprb issue update HPRB-123 --add-label ready-for-agent`, and keep
+  the ticket's status.
+- **PR URL** — the link to the pull request of the issue.
 
 ## Conventions
 
-- **Create a Linear issue**: `linear issue create --team HPRB -t "<title>"
-  --description-file <path> -s Backlog -l <label>`. Prefer
-  `--description-file` over `-d` for markdown bodies. Add `--no-interactive`
-  in scripts.
-- **Read a Linear issue**: `linear issue view HPRB-123`.
-- **List / search Linear issues**: `linear issue query --team HPRB
-  --all-states`.
-  Note `linear issue list` is an alias for `issue mine` and only shows
-  Linear issues assigned to you — use `issue query` for the whole team.
-- **Update state or labels**: `linear issue update HPRB-123 -s "In Progress"`,
-  `--add-label` / `--remove-label` to change labels incrementally (`-l`
-  replaces the entire set).
-- **Comment**: `linear issue comment add <ID> --body-file <path>`.
-  `comment` is a command group; `--body` and `--body-file` live on its
-  `add` subcommand, not on the group.
-- **Dependencies**: `linear issue relation add HPRB-123 blocked-by HPRB-456`.
-- **Close**: set state to `Done`.
+- **Create an issue**: `hprb issue create --project HPRB --title "<title>"
+  --description-file <path> --status backlog --label <label>`. The command
+  prints the new identifier on its first line. Prefer `--description-file`
+  over `--description` for Markdown bodies. A label must exist before you
+  use it; create one with `hprb label create <name>`.
+- **Read an issue**: `hprb issue view HPRB-123`, and
+  `hprb issue comment list HPRB-123` for its comments. Add `--json` for
+  machine-readable output.
+- **List / search issues**: `hprb issue list --project HPRB --all`.
+  Add `--search <text>` to match the title, description, or identifier.
+  Without `--all` or `--status`, the list leaves out `done` and
+  `cancelled` issues.
+- **Update status or labels**: `hprb issue update HPRB-123 --status
+  in_progress`. Use `--add-label` / `--remove-label` to change labels; each
+  flag keeps the other labels.
+- **Comment**: `hprb issue comment add HPRB-123 --body-file <path>`. Write
+  `-` as the path to read the body from stdin.
+- **Dependencies**: `hprb issue link add HPRB-123 blocked_by HPRB-456`. The
+  link types are `blocks`, `blocked_by`, `related`, `duplicate_of`, and
+  `duplicated_by`.
+- **Duplicate**: `hprb issue link add HPRB-123 duplicate_of HPRB-456`. The
+  server moves an open duplicate to `cancelled`.
+- **Close**: set the status to `done`.
 
 ## Status transitions
 
-- **Starting implementation**: set the state to `In Progress` before writing
-  any code for the ticket. Do this as the first step of the work, not
-  retroactively. `linear issue start HPRB-123` does this too.
-- Move to `In Review` while the ticket's PR is open.
+- **Starting implementation**: set the status to `in_progress` before you
+  write any code for the ticket, with
+  `hprb issue update HPRB-123 --status in_progress`. Do this as the first
+  step of the work, not retroactively.
+- **Opening a PR**: set the status and the PR URL in one command:
+  `hprb issue update HPRB-123 --status in_review --pr-url <url>`.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a Linear issue in the HPRB team via `linear issue create --team HPRB`.
+Create an issue in the HPRB project with
+`hprb issue create --project HPRB`.
 
 ## When a skill says "fetch the relevant ticket"
 
-`linear issue view <id>`, or `linear issue query --team HPRB --all-states`
-and match on title if only given a name.
+`hprb issue view <id>`, or
+`hprb issue list --project HPRB --all --search <text>` and match on title
+if you have only a name.
 
-## Migration note
+## History
 
-The 35 open / in-progress Linear issues were migrated from the former
-Notion database "Homepage RB Backlog" on 2026-09-07. Each carries a
-`Migrated from Notion` backlink at the bottom of its description. The 60
-`Done` Linear issues were deliberately left behind; the Notion database is
-untouched and still readable at
+The issues moved from Notion to Linear on 2026-09-07, and from Linear to
+`hprb` on 2026-12-13. Each issue kept its Linear identifier. The 60 `Done`
+issues in Notion did not move; they are still readable at
 https://app.notion.com/p/288299751461805a9f70d607c7beef72
