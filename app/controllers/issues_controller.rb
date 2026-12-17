@@ -1,6 +1,11 @@
 # typed: strict
 
 class IssuesController < ApplicationController
+  ISSUE_KEYS = T.let(
+    %i[title status description pr_url].freeze,
+    T::Array[Symbol]
+  )
+
   before_action :ensure_authenticated!
   after_action :verify_authorized
 
@@ -9,7 +14,9 @@ class IssuesController < ApplicationController
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
     @project = T.let(find_project, T.nilable(Issues::Project))
     @issue = T.let(
-      authorize(current_user.issues.new(project: @project)),
+      authorize(
+        current_user.issues.new(project: @project, **prefilled_params)
+      ),
       T.nilable(Issue)
     )
   end
@@ -101,8 +108,11 @@ class IssuesController < ApplicationController
 
   sig { returns(ActionController::Parameters) }
   def issue_params
-    params.expect(
-      issue: %i[title status description pr_url]
-    )
+    params.expect(issue: ISSUE_KEYS)
+  end
+
+  sig { returns(ActionController::Parameters) }
+  def prefilled_params
+    params.fetch(:issue, {}).permit(*ISSUE_KEYS)
   end
 end

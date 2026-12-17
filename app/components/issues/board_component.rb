@@ -19,7 +19,10 @@ module Issues
               aria-label="<%= label %>"
               data-role="board-column"
             >
-              <%= heading(status, label) %>
+              <div class="flex items-center gap-2 px-4 pt-3">
+                <%= heading(status, label) %>
+                <%= new_issue_link(status, label) %>
+              </div>
               <div
                 class="
                   flex flex-col flex-1 min-h-0 gap-2 px-2 pt-1 pb-4
@@ -75,8 +78,37 @@ module Issues
     def heading(status, label)
       tag.h2(
         safe_join([render(IssueStatusIconComponent.new(status:)), label]),
-        class: "flex items-center gap-2 px-4 pt-3 font-semibold"
+        class: "flex min-w-0 items-center gap-2 font-semibold"
       )
+    end
+
+    sig do
+      params(status: String, label: String)
+        .returns(ActiveSupport::SafeBuffer)
+    end
+    def new_issue_link(status, label)
+      name = "New Issue in #{label}"
+      link_to(
+        new_project_issue_path(@project, issue: {status:}),
+        aria: {label: name},
+        title: name,
+        class: "
+          ml-auto shrink-0 rounded p-0.5 text-gray-500 hover:text-gray-900
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500
+          focus-visible:ring-offset-2
+        "
+      ) do
+        tag.svg(
+          tag.path(d: "M8 3v10M3 8h10"),
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": "1.5",
+          "stroke-linecap": "round",
+          "aria-hidden": "true",
+          class: "size-4"
+        )
+      end
     end
 
     sig { returns(T::Array[[String, String, T::Array[Issue]]]) }
