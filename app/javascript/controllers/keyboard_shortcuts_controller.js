@@ -5,12 +5,17 @@ import { shortcutBlocked, plainKey } from "util/keyboard"
 const SEQUENCE_TIMEOUT_MS = 1000
 
 export default class extends BaseController {
-  static targets = ["palette", "openIssue", "help"]
+  static targets = [
+    "palette", "openIssue", "help", "status", "alert", "noticeToast",
+    "alertToast"
+  ]
   static values = {
     newIssueUrl: String,
     issuesUrl: String,
     projectsUrl: String,
-    statusMenuTriggerId: String
+    statusMenuTriggerId: String,
+    issueIdentifier: String,
+    branchName: String
   }
 
   handle(event) {
@@ -19,6 +24,13 @@ export default class extends BaseController {
     if (this.isPaletteChord(event)) {
       event.preventDefault()
       this.paletteTarget.showModal()
+      return
+    }
+
+    const copied = this.copyChordValue(event)
+    if (copied) {
+      event.preventDefault()
+      this.copy(copied)
       return
     }
 
@@ -65,6 +77,31 @@ export default class extends BaseController {
   isPaletteChord(event) {
     return (event.metaKey || event.ctrlKey) && !event.altKey &&
       !event.shiftKey && event.key.toLowerCase() === "k"
+  }
+
+  copyChordValue(event) {
+    if (event.code !== "Period" || event.altKey) return ""
+    if (!event.metaKey && !event.ctrlKey) return ""
+    return event.shiftKey ? this.branchNameValue : this.issueIdentifierValue
+  }
+
+  // Safari and Firefox allow writeText only inside a user-activated handler,
+  // so it must run before any await.
+  async copy(text) {
+    try {
+      await navigator.clipboard.writeText(text)
+      this.toast(this.statusTarget, this.noticeToastTarget, `Copied ${text}`)
+    } catch {
+      this.toast(this.alertTarget, this.alertToastTarget, "Copy failed")
+    }
+  }
+
+  toast(region, template, text) {
+    this.statusTarget.replaceChildren()
+    this.alertTarget.replaceChildren()
+    const flash = template.content.firstElementChild.cloneNode(true)
+    flash.textContent = text
+    region.append(flash)
   }
 
   endSequence() {

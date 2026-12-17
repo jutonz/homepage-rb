@@ -9,6 +9,8 @@ module Issues
         ["⌘K or Ctrl K", "Open the command palette"],
         ["C", "Create an Issue"],
         ["S", "Change status"],
+        ["⌘. or Ctrl .", "Copy Issue identifier"],
+        ["⌘⇧. or Ctrl Shift .", "Copy Branch name"],
         ["G then I", "Go to Issues"],
         ["G then P", "Go to Projects"],
         ["O then I", "Open an Issue"]
@@ -48,6 +50,9 @@ module Issues
         data-keyboard-shortcuts-projects-url-value="<%= projects_url %>"
         data-keyboard-shortcuts-status-menu-trigger-id-value=
           "<%= @status_menu_trigger_id %>"
+        data-keyboard-shortcuts-issue-identifier-value=
+          "<%= @issue&.identifier %>"
+        data-keyboard-shortcuts-branch-name-value="<%= @issue&.branch_name %>"
         data-action="keydown@window->keyboard-shortcuts#handle:capture"
       >
         <dialog
@@ -188,6 +193,17 @@ module Issues
           </div>
         </dialog>
 
+        <template data-keyboard-shortcuts-target="noticeToast">
+          <%= render(FlashComponent.new(message: "", type: :notice)) %>
+        </template>
+        <template data-keyboard-shortcuts-target="alertToast">
+          <%= render(FlashComponent.new(message: "", type: :alert)) %>
+        </template>
+        <div class="fixed bottom-20 left-4 right-4 md:left-10 md:right-10">
+          <div role="status" data-keyboard-shortcuts-target="status"></div>
+          <div role="alert" data-keyboard-shortcuts-target="alert"></div>
+        </div>
+
         <dialog
           data-keyboard-shortcuts-target="help"
           aria-label="Keyboard shortcuts"
@@ -269,7 +285,9 @@ module Issues
     sig { returns(T::Array[Shortcut]) }
     def shortcuts
       general = SHORTCUTS.reject do |(keys)|
-        (keys == "C" && !@project) || (keys == "S" && !@status_menu_trigger_id)
+        (keys == "C" && !@project) ||
+          (keys == "S" && !@status_menu_trigger_id) ||
+          (keys.include?(".") && !@issue)
       end
       general + @navigation_shortcuts + [HELP_SHORTCUT]
     end

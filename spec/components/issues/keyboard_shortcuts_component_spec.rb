@@ -343,6 +343,78 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
+  it "lists the copy rows after S and fills the values for an Issue" do
+    issue = build_stubbed(:issue)
+    component = described_class.new(
+      project: issue.project, issue:, status_menu_trigger_id: "trigger",
+      navigation: :board
+    )
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+      .map { it.text(:all) }
+    labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
+      .map { it.text(:all) }
+    expect(rows.first(6)).to eq(
+      [
+        "⌘K or Ctrl K", "C", "S", "⌘. or Ctrl .", "⌘⇧. or Ctrl Shift .",
+        "G then I"
+      ]
+    )
+    expect(labels[3..4]).to eq(["Copy Issue identifier", "Copy Branch name"])
+    expect(root["data-keyboard-shortcuts-issue-identifier-value"])
+      .to eq(issue.identifier)
+    expect(root["data-keyboard-shortcuts-branch-name-value"])
+      .to eq(issue.branch_name)
+    expect(action_links.map { it.text.squish }).not_to include(
+      a_string_matching(/Copy/)
+    )
+  end
+
+  it "leaves the copy rows out and the values empty with no Issue" do
+    project = build_stubbed(:issues_project)
+
+    render_inline(described_class.new(project:, navigation: :board))
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+      .map { it.text(:all) }
+    expect(rows).to include("C", "G then I")
+    expect(rows).not_to include("⌘. or Ctrl .", "⌘⇧. or Ctrl Shift .")
+    expect(root["data-keyboard-shortcuts-issue-identifier-value"]).to eq("")
+    expect(root["data-keyboard-shortcuts-branch-name-value"]).to eq("")
+  end
+
+  it "renders empty live regions and one template for each toast" do
+    render_inline(described_class.new(project: nil))
+
+    status = page.find("[role=status]", visible: :all)
+    alert = page.find("[role=alert]", visible: :all)
+    expect(status.text(:all)).to eq("")
+    expect(alert.text(:all)).to eq("")
+    expect(status["data-keyboard-shortcuts-target"]).to eq("status")
+    expect(alert["data-keyboard-shortcuts-target"]).to eq("alert")
+    notice = page.find(
+      "template[data-keyboard-shortcuts-target=noticeToast]", visible: :all
+    )
+    failure = page.find(
+      "template[data-keyboard-shortcuts-target=alertToast]", visible: :all
+    )
+    expect(notice).to be_present
+    expect(failure).to be_present
+    expect(rendered_content).to match(
+      /noticeToast">\s*<div[^>]*data-flash-type="notice"/
+    )
+    expect(rendered_content).to match(
+      /alertToast">\s*<div[^>]*data-flash-type="alert"/
+    )
+    wrapper = status.find(:xpath, "..", visible: :all)
+    expect(wrapper[:class].split).to include("fixed", "bottom-20")
+    expect(wrapper[:class].split).not_to include("flex", "gap-y-3")
+  end
+
   it "raises on an unknown navigation" do
     expect { described_class.new(project: nil, navigation: :labels) }
       .to raise_error(KeyError)

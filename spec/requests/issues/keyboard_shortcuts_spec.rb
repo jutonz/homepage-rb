@@ -5,6 +5,60 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     page.find("[data-controller='keyboard-shortcuts']", visible: :all)
   end
 
+  def copy_values
+    [
+      shortcuts_root["data-keyboard-shortcuts-issue-identifier-value"],
+      shortcuts_root["data-keyboard-shortcuts-branch-name-value"]
+    ]
+  end
+
+  def copy_row_keys
+    ["⌘. or Ctrl .", "⌘⇧. or Ctrl Shift ."]
+  end
+
+  def copy_rows
+    page.all("[data-role=shortcut-list] dt", visible: :all)
+      .map { it.text(:all) }
+      .select { copy_row_keys.include?(it) }
+  end
+
+  it "gives the Issue page both copy values and no other page any" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+    others = [
+      project_path(issue.project), edit_issue_path(issue), projects_path,
+      new_project_issue_path(issue.project), labels_path
+    ]
+
+    get(issue_path(issue))
+    on_issue = copy_values
+    on_issue_rows = copy_rows
+    others_values = others.map do |path|
+      get(path)
+      [copy_values, copy_rows]
+    end
+
+    expect(on_issue).to eq([issue.identifier, issue.branch_name])
+    expect(on_issue_rows).to eq(copy_row_keys)
+    expect(others_values).to all(eq([["", ""], []]))
+  end
+
+  it "keeps both copy values after a failed comment or link save" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+
+    post(issue_comments_path(issue), params: {comment: {body: " "}})
+    after_comment = [response.status, copy_values]
+    post(issue_links_path(issue), params: {link: {type: "blocks"}})
+    after_link = [response.status, copy_values]
+
+    expected = [422, [issue.identifier, issue.branch_name]]
+    expect(after_comment).to eq(expected)
+    expect(after_link).to eq(expected)
+  end
+
   it "renders on every Issues page" do
     user = create(:user)
     issue = create(:issue, user:)
