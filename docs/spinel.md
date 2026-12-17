@@ -13,8 +13,14 @@ CLI.
 ## Which Spinel
 
 Pin Spinel to a Spinel release. The pin file `cli/.spinel-version` holds
-the Spinel release name. `cli/bin/install-spinel` and the CI workflow
-read that file, so read it for the current value.
+the Spinel release name. `cli/bin/install-spinel`, the CI workflow, and
+the Rails app read that file, so read it for the current value.
+
+Each week, the app compares the pin with the latest Spinel release of
+matz/spinel. When that release is later, the app opens one HPRB issue,
+a Spinel release notice, titled `Upgrade Spinel to <name>`. The app
+never changes the pin. If you move or rename the pin file, update
+`Spinel::ReleaseNotice::PIN_PATH` and the `.dockerignore` exception.
 
 On 2026-11-24, the pin was the master commit `d64ba6a`. The newest
 Spinel release then, `2026.10.25`, lacked what the CLI needed:
