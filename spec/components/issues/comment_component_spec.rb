@@ -5,6 +5,21 @@ RSpec.describe Issues::CommentComponent, type: :component do
     ActionView::RecordIdentifier.dom_id(comment)
   end
 
+  it "renders outside a request with the same ids" do
+    comment = create(:issues_comment)
+
+    html = ApplicationController.render(
+      described_class.new(comment:), layout: false
+    )
+
+    node = Capybara.string(html)
+    expect(node).to have_css("li#comment_#{comment.id}_item")
+    expect(node).to have_css("turbo-frame#comment_#{comment.id}")
+    expect(described_class.item_id(comment)).to eq(
+      "comment_#{comment.id}_item"
+    )
+  end
+
   it "renders the body as sanitized Markdown" do
     comment = build_stubbed(
       :issues_comment,

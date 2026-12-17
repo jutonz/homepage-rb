@@ -6,7 +6,9 @@ RSpec.describe Issues::BoardComponent, type: :component do
   end
 
   it "renders a labelled column for each status in order" do
-    component = described_class.new(issues: [])
+    component = described_class.new(
+      project: build_stubbed(:issues_project), issues: []
+    )
 
     render_inline(component)
 
@@ -36,7 +38,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     done = build_stubbed(
       :issue, project:, number: 3, title: "Third", status: :done, labels: []
     )
-    component = described_class.new(issues: [first, done, second])
+    component = described_class.new(project:, issues: [first, done, second])
 
     render_inline(component)
 
@@ -63,7 +65,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     issue = build_stubbed(
       :issue, project:, number: 1, title: "First", labels: []
     )
-    component = described_class.new(issues: [issue])
+    component = described_class.new(project:, issues: [issue])
 
     render_inline(component)
 
@@ -85,7 +87,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     second = build_stubbed(
       :issue, project:, number: 2, title: "Second", labels: [bug, ui]
     )
-    component = described_class.new(issues: [first, second])
+    component = described_class.new(project:, issues: [first, second])
 
     render_inline(component)
 
@@ -109,7 +111,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
       :issue, project:, number: 2, title: "Tagged",
       labels: [build_stubbed(:issues_label, name: "Bug")]
     )
-    component = described_class.new(issues: [plain, tagged])
+    component = described_class.new(project:, issues: [plain, tagged])
 
     render_inline(component)
 
@@ -127,7 +129,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     project = build_stubbed(:issues_project, key: "P1")
     labels = Array.new(9) { |i| build_stubbed(:issues_label, name: "L#{i}") }
     issue = build_stubbed(:issue, project:, title: "Many", labels:)
-    component = described_class.new(issues: [issue])
+    component = described_class.new(project:, issues: [issue])
 
     render_inline(component)
 
@@ -144,7 +146,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
       build_stubbed(:issues_label, name: "<b>&")
     ]
     issue = build_stubbed(:issue, project:, title: "Odd", labels:)
-    component = described_class.new(issues: [issue])
+    component = described_class.new(project:, issues: [issue])
 
     render_inline(component)
 
@@ -158,7 +160,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     project = build_stubbed(:issues_project, key: "P1")
     labels = [build_stubbed(:issues_label, name: "Bug")]
     issue = build_stubbed(:issue, project:, title: "Tagged", labels:)
-    component = described_class.new(issues: [issue])
+    component = described_class.new(project:, issues: [issue])
 
     render_inline(component)
 
@@ -169,7 +171,9 @@ RSpec.describe Issues::BoardComponent, type: :component do
   end
 
   it "binds the Stimulus controller and the move keys" do
-    component = described_class.new(issues: [])
+    component = described_class.new(
+      project: build_stubbed(:issues_project), issues: []
+    )
 
     render_inline(component)
 
@@ -178,7 +182,9 @@ RSpec.describe Issues::BoardComponent, type: :component do
   end
 
   it "fills the height and scrolls each list on its own" do
-    component = described_class.new(issues: [])
+    component = described_class.new(
+      project: build_stubbed(:issues_project), issues: []
+    )
 
     render_inline(component)
 
@@ -200,7 +206,9 @@ RSpec.describe Issues::BoardComponent, type: :component do
   end
 
   it "carries a hidden failure flash for the client" do
-    component = described_class.new(issues: [])
+    component = described_class.new(
+      project: build_stubbed(:issues_project), issues: []
+    )
 
     render_inline(component)
 
@@ -211,5 +219,54 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(flashes.map { [it.text, it["data-flash-type"]] }).to eq(
       [["Could not move the Issue.", "alert"]]
     )
+  end
+
+  it "gives each status list an id from its status and Project" do
+    project = build_stubbed(:issues_project)
+    component = described_class.new(project:, issues: [])
+
+    render_inline(component)
+
+    lists = page.all("[data-issue-board-target=column]")
+    expected = Issue.statuses.keys.map { "#{it}_column_project_#{project.id}" }
+    expect(lists.map { it[:id] }).to eq(expected)
+    expect(expected).to include(
+      "in_progress_column_project_#{project.id}",
+      "in_review_column_project_#{project.id}"
+    )
+    expect(expected).to eq(
+      Issue.statuses.keys.map { described_class.column_id(project, it) }
+    )
+  end
+
+  it "gives the same status a different list id on another Project" do
+    first = build_stubbed(:issues_project)
+    second = build_stubbed(:issues_project)
+
+    render_inline(described_class.new(project: first, issues: []))
+    first_id = page.find("[data-status=ready]")[:id]
+    render_inline(described_class.new(project: second, issues: []))
+    second_id = page.find("[data-status=ready]")[:id]
+
+    expect(first_id).to eq("ready_column_project_#{first.id}")
+    expect(second_id).to eq("ready_column_project_#{second.id}")
+  end
+
+  it "gives each card its own id and repeats no id" do
+    project = build_stubbed(:issues_project, key: "P1")
+    first = build_stubbed(:issue, project:, number: 1, labels: [])
+    second = build_stubbed(
+      :issue, project:, number: 2, status: :done, labels: []
+    )
+
+    render_inline(described_class.new(project:, issues: [first, second]))
+
+    cards = page.all("[data-role=issue]")
+    expect(cards.map { it[:id] }).to eq(
+      ["card_issue_#{first.id}", "card_issue_#{second.id}"]
+    )
+    ids = page.all("[id]").map { it[:id] }
+    expect(ids).to eq(ids.uniq)
+    expect(ids.size).to be > 2
   end
 end

@@ -6,7 +6,9 @@
 ) %>
 
 <%= render(
-  HeaderComponent.new(title: "#{@issue.identifier} #{@issue.title}")
+  HeaderComponent.new(
+    title: render(Issues::HeaderTitleComponent.new(issue: @issue))
+  )
 ) do |header| %>
   <%= header.with_crumb("Home", home_path) %>
   <%= header.with_crumb("Projects", projects_path) %>
@@ -28,12 +30,15 @@
 <% end %>
 
 <div class="grid gap-5 grid-cols-1 lg:grid-cols-4">
-  <div class="lg:col-start-4 lg:row-start-1">
+  <div
+    id="<%= Issues::PropertiesPanelComponent.container_id(@issue) %>"
+    class="lg:col-start-4 lg:row-start-1"
+  >
     <%= render(Issues::PropertiesPanelComponent.new(issue: @issue)) %>
   </div>
 
   <div class="lg:col-span-3">
-    <%= render(MarkdownComponent.new(markdown: @issue.description)) %>
+    <%= render(Issues::DescriptionComponent.new(issue: @issue)) %>
 
     <%= render(Issues::SubIssuesComponent.new(issue: @issue)) %>
 

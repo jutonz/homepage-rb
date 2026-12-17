@@ -3,7 +3,7 @@
 module Issues
   class SubIssuesComponent < ApplicationComponent
     erb_template <<~ERB
-      <section class="mt-6">
+      <section id="<%= self.class.target_id(@issue) %>" class="mt-6">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 class="text-lg font-semibold">Sub-issues</h2>
           <span class="shrink-0 text-sm text-gray-500" data-sub-issue-progress>
@@ -26,24 +26,20 @@ module Issues
         </div>
         <ul>
           <% @sub_issues.each do |sub_issue| %>
-            <li class="flex items-center gap-2 py-1">
-              <%= link_to(
-                sub_issue.identifier,
-                helpers.issue_path(sub_issue),
-                class: "shrink-0 text-blue-600 hover:text-blue-800"
-              ) %>
-              <span class="min-w-0"><%= sub_issue.title %></span>
-              <span class="shrink-0 whitespace-nowrap">
-                <%= render(IssueStatusPillComponent.new(issue: sub_issue)) %>
-              </span>
-            </li>
+            <%= render(Issues::SubIssueRowComponent.new(issue: sub_issue)) %>
           <% end %>
         </ul>
       </section>
     ERB
 
+    sig { params(issue: Issue).returns(String) }
+    def self.target_id(issue)
+      ActionView::RecordIdentifier.dom_id(issue, :sub_issues)
+    end
+
     sig { params(issue: Issue).void }
     def initialize(issue:)
+      @issue = T.let(issue, Issue)
       @sub_issues = T.let(
         issue.sub_issues.includes(:project).order(:number).to_a,
         T::Array[Issue]

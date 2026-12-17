@@ -11,6 +11,10 @@ RSpec.describe Issues::TimelineComponent, type: :component do
 
     expect(page).to have_css("section#issue_timeline > h2", text: "Timeline")
     expect(page).to have_css("section#issue_timeline ol > li", count: 1)
+    list = page.find("section#issue_timeline ol")
+    expect(list[:id]).to eq("timeline_issue_#{issue.id}")
+    expect(list[:id]).to eq(described_class.list_id(issue))
+    expect(list[:hidden]).to be_nil
     expect(page).to have_css("section#issue_timeline form#new_comment")
     expect(page.native.to_html).to match(/<ol.*<form/m)
   end
@@ -24,6 +28,9 @@ RSpec.describe Issues::TimelineComponent, type: :component do
 
     expect(page).to have_text("No activity yet.")
     expect(page).not_to have_css("ol")
+    list = page.find("ol#timeline_issue_#{issue.id}", visible: :all)
+    expect(list[:hidden]).not_to be_nil
+    expect(list).to have_no_css("li", visible: :all)
     expect(page).to have_css("form#new_comment")
     expect(page.native.to_html).to match(/No activity yet\..*<form/m)
   end
@@ -64,5 +71,20 @@ RSpec.describe Issues::TimelineComponent, type: :component do
     render_inline(described_class.new(issue:, comment:))
 
     expect(page).to have_css("form#new_comment", text: "Body can't be blank")
+  end
+
+  it "renders outside a request with the list id of its Issue" do
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:)
+
+    html = ApplicationController.render(
+      described_class.new(issue:), layout: false
+    )
+
+    expect(Capybara.string(html)).to have_css(
+      "section#issue_timeline " \
+        "ol#timeline_issue_#{issue.id} > li#comment_#{comment.id}_item",
+      count: 1
+    )
   end
 end

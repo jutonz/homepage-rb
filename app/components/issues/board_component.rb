@@ -25,36 +25,12 @@ module Issues
                   flex flex-col flex-1 min-h-0 gap-2 px-2 pt-1 pb-4
                   overflow-y-auto scroll-py-2
                 "
+                id="<%= self.class.column_id(@project, status) %>"
                 data-issue-board-target="column"
                 data-status="<%= status %>"
               >
                 <% issues.each do |issue| %>
-                  <%# draggable="false" stops the browser from dragging the
-                      link itself, which hides the pointer moves from
-                      SortableJS in fallback mode %>
-                  <%= link_to(
-                    issue_path(issue),
-                    draggable: "false",
-                    data: {
-                      role: "issue",
-                      issue_id: issue.id,
-                      position_url: issue_position_path(issue)
-                    },
-                    class: "
-                      block p-3 break-words border border-gray-200 rounded-lg
-                      bg-white font-medium text-gray-900 hover:border-gray-300
-                      focus:outline-none focus:ring-2 focus:ring-sky-500
-                      focus:ring-offset-2
-                    "
-                  ) do %>
-                    <span class="text-gray-500"><%= issue.identifier %></span>
-                    <%= issue.title %>
-                    <%= render(
-                      Issues::LabelPillsComponent.new(
-                        labels: issue.labels, size: :small
-                      )
-                    ) %>
-                  <% end %>
+                  <%= render(Issues::IssueCardComponent.new(issue:)) %>
                 <% end %>
               </div>
             </section>
@@ -76,8 +52,17 @@ module Issues
       </div>
     ERB
 
-    sig { params(issues: T::Enumerable[Issue]).void }
-    def initialize(issues:)
+    sig do
+      params(project: Issues::Project, status: T.any(String, Symbol))
+        .returns(String)
+    end
+    def self.column_id(project, status)
+      ActionView::RecordIdentifier.dom_id(project, "#{status}_column")
+    end
+
+    sig { params(project: Issues::Project, issues: T::Enumerable[Issue]).void }
+    def initialize(project:, issues:)
+      @project = T.let(project, Issues::Project)
       @issues = T.let(issues, T::Enumerable[Issue])
     end
 

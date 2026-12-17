@@ -10,6 +10,27 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     d[/\AM[\d. ]+/].strip
   end
 
+  it "carries its id on the item" do
+    entry = build_stubbed(:issues_activity_entry)
+
+    render_inline(described_class.new(entry:))
+
+    expect(page.find("li")[:id]).to eq("activity_entry_#{entry.id}")
+    expect(page.find("li")[:id]).to eq(described_class.target_id(entry))
+  end
+
+  it "renders outside a request with the same id" do
+    entry = create(:issues_activity_entry)
+
+    html = ApplicationController.render(
+      described_class.new(entry:), layout: false
+    )
+
+    expect(Capybara.string(html).find("li")[:id]).to eq(
+      "activity_entry_#{entry.id}"
+    )
+  end
+
   it "reads a status change as a sentence" do
     entry = build_stubbed(
       :issues_activity_entry, from_value: "Ready", to_value: "In Progress"
