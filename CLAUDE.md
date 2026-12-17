@@ -95,8 +95,8 @@ This is a Ruby on Rails 8.1 application with the following key architectural com
 
 ### Issue tracker
 
-Issues are tracked in the Linear team "Homepage RB" (`HPRB`). See
-`docs/agents/issue-tracker.md`.
+Issues are tracked in the `HPRB` project of this app, through the `hprb`
+CLI. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 
