@@ -248,6 +248,12 @@ it moves the Issue to that Issue status.
 
 *Avoid*: "popup", "popover", "dropdown", "status picker".
 
+**Status icon** — the small shape and colour that marks one Issue
+status. The Status menu, the Issue status pill and the Board column
+heading show it.
+
+*Avoid*: "status glyph", "status badge".
+
 **Issue search** — text that narrows an Issue list to the Issues whose
 title, description or Issue identifier contains it, ignoring case. It
 keeps the list's other rules, so it hides closed Issues unless the user
