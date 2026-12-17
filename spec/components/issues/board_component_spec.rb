@@ -13,11 +13,15 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(columns.map { it["aria-label"] }).to eq(
       ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
     )
-    expect(columns.map { it.find("h2").text }).to eq(
+    expect(columns.map { it.find("h2").text(normalize_ws: true) }).to eq(
       columns.map { it["aria-label"] }
     )
     targets = page.all("[data-issue-board-target=column]")
     expect(targets.map { it["data-status"] }).to eq(Issue.statuses.keys)
+    expect(columns.map { it.all("h2 svg").size }).to eq([1] * 6)
+    icons = columns.map { it.find("h2 svg") }
+    expect(icons.map { it["data-status-icon"] }).to eq(Issue.statuses.keys)
+    expect(icons.map { it["aria-hidden"] }).to eq(["true"] * 6)
     expect(page).not_to have_css("[data-role=issue]")
   end
 
@@ -47,6 +51,11 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(page.find("[data-status=ready]")).not_to have_css(
       "[data-role=issue]"
     )
+    headings = page.all("[data-role=board-column] h2")
+    expect(headings.map { it.find("svg")["data-status-icon"] }).to eq(
+      Issue.statuses.keys
+    )
+    expect(page).not_to have_css("[data-role=issue] svg")
   end
 
   it "gives each card its id, links and no browser drag" do

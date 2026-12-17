@@ -726,4 +726,15 @@ RSpec.describe "Issue Board", type: :system do
     JS
     expect(flash).to eq({"gap" => 80, "onTop" => true, "scrolled" => true})
   end
+
+  it "names each column heading with its bare status label", :js do
+    data = seed
+
+    open_board(data[:project])
+
+    counts = Issue.statuses.values.map {
+      pw.get_by_role("heading", name: it, exact: true).count
+    }
+    expect(counts).to eq([1] * 6)
+  end
 end

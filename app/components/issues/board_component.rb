@@ -19,7 +19,7 @@ module Issues
               aria-label="<%= label %>"
               data-role="board-column"
             >
-              <h2 class="px-4 pt-3 font-semibold"><%= label %></h2>
+              <%= heading(status, label) %>
               <div
                 class="
                   flex flex-col flex-1 min-h-0 gap-2 px-2 pt-1 pb-4
@@ -84,12 +84,22 @@ module Issues
     private
 
     sig do
-      returns(T::Array[[T.any(String, Symbol), String, T::Array[Issue]]])
+      params(status: String, label: String)
+        .returns(ActiveSupport::SafeBuffer)
     end
+    def heading(status, label)
+      tag.h2(
+        safe_join([render(IssueStatusIconComponent.new(status:)), label]),
+        class: "flex items-center gap-2 px-4 pt-3 font-semibold"
+      )
+    end
+
+    sig { returns(T::Array[[String, String, T::Array[Issue]]]) }
     def columns
       by_status = @issues.group_by(&:status)
       Issue.statuses.map do |status, label|
-        [status, label, by_status.fetch(status.to_s, [])]
+        key = status.to_s
+        [key, label, by_status.fetch(key, [])]
       end
     end
   end
