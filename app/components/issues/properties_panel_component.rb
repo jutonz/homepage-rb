@@ -48,11 +48,12 @@ module Issues
         </section>
         <section>
           <h2 class="mb-1 text-sm font-medium text-gray-500">Labels</h2>
-          <% if @labels.any? %>
-            <%= render(Issues::LabelPillsComponent.new(labels: @labels)) %>
-          <% else %>
-            <p class="text-sm text-gray-500">None</p>
-          <% end %>
+          <div class="flex flex-wrap items-center gap-2">
+            <%= render(Issues::AttachedLabelsComponent.new(labels: @labels)) %>
+            <%= render(
+              Issues::LabelMenuComponent.new(issue: @issue, attached: @labels)
+            ) %>
+          </div>
         </section>
         <section>
           <h2 class="mb-1 text-sm font-medium text-gray-500">Pull request</h2>

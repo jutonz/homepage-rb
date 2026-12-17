@@ -76,5 +76,13 @@ FactoryBot.define do
         end
       end
     end
+
+    trait(:with_unattached_labels) do
+      after(:create) do |issue|
+        %w[Bug Chore Docs].each do |name|
+          create(:issues_label, user: issue.user, name:)
+        end
+      end
+    end
   end
 end

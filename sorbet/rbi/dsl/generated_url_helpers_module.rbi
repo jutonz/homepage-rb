@@ -235,6 +235,9 @@ module GeneratedUrlHelpersModule
   def issue_comments_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def issue_label_set_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def issue_link_search_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
