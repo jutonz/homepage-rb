@@ -987,10 +987,36 @@ RSpec.describe IssuesController do
       expect(issue.number).to eq(1)
       expect(issue.project.last_issue_number).to eq(1)
       expect(bystander.number).to eq(1)
-      update = live_updates(user).sole
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      update = card_update(user)
       expect(update.card).to have_css(
         "##{Issues::IssueCardComponent.target_id(issue)}", text: "After"
       )
+      expect(header_update(user).card).to have_text("After")
+      expect(description_update(user).card)
+        .to have_css("strong", text: "New")
+    end
+
+    it "sends the Issue page messages for a save of every field" do
+      user = create(:user)
+      issue = create(:issue, user:, title: "Before")
+      bug = create(:issues_label, user:, name: "Bugz")
+      login_as(user)
+      params = {
+        issue: {
+          status: "in_review", pr_url: "https://github.com/a/b/pull/77",
+          label_ids: [bug.id]
+        }
+      }
+
+      patch(issue_path(issue), params:)
+
+      panel = panel_update(user)
+      expect(panel["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(issue))
+      expect(panel.card).to have_panel_status("In Review")
+      expect(panel.card).to have_text("#77")
+      expect(panel.card).to have_css("#issue_labels li", text: "Bugz")
     end
 
     it "sends a Live update for a title change that keeps the status" do
@@ -1000,7 +1026,7 @@ RSpec.describe IssuesController do
 
       patch(issue_path(issue), params: {issue: {title: "Renamed"}})
 
-      update = live_updates(user).sole
+      update = card_update(user)
       expect(response).to redirect_to(issue_path(issue))
       expect(update["target"])
         .to eq(Issues::BoardComponent.column_id(issue.project, "ready"))

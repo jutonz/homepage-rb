@@ -40,6 +40,66 @@ RSpec.describe Issues::ParentsController do
       expect(bystander.reload.parent_id).to be_nil
     end
 
+    it "sends a Live update for the Issue page after a set" do
+      parent, child = family
+
+      patch(issue_parent_path(child), params: {parent_id: parent.id})
+
+      updates = live_updates(parent.user)
+      expect(updates.map { it["action"] })
+        .to eq(%w[place_card replace replace update])
+      expect(updates.last["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(child))
+      expect(updates.last.card).to have_text(parent.title)
+    end
+
+    it "sends a panel that shows the new parent and not the old one" do
+      parent, child = family
+      fresh = create(:issue, :sibling_of, sibling: parent)
+      child.update!(parent:)
+
+      patch(issue_parent_path(child), params: {parent_id: fresh.id})
+
+      panel = panel_update(parent.user).card
+      expect(panel).to have_text(fresh.identifier)
+      expect(panel).to have_no_text(parent.identifier)
+    end
+
+    it "sends no Live update when the parent is refused" do
+      parent, child = family
+      child.update!(parent:)
+
+      patch(issue_parent_path(parent), params: {parent_id: child.id})
+
+      expect(response).to redirect_to(issue_path(parent))
+      expect(parent.reload.parent_id).to be_nil
+      expect(live_updates(parent.user)).to be_empty
+    end
+
+    it "sends no Live update for a parent the user cannot see" do
+      _, child = family
+      theirs = create(:issue)
+
+      patch(issue_parent_path(child), params: {parent_id: theirs.id})
+
+      expect(child.reload.parent_id).to be_nil
+      expect(live_updates(child.user)).to be_empty
+    end
+
+    it "saves the parent and redirects when the broadcast raises" do
+      parent, child = family
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(issue_parent_path(child), params: {parent_id: parent.id})
+
+      expect(response).to redirect_to(issue_path(child))
+      expect(flash[:alert]).to be_nil
+      expect(child.reload.parent).to eq(parent)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{child.id} broadcast failed: cable down")
+    end
+
     it "changes the parent and writes a changed entry" do
       parent, child = family
       fresh = create(:issue, :sibling_of, sibling: parent)
@@ -153,6 +213,21 @@ RSpec.describe Issues::ParentsController do
       expect(child.reload.parent_id).to be_nil
       expect(entries(child)).to eq([["parent_changed", parent.identifier, nil]])
       expect(other_child.reload.parent).to eq(parent)
+    end
+
+    it "sends a Live update that clears the parent in the panel" do
+      parent, child = family
+      child.update!(parent:)
+
+      delete(issue_parent_path(child))
+
+      updates = live_updates(parent.user)
+      expect(updates.map { it["action"] })
+        .to eq(%w[place_card replace replace update])
+      expect(updates.last["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(child))
+      expect(updates.last.card).to have_no_text(parent.title)
+      expect(updates.last.card).to have_button("Add parent")
     end
 
     it "writes no entry when the issue has no parent" do

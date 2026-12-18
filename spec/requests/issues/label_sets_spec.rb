@@ -25,6 +25,63 @@ RSpec.describe Issues::LabelSetsController do
       expect(Issues::ActivityEntry.count).to eq(0)
     end
 
+    it "sends a Live update for the Issue page after a save" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      mine = create(:issues_label, user:, name: "Mine")
+      login_as(user)
+
+      patch(
+        issue_label_set_path(issue),
+        params: {label_ids: [mine.id]},
+        headers: turbo_stream_headers
+      )
+
+      updates = live_updates(user)
+      expect(updates.map { it["action"] })
+        .to eq(%w[place_card replace replace update])
+      expect(updates.last["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(issue))
+      expect(updates.last.card).to have_panel_label("Mine")
+      expect(updates.first.card).to have_text("Mine")
+    end
+
+    it "sends a Live update that shows None when all Labels go" do
+      user = create(:user)
+      issue = create(:issue, :with_labels, user:)
+      login_as(user)
+
+      patch(
+        issue_label_set_path(issue),
+        params: {label_ids: [""]},
+        headers: turbo_stream_headers
+      )
+
+      panel = live_updates(user).last.card
+      expect(panel).to have_css("#issue_labels", text: "None")
+      expect(panel).to have_no_css("#issue_labels li")
+    end
+
+    it "saves the Labels and answers when the broadcast raises" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      mine = create(:issues_label, user:)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(
+        issue_label_set_path(issue),
+        params: {label_ids: [mine.id]},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(issue.reload.labels).to eq([mine])
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
     it "detaches every Label for only the blank id and shows None" do
       user = create(:user)
       issue = create(:issue, :with_labels, user:)
@@ -144,6 +201,7 @@ RSpec.describe Issues::LabelSetsController do
       expect(response).to redirect_to(issue_path(issue))
       expect(flash[:alert]).to eq("The Labels did not change.")
       expect(issue.reload.labels.size).to eq(2)
+      expect(live_updates(user)).to be_empty
     end
   end
 end

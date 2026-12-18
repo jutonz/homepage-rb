@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Issues::Broadcaster do
-  def stream_for(issue) = live_updates(issue.user).sole
+  def stream_for(issue) = card_update(issue.user)
 
   def card_id(issue) = Issues::IssueCardComponent.target_id(issue)
 
@@ -14,6 +14,72 @@ RSpec.describe Issues::Broadcaster do
   def paths = Rails.application.routes.url_helpers
 
   describe ".issue_changed" do
+    it "sends the Card, header, description and panel messages in order" do
+      issue = create(:issue, title: "Hello", description: "**bold** text")
+
+      described_class.issue_changed(issue)
+
+      updates = live_updates(issue.user)
+      expect(updates.map { it["action"] })
+        .to eq(%w[place_card replace replace update])
+      expect(updates.map { it["target"] }).to eq(
+        [
+          Issues::BoardComponent.column_id(issue.project, issue.status),
+          Issues::HeaderTitleComponent.target_id(issue),
+          Issues::DescriptionComponent.target_id(issue),
+          Issues::PropertiesPanelComponent.container_id(issue)
+        ]
+      )
+      expect(updates.map { it["method"] }).to eq([nil, nil, nil, "morph"])
+      updates.each do |update|
+        expect(update.raw).to start_with("<turbo-stream")
+        expect(update.raw).not_to include("<html")
+      end
+      expect(updates[1].card).to have_text("Hello")
+      expect(updates[2].card).to have_css("strong", text: "bold")
+      expect(updates[3].card).to have_css("#issue_properties")
+      expect(updates[3].card).to have_text(issue.project.name)
+      expect(updates[3].card).to have_text(issue.branch_name)
+    end
+
+    it "shows an HTML title as text in the header message" do
+      issue = create(:issue, title: "<b>&")
+
+      described_class.issue_changed(issue)
+
+      header = page_updates(issue.user).first
+      expect(header.raw).to include("&lt;b&gt;&amp;")
+      expect(header.card).to have_no_css("b")
+      expect(header.card).to have_text("<b>&")
+    end
+
+    it "shows each changed field in the panel message" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:, title: "Mom")
+      issue = create(
+        :issue, :with_labels, user:, project:, parent:, status: :in_review,
+        pr_url: "https://github.com/a/b/pull/77"
+      )
+
+      described_class.issue_changed(issue)
+
+      panel = page_updates(user).last.card
+      expect(panel).to have_panel_status("In Review")
+      expect(panel).to have_text("Mom")
+      expect(panel).to have_panel_label("Bug")
+      expect(panel).to have_text("#77")
+    end
+
+    it "sends no description text for a blank description" do
+      issue = create(:issue, description: "Old words")
+      issue.update!(description: "")
+
+      described_class.issue_changed(issue)
+
+      expect(page_updates(issue.user).second.card).to have_no_text("Old words")
+    end
+
     it "places the Card in its column after the neighbor Card" do
       user = create(:user)
       project = create(:issues_project, user:)
@@ -25,7 +91,6 @@ RSpec.describe Issues::Broadcaster do
       described_class.issue_changed(moved)
 
       stream = stream_for(moved)
-      expect(stream["action"]).to eq("place_card")
       expect(stream["target"])
         .to eq(Issues::BoardComponent.column_id(project, "ready"))
       expect(stream["board"]).to eq(Issues::BoardComponent.target_id(project))
@@ -49,7 +114,6 @@ RSpec.describe Issues::Broadcaster do
       described_class.issue_changed(moved)
 
       stream = stream_for(moved)
-      expect(stream["action"]).to eq("place_card")
       expect(stream["previous-card"]).to be_nil
       expect(stream.card).to have_css("##{card_id(moved)}")
     end
@@ -142,8 +206,35 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(issue)
 
-      expect(live_updates(user).size).to eq(1)
+      expect(live_updates(user).size).to eq(4)
       expect(live_updates(other)).to be_empty
+    end
+
+    it "reads the Issue under a row lock inside a transaction" do
+      issue = create(:issue)
+      statements = []
+      subscriber = ActiveSupport::Notifications
+        .subscribe("sql.active_record") { statements << it.payload[:sql] }
+      allow(Turbo::StreamsChannel).to receive(:broadcast_action_to)
+        .and_wrap_original do |original, *args, **options|
+          statements << :broadcast
+          original.call(*args, **options)
+        end
+
+      described_class.issue_changed(issue)
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      lock = statements.index { it.to_s.match?(/FROM "issues".*FOR UPDATE/) }
+      expect(lock).to be_present
+      expect(statements[...lock])
+        .to include(a_string_starting_with("SAVEPOINT"))
+      release = statements.rindex do
+        it.to_s.start_with?("RELEASE SAVEPOINT")
+      end
+      expect(release).to be_present
+      expect(statements[lock..release].count(:broadcast)).to eq(4)
+      expect(release).to be > statements.rindex(:broadcast)
+      expect(statements.count(:broadcast)).to eq(4)
     end
 
     it "logs a warning and does not raise when the broadcast raises" do

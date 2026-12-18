@@ -31,6 +31,7 @@ module Issues
         issue.save_with_number
       end
       if saved
+        Issues::Broadcaster.issue_changed(issue)
         redirect_to(issue_path(issue), status: :see_other)
       else
         refuse(issue, issue.errors.full_messages.to_sentence)
