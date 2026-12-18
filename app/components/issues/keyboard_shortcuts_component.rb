@@ -25,7 +25,8 @@ module Issues
           ["K", "Focus the previous Issue"],
           ["H", "Focus the Issue in the previous column"],
           ["L", "Focus the Issue in the next column"],
-          ["Enter", "Open the focused Issue"]
+          ["Enter", "Open the focused Issue"],
+          ["B", "Show the Issues that block this Issue"]
         ],
         :projects => [
           ["J", "Focus the next Project"],

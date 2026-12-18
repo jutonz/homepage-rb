@@ -282,8 +282,9 @@ Project has one Board.
 *Avoid*: "kanban"; "swimlane"; "column" as a name for an Issue status.
 
 **Card** — one Issue as the Board shows it: its Issue identifier, title
-and Labels. A Card is a link to the Issue, and the user drags it
-between Issue statuses.
+and Labels, and the Blocked indicator when the Issue is a Blocked Issue.
+A Card is a link to the Issue, and the user drags it between Issue
+statuses.
 
 *Avoid*: "tile", "row".
 
@@ -292,6 +293,12 @@ page of its owner without a reload, whichever write path made the change.
 
 *Avoid*: "push", "sync" (the `hprb` CLI's offline sync in HPRB-248 is a
 different thing), "real-time".
+
+**Blocked indicator** — the mark on a Card that shows its Issue is a
+Blocked Issue. It opens a list of the open Issues that Block it.
+
+*Avoid*: "blocked badge", "blocked icon"; "Status icon", which marks an
+Issue status.
 
 **Issue identifier** — an Issue's Project key plus its number in that
 Project, such as `INFRA-3`. It changes only when the Project key
@@ -315,6 +322,11 @@ reads Blocked by.
 
 **Blocked by** — how a Blocks link reads from the Issue that waits. It is
 a reading of Blocks, not a Link type of its own.
+
+**Blocked Issue** — an open Issue that at least one open Issue in the
+same Project Blocks. A closed Issue is never a Blocked Issue.
+
+*Avoid*: "dependency", "waiting Issue".
 
 **Related** — the Link type with no direction: two Issues touch the same
 subject.

@@ -25,12 +25,19 @@ module Issues
           "board" => Issues::BoardComponent.target_id(project),
           "previous-card" => previous_card_id
         },
-        renderable: Issues::IssueCardComponent.new(issue: @issue),
+        renderable: Issues::IssueCardComponent.new(
+          issue: @issue, blockers: blockers
+        ),
         layout: false
       )
     end
 
     private
+
+    sig { returns(T::Array[Issue]) }
+    def blockers
+      Issues::OpenBlockersQuery.call(issues: [@issue]).fetch(@issue.id, [])
+    end
 
     sig { returns(T.nilable(String)) }
     def previous_card_id

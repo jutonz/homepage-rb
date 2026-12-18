@@ -18,6 +18,7 @@ export default class extends BaseController {
         forceFallback: true,
         delay: 150,
         delayOnTouchOnly: true,
+        onStart: () => this.dispatch("drag-start"),
         onEnd: (event) => {
           this.swallowReleaseClick()
           this.dropped(event)
@@ -44,6 +45,7 @@ export default class extends BaseController {
 
   navigate(event) {
     if (shortcutBlocked(event) || event.shiftKey) return
+    if (document.activeElement?.closest("[data-role=blockers-panel]")) return
 
     const key = plainKey(event)
     if (!["j", "k", "h", "l"].includes(key)) return

@@ -532,7 +532,7 @@ RSpec.describe "Issue Board", type: :system do
           "#{column(status)}"
         )
         const label = list.previousElementSibling.getBoundingClientRect()
-        const root = document.querySelector("[data-controller=issue-board]")
+        const root = document.querySelector("[data-controller~=issue-board]")
         return {
           clientHeight: list.clientHeight,
           columnHeight: list.parentElement.getBoundingClientRect().height,

@@ -22,8 +22,13 @@ module Issues
           focus:ring-offset-2
         "
       ) do %>
+        <%= render(
+          Issues::BlockedIndicatorComponent.new(
+            issue: @issue, blockers: @blockers
+          )
+        ) %>
         <span class="text-gray-500"><%= @issue.identifier %></span>
-        <%= @issue.title %>
+        <%= @issue.title %><%= blocked_text %>
         <%= render(
           Issues::LabelPillsComponent.new(
             labels: @issue.labels, size: :small
@@ -37,9 +42,24 @@ module Issues
       ActionView::RecordIdentifier.dom_id(issue, :card)
     end
 
-    sig { params(issue: Issue).void }
-    def initialize(issue:)
+    sig { params(issue: Issue, blockers: T::Array[Issue]).void }
+    def initialize(issue:, blockers: [])
       @issue = T.let(issue, Issue)
+      @blockers = T.let(blockers, T::Array[Issue])
+    end
+
+    private
+
+    sig { returns(T.nilable(ActiveSupport::SafeBuffer)) }
+    def blocked_text
+      count = @blockers.size
+      return if count.zero?
+
+      tag.span(
+        ", blocked by #{count} open #{"Issue".pluralize(count)}",
+        data: {role: "blocked-text"},
+        class: "[clip-path:inset(50%)] text-[0px]"
+      )
     end
   end
 end

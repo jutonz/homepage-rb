@@ -10,8 +10,14 @@ module Issues
         class="
           flex flex-col flex-1 min-h-100 mt-6 -mb-4 pb-4 overflow-x-auto
         "
-        data-controller="issue-board"
-        data-action="keydown@window->issue-board#navigate"
+        data-controller="issue-board blockers-panel"
+        data-action="
+          keydown@window->issue-board#navigate
+          keydown@window->blockers-panel#key
+          mouseover->blockers-panel#track
+          mouseout->blockers-panel#untrack
+          issue-board:drag-start->blockers-panel#closeAll
+        "
       >
         <div class="flex flex-1 min-h-0 gap-4 w-max">
           <% columns.each do |status, label, issues| %>
@@ -34,12 +40,24 @@ module Issues
                 data-status="<%= status %>"
               >
                 <% issues.each do |issue| %>
-                  <%= render(Issues::IssueCardComponent.new(issue:)) %>
+                  <%= render(
+                    Issues::IssueCardComponent.new(
+                      issue:, blockers: blockers_of(issue)
+                    )
+                  ) %>
                 <% end %>
               </div>
             </section>
           <% end %>
         </div>
+
+        <% @issues.each do |issue| %>
+          <%= render(
+            Issues::BlockersPanelComponent.new(
+              issue:, blockers: blockers_of(issue)
+            )
+          ) %>
+        <% end %>
 
         <template data-issue-board-target="failure">
           <div
@@ -69,13 +87,25 @@ module Issues
       ActionView::RecordIdentifier.dom_id(project, "#{status}_column")
     end
 
-    sig { params(project: Issues::Project, issues: T::Enumerable[Issue]).void }
-    def initialize(project:, issues:)
+    sig do
+      params(
+        project: Issues::Project,
+        issues: T::Enumerable[Issue],
+        blockers: T::Hash[Integer, T::Array[Issue]]
+      ).void
+    end
+    def initialize(project:, issues:, blockers: {})
       @project = T.let(project, Issues::Project)
       @issues = T.let(issues, T::Enumerable[Issue])
+      @blockers = T.let(blockers, T::Hash[Integer, T::Array[Issue]])
     end
 
     private
+
+    sig { params(issue: Issue).returns(T::Array[Issue]) }
+    def blockers_of(issue)
+      @blockers.fetch(issue.id, [])
+    end
 
     sig do
       params(status: String, label: String)
