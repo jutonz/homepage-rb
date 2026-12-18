@@ -1,0 +1,26 @@
+<%= render(HeaderComponent.new(title: "Settings")) do |c| %>
+  <%= c.with_crumb("Home", home_path) %>
+<% end %>
+
+<div class="flex flex-col gap-6">
+  <%= render(CardComponent.new(title: "Theme")) do |card| %>
+    <% card.with_body do %>
+      <%= render(Settings::ThemeFormComponent.new(user: @user)) %>
+    <% end %>
+  <% end %>
+
+  <%= render(CardComponent.new(title: "API tokens")) do |card| %>
+    <% card.with_body do %>
+      <p class="text-gray-600 mb-4">
+        Manage your API tokens for programmatic access to your data and
+        integrations.
+      </p>
+
+      <%= link_to(
+        "Manage API tokens",
+        settings_api_tokens_path,
+        class: "button"
+      ) %>
+    <% end %>
+  <% end %>
+</div>

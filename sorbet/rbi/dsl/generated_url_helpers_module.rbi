@@ -508,6 +508,12 @@ module GeneratedUrlHelpersModule
   def settings_api_tokens_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def settings_theme_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def settings_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def shared_bill_bill_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

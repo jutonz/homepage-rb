@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_180413) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_051444) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -22,6 +22,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_180413) do
   create_enum "issue_activity_kind", ["status_changed", "pr_url_changed", "link_added", "link_removed", "parent_changed"]
   create_enum "issue_link_type", ["Blocks", "Related", "Duplicate"]
   create_enum "issue_status", ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
+  create_enum "theme", ["light", "dark", "system_default"]
 
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
@@ -484,6 +485,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_180413) do
     t.string "foreign_id", null: false
     t.string "refresh_token", null: false
     t.datetime "updated_at", null: false
+    t.enum "theme", default: "system_default", null: false, enum_type: "theme"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["foreign_id"], name: "index_users_on_foreign_id", unique: true
   end

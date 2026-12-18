@@ -12,6 +12,7 @@ RSpec.describe Settings::Api::TokensController do
 
       expect(page).to have_token(token1)
       expect(page).not_to have_token(token2)
+      expect(page).to have_link("Settings", href: settings_path)
     end
 
     it "requires authentication" do
@@ -30,6 +31,7 @@ RSpec.describe Settings::Api::TokensController do
       get(settings_api_token_path(token))
 
       expect(page).to have_text(token.token)
+      expect(page).to have_link("Settings", href: settings_path)
     end
 
     it "returns 404 when viewing token not owned by current user" do
@@ -108,6 +110,7 @@ RSpec.describe Settings::Api::TokensController do
       get(new_settings_api_token_path)
 
       expect(page).to have_field("Name")
+      expect(page).to have_link("Settings", href: settings_path)
     end
 
     it "requires authentication" do
@@ -118,6 +121,17 @@ RSpec.describe Settings::Api::TokensController do
   end
 
   describe "edit" do
+    it "shows the edit form with a Settings breadcrumb" do
+      user = create(:user)
+      token = create(:api_token, user:)
+      login_as(user)
+
+      get(edit_settings_api_token_path(token))
+
+      expect(page).to have_field("Name")
+      expect(page).to have_link("Settings", href: settings_path)
+    end
+
     it "returns 404 when editing token not owned by current user" do
       token = create(:api_token)
       other_user = create(:user)
