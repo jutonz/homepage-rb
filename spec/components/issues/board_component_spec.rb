@@ -313,4 +313,16 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(ids).to eq(ids.uniq)
     expect(ids.size).to be > 2
   end
+
+  it "gives the Board root the id that target_id names" do
+    project = build_stubbed(:issues_project)
+
+    render_inline(described_class.new(project:, issues: []))
+
+    expect(described_class.target_id(project))
+      .to eq("board_project_#{project.id}")
+    expect(page).to have_css(
+      "##{described_class.target_id(project)}[data-controller=issue-board]"
+    )
+  end
 end

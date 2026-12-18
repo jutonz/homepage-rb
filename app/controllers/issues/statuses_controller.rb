@@ -12,6 +12,7 @@ module Issues
       issue = authorize(find_issue, :update?)
       status = params.expect(:status).to_s
       if change_status(issue, status)
+        Issues::Broadcaster.issue_changed(issue)
         redirect_to(issue_path(issue), status: :see_other)
       else
         redirect_to(issue_path(issue), status: :see_other, alert: FAILURE)

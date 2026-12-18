@@ -18,6 +18,26 @@ RSpec.describe Issues::StatusesController do
       expect(entry.issue_id).to eq(issue.id)
       expect([entry.kind, entry.from_value, entry.to_value])
         .to eq(["status_changed", "Backlog", "In Progress"])
+      update = live_updates(issue.user).sole
+      expect(update["action"]).to eq("place_card")
+      expect(update["target"])
+        .to eq(Issues::BoardComponent.column_id(issue.project, "in_progress"))
+    end
+
+    it "keeps the saved status and redirects when the broadcast raises" do
+      issue = create(:issue)
+      login_as(issue.user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(issue_status_path(issue), params: {status: "done"})
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to be_nil
+      expect(issue.reload.status).to eq("done")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "shows the new pill and the entry on the Issue page" do
@@ -108,6 +128,7 @@ RSpec.describe Issues::StatusesController do
         "[data-flash-type='alert']", text: "The status did not change."
       )
       expect(issue.reload.status).to eq("backlog")
+      expect(live_updates(issue.user)).to be_empty
       expect(Issues::ActivityEntry.count).to eq(0)
     end
 
@@ -157,6 +178,7 @@ RSpec.describe Issues::StatusesController do
       expect(flash[:alert]).to eq("The status did not change.")
       expect(issue.reload.status).to eq("backlog")
       expect(Issues::ActivityEntry.count).to eq(0)
+      expect(live_updates(issue.user)).to be_empty
     end
   end
 end

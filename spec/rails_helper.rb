@@ -68,6 +68,7 @@ RSpec.configure do |config|
   config.include JsonResponse, type: :request
   config.include ApiAuth, type: :request
   config.include ActivityEntries
+  config.include LiveUpdates
   config.include SqlStatements
   config.include ViewComponent::SystemTestHelpers, type: :component
   config.include ViewComponent::TestHelpers, type: :component

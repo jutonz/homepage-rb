@@ -14,3 +14,8 @@ class ApplicationCable::Channel
   sig { returns(User) }
   def current_user; end
 end
+
+class Issues::LiveUpdatesChannel
+  sig { returns(User) }
+  def current_user; end
+end

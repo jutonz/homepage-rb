@@ -49,6 +49,7 @@ module Api
       issue.parent = parent.parent if parent.change
       saved = parent.errors.empty? && save_update(issue, resolved)
       if saved
+        ::Issues::Broadcaster.issue_changed(issue)
         render(json: {issue: entry(issue)})
       else
         render_refusal(issue, (resolved&.errors || []) + parent.errors)

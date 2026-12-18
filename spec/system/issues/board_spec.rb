@@ -24,9 +24,11 @@ RSpec.describe "Issue Board", type: :system do
   def column(status) = "[data-issue-board-target=column][data-status=#{status}]"
 
   def titles(status)
-    all("#{column(status)} [data-role=issue]").map {
-      it.text.squish.sub(/\AB-\d+ /, "")
-    }
+    selector = "#{column(status)} [data-role=issue]"
+    page.evaluate_script(
+      "Array.from(document.querySelectorAll(#{selector.to_json}))" \
+        ".map((card) => card.innerText)"
+    ).map { it.squish.sub(/\AB-\d+ /, "") }
   end
 
   def order(project)
@@ -206,7 +208,8 @@ RSpec.describe "Issue Board", type: :system do
     expect(titles("backlog")).to eq(%w[B A C])
     expect(settled(1) { bodies.size }).to eq(1)
     expect(bodies.first).to include("side=before")
-    expect(order(data[:project])).to eq(%w[R B A C])
+    expected = %w[R B A C]
+    expect(settled(expected) { order(data[:project]) }).to eq(expected)
     expect(data[:bystander].reload.position).to eq(0)
   end
 

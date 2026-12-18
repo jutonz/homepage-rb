@@ -287,6 +287,12 @@ between Issue statuses.
 
 *Avoid*: "tile", "row".
 
+**Live update** — a change to an Issue that appears on every open Issues
+page of its owner without a reload, whichever write path made the change.
+
+*Avoid*: "push", "sync" (the `hprb` CLI's offline sync in HPRB-248 is a
+different thing), "real-time".
+
 **Issue identifier** — an Issue's Project key plus its number in that
 Project, such as `INFRA-3`. It changes only when the Project key
 changes. The app never reuses a number.
