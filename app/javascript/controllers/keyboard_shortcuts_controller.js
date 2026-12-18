@@ -6,8 +6,8 @@ const SEQUENCE_TIMEOUT_MS = 1000
 
 export default class extends BaseController {
   static targets = [
-    "palette", "openIssue", "help", "status", "alert", "noticeToast",
-    "alertToast"
+    "palette", "openIssue", "openProject", "help", "status", "alert",
+    "noticeToast", "alertToast"
   ]
   static values = {
     newIssueUrl: String,
@@ -46,6 +46,7 @@ export default class extends BaseController {
       if (prefix === "g" && key === "i") Turbo.visit(this.issuesUrlValue)
       if (prefix === "g" && key === "p") Turbo.visit(this.projectsUrlValue)
       if (prefix === "o" && key === "i") this.openIssue()
+      if (prefix === "o" && key === "p") this.openProject()
       return
     }
 
@@ -72,6 +73,21 @@ export default class extends BaseController {
   openIssue() {
     this.openIssueTarget.showModal()
     this.dispatch("open-issue", { target: this.openIssueTarget })
+  }
+
+  openProject() {
+    this.openProjectTarget.showModal()
+    this.dispatch("open-project", { target: this.openProjectTarget })
+  }
+
+  command(event) {
+    if (event.command === "--open-issue") {
+      this.paletteTarget.close()
+      this.openIssue()
+    } else if (event.command === "--open-project") {
+      this.paletteTarget.close()
+      this.openProject()
+    }
   }
 
   isPaletteChord(event) {

@@ -285,6 +285,13 @@ Project has one Board.
 
 *Avoid*: "kanban"; "swimlane"; "column" as a name for an Issue status.
 
+**Open a Project** — the dialog that `O` then `P` opens. It lists the
+user's Projects in Project key order, narrows them to the ones whose
+key or name holds the typed text, and takes the user to the chosen
+Project's Board.
+
+*Avoid*: "project picker", "project switcher".
+
 **Card** — one Issue as the Board shows it: its Issue identifier, title
 and Labels, and the Blocked indicator when the Issue is a Blocked Issue.
 A Card is a link to the Issue, and the user drags it between Issue

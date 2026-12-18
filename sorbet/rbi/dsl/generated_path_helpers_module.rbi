@@ -361,6 +361,9 @@ module GeneratedPathHelpersModule
   def open_issue_search_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def open_project_search_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def palette_search_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
