@@ -14,6 +14,18 @@ RSpec.describe Issues::LabelPillsComponent, type: :component do
     expect(page).to have_css("li span.bg-surface-strong", count: 2)
   end
 
+  it "renders each pill in the color of its label" do
+    labels = [
+      build_stubbed(:issues_label, name: "Bug", color: "red"),
+      build_stubbed(:issues_label, name: "UI", color: "teal")
+    ]
+
+    render_inline(described_class.new(labels:))
+
+    expect(page).to have_css("li span.text-red-800", text: "Bug")
+    expect(page).to have_css("li span.text-teal-800", text: "UI")
+  end
+
   it "renders the small size as a tight, capped list of small pills" do
     labels = [build_stubbed(:issues_label, name: "Bug")]
 

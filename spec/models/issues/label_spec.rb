@@ -6,6 +6,7 @@ require "rails_helper"
 # Database name: primary
 #
 #  id         :bigint           not null, primary key
+#  color      :enum             default("gray"), not null
 #  name       :string           not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
@@ -26,6 +27,46 @@ RSpec.describe Issues::Label do
     is_expected.to have_db_column(:name)
       .of_type(:string)
       .with_options(null: false)
+  end
+
+  it do
+    is_expected.to define_enum_for(:color)
+      .with_values(
+        gray: "gray",
+        blue: "blue",
+        green: "green",
+        red: "red",
+        purple: "purple",
+        teal: "teal"
+      )
+      .backed_by_column_of_type(:enum)
+      .with_prefix(:color)
+      .validating
+  end
+
+  it do
+    is_expected.to have_db_column(:color)
+      .with_options(null: false, default: "gray")
+  end
+
+  it "reads gray on a new label and after a reload" do
+    expect(build(:issues_label).color).to eq("gray")
+    expect(create(:issues_label).reload.color).to eq("gray")
+  end
+
+  it "says what a refused color needs" do
+    label = build(:issues_label, color: "pink")
+
+    label.validate
+
+    expect(label.errors[:color]).to eq(["Choose a valid color."])
+  end
+
+  it "refuses an unknown color in the database" do
+    label = create(:issues_label)
+
+    expect { label.update_columns(color: "pink") }
+      .to raise_error(ActiveRecord::StatementInvalid, /invalid input value/)
   end
 
   it "refuses an unknown user in the database" do

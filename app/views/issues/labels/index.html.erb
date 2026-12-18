@@ -15,7 +15,15 @@
         font-medium text-fg
       "
     >
-      <span class="min-w-0 grow break-words"><%= label.name %></span>
+      <span class="min-w-0 grow break-words">
+        <%= render(
+          Issues::LabelPillComponent.new(
+            label:,
+            class_name: "max-w-full break-words"
+          )
+        ) %>
+      </span>
+
       <%= link_to("Edit", edit_label_path(label), class: "button") %>
 
       <%= button_to(
