@@ -5,15 +5,15 @@ module Issues
     erb_template <<~ERB
       <li
         id="<%= self.class.item_id(@comment) %>"
-        class="group my-3 rounded-lg border border-gray-200 bg-white p-4"
+        class="group my-3 rounded-lg border border-line bg-surface p-4"
       >
         <%= helpers.turbo_frame_tag(helpers.dom_id(@comment)) do %>
           <div class="mb-2 flex items-start gap-x-2 text-sm">
             <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <span class="break-all font-medium text-gray-900">
+              <span class="break-all font-medium text-fg">
                 <%= author %>
               </span>
-              <span class="flex flex-wrap items-center gap-x-2 text-gray-500">
+              <span class="flex flex-wrap items-center gap-x-2 text-fg-muted">
                 <%= render(
                   RelativeTimeComponent.new(time: @comment.created_at)
                 ) %>
@@ -32,7 +32,7 @@ module Issues
               popovertarget="<%= menu_id %>"
               aria-label="Comment actions"
               class="
-                ml-auto shrink-0 rounded p-1 text-gray-500
+                ml-auto shrink-0 rounded p-1 text-fg-muted
                 [@media(hover:hover)]:opacity-0 group-hover:opacity-100
                 group-focus-within:opacity-100
                 group-has-[:popover-open]:opacity-100
@@ -53,7 +53,7 @@ module Issues
               id="<%= menu_id %>"
               popover
               class="
-                m-0 mt-1 w-32 rounded-md border border-gray-200 bg-white py-1
+                m-0 mt-1 w-32 rounded-md border border-line bg-surface py-1
                 text-sm shadow-lg [position-area:bottom_span-left]
               "
             >
@@ -61,8 +61,8 @@ module Issues
                 "Edit",
                 edit_issue_comment_path(@comment.issue, @comment),
                 class: "
-                  block w-full px-3 py-1.5 text-left text-gray-700
-                  hover:bg-gray-100
+                  block w-full px-3 py-1.5 text-left text-fg-secondary
+                  hover:bg-surface-strong
                 ".squish,
                 aria: {label: "Edit comment"}
               ) %>
@@ -72,7 +72,8 @@ module Issues
                 method: :delete,
                 class: "
                   block w-full px-3 py-1.5 text-left text-red-600
-                  hover:bg-gray-100
+                  dark:text-red-400
+                  hover:bg-surface-strong
                 ".squish,
                 aria: {label: "Delete comment"},
                 form: {

@@ -28,7 +28,7 @@ RSpec.describe RecipeComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_text("Simple Salad")
-    expect(page).not_to have_selector("div.text-sm.text-gray-600.mb-2")
+    expect(page).not_to have_selector("div.text-sm.text-fg-tertiary.mb-2")
   end
 
   it "links to recipe show page" do

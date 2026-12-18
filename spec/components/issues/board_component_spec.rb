@@ -61,7 +61,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
 
     link = page.first("a[aria-label='New Issue in Ready']")
     expect(link[:class].split).to include(
-      "ml-auto", "shrink-0", "text-gray-500", "hover:text-gray-900",
+      "ml-auto", "shrink-0", "text-fg-muted", "hover:text-fg",
       "focus-visible:ring-2", "focus-visible:ring-sky-500"
     )
     icon = link.find("svg")
@@ -117,7 +117,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(card["data-position-url"]).to eq(issue_position_path(issue))
     expect(card["href"]).to eq(issue_path(issue))
     expect(card["draggable"]).to eq("false")
-    expect(card).to have_css("span.text-gray-500", text: "P1-1")
+    expect(card).to have_css("span.text-fg-muted", text: "P1-1")
   end
 
   it "shows each card's own Labels in a list after its title" do
@@ -141,7 +141,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     )
     card = page.find("[data-issue-id='#{second.id}']")
     expect(card.text.squish).to eq("P1-2 Second Bug UI")
-    expect(card).to have_css("li span.bg-gray-100.text-xs", count: 2)
+    expect(card).to have_css("li span.bg-surface-strong.text-xs", count: 2)
     expect(card).to have_css("ul.gap-1.mt-2")
   end
 

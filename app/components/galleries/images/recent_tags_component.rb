@@ -8,7 +8,7 @@ module Galleries
           <h4 class="text-xl mt-10">Recently used tags</h4>
           <% grouped_tags.each_with_index do |(image_id, results), index| %>
             <% if index > 0 %>
-              <hr class="my-4 border-gray-300" data-testid="tag-group-separator">
+              <hr class="my-4 border-line-strong" data-testid="tag-group-separator">
             <% end %>
             <div class="flex flex-wrap gap-2 my-2">
               <% results.each do |result| %>

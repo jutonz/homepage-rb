@@ -18,7 +18,10 @@
     <%= Sentry.get_trace_propagation_meta.html_safe %> <%# herb:disable erb-no-unsafe-raw %>
   </head>
 
-  <%= tag.body(class: content_for(:body_class)) do %>
+  <%= tag.body(
+    class: content_for(:body_class),
+    data: {theme: current_theme}
+  ) do %>
     <%= tag.main(
       class: [
         "container mx-auto my-10 lg:mt-28 px-5 flex flex-col",

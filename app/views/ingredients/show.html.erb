@@ -26,17 +26,17 @@
 <div class="max-w-4xl">
   <div class="mb-6">
     <% if @ingredient.recipes.any? %>
-      <h3 class="text-lg font-medium text-gray-900 mb-4">Used in Recipes</h3>
+      <h3 class="text-lg font-medium text-fg mb-4">Used in Recipes</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <% @ingredient.recipes.each do |recipe| %>
           <%= link_to(
             recipe_group_recipe_path(recipe.recipe_group, recipe),
-            class: "block p-4 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors duration-200"
+            class: "block p-4 border border-line rounded-lg hover:bg-surface-muted hover:border-line-strong transition-colors duration-200"
           ) do %>
-            <div class="font-medium text-gray-900"><%= recipe.name %></div>
+            <div class="font-medium text-fg"><%= recipe.name %></div>
 
             <% if recipe.description.present? %>
-              <div class="text-sm text-gray-600 mt-1 line-clamp-2">
+              <div class="text-sm text-fg-tertiary mt-1 line-clamp-2">
                 <%= recipe.description %>
               </div>
             <% end %>
@@ -44,7 +44,7 @@
         <% end %>
       </div>
     <% else %>
-      <div class="text-center py-8 text-gray-500 bg-gray-50 rounded-lg">
+      <div class="text-center py-8 text-fg-muted bg-surface-muted rounded-lg">
         <div class="text-lg font-medium mb-2">Not used in any recipes yet</div>
 
         <div class="text-sm">

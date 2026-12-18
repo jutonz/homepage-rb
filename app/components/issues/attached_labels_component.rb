@@ -9,7 +9,7 @@ module Issues
         <% if @labels.any? %>
           <%= render(Issues::LabelPillsComponent.new(labels: @labels)) %>
         <% else %>
-          <p class="text-sm text-gray-500">None</p>
+          <p class="text-sm text-fg-muted">None</p>
         <% end %>
       </div>
     ERB

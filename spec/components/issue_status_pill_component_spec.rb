@@ -14,8 +14,14 @@ RSpec.describe IssueStatusPillComponent, type: :component do
 
       render_inline(described_class.new(issue:))
 
+      pill_classes =
+        if color == "gray"
+          "span.bg-surface-strong.text-fg-soft"
+        else
+          "span.bg-#{color}-100.text-#{color}-800"
+        end
       expect(page).to have_css(
-        "span.bg-#{color}-100.text-#{color}-800",
+        pill_classes,
         text: label,
         exact_text: true,
         normalize_ws: true

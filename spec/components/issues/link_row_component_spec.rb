@@ -58,7 +58,7 @@ RSpec.describe Issues::LinkRowComponent, type: :component do
     anchor = page.find("li a")
     expect(anchor[:href]).to eq(issue_path(other))
     expect(anchor.text.squish).to eq("#{other.identifier} Disk full")
-    expect(page).to have_css("li a span.text-gray-500", text: other.identifier)
+    expect(page).to have_css("li a span.text-fg-muted", text: other.identifier)
   end
 
   it "renders a Remove button that deletes the link" do

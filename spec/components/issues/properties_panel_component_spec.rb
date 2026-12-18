@@ -155,7 +155,7 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
 
     render_panel(issue)
 
-    expect(page).to have_css("section p.text-gray-500", text: "None", count: 3)
+    expect(page).to have_css("section p.text-fg-muted", text: "None", count: 3)
     expect(page).not_to have_css("ul")
     expect(pull_request_section).to have_css("p", text: "None")
     expect(pull_request_section).not_to have_css("a")

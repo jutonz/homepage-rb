@@ -26,7 +26,7 @@ RSpec.describe IssueStatusIconComponent, type: :component do
   it "draws backlog as a dashed circle" do
     render_inline(described_class.new(status: "backlog"))
 
-    expect(svg[:class].split).to include("text-gray-400")
+    expect(svg[:class].split).to include("text-fg-subtle")
     expect(shapes).to eq([
       {"tag" => "circle", "cx" => "8", "cy" => "8", "r" => "6",
        "stroke-dasharray" => "2 2"}

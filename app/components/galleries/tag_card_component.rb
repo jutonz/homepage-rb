@@ -5,16 +5,22 @@ module Galleries
     CLASSIFICATION_CARD_CLASSES = T.let(
       {
         "none" =>
-          "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+          "border-line hover:bg-surface-muted hover:border-line-strong",
         "subject" =>
           "bg-purple-50 border-purple-200 " \
-          "hover:bg-purple-100 hover:border-purple-300",
+          "hover:bg-purple-100 hover:border-purple-300 " \
+          "dark:bg-purple-950 dark:border-purple-800 " \
+          "dark:hover:bg-purple-900 dark:hover:border-purple-700",
         "system" =>
           "bg-red-50 border-red-200 " \
-          "hover:bg-red-100 hover:border-red-300",
+          "hover:bg-red-100 hover:border-red-300 " \
+          "dark:bg-red-950 dark:border-red-800 " \
+          "dark:hover:bg-red-900 dark:hover:border-red-700",
         "artist" =>
           "bg-teal-50 border-teal-200 " \
-          "hover:bg-teal-100 hover:border-teal-300"
+          "hover:bg-teal-100 hover:border-teal-300 " \
+          "dark:bg-teal-950 dark:border-teal-800 " \
+          "dark:hover:bg-teal-900 dark:hover:border-teal-700"
       }.freeze,
       T::Hash[String, String]
     )
@@ -27,12 +33,12 @@ module Galleries
       ) do %>
         <div class="flex justify-between items-center">
           <div class="flex items-center gap-2">
-            <span class="font-medium text-gray-900 group-hover:text-gray-700"><%= @tag.name %></span>
+            <span class="font-medium text-fg group-hover:text-fg-secondary"><%= @tag.name %></span>
             <%= render(
               Galleries::TagClassificationPillComponent.new(tag: @tag)
             ) %>
           </div>
-          <span class="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full"><%= @tag.image_tags_count %></span>
+          <span class="text-sm text-fg-muted bg-surface-strong px-2 py-1 rounded-full"><%= @tag.image_tags_count %></span>
         </div>
       <% end %>
     ERB

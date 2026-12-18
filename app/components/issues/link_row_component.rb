@@ -11,7 +11,7 @@ module Issues
           helpers.issue_path(@result.other_issue),
           class: "min-w-0 break-words"
         ) do %>
-          <span class="text-gray-500">
+          <span class="text-fg-muted">
             <%= @result.other_issue.identifier %>
           </span>
           <%= @result.other_issue.title %>

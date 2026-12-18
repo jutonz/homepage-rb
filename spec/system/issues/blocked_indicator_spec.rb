@@ -205,7 +205,7 @@ RSpec.describe "Blocked indicator", type: :system do
     pw.mouse.click(5, 500)
 
     expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
-    pw.locator("#{card(data[:waits])} span.text-gray-500").click
+    pw.locator("#{card(data[:waits])} span.text-fg-muted").click
     expect(page).to have_current_path(issue_path(data[:waits]))
   end
 

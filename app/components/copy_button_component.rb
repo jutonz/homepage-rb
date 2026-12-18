@@ -16,7 +16,7 @@ class CopyButtonComponent < ApplicationComponent
         aria-label="<%= @label %>"
         title="<%= @label %>"
         class="
-          cursor-pointer rounded p-1 text-gray-500 hover:text-gray-700
+          cursor-pointer rounded p-1 text-fg-muted hover:text-fg-secondary
         "
         data-copy-target="button"
         data-action="copy#copy"
@@ -39,14 +39,14 @@ class CopyButtonComponent < ApplicationComponent
         <svg data-copy-target="successIcon" hidden
           xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
           stroke-width="1.5" stroke="currentColor"
-          class="size-4 text-green-600" aria-hidden="true">
+          class="size-4 text-green-600 dark:text-green-400" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
             d="m4.5 12.75 6 6 9-13.5" />
         </svg>
         <svg data-copy-target="failureIcon" hidden
           xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
           stroke-width="1.5" stroke="currentColor"
-          class="size-4 text-red-600" aria-hidden="true">
+          class="size-4 text-red-600 dark:text-red-400" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
             d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z
               m-9 3.75h.008v.008H12v-.008Z" />

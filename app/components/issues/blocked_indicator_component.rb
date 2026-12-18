@@ -12,7 +12,8 @@ module Issues
         "
         data-blockers-panel-id-param="<%= panel_id %>"
         class="
-          inline-flex mr-1 align-[-0.12em] text-amber-600 cursor-pointer
+          inline-flex mr-1 align-[-0.12em] text-amber-600
+          dark:text-amber-400 cursor-pointer
         "
       >
         <svg
@@ -22,7 +23,7 @@ module Issues
           stroke-width="1.5"
           stroke-linejoin="round"
           aria-hidden="true"
-          class="size-4 shrink-0 text-amber-600"
+          class="size-4 shrink-0 text-amber-600 dark:text-amber-400"
         >
           <path d="M5.5 1.75h5l3.75 3.75v5l-3.75 3.75h-5L1.75 10.5v-5Z"/>
           <path d="M5 8h6" stroke-linecap="round"/>

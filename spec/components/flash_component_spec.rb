@@ -16,7 +16,7 @@ RSpec.describe FlashComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_css(
-      ".border-sky-500.bg-sky-50",
+      ".border-sky-500.bg-sky-50.dark\\:bg-sky-950",
       text: "Info"
     )
   end
@@ -26,7 +26,7 @@ RSpec.describe FlashComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_css(
-      ".border-emerald-500.bg-emerald-50",
+      ".border-emerald-500.bg-emerald-50.dark\\:bg-emerald-950",
       text: "Success!"
     )
   end
@@ -36,7 +36,7 @@ RSpec.describe FlashComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_css(
-      ".border-rose-500.bg-rose-50",
+      ".border-rose-500.bg-rose-50.dark\\:bg-rose-950",
       text: "Error!"
     )
   end
@@ -46,7 +46,7 @@ RSpec.describe FlashComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_css(
-      ".border-rose-500.bg-rose-50",
+      ".border-rose-500.bg-rose-50.dark\\:bg-rose-950",
       text: "Alert!"
     )
   end
@@ -56,9 +56,31 @@ RSpec.describe FlashComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_css(
-      ".border-amber-500.bg-amber-50",
+      ".border-amber-500.bg-amber-50.dark\\:bg-amber-950",
       text: "Warning!"
     )
+  end
+
+  it "falls back to sky for an unknown type" do
+    component = described_class.new(message: "Hm", type: "mystery")
+    render_inline(component)
+
+    expect(page).to have_css(
+      ".border-sky-500.bg-sky-50.dark\\:bg-sky-950",
+      text: "Hm"
+    )
+  end
+
+  it "keeps a literal class string in the source for each kind" do
+    source = Rails.root.join("app/components/flash_component.rb").read
+
+    %w[sky emerald rose amber].each do |color|
+      expect(source).to include(
+        "border-#{color}-500 bg-#{color}-50 dark:bg-#{color}-950"
+      )
+    end
+    expect(source).not_to match(/border-#\{/)
+    expect(source).not_to match(/bg-#\{/)
   end
 
   it "attaches the flash controller" do

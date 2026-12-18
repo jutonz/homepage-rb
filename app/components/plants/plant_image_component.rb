@@ -4,7 +4,7 @@ module Plants
   class PlantImageComponent < ApplicationComponent
     erb_template <<~ERB
       <div
-        class="p-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+        class="p-2 bg-surface shadow-sm hover:shadow-md transition-shadow"
         data-image-id="<%= @plant_image.id %>"
       >
         <div class="flex justify-center mb-2">
@@ -16,7 +16,7 @@ module Plants
           <% end %>
         </div>
         <% if @plant_image.taken_at.present? %>
-          <div class="text-xs text-gray-600 mb-2">
+          <div class="text-xs text-fg-tertiary mb-2">
             Taken <%= @plant_image.taken_at.to_date %>
           </div>
         <% end %>

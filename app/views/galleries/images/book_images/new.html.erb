@@ -8,7 +8,7 @@
 <% end %>
 
 <section class="mb-8">
-  <h2 class="text-lg font-medium text-gray-900 mb-3">New book</h2>
+  <h2 class="text-lg font-medium text-fg mb-3">New book</h2>
 
   <%= simple_form_for(
     @new_book || Galleries::Book.new,
@@ -21,9 +21,9 @@
 </section>
 
 <% if @books.empty? %>
-  <p class="text-center py-12 text-gray-500">No books yet</p>
+  <p class="text-center py-12 text-fg-muted">No books yet</p>
 <% else %>
-  <p class="mb-6 text-gray-600">
+  <p class="mb-6 text-fg-tertiary">
     Select a book to add this image to:
   </p>
 
@@ -38,11 +38,11 @@
 
         <%= form.button(
           type: "submit",
-          class: "w-full p-4 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors duration-200 text-left"
+          class: "w-full p-4 border border-line rounded-lg hover:bg-surface-muted hover:border-line-strong transition-colors duration-200 text-left"
         ) do %>
           <div class="flex justify-between items-center">
-            <span class="font-medium text-gray-900"><%= book.name %></span>
-            <span class="text-sm text-gray-500">→</span>
+            <span class="font-medium text-fg"><%= book.name %></span>
+            <span class="text-sm text-fg-muted">→</span>
           </div>
         <% end %>
       <% end %>

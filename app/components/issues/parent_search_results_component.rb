@@ -14,18 +14,21 @@ module Issues
             data: {role: "palette-result"},
             class: "
               block w-full px-3 py-2 text-left rounded-sm
-              data-active:bg-sky-100
+              data-active:bg-sky-100 dark:data-active:bg-sky-950
             "
           ) do %>
-            <span class="text-gray-500"><%= other.identifier %></span>
+            <span class="text-fg-muted"><%= other.identifier %></span>
             <%= other.title %>
             <span
-              class="ml-2 text-sm text-blue-600 whitespace-nowrap"
+              class="
+                ml-2 text-sm text-blue-600 dark:text-blue-400
+                whitespace-nowrap
+              "
             >Set as parent</span>
           <% end %>
         <% end %>
         <% if empty_result? %>
-          <p class="px-3 py-2 text-gray-500">
+          <p class="px-3 py-2 text-fg-muted">
             No Issues match "<%= @query %>"
           </p>
         <% end %>

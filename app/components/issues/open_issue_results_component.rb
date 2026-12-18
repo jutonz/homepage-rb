@@ -8,7 +8,7 @@ module Issues
       <%= helpers.turbo_frame_tag(FRAME_ID, target: "_top") do %>
         <% if recent? %>
           <% if @issues.any? %>
-            <h4 class="px-3 pt-3 text-xs font-semibold text-gray-500">
+            <h4 class="px-3 pt-3 text-xs font-semibold text-fg-muted">
               Recent
             </h4>
           <% end %>
@@ -18,14 +18,14 @@ module Issues
               data: {role: "palette-result"},
               class: "
                 flex items-baseline justify-between gap-3 px-3 py-2
-                rounded-sm data-active:bg-sky-100
+                rounded-sm data-active:bg-sky-100 dark:data-active:bg-sky-950
               "
             ) do %>
               <span class="min-w-0 truncate">
-                <span class="text-gray-500"><%= issue.identifier %></span>
+                <span class="text-fg-muted"><%= issue.identifier %></span>
                 <%= issue.title %>
               </span>
-              <span class="shrink-0 text-xs text-gray-500">
+              <span class="shrink-0 text-xs text-fg-muted">
                 <%= render(RelativeTimeComponent.new(time: issue.updated_at)) %>
               </span>
             <% end %>
@@ -35,15 +35,16 @@ module Issues
             <%= helpers.link_to(
               helpers.issue_path(issue),
               data: {role: "palette-result"},
-              class: "block px-3 py-2 rounded-sm data-active:bg-sky-100"
+              class: "block px-3 py-2 rounded-sm data-active:bg-sky-100 " \
+                "dark:data-active:bg-sky-950"
             ) do %>
-              <span class="text-gray-500"><%= issue.identifier %></span>
+              <span class="text-fg-muted"><%= issue.identifier %></span>
               <%= issue.title %>
             <% end %>
           <% end %>
         <% end %>
         <% if empty_result? %>
-          <p class="px-3 py-2 text-gray-500">
+          <p class="px-3 py-2 text-fg-muted">
             No Issues match "<%= @query %>"
           </p>
         <% end %>

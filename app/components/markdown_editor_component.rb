@@ -2,13 +2,13 @@
 
 class MarkdownEditorComponent < ApplicationComponent
   DEFAULT_TAB = "px-3 py-1 text-sm border-b-2 border-transparent " \
-    "text-gray-500 aria-selected:border-blue-600 " \
-    "aria-selected:text-gray-900"
+    "text-fg-muted aria-selected:border-blue-600 " \
+    "aria-selected:text-fg"
   COMPACT_TAB = "cursor-pointer rounded px-2 py-0.5 text-xs " \
-    "text-gray-500 aria-selected:bg-white aria-selected:text-gray-900 " \
+    "text-fg-muted aria-selected:bg-surface aria-selected:text-fg " \
     "aria-selected:shadow-sm"
   COMPACT_TEXTAREA = "block max-h-96 w-full resize-none border-0 p-0 " \
-    "leading-7 field-sizing-content placeholder:text-gray-400 focus:ring-0"
+    "leading-7 field-sizing-content placeholder:text-fg-subtle focus:ring-0"
 
   erb_template <<~ERB
     <div
@@ -45,7 +45,7 @@ class MarkdownEditorComponent < ApplicationComponent
       >
         <p
           aria-live="polite"
-          class="text-sm text-gray-500"
+          class="text-sm text-fg-muted"
           data-markdown-preview-target="status"
         ></p>
         <div data-markdown-preview-target="output"></div>
@@ -86,7 +86,11 @@ class MarkdownEditorComponent < ApplicationComponent
   def tablist
     tab_class = @compact ? COMPACT_TAB : DEFAULT_TAB
     list_class =
-      @compact ? "flex gap-0.5 rounded-md bg-gray-100 p-0.5" : "mb-2 flex gap-1"
+      if @compact
+        "flex gap-0.5 rounded-md bg-surface-strong p-0.5"
+      else
+        "mb-2 flex gap-1"
+      end
     content_tag(:div, role: "tablist", class: list_class) do
       safe_join([
         tab("write", "Write", true, tab_class),

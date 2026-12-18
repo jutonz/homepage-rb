@@ -335,7 +335,7 @@ RSpec.describe Issues::ProjectsController do
       get(project_path(project))
 
       expect(page).to have_css(
-        "[data-role=issue] span.text-gray-500", text: "web-1", exact_text: true
+        "[data-role=issue] span.text-fg-muted", text: "web-1", exact_text: true
       )
     end
 

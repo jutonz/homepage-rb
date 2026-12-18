@@ -5,7 +5,8 @@ module Issues
     ROW_CLASS = T.let(
       "
         flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left
-        text-sm text-gray-700 hover:bg-gray-100 has-focus:bg-gray-100
+        text-sm text-fg-secondary hover:bg-surface-strong
+        has-focus:bg-surface-strong
       ".squish,
       String
     )
@@ -17,8 +18,8 @@ module Issues
         aria-label="Change labels"
         class="
           inline-flex size-6 cursor-pointer items-center justify-center
-          rounded-full border border-dashed border-gray-300 text-gray-500
-          hover:border-gray-400 hover:text-gray-700 focus:outline-none
+          rounded-full border border-dashed border-line-strong text-fg-muted
+          hover:border-line-stronger hover:text-fg-secondary focus:outline-none
           focus-visible:ring-2 focus-visible:ring-sky-500
           focus-visible:ring-offset-2
         "
@@ -34,7 +35,7 @@ module Issues
         "
         class="
           m-0 mt-1 w-60 max-w-[calc(100vw-2rem)] rounded-lg border
-          border-gray-200 bg-white text-sm shadow-lg
+          border-line bg-surface text-sm shadow-lg
           [position-area:bottom_span-right]
           [position-try:flip-inline,flip-block,flip-block_flip-inline,top]
         "
@@ -48,7 +49,7 @@ module Issues
           data-label-menu-target="filter"
           data-action="input->label-menu#filter"
           class="
-            block w-full border-0 border-b border-gray-200 px-3 py-2 text-sm
+            block w-full border-0 border-b border-line px-3 py-2 text-sm
             focus:ring-0
           "
         >
@@ -76,22 +77,23 @@ module Issues
                 name="label_ids[]"
                 value="<%= label.id %>"
                 <%= "checked" if @attached_ids.include?(label.id) %>
-                class="size-4 rounded border-gray-300 text-sky-600"
+                class="size-4 rounded border-line-strong text-sky-600"
               >
               <span class="min-w-0 flex-1 truncate"><%= label.name %></span>
             </label>
           <% end %>
           <% if @labels.empty? %>
-            <p class="px-3 py-1.5 text-gray-500">
+            <p class="px-3 py-1.5 text-fg-muted">
               No Labels yet.
               <%= link_to("Create a Label", helpers.new_label_path,
-                class: "text-blue-600 hover:text-blue-800") %>
+                class: "text-blue-600 dark:text-blue-400 " \
+                  "hover:text-blue-800 dark:hover:text-blue-300") %>
             </p>
           <% end %>
           <p
             hidden
             data-label-menu-target="empty"
-            class="px-3 py-1.5 text-gray-500"
+            class="px-3 py-1.5 text-fg-muted"
           >No Labels match.</p>
         </form>
       </div>

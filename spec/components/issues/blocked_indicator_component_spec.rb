@@ -17,7 +17,9 @@ RSpec.describe Issues::BlockedIndicatorComponent, type: :component do
       "aria-hidden" => "true"
     )
     expect(svg[:class].split).to include("size-4", "shrink-0")
-    expect(svg[:class].split).to include("text-amber-600")
+    expect(svg[:class].split).to include(
+      "text-amber-600", "dark:text-amber-400"
+    )
     paths = svg.all("path").map do |path|
       path.native.attribute_nodes.to_h { [it.name, it.value] }
     end

@@ -5,12 +5,12 @@ module Issues
     erb_template <<~ERB
       <li
         id="<%= self.class.target_id(@entry) %>"
-        class="flex items-start gap-2 py-1 text-sm text-gray-700"
+        class="flex items-start gap-2 py-1 text-sm text-fg-secondary"
       >
         <% case @entry.kind %>
         <% when "status_changed" %>
         <svg viewBox="0 0 16 16" fill="currentColor"
-          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          class="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden="true">
           <path fill-rule="evenodd" clip-rule="evenodd"
             d="M10.47 2.22a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1
               0 1.06l-2.25 2.25a.75.75 0 1
@@ -23,7 +23,7 @@ module Issues
         </svg>
         <% when "pr_url_changed" %>
         <svg viewBox="0 0 16 16" fill="currentColor"
-          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          class="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden="true">
           <path fill-rule="evenodd" clip-rule="evenodd"
             d="M4.78 4.97a.75.75 0 0 1 0 1.06L2.81 8l1.97 1.97a.75.75
               0 1 1-1.06 1.06l-2.5-2.5a.75.75 0 0 1
@@ -36,7 +36,7 @@ module Issues
         </svg>
         <% when "link_added" %>
         <svg viewBox="0 0 16 16" fill="currentColor"
-          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          class="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden="true">
           <path fill-rule="evenodd" clip-rule="evenodd"
             d="M8.914 6.025a.75.75 0 0 1 1.06 0 3.5 3.5 0 0 1 0
               4.95l-2 2a3.5 3.5 0 0 1-5.396-4.402.75.75 0 0 1
@@ -50,7 +50,7 @@ module Issues
         </svg>
         <% when "link_removed" %>
         <svg viewBox="0 0 16 16" fill="currentColor"
-          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          class="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden="true">
           <path
             d="M3.28 2.22a.75.75 0 0 0-1.06 1.06l10.5 10.5a.75.75 0 1
               0 1.06-1.06l-2.999-3a3.5 3.5 0 0 0-.806-3.695.75.75 0 0
@@ -63,7 +63,7 @@ module Issues
         </svg>
         <% when "parent_changed" %>
         <svg viewBox="0 0 16 16" fill="currentColor"
-          class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true">
+          class="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden="true">
           <path fill-rule="evenodd" clip-rule="evenodd"
             d="M14 13.25a.75.75 0 0 0-.75-.75h-6.5V4.56l.97.97a.75.75
               0 0 0 1.06-1.06L6.53 2.22a.75.75 0 0 0-1.06 0L3.22
@@ -75,7 +75,7 @@ module Issues
         <% end %>
         <span>
           <%= sentence %>
-          <span class="text-gray-500">
+          <span class="text-fg-muted">
             <%= render(RelativeTimeComponent.new(time: @entry.created_at)) %>
             <% if @entry.api_token_name %>
               via <%= @entry.api_token_name %>
@@ -161,7 +161,8 @@ module Issues
       link_to(
         identifier,
         issue_path(other_id),
-        class: "text-blue-600 hover:text-blue-800"
+        class: "text-blue-600 dark:text-blue-400 hover:text-blue-800 " \
+          "dark:hover:text-blue-300"
       )
     end
 
@@ -172,7 +173,8 @@ module Issues
         url,
         target: "_blank",
         rel: "noopener noreferrer",
-        class: "text-blue-600 hover:text-blue-800"
+        class: "text-blue-600 dark:text-blue-400 hover:text-blue-800 " \
+          "dark:hover:text-blue-300"
       )
     end
   end

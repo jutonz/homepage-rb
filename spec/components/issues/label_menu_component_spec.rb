@@ -19,7 +19,7 @@ RSpec.describe Issues::LabelMenuComponent, type: :component do
     expect(trigger[:popovertarget]).to eq(menu[:id])
     expect(menu[:id]).to eq("issue_#{issue.id}_label_menu")
     expect(trigger[:class].split)
-      .to include("rounded-full", "border-dashed", "border-gray-300")
+      .to include("rounded-full", "border-dashed", "border-line-strong")
     expect(menu).to have_field(
       "Filter labels", type: "text", visible: :all
     )

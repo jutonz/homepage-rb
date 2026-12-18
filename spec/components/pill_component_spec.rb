@@ -34,12 +34,25 @@ RSpec.describe PillComponent, type: :component do
     )
   end
 
+  it "adds a dark tint to each accent color" do
+    tints = %i[blue green red purple teal].map do |color|
+      render_inline(described_class.new(text: "x", color:))
+      page.find("span")[:class].split.grep(/\Adark:/)
+    end
+
+    expect(tints).to eq(
+      %i[blue green red purple teal].map do |color|
+        ["dark:bg-#{color}-900", "dark:text-#{color}-200"]
+      end
+    )
+  end
+
   it "renders text with gray color" do
     component = described_class.new(text: "neutral", color: :gray)
     render_inline(component)
 
     expect(page).to have_css(
-      "span.bg-gray-100.text-gray-800",
+      "span.bg-surface-strong.text-fg-soft",
       text: "neutral"
     )
   end

@@ -55,6 +55,12 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     expect(link[:href]).to eq("https://github.com/o/r/pull/1")
     expect(link[:target]).to eq("_blank")
     expect(link[:rel]).to eq("noopener noreferrer")
+    expect(link[:class].split).to include(
+      "text-blue-600",
+      "dark:text-blue-400",
+      "hover:text-blue-800",
+      "dark:hover:text-blue-300"
+    )
   end
 
   it "reads a changed PR URL with both URLs as links" do
@@ -104,6 +110,12 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     link = page.find("li a")
     expect(link.text).to eq("OLD-3")
     expect(link[:href]).to eq(issue_path(other))
+    expect(link[:class].split).to include(
+      "text-blue-600",
+      "dark:text-blue-400",
+      "hover:text-blue-800",
+      "dark:hover:text-blue-300"
+    )
   end
 
   it "reads a removed link as plain text once the other Issue is gone" do

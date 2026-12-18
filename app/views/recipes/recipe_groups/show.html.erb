@@ -24,8 +24,8 @@
 <% end %>
 
 <% if @recipe_group.description.present? %>
-  <div class="mb-6 p-4 bg-gray-50 rounded-lg">
-    <div class="text-sm text-gray-700">
+  <div class="mb-6 p-4 bg-surface-muted rounded-lg">
+    <div class="text-sm text-fg-secondary">
       <%= @recipe_group.description %>
     </div>
   </div>
@@ -41,7 +41,7 @@
 </div>
 
 <% if @recipes.empty? %>
-  <div class="text-center py-12 text-gray-500">
+  <div class="text-center py-12 text-fg-muted">
     <div class="text-lg font-medium mb-2">No recipes yet</div>
 
     <div class="text-sm">

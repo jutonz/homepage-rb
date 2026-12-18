@@ -11,7 +11,7 @@ RSpec.describe Issues::LabelPillsComponent, type: :component do
 
     expect(page).to have_css("ul[aria-label='Labels'] li", count: 2)
     expect(page.all("li").map { it.text.squish }).to eq(%w[Bug UI])
-    expect(page).to have_css("li span.bg-gray-100", count: 2)
+    expect(page).to have_css("li span.bg-surface-strong", count: 2)
   end
 
   it "renders the small size as a tight, capped list of small pills" do

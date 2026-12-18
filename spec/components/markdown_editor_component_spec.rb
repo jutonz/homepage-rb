@@ -52,10 +52,10 @@ RSpec.describe MarkdownEditorComponent, type: :component do
     render_editor(compact: true) { "Submit controls" }
 
     tablist = page.find("[role='tablist']")
-    expect(tablist[:class]).to include("bg-gray-100")
+    expect(tablist[:class]).to include("bg-surface-strong")
     expect(tablist[:class]).not_to include("mb-2")
     tab = page.find("#note_body_write_tab")
-    expect(tab[:class]).to include("aria-selected:bg-white")
+    expect(tab[:class]).to include("aria-selected:bg-surface")
     expect(tab[:class]).not_to include("border-b-2")
     expect(tab[:"aria-selected"]).to eq("true")
     expect(page.find("#note_body_preview_tab")[:"aria-selected"])

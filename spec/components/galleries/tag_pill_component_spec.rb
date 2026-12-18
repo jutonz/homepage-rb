@@ -13,7 +13,7 @@ RSpec.describe Galleries::TagPillComponent, type: :component do
     render_inline(described_class.new(tag:))
 
     expect(page).to have_css(
-      "span.bg-gray-100.text-gray-800"
+      "span.bg-surface-strong.text-fg-soft"
     )
   end
 

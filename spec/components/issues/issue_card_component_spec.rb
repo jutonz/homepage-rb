@@ -25,7 +25,7 @@ RSpec.describe Issues::IssueCardComponent, type: :component do
     expect(card[:href]).to eq(issue_path(issue))
     expect(card[:draggable]).to eq("false")
     expect(card.text.squish).to eq("P1-1 <b>&")
-    expect(card).to have_css("span.text-gray-500", text: "P1-1")
+    expect(card).to have_css("span.text-fg-muted", text: "P1-1")
     expect(card).not_to have_css("b")
     expect(card).not_to have_css("ul")
   end

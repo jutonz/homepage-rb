@@ -11,8 +11,8 @@
     <div
       data-role="label"
       class="
-        flex items-center gap-3 p-4 border border-gray-200 rounded-lg
-        font-medium text-gray-900
+        flex items-center gap-3 p-4 border border-line rounded-lg
+        font-medium text-fg
       "
     >
       <span class="min-w-0 grow break-words"><%= label.name %></span>
@@ -33,7 +33,7 @@
 </div>
 
 <% if @labels.empty? %>
-  <div class="text-center py-12 text-gray-500">
+  <div class="text-center py-12 text-fg-muted">
     <div class="text-lg font-medium mb-2">No labels yet</div>
     <%= link_to("Create a label", new_label_path, class: "button") %>
   </div>

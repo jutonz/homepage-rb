@@ -7,7 +7,7 @@ RSpec.describe DetailRowComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_css(
-      "div.flex.justify-between span.font-medium.text-gray-700",
+      "div.flex.justify-between span.font-medium.text-fg-secondary",
       text: "Group Name:"
     )
     expect(page).to have_css(

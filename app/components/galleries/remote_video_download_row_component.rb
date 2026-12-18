@@ -16,7 +16,7 @@ module Galleries
           <% else %>
             <div
               class="flex items-center justify-center w-full
-                     h-[120px] bg-gray-100 rounded text-gray-400
+                     h-[120px] bg-surface-strong rounded text-fg-subtle
                      text-sm"
               data-role="thumbnail-placeholder"
             >
@@ -31,16 +31,20 @@ module Galleries
             @remote_video_download.url,
             target: "_blank",
             rel: "noopener",
-            class: "break-all text-blue-600 hover:text-blue-800"
+            class: "break-all text-blue-600 dark:text-blue-400 " \
+              "hover:text-blue-800 dark:hover:text-blue-300"
           ) %>
-          <p class="text-gray-500 text-sm" data-role="created-at">
+          <p class="text-fg-muted text-sm" data-role="created-at">
             <%= l(@remote_video_download.created_at, format: :long) %>
           </p>
           <%= render(Galleries::RemoteVideoDownloadPillComponent.new(
             remote_video_download: @remote_video_download
           )) %>
           <% if failed_with_message? %>
-            <p class="text-red-600 text-sm" data-role="error-message">
+            <p
+              class="text-red-600 dark:text-red-400 text-sm"
+              data-role="error-message"
+            >
               <%= @remote_video_download.error_message %>
             </p>
           <% end %>

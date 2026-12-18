@@ -19,14 +19,14 @@ module Issues
         "
         class="
           m-0 w-72 max-w-[calc(100vw-1rem)] max-h-72 overflow-y-auto
-          rounded-lg border border-gray-200 bg-white p-0 text-sm shadow-lg
+          rounded-lg border border-line bg-surface p-0 text-sm shadow-lg
           [position-area:bottom_span-right]
           [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]
         "
       >
         <p
           id="<%= panel_id %>_heading"
-          class="px-3 pt-2 pb-1 text-xs font-semibold text-gray-500"
+          class="px-3 pt-2 pb-1 text-xs font-semibold text-fg-muted"
         ><%= @issue.identifier %> is blocked by</p>
         <ul class="pb-1">
           <% @blockers.each do |blocker| %>
@@ -34,14 +34,15 @@ module Issues
               <%= link_to(
                 issue_path(blocker),
                 class: "
-                  flex items-center gap-2 px-3 py-1.5 text-gray-700
-                  hover:bg-gray-100 focus:bg-gray-100 focus:outline-none
+                  flex items-center gap-2 px-3 py-1.5 text-fg-secondary
+                  hover:bg-surface-strong focus:bg-surface-strong
+                  focus:outline-none
                 "
               ) do %>
                 <%= render(
                   IssueStatusIconComponent.new(status: blocker.status)
                 ) %>
-                <span class="text-gray-500"><%= blocker.identifier %></span>
+                <span class="text-fg-muted"><%= blocker.identifier %></span>
                 <span class="min-w-0 break-words"><%= blocker.title %></span>
               <% end %>
             </li>

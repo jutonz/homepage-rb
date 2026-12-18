@@ -17,22 +17,22 @@
     <%= link_to(
       gallery_path(gallery),
       data: {role: "gallery"},
-      class: "block p-4 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors duration-200 group"
+      class: "block p-4 border border-line rounded-lg hover:bg-surface-muted hover:border-line-strong transition-colors duration-200 group"
     ) do %>
       <div class="flex justify-between items-center mb-2">
-        <span class="font-medium text-gray-900 group-hover:text-gray-700"><%= gallery.name %></span>
+        <span class="font-medium text-fg group-hover:text-fg-secondary"><%= gallery.name %></span>
       </div>
 
       <div class="flex gap-2">
-        <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full"><%= gallery.images_count %> images</span>
-        <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full"><%= gallery.tags_count %> tags</span>
+        <span class="text-xs text-fg-muted bg-surface-strong px-2 py-1 rounded-full"><%= gallery.images_count %> images</span>
+        <span class="text-xs text-fg-muted bg-surface-strong px-2 py-1 rounded-full"><%= gallery.tags_count %> tags</span>
       </div>
     <% end %>
   <% end %>
 </div>
 
 <% if @galleries.empty? %>
-  <div class="text-center py-12 text-gray-500">
+  <div class="text-center py-12 text-fg-muted">
     <div class="text-lg font-medium mb-2">No galleries yet</div>
 
     <div class="text-sm">

@@ -13,19 +13,21 @@
   <div
     class="
       bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 border
-      border-blue-200
+      border-blue-200 dark:from-blue-950 dark:to-indigo-950
+      dark:border-blue-800
     "
   >
     <div class="flex items-center space-x-3">
       <div class="flex-shrink-0">
         <div
           class="
-            w-10 h-10 bg-blue-100 rounded-full flex items-center
+            w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex
+            items-center
             justify-center
           "
         >
           <svg
-            class="w-6 h-6 text-blue-600"
+            class="w-6 h-6 text-blue-600 dark:text-blue-300"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -41,11 +43,11 @@
       </div>
 
       <div>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="text-lg font-medium text-fg">
           Welcome back!
         </h2>
 
-        <p class="text-sm text-gray-600">
+        <p class="text-sm text-fg-tertiary">
           Signed in as <%= current_user.email %>
         </p>
       </div>
@@ -56,7 +58,7 @@
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
   <%= render(CardComponent.new(title: "Projects")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Organize your work into projects and track each project's issues.
       </p>
 
@@ -70,7 +72,7 @@
 
   <%= render(CardComponent.new(title: "Photo Galleries")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Manage and organize your photo collections with tags and social media
         integration.
       </p>
@@ -85,7 +87,7 @@
 
   <%= render(CardComponent.new(title: "Recipe Management")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Store and organize your favorite recipes with ingredients and easy
         scaling capabilities.
       </p>
@@ -108,7 +110,7 @@
 
   <%= render(CardComponent.new(title: "User Groups")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Create and manage user groups to organize and control access to your
         resources.
       </p>
@@ -123,7 +125,7 @@
 
   <%= render(CardComponent.new(title: "Todo Management")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Track your tasks and organize them into rooms for better project
         management.
       </p>
@@ -138,7 +140,7 @@
 
   <%= render(CardComponent.new(title: "Plants")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Track and manage your plants with details about care, growth, and notes.
       </p>
 
@@ -152,7 +154,7 @@
 
   <%= render(CardComponent.new(title: "Shared Bills")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Track and manage shared expenses with bills, payees, and payment
         tracking.
       </p>
@@ -167,7 +169,7 @@
 
   <%= render(CardComponent.new(title: "Settings")) do |card| %>
     <% card.with_body do %>
-      <p class="text-gray-600 mb-4">
+      <p class="text-fg-tertiary mb-4">
         Choose your Theme and manage your API tokens.
       </p>
 

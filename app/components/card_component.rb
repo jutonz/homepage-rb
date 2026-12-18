@@ -2,9 +2,9 @@
 
 class CardComponent < ApplicationComponent
   erb_template <<~ERB
-    <div class="bg-white rounded-lg border border-gray-200 p-6">
+    <div class="bg-surface rounded-lg border border-line p-6">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-xl font-semibold text-gray-900"><%= @title %></h3>
+        <h3 class="text-xl font-semibold text-fg"><%= @title %></h3>
         <% if actions.any? %>
           <div class="flex space-x-2">
             <% actions.each do |action| %>

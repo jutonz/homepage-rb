@@ -32,7 +32,7 @@
 
 <%= render(UserGroupDetailsComponent.new(user_group: @user_group)) %>
 
-<div class="mt-6 bg-white rounded-lg border border-gray-200 p-6">
+<div class="mt-6 bg-surface rounded-lg border border-line p-6">
   <h3 class="text-lg font-semibold mb-4">Manage Invitations</h3>
 
   <div class="mb-6" data-role="invitation-form">
@@ -69,7 +69,7 @@
         <% end %>
       </div>
     <% else %>
-      <p class="text-gray-500 italic">No pending invitations.</p>
+      <p class="text-fg-muted italic">No pending invitations.</p>
     <% end %>
   </div>
 </div>

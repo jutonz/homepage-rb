@@ -11,7 +11,7 @@ module Issues
         <% GROUPS.each do |type, label| %>
           <% rows = @results.select { it.type == type } %>
           <% next if rows.empty? %>
-          <h3 class="mt-3 text-sm font-semibold text-gray-500"><%= label %></h3>
+          <h3 class="mt-3 text-sm font-semibold text-fg-muted"><%= label %></h3>
           <ul>
             <% rows.each do |result| %>
               <%= render(

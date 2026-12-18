@@ -60,7 +60,8 @@ module Todo
          cursor-pointer shadow-lg hover:shadow-xl transform
          hover:scale-105 active:scale-95"
       when "scheduled"
-        "#{base_classes} bg-gray-300 text-gray-600 cursor-not-allowed"
+        "#{base_classes} bg-surface-disabled text-fg-tertiary " \
+          "cursor-not-allowed"
       else
         base_classes
       end

@@ -54,13 +54,17 @@
           <% @tag.auto_add_tag_associations.each do |auto_add_tag_association| %>
             <div
               data-role="auto-add-tag"
-              class="flex justify-between items-center p-3 bg-gray-50 rounded-md"
+              class="
+                flex justify-between items-center p-3 bg-surface-muted
+                rounded-md
+              "
             >
               <div class="flex items-center">
                 <%= link_to(
                   auto_add_tag_association.auto_add_tag.name,
                   gallery_tag_path(@gallery, auto_add_tag_association.auto_add_tag),
-                  class: "text-blue-600 hover:text-blue-800 font-medium"
+                  class: "text-blue-600 dark:text-blue-400 " \
+                    "hover:text-blue-800 dark:hover:text-blue-300 font-medium"
                 ) %>
               </div>
 
@@ -77,7 +81,7 @@
           <% end %>
         </div>
       <% else %>
-        <p class="text-gray-500 text-sm">
+        <p class="text-fg-muted text-sm">
           Tags you configure as auto-add tags will automatically be applied to
           images when this one is added.
         </p>
@@ -104,7 +108,7 @@
           <% end %>
         </div>
       <% else %>
-        <p class="text-gray-500 text-sm">No social media links added.</p>
+        <p class="text-fg-muted text-sm">No social media links added.</p>
       <% end %>
     <% end %>
   <% end %>

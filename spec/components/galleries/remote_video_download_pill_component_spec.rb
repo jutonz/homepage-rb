@@ -10,7 +10,7 @@ RSpec.describe Galleries::RemoteVideoDownloadPillComponent,
     render_inline(described_class.new(remote_video_download: download))
 
     expect(page).to have_css(
-      "span.bg-gray-100.text-gray-800",
+      "span.bg-surface-strong.text-fg-soft",
       text: "pending"
     )
   end
