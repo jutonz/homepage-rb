@@ -5,7 +5,7 @@ module Galleries
     class RelatedTagsBoxComponent < ApplicationComponent
       erb_template <<~ERB
         <div
-          class="border border-gray-200 rounded-lg p-4 my-2"
+          class="border border-line rounded-lg p-4 my-2"
           data-controller="related-tags-box"
           data-role="related-tags-box"
         >
@@ -19,7 +19,7 @@ module Galleries
             >×</button>
           </div>
 
-          <hr class="my-3 border-gray-200">
+          <hr class="my-3 border-line">
 
           <div class="space-y-2">
             <% @related_tags.each do |related| %>
@@ -30,7 +30,7 @@ module Galleries
                 <%= render(
                   Galleries::TagPillComponent.new(tag: related.tag)
                 ) %>
-                <span class="text-xs text-gray-500">
+                <span class="text-xs text-fg-muted">
                   <%= related.shared_count %> shared
                 </span>
                 <%= helpers.button_to(

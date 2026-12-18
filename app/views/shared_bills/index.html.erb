@@ -17,11 +17,11 @@
     <%= link_to(
       shared_bill_path(shared_bill),
       data: {role: "shared-bill"},
-      class: "block p-4 border border-gray-200 rounded-lg
-             hover:bg-gray-50 hover:border-gray-300
+      class: "block p-4 border border-line rounded-lg
+             hover:bg-surface-muted hover:border-line-strong
              transition-colors duration-200 group"
     ) do %>
-      <span class="font-medium text-gray-900 group-hover:text-gray-700">
+      <span class="font-medium text-fg group-hover:text-fg-secondary">
         <%= shared_bill.name %>
       </span>
     <% end %>
@@ -29,7 +29,7 @@
 </div>
 
 <% if @shared_bills.empty? %>
-  <div class="text-center py-12 text-gray-500">
+  <div class="text-center py-12 text-fg-muted">
     <div class="text-lg font-medium mb-2">
       No shared bills yet
     </div>

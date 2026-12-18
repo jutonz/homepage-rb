@@ -74,7 +74,7 @@ RSpec.describe HomesController do
 
       get(root_path)
 
-      card = page.find("h3", text: "Projects").ancestor("div.bg-white")
+      card = page.find("h3", text: "Projects").ancestor("div.bg-surface")
       expect(card).to have_link("View Projects", href: projects_path)
       expect(card).to have_link(count: 1)
       expect(page).not_to have_link("View Labels")

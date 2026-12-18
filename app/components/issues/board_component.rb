@@ -22,7 +22,7 @@ module Issues
         <div class="flex flex-1 min-h-0 gap-4 w-max">
           <% columns.each do |status, label, issues| %>
             <section
-              class="flex flex-col w-72 shrink-0 rounded-lg bg-gray-50"
+              class="flex flex-col w-72 shrink-0 rounded-lg bg-well"
               aria-label="<%= label %>"
               data-role="board-column"
             >
@@ -129,7 +129,7 @@ module Issues
         aria: {label: name},
         title: name,
         class: "
-          ml-auto shrink-0 rounded p-0.5 text-gray-500 hover:text-gray-900
+          ml-auto shrink-0 rounded p-0.5 text-fg-muted hover:text-fg
           focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500
           focus-visible:ring-offset-2
         "

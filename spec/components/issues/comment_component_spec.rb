@@ -92,7 +92,7 @@ RSpec.describe Issues::CommentComponent, type: :component do
 
     item = page.find("li##{dom_id(comment)}_item")
     expect(item[:class].split).to include(
-      "group", "border", "border-gray-200", "rounded-lg", "bg-white", "p-4"
+      "group", "border", "border-line", "rounded-lg", "bg-surface", "p-4"
     )
     expect(item).to have_css("turbo-frame##{dom_id(comment)}")
   end
@@ -132,7 +132,7 @@ RSpec.describe Issues::CommentComponent, type: :component do
       edit_issue_comment_path(comment.issue, comment)
     )
     expect(edit[:class]).not_to include("button")
-    expect(edit[:class]).to include("text-gray-700")
+    expect(edit[:class]).to include("text-fg-secondary")
     path = issue_comment_path(comment.issue, comment)
     form = menu.find("form[action='#{path}']", visible: :all)
     expect(form).to have_css(

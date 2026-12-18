@@ -30,7 +30,7 @@ class MarkdownComponent < ApplicationComponent
   )
 
   erb_template <<~ERB
-    <div class="prose prose-gray max-w-none">
+    <div class="prose prose-gray dark:prose-invert max-w-none">
       <%= sanitize(html, tags: ALLOWED_TAGS, attributes: ALLOWED_ATTRIBUTES) %>
     </div>
   ERB

@@ -6,11 +6,11 @@ module Galleries
             <%= link_to(
               gallery_book_path(@gallery, @book),
               data: {role: "book"},
-              class: "block p-4 border border-gray-300 rounded-lg \
-      hover:border-gray-400 transition-colors"
+              class: "block p-4 border border-line-strong rounded-lg \
+      hover:border-line-stronger transition-colors"
             ) do %>
               <div class="flex justify-between items-center">
-                <span class="font-medium text-gray-900">
+                <span class="font-medium text-fg">
                   <%= @book.name %>
                 </span>
               </div>

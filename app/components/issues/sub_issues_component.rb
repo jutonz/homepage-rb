@@ -6,12 +6,12 @@ module Issues
       <section id="<%= self.class.target_id(@issue) %>" class="mt-6">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 class="text-lg font-semibold">Sub-issues</h2>
-          <span class="shrink-0 text-sm text-gray-500" data-sub-issue-progress>
+          <span class="shrink-0 text-sm text-fg-muted" data-sub-issue-progress>
             <%= progress_label %>
           </span>
         </div>
         <div
-          class="mt-2 mb-1 flex h-1.5 overflow-hidden rounded-full bg-gray-200"
+          class="mt-2 mb-1 flex h-1.5 overflow-hidden rounded-full bg-track"
           aria-hidden="true"
           data-sub-issue-progress-bar
         >

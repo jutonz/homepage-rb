@@ -36,7 +36,8 @@
       @image.source_url,
       target: "_blank",
       rel: "noopener noreferrer",
-      class: "break-all text-blue-600 hover:text-blue-800"
+      class: "break-all text-blue-600 dark:text-blue-400 hover:text-blue-800 " \
+        "dark:hover:text-blue-300"
     ) %>
   </div>
 <% end %>
@@ -79,7 +80,7 @@
 
 <% if @books&.any? %>
   <div class="mt-6">
-    <h3 class="text-lg font-medium text-gray-900 mb-3">
+    <h3 class="text-lg font-medium text-fg mb-3">
       In Books
     </h3>
 

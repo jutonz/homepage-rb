@@ -72,17 +72,18 @@ module Issues
           aria-label="Command palette"
           class="
             mx-auto mt-24 w-[calc(100%-2rem)] max-w-lg rounded-lg p-0
-            backdrop:bg-black/50
+            bg-surface text-fg backdrop:bg-black/50
           "
         >
           <%# type="search" makes the first Escape clear the text in Chromium %>
-          <div class="flex items-center border-b border-gray-200">
+          <div class="flex items-center border-b border-line">
             <% if @issue %>
               <span
                 hidden
                 data-command-palette-target="chip"
                 class="
                   ml-3 shrink-0 whitespace-nowrap rounded-sm bg-sky-100
+                  dark:bg-sky-950
                   px-2 py-0.5 text-sm
                 "
               ><%= parent_action_label %></span>
@@ -112,11 +113,11 @@ module Issues
                   data: {role: "palette-result", palette_action: label},
                   class: "
                     flex justify-between px-3 py-2 rounded-sm
-                    data-active:bg-sky-100
+                    data-active:bg-sky-100 dark:data-active:bg-sky-950
                   "
                 ) do %>
                   <span><%= label %></span>
-                  <kbd class="text-xs text-gray-500"><%= keys %></kbd>
+                  <kbd class="text-xs text-fg-muted"><%= keys %></kbd>
                 <% end %>
               <% end %>
               <% if @issue %>
@@ -128,7 +129,7 @@ module Issues
                   data-palette-action="<%= parent_action_label %>"
                   class="
                     flex w-full justify-between px-3 py-2 rounded-sm
-                    data-active:bg-sky-100
+                    data-active:bg-sky-100 dark:data-active:bg-sky-950
                   "
                 ><span><%= parent_action_label %></span></button>
               <% end %>
@@ -147,7 +148,7 @@ module Issues
             >
               <p
                 data-command-palette-target="parentHint"
-                class="px-3 py-2 text-gray-500"
+                class="px-3 py-2 text-fg-muted"
               >Type to search Issues</p>
               <%= helpers.turbo_frame_tag(
                 Issues::ParentSearchResultsComponent::FRAME_ID,
@@ -170,7 +171,7 @@ module Issues
           aria-label="Open an Issue"
           class="
             mx-auto mt-24 w-[calc(100%-2rem)] max-w-lg rounded-lg p-0
-            backdrop:bg-black/50
+            bg-surface text-fg backdrop:bg-black/50
           "
         >
           <input
@@ -184,7 +185,7 @@ module Issues
               input->command-palette#search
               keydown->command-palette#navigate
             "
-            class="w-full border-0 border-b border-gray-200 p-3"
+            class="w-full border-0 border-b border-line p-3"
           >
           <div class="max-h-96 overflow-y-auto p-1">
             <%= helpers.turbo_frame_tag(
@@ -210,7 +211,7 @@ module Issues
           aria-label="Keyboard shortcuts"
           class="
             mx-auto mt-24 w-[calc(100%-2rem)] max-w-md rounded-lg p-4
-            backdrop:bg-black/50
+            bg-surface text-fg backdrop:bg-black/50
           "
         >
           <h3 class="text-lg font-semibold mb-3">Keyboard shortcuts</h3>

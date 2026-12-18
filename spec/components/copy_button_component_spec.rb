@@ -26,8 +26,8 @@ RSpec.describe CopyButtonComponent, type: :component do
     expect(button["data-copy-target"]).to eq("button")
     expect(button.text.strip).to eq("")
     expect(button[:class].split).to contain_exactly(
-      "cursor-pointer", "rounded", "p-1", "text-gray-500",
-      "hover:text-gray-700"
+      "cursor-pointer", "rounded", "p-1", "text-fg-muted",
+      "hover:text-fg-secondary"
     )
   end
 

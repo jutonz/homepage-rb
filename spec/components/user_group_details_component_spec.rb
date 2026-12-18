@@ -23,7 +23,7 @@ RSpec.describe UserGroupDetailsComponent, type: :component do
 
     render_inline(described_class.new(user_group:))
 
-    expect(rendered_content).to include('class="bg-white rounded-lg border border-gray-200 p-6"')
+    expect(rendered_content).to include('class="bg-surface rounded-lg border border-line p-6"')
     expect(rendered_content).to include('class="text-lg font-semibold mb-4"')
   end
 end

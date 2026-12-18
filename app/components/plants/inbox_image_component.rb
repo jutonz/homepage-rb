@@ -4,7 +4,7 @@ module Plants
   class InboxImageComponent < ApplicationComponent
     erb_template <<~ERB
       <div
-        class="p-2 bg-white shadow-sm hover:shadow-md transition-shadow"
+        class="p-2 bg-surface shadow-sm hover:shadow-md transition-shadow"
         data-image-id="<%= @inbox_image.id %>"
       >
         <div class="flex justify-center mb-2">
@@ -12,7 +12,7 @@ module Plants
             <%= image_tag(@inbox_image.file, loading: "lazy") %>
           <% end %>
         </div>
-        <div class="text-xs text-gray-600 mb-2">
+        <div class="text-xs text-fg-tertiary mb-2">
           Taken <%= @inbox_image.taken_at.to_date %>
         </div>
         <% if action.present? %>

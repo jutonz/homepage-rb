@@ -22,7 +22,10 @@ module Galleries
               <% else %>
                 <div
                   data-role="video-poster-placeholder"
-                  class="size-50 bg-gray-700"
+                  class="
+                    size-50
+                    bg-gray-700 <%# theme-lint:allow poster, not a surface %>
+                  "
                 ></div>
               <% end %>
               <span

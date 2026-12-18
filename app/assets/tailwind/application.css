@@ -3,21 +3,132 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system_default"], [data-theme="system_default"] *) {
+      @slot;
+    }
+  }
+}
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+@theme {
+  --color-canvas: var(--color-white);
+  --color-surface: var(--color-white);
+  --color-surface-muted: var(--color-gray-50);
+  --color-well: var(--color-gray-50);
+  --color-surface-strong: var(--color-gray-100);
+  --color-surface-disabled: var(--color-gray-300);
+  --color-track: var(--color-gray-200);
+  --color-fg: var(--color-gray-900);
+  --color-fg-soft: var(--color-gray-800);
+  --color-fg-secondary: var(--color-gray-700);
+  --color-fg-tertiary: var(--color-gray-600);
+  --color-fg-muted: var(--color-gray-500);
+  --color-fg-subtle: var(--color-gray-400);
+  --color-line: var(--color-gray-200);
+  --color-line-strong: var(--color-gray-300);
+  --color-line-stronger: var(--color-gray-400);
+}
+
 @layer base {
+  body {
+    background-color: var(--color-canvas);
+    @variant dark {
+      color: var(--color-fg);
+      --color-canvas: var(--color-slate-900);
+      --color-surface: var(--color-slate-800);
+      --color-surface-muted: color-mix(
+        in oklab,
+        var(--color-slate-800),
+        var(--color-slate-700)
+      );
+      --color-well: var(--color-slate-950);
+      --color-surface-strong: var(--color-slate-700);
+      --color-surface-disabled: var(--color-slate-600);
+      --color-track: var(--color-slate-600);
+      --color-fg: var(--color-slate-100);
+      --color-fg-soft: var(--color-slate-200);
+      --color-fg-secondary: var(--color-slate-300);
+      --color-fg-tertiary: var(--color-slate-300);
+      --color-fg-muted: var(--color-slate-400);
+      --color-fg-subtle: var(--color-slate-500);
+      --color-line: var(--color-slate-600);
+      --color-line-strong: var(--color-slate-500);
+      --color-line-stronger: var(--color-slate-400);
+    }
+  }
+
+  /*
+    The viewport scrollbar follows the root element's color-scheme, so
+    the property on body alone leaves the page scrollbar light.
+  */
+  html:has(> body[data-theme="dark"]) {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:has(> body[data-theme="system_default"]) {
+      color-scheme: dark;
+    }
+  }
+
+  /*
+    The default border color has changed to `currentColor` in Tailwind CSS
+    v4, so we've added these compatibility styles to make sure everything
+    still looks the same as it did with Tailwind CSS v3.
+
+    If we ever want to remove these styles, we need to add an explicit
+    border color utility to any element that depends on these defaults.
+  */
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: var(--color-line, currentColor);
+    --tw-ring-offset-color: var(--color-canvas);
+  }
+}
+
+/*
+  Must not be in the base layer: the forms plugin's base rules come later
+  in the file and win a specificity tie.
+*/
+@layer components {
+  input:not([type="checkbox"], [type="radio"]),
+  textarea,
+  select {
+    @variant dark {
+      background-color: var(--color-surface);
+      color: var(--color-fg);
+      border-color: var(--color-line-strong);
+      --tw-ring-offset-color: var(--color-canvas);
+    }
+  }
+
+  input:is([type="checkbox"], [type="radio"]) {
+    @variant dark {
+      border-color: var(--color-line-strong);
+      --tw-ring-offset-color: var(--color-canvas);
+    }
+    &:not(:checked) {
+      @variant dark {
+        background-color: var(--color-surface);
+      }
+    }
+  }
+}
+
+/*
+  The Action Text stylesheet loads after this file and sets this
+  background without a layer, so the rule needs the extra `body`.
+*/
+body .trix-content pre {
+  @variant dark {
+    background-color: var(--color-surface-muted);
   }
 }
 
@@ -27,11 +138,19 @@
   @apply transition-colors duration-200;
   @apply focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2;
   &:hover { @apply bg-sky-700 shadow-md; }
+  @variant dark {
+    @apply bg-sky-700;
+    &:hover { @apply bg-sky-800; }
+  }
 }
 
 .button--danger {
   @apply bg-rose-500;
   &:hover { @apply bg-rose-700; }
+  @variant dark {
+    @apply bg-rose-700;
+    &:hover { @apply bg-rose-800; }
+  }
 }
 
 .button--small {
@@ -42,6 +161,10 @@
 .button--secondary {
   @apply bg-zinc-500;
   &:hover { @apply bg-zinc-700; }
+  @variant dark {
+    @apply bg-zinc-600;
+    &:hover { @apply bg-zinc-700; }
+  }
 }
 
 .button--inline {
@@ -71,16 +194,20 @@
 }
 
 .dropzone {
-  @apply border-2 border-dashed border-gray-300;
+  @apply border-2 border-dashed border-line-strong;
   @apply rounded-lg p-8;
-  @apply text-center text-gray-500;
+  @apply text-center text-fg-muted;
   @apply cursor-pointer;
   @apply transition-colors duration-200;
-  &:hover { @apply border-sky-400 bg-sky-50; }
+  &:hover {
+    @apply border-sky-400 bg-sky-50;
+    @variant dark { @apply bg-sky-950; }
+  }
 }
 
 .dropzone--active {
   @apply border-sky-500 bg-sky-50;
+  @variant dark { @apply bg-sky-950; }
 }
 
 .dropzone__file-list {
@@ -89,19 +216,22 @@
 
 .dropzone__file-row {
   @apply flex items-center gap-3 p-2;
-  @apply rounded-md bg-gray-50;
+  @apply rounded-md bg-surface-muted;
 }
 
 .dropzone__file-row--uploading {
   @apply bg-sky-50;
+  @variant dark { @apply bg-sky-950; }
 }
 
 .dropzone__file-row--complete {
   @apply bg-green-50;
+  @variant dark { @apply bg-green-950; }
 }
 
 .dropzone__file-row--error {
   @apply bg-red-50;
+  @variant dark { @apply bg-red-950; }
 }
 
 .dropzone__transfer {
@@ -109,12 +239,12 @@
 }
 
 .dropzone__progress {
-  @apply h-1.5 rounded-full bg-gray-200;
+  @apply h-1.5 rounded-full bg-track;
   @apply overflow-hidden;
 }
 
 .dropzone__stats {
-  @apply mt-1 text-xs text-gray-500;
+  @apply mt-1 text-xs text-fg-muted;
 }
 
 .dropzone__progress-bar {

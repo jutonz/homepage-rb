@@ -5,14 +5,14 @@ module Issues
     ROW_CLASS = T.let(
       "
         flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left
-        text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100
-        focus:outline-none
+        text-sm text-fg-secondary hover:bg-surface-strong
+        focus:bg-surface-strong focus:outline-none
       ".squish,
       String
     )
 
     KEY_CLASS = T.let(
-      "w-4 text-center font-sans text-xs text-gray-400",
+      "w-4 text-center font-sans text-xs text-fg-subtle",
       String
     )
 
@@ -41,7 +41,7 @@ module Issues
         "
         class="
           m-0 mt-1 w-60 max-w-[calc(100vw-2rem)] rounded-lg border
-          border-gray-200 bg-white text-sm shadow-lg
+          border-line bg-surface text-sm shadow-lg
           [position-area:bottom_span-right]
           [position-try-fallbacks:flip-inline]
         "
@@ -56,7 +56,7 @@ module Issues
           data-status-menu-target="filter"
           data-action="input->status-menu#filter"
           class="
-            block w-full border-0 border-b border-gray-200 px-3 py-2 text-sm
+            block w-full border-0 border-b border-line px-3 py-2 text-sm
             focus:ring-0
           "
         >
@@ -132,7 +132,7 @@ module Issues
       tag.svg(
         viewBox: "0 0 20 20",
         fill: "currentColor",
-        class: "size-4 text-sky-600",
+        class: "size-4 text-sky-600 dark:text-sky-400",
         aria: {hidden: true},
         data: {role: "current-status"}
       ) do

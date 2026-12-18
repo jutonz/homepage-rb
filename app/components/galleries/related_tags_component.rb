@@ -14,7 +14,7 @@ module Galleries
                       Galleries::TagPillComponent.new(tag: row.tag)
                     ) %>
                     <span
-                      class="text-xs text-gray-500"
+                      class="text-xs text-fg-muted"
                       data-role="related-tag-count"
                     >(<%= row.shared_count %>)</span>
                   </span>

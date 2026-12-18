@@ -12,12 +12,12 @@ module Issues
             params: {link: {type: @type, issue_id: other.id}},
             class: "block w-full px-3 py-2 text-left"
           ) do %>
-            <span class="text-gray-500"><%= other.identifier %></span>
+            <span class="text-fg-muted"><%= other.identifier %></span>
             <%= other.title %>
           <% end %>
         <% end %>
         <% if empty_result? %>
-          <p class="px-3 py-2 text-gray-500">
+          <p class="px-3 py-2 text-fg-muted">
             No Issues match "<%= @query %>"
           </p>
         <% end %>

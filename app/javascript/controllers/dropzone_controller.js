@@ -321,7 +321,7 @@ export default class extends Controller {
       thumb.classList.add(
         "shrink-0", "w-12", "h-12",
         "rounded", "overflow-hidden",
-        "bg-gray-200", "flex",
+        "bg-track", "flex",
         "items-center", "justify-center"
       )
 
@@ -352,7 +352,7 @@ export default class extends Controller {
 
       const size = document.createElement("div")
       size.classList.add(
-        "text-xs", "text-gray-500"
+        "text-xs", "text-fg-muted"
       )
       size.textContent = formatSize(file.size)
       info.appendChild(size)
@@ -384,7 +384,7 @@ export default class extends Controller {
         document.createElement("span")
       status.dataset.status = ""
       status.classList.add(
-        "text-sm", "text-gray-400", "shrink-0"
+        "text-sm", "text-fg-subtle", "shrink-0"
       )
       row.appendChild(status)
 
@@ -408,7 +408,7 @@ export default class extends Controller {
     btn.dataset.action =
       "click->dropzone#removeFile"
     btn.classList.add(
-      "text-gray-400",
+      "text-fg-subtle",
       "hover:text-red-500",
       "text-lg",
       "leading-none",

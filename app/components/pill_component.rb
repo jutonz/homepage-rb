@@ -3,12 +3,19 @@
 class PillComponent < ApplicationComponent
   COLOR_CLASSES = T.let(
     {
-      blue: "bg-blue-100 text-blue-800",
-      green: "bg-green-100 text-green-800",
-      gray: "bg-gray-100 text-gray-800",
-      red: "bg-red-100 text-red-800",
-      purple: "bg-purple-100 text-purple-800",
-      teal: "bg-teal-100 text-teal-800"
+      blue:
+        "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+      green:
+        "bg-green-100 text-green-800 " \
+          "dark:bg-green-900 dark:text-green-200",
+      gray: "bg-surface-strong text-fg-soft",
+      red:
+        "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+      purple:
+        "bg-purple-100 text-purple-800 " \
+          "dark:bg-purple-900 dark:text-purple-200",
+      teal:
+        "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200"
     }.freeze,
     T::Hash[Symbol, String]
   )

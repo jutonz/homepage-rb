@@ -24,20 +24,20 @@
       project_path(project),
       data: {role: "project", project_list_target: "project"},
       class: "
-        flex gap-3 p-4 break-words border border-gray-200 rounded-lg
-        font-medium text-gray-900 hover:bg-gray-50 hover:border-gray-300
+        flex gap-3 p-4 break-words border border-line rounded-lg
+        font-medium text-fg hover:bg-surface-muted hover:border-line-strong
         focus:outline-none focus:ring-2 focus:ring-sky-500
         focus:ring-offset-2
       "
     ) do %>
-      <span class="min-w-0 text-gray-500"><%= project.key %></span>
+      <span class="min-w-0 text-fg-muted"><%= project.key %></span>
       <span class="min-w-0"><%= project.name %></span>
     <% end %>
   <% end %>
 </div>
 
 <% if @projects.empty? %>
-  <div class="text-center py-12 text-gray-500">
+  <div class="text-center py-12 text-fg-muted">
     <div class="text-lg font-medium mb-2">No projects yet</div>
   </div>
 <% end %>

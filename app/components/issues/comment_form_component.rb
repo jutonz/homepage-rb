@@ -2,7 +2,7 @@
 
 module Issues
   class CommentFormComponent < ApplicationComponent
-    CARD_CLASS = "rounded-lg border border-gray-200 bg-white px-4 py-3 my-3 " \
+    CARD_CLASS = "rounded-lg border border-line bg-surface px-4 py-3 my-3 " \
       "focus-within:border-sky-500 focus-within:ring-1 " \
       "focus-within:ring-sky-500"
     SUBMIT_CLASS = "grid size-8 shrink-0 cursor-pointer place-items-center " \
@@ -63,7 +63,8 @@ module Issues
       return if messages.empty?
 
       content_tag(
-        :p, messages.to_sentence, class: "mb-2 text-sm text-red-600"
+        :p, messages.to_sentence,
+        class: "mb-2 text-sm text-red-600 dark:text-red-400"
       )
     end
 
@@ -98,7 +99,7 @@ module Issues
           link_to(
             "Cancel",
             issue_comment_path(@comment.issue, @comment),
-            class: "text-sm text-gray-600 hover:text-gray-900"
+            class: "text-sm text-fg-tertiary hover:text-fg"
           ),
           form.button(:submit, "Save", class: "button--small")
         ])

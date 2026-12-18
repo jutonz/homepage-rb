@@ -3,11 +3,11 @@
 class IssueStatusIconComponent < ApplicationComponent
   COLORS = T.let(
     {
-      "backlog" => "text-gray-400",
+      "backlog" => "text-fg-subtle",
       "ready" => "text-blue-500",
       "in_progress" => "text-purple-500",
       "in_review" => "text-teal-500",
-      "done" => "text-green-600",
+      "done" => "text-green-600 dark:text-green-400",
       "cancelled" => "text-red-500"
     }.freeze,
     T::Hash[String, String]

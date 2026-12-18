@@ -5,7 +5,7 @@ module Galleries
     erb_template <<~ERB
       <dialog
         data-controller="tag-search"
-        class="m-0 p-0 border-0 bg-white w-screen
+        class="m-0 p-0 border-0 bg-canvas w-screen
           max-w-none h-[100dvh] max-h-[100dvh]
           open:flex flex-col backdrop:bg-black/50"
       >

@@ -38,6 +38,11 @@ RSpec.describe Issues::PaletteResultsComponent, type: :component do
       [project_path(project), issue_path(issue)]
     )
     expect(page).not_to have_css("[data-role=palette-empty]")
+    results.each do |result|
+      expect(result[:class].split).to include(
+        "data-active:bg-sky-100", "dark:data-active:bg-sky-950"
+      )
+    end
   end
 
   it "omits the heading of an empty group" do

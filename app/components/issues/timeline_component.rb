@@ -8,7 +8,7 @@ module Issues
       <section id="<%= ID %>" class="mt-6">
         <h2 class="text-lg font-semibold">Timeline</h2>
         <% if @items.empty? %>
-          <p class="mt-2 text-sm text-gray-500">No activity yet.</p>
+          <p class="mt-2 text-sm text-fg-muted">No activity yet.</p>
         <% end %>
         <ol
           id="<%= self.class.list_id(@issue) %>"

@@ -16,8 +16,8 @@ module Issues
           position_url: issue_position_path(@issue)
         },
         class: "
-          block p-3 break-words border border-gray-200 rounded-lg
-          bg-white font-medium text-gray-900 hover:border-gray-300
+          block p-3 break-words border border-line rounded-lg
+          bg-surface font-medium text-fg hover:border-line-strong
           focus:outline-none focus:ring-2 focus:ring-sky-500
           focus:ring-offset-2
         "
@@ -27,7 +27,7 @@ module Issues
             issue: @issue, blockers: @blockers
           )
         ) %>
-        <span class="text-gray-500"><%= @issue.identifier %></span>
+        <span class="text-fg-muted"><%= @issue.identifier %></span>
         <%= @issue.title %><%= blocked_text %>
         <%= render(
           Issues::LabelPillsComponent.new(

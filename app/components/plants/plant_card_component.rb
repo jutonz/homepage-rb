@@ -4,7 +4,7 @@ module Plants
   class PlantCardComponent < ApplicationComponent
     erb_template <<~ERB
       <div
-        class="p-4 min-w-32 bg-white shadow-sm hover:shadow-md
+        class="p-4 min-w-32 bg-surface shadow-sm hover:shadow-md
                 transition-shadow"
       >
         <% if @plant.key_image&.file&.attached? %>

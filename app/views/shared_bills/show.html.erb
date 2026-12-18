@@ -23,7 +23,7 @@
   <% end %>
 <% end %>
 
-<div class="bg-white rounded-lg border border-gray-200 p-6">
+<div class="bg-surface rounded-lg border border-line p-6">
   <div class="flex justify-between items-center mb-4">
     <h3 class="text-lg font-semibold">Payees</h3>
 
@@ -39,7 +39,7 @@
       <% @payees.each do |payee| %>
         <div
           class="
-            flex flex-col items-center justify-between p-3 bg-gray-50
+            flex flex-col items-center justify-between p-3 bg-surface-muted
             rounded-lg sm:flex-row
           "
           data-role="payee"
@@ -65,11 +65,11 @@
       <% end %>
     </div>
   <% else %>
-    <p class="text-gray-500 italic">No payees yet.</p>
+    <p class="text-fg-muted italic">No payees yet.</p>
   <% end %>
 </div>
 
-<div class="mt-6 bg-white rounded-lg border border-gray-200 p-6">
+<div class="mt-6 bg-surface rounded-lg border border-line p-6">
   <div class="flex justify-between items-center mb-4">
     <h3 class="text-lg font-semibold">Bills</h3>
 
@@ -85,7 +85,7 @@
       <% @bills.each do |bill| %>
         <div
           class="
-            flex flex-col items-start justify-between p-3 bg-gray-50
+            flex flex-col items-start justify-between p-3 bg-surface-muted
             rounded-lg
           "
           data-role="bill"
@@ -115,7 +115,7 @@
           </div>
 
           <div class="flex items-center gap-3">
-            <span class="text-gray-600">
+            <span class="text-fg-tertiary">
               $<%= sprintf("%.2f", bill.total_amount / 100.0) %>
             </span>
 
@@ -133,6 +133,6 @@
       </div>
     </div>
   <% else %>
-    <p class="text-gray-500 italic">No bills yet.</p>
+    <p class="text-fg-muted italic">No bills yet.</p>
   <% end %>
 </div>

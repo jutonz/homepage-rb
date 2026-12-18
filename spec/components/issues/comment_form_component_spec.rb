@@ -59,6 +59,10 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
     render_inline(described_class.new(comment:))
 
     expect(page).to have_text("Body can't be blank")
+    error = page.find("p", text: "Body can't be blank")
+    expect(error[:class].split).to include(
+      "text-red-600", "dark:text-red-400"
+    )
     expect(page).not_to have_text("Please review the problems below")
     expect(page).not_to have_css(".error_notification")
   end
@@ -70,7 +74,7 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
 
     form = page.find("form#new_comment")
     expect(form[:class]).to include(
-      "rounded-lg", "border-gray-200", "bg-white", "px-4", "py-3",
+      "rounded-lg", "border-line", "bg-surface", "px-4", "py-3",
       "focus-within:border-sky-500"
     )
     area = page.find("textarea")
@@ -81,7 +85,7 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
     expect(button[:class]).to include("rounded-full", "bg-sky-500")
     expect(button[:class]).not_to include("button")
     expect(button).to have_css("svg[viewbox='0 0 20 20'][aria-hidden='true']")
-    expect(page).to have_css("[role='tablist'].bg-gray-100")
+    expect(page).to have_css("[role='tablist'].bg-surface-strong")
   end
 
   it "renders the edit form without card classes or a placeholder" do

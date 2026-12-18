@@ -10,7 +10,8 @@ module Issues
         <%= link_to(
           @issue.identifier,
           helpers.issue_path(@issue),
-          class: "shrink-0 text-blue-600 hover:text-blue-800"
+          class: "shrink-0 text-blue-600 dark:text-blue-400 " \
+            "hover:text-blue-800 dark:hover:text-blue-300"
         ) %>
         <span class="min-w-0"><%= @issue.title %></span>
         <span class="shrink-0 whitespace-nowrap">
