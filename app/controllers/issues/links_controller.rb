@@ -18,6 +18,7 @@ module Issues
       )
 
       if form.save
+        Issues::Broadcaster.link_changed(issue, T.must(form.other_issue))
         respond_with_links(issue)
       else
         flash.now[:alert] = form.errors.full_messages.to_sentence
@@ -39,6 +40,9 @@ module Issues
           .find(params[:id])
       )
       Issues::ActivityRecorder.new.remove_link(link)
+      Issues::Broadcaster.link_changed(
+        T.must(link.source_issue), T.must(link.target_issue)
+      )
 
       respond_with_links(issue)
     end

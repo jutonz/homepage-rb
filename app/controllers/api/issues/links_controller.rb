@@ -28,6 +28,7 @@ module Api
         form = link_form(issue)
 
         if form.save
+          ::Issues::Broadcaster.link_changed(issue, T.must(form.other_issue))
           render(
             json: {link: LinkEntry.call(
               type: T.must(form.type), other_issue: T.must(form.other_issue)
@@ -53,6 +54,9 @@ module Api
         end
 
         activity_recorder.remove_link(link)
+        ::Issues::Broadcaster.link_changed(
+          T.must(link.source_issue), T.must(link.target_issue)
+        )
         head(:no_content) # mutineer:disable-line return_nil -- implicit 204
       end
 

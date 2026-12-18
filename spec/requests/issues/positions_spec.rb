@@ -41,6 +41,23 @@ RSpec.describe Issues::PositionsController do
         .to have_panel_status("Backlog")
     end
 
+    it "unblocks the Cards that a drag to Done releases" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :ready)
+      waits = create(:issue, user:, project:)
+      create(:issues_link, source_issue: blocker, target_issue: waits)
+      login_as(user)
+
+      patch(issue_position_path(blocker), params: {status: "done"})
+
+      expect(response).to have_http_status(:no_content)
+      expect(blockers_update(user, waits).card)
+        .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
+      expect(blockers_update(user, waits).card)
+        .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
     it "keeps the saved order and answers 204 when the broadcast raises" do
       user, project, (a, b, c) = seed(issues_count: 3)
       login_as(user)

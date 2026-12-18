@@ -419,6 +419,140 @@ RSpec.describe Issues::LinksController do
     end
   end
 
+  describe "live updates" do
+    def places(user)
+      live_updates(user).select { it["action"] == "place_card" }
+    end
+
+    def blocker_updates(user)
+      live_updates(user).select { it["action"] == "update_blockers" }
+    end
+
+    it "updates the open Boards when a Blocks link is added" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+
+      expect(places(user).map { it.card.first("a")[:id] }).to contain_exactly(
+        Issues::IssueCardComponent.target_id(a),
+        Issues::IssueCardComponent.target_id(b)
+      )
+      placed = places(user).find do
+        it.card.has_css?("##{Issues::IssueCardComponent.target_id(b)}")
+      end
+      expect(placed.card).to have_css("[data-role=blocked-indicator]")
+    end
+
+    it "shows the Blocked indicator that a blocked_by add makes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker, waits = create_pair(:issue, user:, project:)
+      login_as(user)
+
+      post(issue_links_path(waits), params: link_params("blocked_by", blocker))
+
+      expect(places(user).size).to eq(2)
+      expect(placed_update(user, waits).card)
+        .to have_css("[data-role=blocked-indicator]")
+    end
+
+    it "leaves a closed Issue in its column when a Duplicate is added" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      closed = create(:issue, user:, project:, status: :done)
+      original = create(:issue, user:, project:)
+      login_as(user)
+
+      post(
+        issue_links_path(closed),
+        params: link_params("duplicate_of", original)
+      )
+
+      expect(placed_update(user, closed)["target"])
+        .to eq(Issues::BoardComponent.column_id(project, "done"))
+      expect(closed.reload.status).to eq("done")
+    end
+
+    it "updates the Cards that a Duplicate add left unblocked" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b, waits = create_list(:issue, 3, user:, project:)
+      create(:issues_link, source_issue: a, target_issue: waits)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("duplicate_of", b))
+
+      expect(places(user).size).to eq(2)
+      expect(blocker_updates(user).map { it["target"] }).to eq(
+        [Issues::IssueCardComponent.target_id(waits)]
+      )
+      expect(a.reload.status).to eq("cancelled")
+    end
+
+    it "updates the open Boards when a link is removed" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      delete(issue_link_path(b, link))
+
+      expect(places(user).size).to eq(2)
+      placed = places(user).find do
+        it.card.has_css?("##{Issues::IssueCardComponent.target_id(b)}")
+      end
+      expect(placed.card).to have_no_css("[data-role=blocked-indicator]")
+      expect(Issues::Link.count).to eq(0)
+    end
+
+    it "sends nothing when an add is refused" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "keeps the new link and redirects when the broadcast raises" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+
+      expect(response).to redirect_to(issue_path(a))
+      expect(Issues::Link.sole.target_issue).to eq(b)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+
+    it "keeps the removal and redirects when the broadcast raises" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      delete(issue_link_path(a, link))
+
+      expect(response).to redirect_to(issue_path(a))
+      expect(Issues::Link.count).to eq(0)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+  end
+
   describe "activity entries" do
     def timeline_page
       html = response.body[

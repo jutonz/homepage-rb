@@ -28,6 +28,23 @@ RSpec.describe Issues::StatusesController do
         .to have_panel_status("In Progress")
     end
 
+    it "unblocks the Cards that a Cancelled blocker released" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :ready)
+      waits = create(:issue, user:, project:)
+      create(:issues_link, source_issue: blocker, target_issue: waits)
+      login_as(user)
+
+      patch(issue_status_path(blocker), params: {status: "cancelled"})
+
+      expect(response).to have_http_status(:see_other)
+      expect(blockers_update(user, waits).card)
+        .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
+      expect(blockers_update(user, waits).card)
+        .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
     it "keeps the saved status and redirects when the broadcast raises" do
       issue = create(:issue)
       login_as(issue.user)

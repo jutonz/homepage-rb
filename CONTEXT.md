@@ -288,8 +288,11 @@ statuses.
 
 *Avoid*: "tile", "row".
 
-**Live update** — a change to an Issue that appears on every open Board and
-Issue page of its owner without a reload, whichever write path made the change.
+**Live update** — a change to an Issue, or to an Issue link between
+Issues, that appears without a reload, whichever write path made the change.
+A change to an Issue appears on every open Board and on every open page of
+that Issue. A change to an Issue link, and the Cancel it causes, appears
+on every open Board only.
 
 *Avoid*: "push", "sync" (the `hprb` CLI's offline sync in HPRB-248 is a
 different thing), "real-time".

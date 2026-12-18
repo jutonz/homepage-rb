@@ -3,6 +3,23 @@ require "rails_helper"
 RSpec.describe Issues::Broadcaster do
   def stream_for(issue) = card_update(issue.user)
 
+  def actions(user) = live_updates(user).map { [it["action"], it["target"]] }
+
+  def card_actions(user)
+    actions(user).select { it.first.in?(%w[place_card update_blockers]) }
+  end
+
+  def select_sql(&)
+    queries = []
+    counter = ->(*_args, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &)
+    queries.grep(/\ASELECT/)
+  end
+
+  def block(blocker, blocked)
+    create(:issues_link, source_issue: blocker, target_issue: blocked)
+  end
+
   def card_id(issue) = Issues::IssueCardComponent.target_id(issue)
 
   def order(*issues)
@@ -258,11 +275,441 @@ RSpec.describe Issues::Broadcaster do
       expect(Rails.logger).to have_received(:warn)
         .with(a_string_starting_with("Issue #{issue.id} broadcast failed:"))
     end
+
+    it "sends the Card and its panel in one place_card message" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, title: "Holder")
+      issue = create(:issue, user:, project:)
+      block(blocker, issue)
+
+      described_class.issue_changed(issue)
+
+      stream = stream_for(issue)
+      panel_id = Issues::BlockersPanelComponent.panel_id(issue)
+      expect(stream["action"]).to eq("place_card")
+      expect(stream["panel"]).to eq(panel_id)
+      expect(stream.card).to have_css("##{card_id(issue)}")
+      expect(stream.card).to have_css(
+        "##{panel_id}", text: "Holder", visible: :all
+      )
+    end
+
+    it "sends the panel id and no panel for an Issue with no blocker" do
+      user = create(:user)
+      issue = create(:issue, user:)
+
+      described_class.issue_changed(issue)
+
+      stream = stream_for(issue)
+      expect(stream["panel"])
+        .to eq(Issues::BlockersPanelComponent.panel_id(issue))
+      expect(stream.card).to have_css("##{card_id(issue)}")
+      expect(stream.card).to have_no_css(
+        "[data-role=blockers-panel]", visible: :all
+      )
+    end
+
+    it "updates the Cards that the Issue Blocks after placing its Card" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :done)
+      first = create(:issue, user:, project:)
+      second = create(:issue, user:, project:)
+      bystander = create(:issue, user:, project:)
+      block(blocker, first)
+      block(blocker, second)
+      block(bystander, create(:issue, user:, project:))
+
+      described_class.issue_changed(blocker)
+
+      expect(card_actions(user)).to contain_exactly(
+        ["place_card", Issues::BoardComponent.column_id(project, "done")],
+        ["update_blockers", card_id(first)],
+        ["update_blockers", card_id(second)]
+      )
+      expect(live_updates(user).first["action"]).to eq("place_card")
+      expect(actions(user)).not_to include(
+        ["update_blockers", card_id(bystander)]
+      )
+    end
+
+    it "gives each Blocked Card the blockers that are open now" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      closed = create(:issue, user:, project:, status: :done, title: "Gone")
+      open = create(:issue, user:, project:, status: :ready, title: "Stays")
+      waits = create(:issue, user:, project:)
+      block(closed, waits)
+      block(open, waits)
+
+      described_class.issue_changed(closed)
+
+      update = live_updates(user).find { it["action"] == "update_blockers" }
+      panel_id = Issues::BlockersPanelComponent.panel_id(waits)
+      expect(update["target"]).to eq(card_id(waits))
+      expect(update["board"]).to eq(Issues::BoardComponent.target_id(project))
+      expect(update["panel"]).to eq(panel_id)
+      expect(update.raw).to start_with("<turbo-stream")
+      expect(update.raw).not_to include("<html")
+      expect(update.card).to have_css("[data-role=blocked-indicator]")
+      expect(update.card).to have_css(
+        "##{panel_id}", text: "Stays", visible: :all
+      )
+      expect(update.card).to have_no_css(
+        "##{panel_id}", text: "Gone", visible: :all
+      )
+    end
+
+    it "sends a Card with no indicator and no panel when the last blocker " \
+      "closes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :done)
+      waits = create(:issue, user:, project:)
+      block(blocker, waits)
+
+      described_class.issue_changed(blocker)
+
+      update = live_updates(user).find { it["action"] == "update_blockers" }
+      expect(update.card).to have_css("##{card_id(waits)}")
+      expect(update.card).to have_no_css(
+        "[data-role=blocked-indicator]", visible: :all
+      )
+      expect(update.card).to have_no_css(
+        "[data-role=blockers-panel]", visible: :all
+      )
+    end
+
+    it "sends the new title of an open blocker to the Cards it Blocks" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, title: "Renamed")
+      waits = create(:issue, user:, project:)
+      block(blocker, waits)
+
+      described_class.issue_changed(blocker)
+
+      update = live_updates(user).find { it["action"] == "update_blockers" }
+      expect(update.card).to have_css(
+        "[data-role=blockers-panel]", text: "Renamed", visible: :all
+      )
+    end
+
+    it "sends the new status icon of an open blocker" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :in_progress)
+      waits = create(:issue, user:, project:)
+      block(blocker, waits)
+
+      described_class.issue_changed(blocker)
+
+      expect(blockers_update(user, waits).card).to have_css(
+        "[data-role=blockers-panel] [data-status-icon=in_progress]",
+        visible: :all
+      )
+    end
+
+    it "shows no indicator for a blocker of another Project" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      other = create(:issues_project, user:)
+      blocker = create(:issue, user:, project: other)
+      waits = create(:issue, user:, project:)
+      block(blocker, waits)
+
+      described_class.issue_changed(blocker)
+
+      update = live_updates(user).find { it["action"] == "update_blockers" }
+      expect(update["target"]).to eq(card_id(waits))
+      expect(update.card).to have_no_css(
+        "[data-role=blocked-indicator]", visible: :all
+      )
+    end
+
+    it "sends nothing about an Issue that a Related link joins" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      create(:issues_link, :related, source_issue: issue)
+
+      described_class.issue_changed(issue)
+
+      expect(card_actions(user).map(&:first)).to eq(["place_card"])
+    end
+
+    it "logs a warning and does not raise when the update raises" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:)
+      block(blocker, create(:issue, user:, project:))
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.issue_changed(blocker) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{blocker.id} broadcast failed: cable down")
+    end
+
+    it "loads the Labels of the updated Cards with no query per Card" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:)
+      bug = create(:issues_label, user:, name: "Bug")
+      create_list(:issue, 3, user:, project:).each do |waiting|
+        block(blocker, waiting)
+        create(:issues_issue_label, issue: waiting, label: bug)
+      end
+      queries = []
+      counter = ->(*_args, payload) { queries << payload[:sql] }
+
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+        described_class.issue_changed(blocker)
+      end
+
+      label_loads = queries.grep(/FROM "issues_labels"|FROM "labels"/)
+      expect(label_loads.size).to eq(4)
+      expect(card_actions(user).size).to eq(4)
+    end
+  end
+
+  describe "row locks" do
+    it "locks each changed Issue in its own transaction for link_changed" do
+      first = create(:issue)
+      second = create(:issue)
+      statements = []
+      subscriber = ActiveSupport::Notifications
+        .subscribe("sql.active_record") { statements << it.payload[:sql] }
+
+      described_class.link_changed(second, first)
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      locks = statements.each_index.select do
+        statements[it].match?(/FROM "issues".*FOR UPDATE/)
+      end
+      savepoints = statements.each_index.select do
+        statements[it].start_with?("SAVEPOINT")
+      end
+      releases = statements.each_index.select do
+        statements[it].start_with?("RELEASE SAVEPOINT")
+      end
+      expect(locks.size).to eq(2)
+      expect(savepoints.size).to eq(2)
+      expect(releases.size).to eq(2)
+      expect(savepoints.first).to be < locks.first
+      expect(releases.first).to be < savepoints.last
+      expect(savepoints.last).to be < locks.last
+      expect(locks.last).to be < releases.last
+      reads = statements.each_index.select do
+        statements[it].match?(/FROM "issues".*JOIN "?issues_links"?/)
+      end
+      first_read = reads.find { it > savepoints.first }
+      last_read = reads.find { it > savepoints.last }
+      expect(locks.first).to be < first_read
+      expect(first_read).to be < releases.first
+      expect(locks.last).to be < last_read
+      expect(last_read).to be < releases.last
+    end
+  end
+
+  describe ".link_changed" do
+    it "places both Cards, then updates the Cards that either one Blocks" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :ready)
+      waits = create(:issue, user:, project:)
+      other = create(:issue, user:, project:, status: :ready)
+      downstream = create(:issue, user:, project:)
+      block(other, downstream)
+      bystander = create(:issue, user:, project:)
+
+      described_class.link_changed(blocker, other)
+
+      ready = Issues::BoardComponent.column_id(project, "ready")
+      expect(actions(user).map(&:first))
+        .to eq(%w[place_card place_card update_blockers])
+      expect(actions(user)).to contain_exactly(
+        ["place_card", ready],
+        ["place_card", ready],
+        ["update_blockers", card_id(downstream)]
+      )
+      expect(actions(user)).not_to include(
+        ["update_blockers", card_id(waits)],
+        ["update_blockers", card_id(bystander)]
+      )
+    end
+
+    it "sends one update for a Card that both Issues Block" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      first = create(:issue, user:, project:)
+      second = create(:issue, user:, project:)
+      waits = create(:issue, user:, project:)
+      block(first, waits)
+      block(second, waits)
+
+      described_class.link_changed(first, second)
+
+      expect(actions(user).count(["update_blockers", card_id(waits)]))
+        .to eq(1)
+      expect(actions(user).map(&:first).count("place_card")).to eq(2)
+    end
+
+    it "does not send an update for an Issue that the link changed" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:)
+      waits = create(:issue, user:, project:)
+      block(blocker, waits)
+
+      described_class.link_changed(blocker, waits)
+
+      expect(actions(user).map(&:first)).to eq(%w[place_card place_card])
+    end
+
+    it "shows the Blocked indicator that a new Blocks link adds" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, title: "Holder")
+      waits = create(:issue, user:, project:)
+      block(blocker, waits)
+
+      described_class.link_changed(blocker, waits)
+
+      placed = live_updates(user).find do
+        it.card.has_css?("##{card_id(waits)}")
+      end
+      expect(placed.card).to have_css("[data-role=blocked-indicator]")
+      expect(placed.card).to have_css(
+        "[data-role=blockers-panel]", text: "Holder", visible: :all
+      )
+    end
+
+    it "shows no indicator for a new Blocks link whose blocker is closed" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :done)
+      waits = create(:issue, user:, project:)
+      block(blocker, waits)
+
+      described_class.link_changed(blocker, waits)
+
+      expect(placed_update(user, waits).card)
+        .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
+    it "shows no indicator for a Blocks link across Projects" do
+      user = create(:user)
+      blocker = create(:issue, user:, status: :ready)
+      waits = create(:issue, user:)
+      block(blocker, waits)
+
+      described_class.link_changed(blocker, waits)
+
+      expect(actions(user).map(&:first)).to eq(%w[place_card place_card])
+      expect(placed_update(user, waits).card)
+        .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
+    it "shows no indicator for a Related link" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a = create(:issue, user:, project:, status: :ready)
+      b = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: a, target_issue: b)
+
+      described_class.link_changed(a, b)
+
+      expect(actions(user).map(&:first)).to eq(%w[place_card place_card])
+      expect(placed_update(user, b).card)
+        .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
+    it "places a Card once when both arguments name the same Issue" do
+      user = create(:user)
+      issue = create(:issue, user:)
+
+      described_class.link_changed(issue, issue)
+
+      expect(actions(user).map(&:first)).to eq(%w[place_card])
+    end
+
+    it "sends to the stream of the owner only" do
+      user = create(:user)
+      other_user = create(:user)
+      a = create(:issue, user:)
+      b = create(:issue, user:)
+
+      described_class.link_changed(a, b)
+
+      expect(live_updates(user).size).to eq(2)
+      expect(live_updates(other_user)).to be_empty
+    end
+
+    it "logs a warning that names the first Issue when the broadcast raises" do
+      a, b = create_pair(:issue)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.link_changed(a, b) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+
+    it "logs a warning and does not raise when an Issue is gone" do
+      a, b = create_pair(:issue)
+      b.destroy!
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.link_changed(a, b) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with(a_string_starting_with("Issue #{a.id} broadcast failed:"))
+    end
   end
 
   describe ".issue_deleted" do
     def delete_with_broadcast(issue)
       described_class.issue_deleted(issue) { issue.destroy! }
+    end
+
+    it "locks each blocked Issue in its own transaction" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      first = create(:issue, user:, project:)
+      second = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: first)
+      create(:issues_link, source_issue: issue, target_issue: second)
+      statements = []
+      subscriber = ActiveSupport::Notifications
+        .subscribe("sql.active_record") { statements << it.payload[:sql] }
+
+      described_class.issue_deleted(issue) do
+        issue.destroy!
+        statements.clear
+      end
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      indexes = ->(pattern) do
+        statements.each_index.select { statements[it].match?(pattern) }
+      end
+      savepoints = indexes.call(/\ASAVEPOINT/)
+      locks = indexes.call(/FROM "issues".*FOR UPDATE/)
+      reads = indexes.call(/FROM "issues".*JOIN "?issues_links"?/)
+      releases = indexes.call(/\ARELEASE SAVEPOINT/)
+      expect(savepoints.size).to eq(2)
+      expect(locks.size).to eq(2)
+      expect(releases.size).to eq(2)
+      savepoints.zip(locks, releases).each do |savepoint, lock, release|
+        read = reads.find { it > lock }
+        expect(savepoint).to be < lock
+        expect(lock).to be < read
+        expect(read).to be < release
+      end
+      expect(releases.first).to be < savepoints.last
     end
 
     it "removes the Card and the blockers list of the Issue" do

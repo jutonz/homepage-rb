@@ -487,6 +487,123 @@ RSpec.describe Api::Issues::LinksController do
     end
   end
 
+  describe "live updates" do
+    def kinds(user) = live_updates(user).map { it["action"] }
+
+    it "updates the open Boards when a Blocks link is added" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+      downstream = create(:issue, user:, project:)
+      create(:issues_link, source_issue: b, target_issue: downstream)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(kinds(user)).to eq(
+        %w[place_card place_card update_blockers]
+      )
+    end
+
+    it "updates the open Boards when a link is removed" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+
+      delete(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(kinds(user)).to eq(%w[place_card place_card])
+    end
+
+    it "sends nothing when the link to remove does not exist" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+
+      delete(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "sends nothing when an add is refused" do
+      user = create(:user)
+      a = create(:issue, user:)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: a.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "moves a duplicate Card to Cancelled on the open Boards" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:, status: "ready")
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "duplicate_of", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      cancelled = live_updates(user).map { it["target"] }.grep(/cancelled/)
+      expect(cancelled.size).to eq(1)
+    end
+
+    it "answers 201 and keeps the link when the broadcast raises" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(Issues::Link.sole.target_issue).to eq(b)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+
+    it "answers 204 and keeps the removal when the broadcast raises" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      create(:issues_link, source_issue: a, target_issue: b)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      delete(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(Issues::Link.count).to eq(0)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+  end
+
   describe "authentication and lookup" do
     it "answers 401 without a valid token on each route" do
       issue = create(:issue)

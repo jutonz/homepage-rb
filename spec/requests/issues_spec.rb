@@ -1119,6 +1119,23 @@ RSpec.describe IssuesController do
       expect(update.card).to have_text("Renamed")
     end
 
+    it "unblocks the Cards that an edit to Done released" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :ready)
+      waits = create(:issue, user:, project:)
+      create(:issues_link, source_issue: blocker, target_issue: waits)
+      login_as(user)
+
+      patch(issue_path(blocker), params: {issue: {status: "done"}})
+
+      expect(response).to redirect_to(issue_path(blocker))
+      expect(blockers_update(user, waits).card)
+        .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
+      expect(blockers_update(user, waits).card)
+        .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
     it "saves the change and redirects when the broadcast raises" do
       user = create(:user)
       issue = create(:issue, user:, title: "Before")

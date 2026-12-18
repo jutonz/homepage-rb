@@ -9,9 +9,8 @@ module Issues
       # can end on the older values.
       warn_on_failure(issue) do
         Issue.transaction do
-          broadcaster = new(issue.id)
-          broadcaster.place_card
-          broadcaster.issue_page
+          Issue.lock.find(issue.id)
+          new([issue.id]).broadcast_issue
         end
       end
     end
@@ -22,9 +21,7 @@ module Issues
       block.call
       warn_on_failure(issue) do
         remove_card(issue, T.must(issue.user).issues_stream_name)
-        blocked_ids.each do # mutineer:disable-line collection_method -- unused
-          new(it).place_card
-        end
+        new(blocked_ids).place_changed_cards if blocked_ids.any?
       end
     end
 
@@ -63,66 +60,144 @@ module Issues
     end
     private_class_method :warn_on_failure
 
-    sig { params(issue_id: Integer).void }
-    def initialize(issue_id)
-      @issue = T.let(Issue.lock.find(issue_id), Issue)
+    sig { params(issue: Issue, other_issue: Issue).void }
+    def self.link_changed(issue, other_issue)
+      new([issue.id, other_issue.id]).broadcast_link
+    rescue => e
+      Rails.logger.warn("Issue #{issue.id} broadcast failed: #{e.message}")
     end
 
-    sig { void }
-    def place_card
-      project = T.must(@issue.project)
-      Turbo::StreamsChannel.broadcast_action_to(
-        T.must(@issue.user).issues_stream_name,
-        action: :place_card,
-        target: Issues::BoardComponent.column_id(project, @issue.status),
-        attributes: {
-          "board" => Issues::BoardComponent.target_id(project),
-          "previous-card" => previous_card_id
-        },
-        renderable: Issues::IssueCardComponent.new(
-          issue: @issue, blockers: blockers
-        ),
-        layout: false
+    sig { params(changed_ids: T::Array[Integer]).void }
+    def initialize(changed_ids)
+      @changed = T.let(
+        changed_ids.uniq.map { Issue.find(it) },
+        T::Array[Issue]
+      )
+      @affected = T.let(load_affected, T::Array[Issue])
+      @blockers = T.let(
+        Issues::OpenBlockersQuery.call(issues: @affected),
+        T::Hash[Integer, T::Array[Issue]]
       )
     end
 
     sig { void }
-    def issue_page
-      stream = T.must(@issue.user).issues_stream_name
+    def broadcast_issue
+      read_blockers(@changed)
+      @changed.each { place_card(it) }
+      @changed.each { issue_page(it) }
+      update_affected
+    end
+
+    sig { void }
+    def broadcast_link
+      place_changed_cards
+      update_affected
+    end
+
+    sig { void }
+    def place_changed_cards
+      ids = @changed.map(&:id)
+      ids.each do |id| # mutineer:disable-line collection_method -- map sends
+        Issue.transaction do
+          issue = Issue.lock.find(id)
+          read_blockers([issue])
+          place_card(issue)
+        end
+      end
+    end
+
+    sig { params(issue: Issue).void }
+    def issue_page(issue)
+      stream = T.must(issue.user).issues_stream_name
       Turbo::StreamsChannel.broadcast_replace_to(
         stream,
-        target: Issues::HeaderTitleComponent.target_id(@issue),
-        renderable: Issues::HeaderTitleComponent.new(issue: @issue),
+        target: Issues::HeaderTitleComponent.target_id(issue),
+        renderable: Issues::HeaderTitleComponent.new(issue: issue),
         layout: false
       )
       Turbo::StreamsChannel.broadcast_replace_to(
         stream,
-        target: Issues::DescriptionComponent.target_id(@issue),
-        renderable: Issues::DescriptionComponent.new(issue: @issue),
+        target: Issues::DescriptionComponent.target_id(issue),
+        renderable: Issues::DescriptionComponent.new(issue: issue),
         layout: false
       )
       Turbo::StreamsChannel.broadcast_action_to(
         stream,
         action: :update,
-        target: Issues::PropertiesPanelComponent.container_id(@issue),
+        target: Issues::PropertiesPanelComponent.container_id(issue),
         attributes: {method: :morph},
-        renderable: Issues::PropertiesPanelComponent.new(issue: @issue),
+        renderable: Issues::PropertiesPanelComponent.new(issue: issue),
         layout: false
       )
     end
 
     private
 
-    sig { returns(T::Array[Issue]) }
-    def blockers
-      Issues::OpenBlockersQuery.call(issues: [@issue]).fetch(@issue.id, [])
+    sig { params(issues: T::Array[Issue]).void }
+    def read_blockers(issues)
+      @blockers.merge!(Issues::OpenBlockersQuery.call(issues:))
     end
 
-    sig { returns(T.nilable(String)) }
-    def previous_card_id
+    sig { void }
+    def update_affected
+      @affected.each do # mutineer:disable-line collection_method -- map sends
+        update_blockers(it)
+      end
+    end
+
+    sig { returns(T::Array[Issue]) }
+    def load_affected
+      changed_ids = @changed.map(&:id)
+      affected_ids = Issues::Link.link_type_blocks
+        .where(source_issue_id: changed_ids)
+        .pluck(:target_issue_id)
+      Issue.where(id: affected_ids - changed_ids).preload(:labels).to_a
+    end
+
+    sig { params(issue: Issue).void }
+    def place_card(issue)
+      project = T.must(issue.project)
+      Turbo::StreamsChannel.broadcast_action_to(
+        T.must(issue.user).issues_stream_name,
+        action: :place_card,
+        target: Issues::BoardComponent.column_id(project, issue.status),
+        attributes: {
+          "board" => Issues::BoardComponent.target_id(project),
+          "panel" => Issues::BlockersPanelComponent.panel_id(issue),
+          "previous-card" => previous_card_id(issue)
+        },
+        renderable: live_card(issue),
+        layout: false
+      )
+    end
+
+    sig { params(issue: Issue).void }
+    def update_blockers(issue)
+      Turbo::StreamsChannel.broadcast_action_to(
+        T.must(issue.user).issues_stream_name,
+        action: :update_blockers,
+        target: Issues::IssueCardComponent.target_id(issue),
+        attributes: {
+          "board" => Issues::BoardComponent.target_id(T.must(issue.project)),
+          "panel" => Issues::BlockersPanelComponent.panel_id(issue)
+        },
+        renderable: live_card(issue),
+        layout: false
+      )
+    end
+
+    sig { params(issue: Issue).returns(Issues::LiveCardComponent) }
+    def live_card(issue)
+      Issues::LiveCardComponent.new(
+        issue:, blockers: @blockers.fetch(issue.id, [])
+      )
+    end
+
+    sig { params(issue: Issue).returns(T.nilable(String)) }
+    def previous_card_id(issue)
       previous = Issue
-        .where(project_id: @issue.project_id, status: @issue.status)
-        .where(position: ...@issue.position)
+        .where(project_id: issue.project_id, status: issue.status)
+        .where(position: ...issue.position)
         .order(position: :desc)
         .first
       previous && Issues::IssueCardComponent.target_id(previous)
