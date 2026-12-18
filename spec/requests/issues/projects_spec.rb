@@ -786,4 +786,165 @@ RSpec.describe Issues::ProjectsController do
       expect(Issues::Project.exists?(project.id)).to be(true)
     end
   end
+
+  describe "page title" do
+    it "is Projects on the index with no Projects" do
+      login_as(create(:user))
+
+      get(projects_path)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.title).to eq("Projects")
+    end
+
+    it "is Projects on the index with a Project" do
+      user = create(:user)
+      create(:issues_project, user:)
+      login_as(user)
+
+      get(projects_path)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.title).to eq("Projects")
+    end
+
+    it "is New Project on the form" do
+      login_as(create(:user))
+
+      get(new_project_path)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.title).to eq("New Project")
+    end
+
+    it "keeps the New Project title after a failed create" do
+      login_as(create(:user))
+
+      post(projects_path, params: {project: {name: "", key: "X"}})
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.title).to eq("New Project")
+    end
+
+    it "is the key as typed on the Board, upper case" do
+      project = create(:issues_project, key: "HPRB")
+      login_as(project.user)
+
+      get(project_path(project))
+
+      expect(page.title).to eq("HPRB")
+    end
+
+    it "is the key as typed on the Board, mixed case" do
+      project = create(:issues_project, key: "HomeP")
+      login_as(project.user)
+
+      get(project_path(project))
+
+      expect(page.title).to eq("HomeP")
+    end
+
+    it "is Edit and the key on the Edit Project form" do
+      project = create(:issues_project, key: "HPRB")
+      login_as(project.user)
+
+      get(edit_project_path(project))
+
+      expect(page.title).to eq("Edit HPRB")
+    end
+
+    it "keeps the saved key on Edit Project after a failed update" do
+      project = create(:issues_project, key: "HPRB")
+      login_as(project.user)
+
+      patch(
+        project_path(project),
+        params: {project: {name: "", key: "ZZ"}}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.title).to eq("Edit HPRB")
+    end
+
+    it "shows a key with markup characters on the Board as plain text" do
+      project = create(:issues_project, key: "<b>&")
+      login_as(project.user)
+
+      get(project_path(project))
+
+      expect(page.title).to eq("<b>&")
+      expect(page.find("h1").text.squish).to include("(<b>&)")
+    end
+
+    it "shows a key with markup characters on Edit Project as plain text" do
+      project = create(:issues_project, key: "<b>&")
+      login_as(project.user)
+
+      get(edit_project_path(project))
+
+      expect(page.title).to eq("Edit <b>&")
+    end
+
+    it "shows the new key on the Board after a key change" do
+      project = create(:issues_project, key: "OLD")
+      project.update!(key: "NEW")
+      login_as(project.user)
+
+      get(project_path(project))
+
+      expect(page.title).to eq("NEW")
+    end
+
+    it "shows the new key on Edit Project after a key change" do
+      project = create(:issues_project, key: "OLD")
+      project.update!(key: "NEW")
+      login_as(project.user)
+
+      get(edit_project_path(project))
+
+      expect(page.title).to eq("Edit NEW")
+    end
+
+    it "shows the new key on New Issue after a key change" do
+      project = create(:issues_project, key: "OLD")
+      project.update!(key: "NEW")
+      login_as(project.user)
+
+      get(new_project_issue_path(project))
+
+      expect(page.title).to eq("New NEW Issue")
+    end
+
+    it "shows the new key on the Issue page after a key change" do
+      project = create(:issues_project, key: "OLD")
+      issue = create(:issue, user: project.user, project:)
+      project.update!(key: "NEW")
+      login_as(project.user)
+
+      get(issue_path(issue))
+
+      expect(page.title).to eq("NEW-#{issue.number} #{issue.title}")
+    end
+
+    it "shows the new key on Edit Issue after a key change" do
+      project = create(:issues_project, key: "OLD")
+      issue = create(:issue, user: project.user, project:)
+      project.update!(key: "NEW")
+      login_as(project.user)
+
+      get(edit_issue_path(issue))
+
+      expect(page.title).to eq("Edit NEW-#{issue.number} #{issue.title}")
+    end
+
+    it "leaves the Board heading as Name (KEY)" do
+      project = create(:issues_project, name: "Infra", key: "INF")
+      login_as(project.user)
+
+      get(project_path(project))
+
+      expect(page.title).to eq("INF")
+      expect(page.find("h1").text.squish).to eq("Infra (INF)")
+    end
+  end
 end

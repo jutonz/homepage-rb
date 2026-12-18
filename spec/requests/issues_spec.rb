@@ -1794,4 +1794,111 @@ RSpec.describe IssuesController do
       expect(issue.comments).to be_empty
     end
   end
+
+  describe "page title" do
+    it "is the identifier and title on the Issue page, same as the h1" do
+      project = create(:issues_project, key: "HPRB")
+      issue = create(:issue, user: project.user, project:, title: "Some issue")
+      login_as(project.user)
+
+      get(issue_path(issue))
+
+      expect(page.title).to eq("HPRB-#{issue.number} Some issue")
+      expect(page.title).not_to include(":")
+      expect(page.title).to eq(page.find("h1").text.squish)
+    end
+
+    it "shows markup characters on the Issue page as plain text" do
+      project = create(:issues_project, key: "<b>&")
+      issue = create(:issue, user: project.user, project:, title: "<b>&")
+      login_as(project.user)
+
+      get(issue_path(issue))
+
+      expect(page.title).to eq("<b>&-#{issue.number} <b>&")
+      expect(page.title).to eq(page.find("h1").text.squish)
+    end
+
+    it "shows markup characters on Edit Issue as plain text" do
+      project = create(:issues_project, key: "<b>&")
+      issue = create(:issue, user: project.user, project:, title: "<b>&")
+      login_as(project.user)
+
+      get(edit_issue_path(issue))
+
+      expect(page.title).to eq("Edit <b>&-#{issue.number} <b>&")
+    end
+
+    it "shows markup characters on New Issue as plain text" do
+      project = create(:issues_project, key: "<b>&")
+      login_as(project.user)
+
+      get(new_project_issue_path(project))
+
+      expect(page.title).to eq("New <b>& Issue")
+    end
+
+    it "escapes an entity in the Issue title once" do
+      issue = create(:issue, title: "a &amp; b")
+      login_as(issue.user)
+
+      get(issue_path(issue))
+
+      source = response.body[%r{<title>.*?</title>}m]
+      expect(source).to include("a &amp;amp; b")
+      expect(source).not_to include("&amp;amp;amp;")
+      expect(page.title).to eq("#{issue.identifier} a &amp; b")
+    end
+
+    it "is New, the key and Issue on the New Issue form" do
+      project = create(:issues_project, key: "HPRB")
+      login_as(project.user)
+
+      get(new_project_issue_path(project))
+
+      expect(page.title).to eq("New HPRB Issue")
+    end
+
+    it "keeps the New Issue title after a failed create" do
+      project = create(:issues_project, key: "HPRB")
+      login_as(project.user)
+
+      post(project_issues_path(project), params: {issue: {title: ""}})
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.title).to eq("New HPRB Issue")
+    end
+
+    it "is Edit, the identifier and title on the Edit Issue form" do
+      project = create(:issues_project, key: "HPRB")
+      issue = create(:issue, user: project.user, project:, title: "Some issue")
+      login_as(project.user)
+
+      get(edit_issue_path(issue))
+
+      expect(page.title).to eq("Edit HPRB-#{issue.number} Some issue")
+    end
+
+    it "keeps the saved title on Edit Issue after a failed update" do
+      issue = create(:issue, title: "Saved")
+      login_as(issue.user)
+
+      patch(issue_path(issue), params: {issue: {title: ""}})
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.title).to eq("Edit #{issue.identifier} Saved")
+    end
+
+    it "keeps the heading text and span id on the Issue page" do
+      issue = create(:issue, title: "Some issue")
+      login_as(issue.user)
+
+      get(issue_path(issue))
+
+      span = page.find("h1 span")
+      expect(page.title).to eq("#{issue.identifier} Some issue")
+      expect(span[:id]).to eq("header_title_issue_#{issue.id}")
+      expect(span.text).to eq("#{issue.identifier} Some issue")
+    end
+  end
 end

@@ -17,6 +17,15 @@ RSpec.describe HomesController do
       expect(response.body).to include("Signed in as #{user.email}")
     end
 
+    it "keeps the Homepage page title" do
+      login_as(create(:user))
+
+      get(home_path)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.title).to eq("Homepage")
+    end
+
     it "shows a Settings card and no API Access card" do
       user = create(:user)
       login_as(user)

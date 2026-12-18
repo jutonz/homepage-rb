@@ -1,4 +1,6 @@
+<% content_for(:title, Issues::HeaderTitleComponent.text(@issue)) %>
 <% content_for(:palette_issue, @issue.to_param) %>
+
 <%= render(Issues::LiveUpdatesComponent.new(user: current_user)) %>
 
 <% content_for(

@@ -52,7 +52,7 @@ RSpec.describe Issues::Broadcaster do
         expect(update.raw).to start_with("<turbo-stream")
         expect(update.raw).not_to include("<html")
       end
-      expect(updates[1].card).to have_text("Hello")
+      expect(updates[1].card.text.squish).to eq("#{issue.identifier} Hello")
       expect(updates[2].card).to have_css("strong", text: "bold")
       expect(updates[3].card).to have_css("#issue_properties")
       expect(updates[3].card).to have_text(issue.project.name)
