@@ -4,6 +4,7 @@ import { shortcutBlocked, plainKey } from "util/keyboard"
 const GRACE_MS = 200
 const CARD = "[data-role=issue]"
 const PANEL = "[data-role=blockers-panel]"
+const INDICATOR = "[data-role=blocked-indicator]"
 
 export default class extends BaseController {
   static targets = ["panel"]
@@ -56,9 +57,11 @@ export default class extends BaseController {
     if (plainKey(event) !== "b") return
     if (document.activeElement?.closest(PANEL)) return
 
-    const card = this.hoveredCard || document.activeElement?.closest(CARD)
-    const indicator = card?.querySelector("[data-role=blocked-indicator]")
-    if (!indicator) return
+    const card = [this.hoveredCard, document.activeElement?.closest(CARD)]
+      .find((it) => it?.isConnected && it.querySelector(INDICATOR))
+    if (!card) return
+
+    const indicator = card.querySelector(INDICATOR)
 
     const panel = this.panelTargets.find(
       (it) => it.dataset.blockersIssueId === card.dataset.issueId,
