@@ -28,6 +28,9 @@ module GeneratedPathHelpersModule
   def api_inbox_images_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issue_comment_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issue_comments_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

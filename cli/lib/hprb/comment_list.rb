@@ -39,8 +39,11 @@ module Hprb
       out = []
       @comments.each do |comment|
         out << "" unless out.empty?
-        header = comment["created_at"]
+        header = "##{comment["id"]} #{comment["created_at"]}"
         header = "#{header} via #{comment["via"]}" unless comment["via"].nil?
+        if comment["updated_at"] > comment["created_at"]
+          header = "#{header} (edited)"
+        end
         out << header
         comment["body"].split("\n").each { |line| out << line } # mutineer:disable-line collection_method -- the outer each discards it
       end

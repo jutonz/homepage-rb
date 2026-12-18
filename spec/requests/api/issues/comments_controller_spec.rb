@@ -185,4 +185,364 @@ RSpec.describe Api::Issues::CommentsController do
       expect(Issues::Comment.count).to eq(0)
     end
   end
+
+  describe "update" do
+    def patch_comment(issue, id, body:, headers:)
+      patch(
+        "/api/issues/#{issue.identifier}/comments/#{id}",
+        params: {comment: {body:}},
+        headers:
+      )
+    end
+
+    it "replaces only the body and answers the Comment entry" do
+      user = create(:user)
+      past = 1.day.ago.change(nsec: 123_456_789).round(6)
+      issue = create(:issue, user:, updated_at: past)
+      comment = create(
+        :issues_comment,
+        issue:, created_at: past, updated_at: past, api_token_name: "claude"
+      )
+      sibling = create(:issues_comment, issue:, body: "Sibling")
+      entries = issue.activity_entries.count
+
+      patch_comment(
+        issue, comment.id,
+        body: "Äpfel ✓\r\n# h", headers: api_headers_for(user, name: "CLI")
+      )
+
+      comment.reload
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to eql({"comment" => shape(comment)})
+      expect(comment.body).to eq("Äpfel ✓\n# h")
+      expect(comment.edited?).to be(true)
+      expect(json_response["comment"]["via"]).to eql("claude")
+      expect(sibling.reload.body).to eq("Sibling")
+      expect(issue.reload.updated_at).to eq(past)
+      expect(issue.activity_entries.count).to eq(entries)
+    end
+
+    it "keeps a null via under a session cookie" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      login_as(user)
+
+      patch(
+        "/api/issues/#{issue.identifier}/comments/#{comment.id}",
+        params: {comment: {body: "New"}}
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["comment"]["via"]).to be_nil
+      expect(comment.reload.body).to eq("New")
+    end
+
+    it "keeps a null via when a token edits" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, api_token_name: nil)
+
+      patch_comment(
+        issue, comment.id, body: "New", headers: api_headers_for(user)
+      )
+
+      expect(json_response["comment"]["via"]).to be_nil
+    end
+
+    it "stores a body of 25,000 characters unchanged" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+
+      patch_comment(
+        issue, comment.id,
+        body: "a" * 25_000, headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(comment.reload.body).to eq("a" * 25_000)
+    end
+
+    it "answers 422 for a body of 25,001 characters and keeps the old body" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+
+      patch_comment(
+        issue, comment.id,
+        body: "a" * 25_001, headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql(
+        {"errors" => ["Body is too long (maximum is 25000 characters)"]}
+      )
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "answers 422 for an empty body and keeps the old body" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+
+      patch_comment(
+        issue, comment.id, body: "", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql({"errors" => ["Body can't be blank"]})
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "answers 422 for a whitespace body and keeps the old body" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+
+      patch_comment(
+        issue, comment.id, body: " \n", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response).to eql({"errors" => ["Body can't be blank"]})
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "answers 200 and shows no edit for an identical body" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Same")
+
+      patch_comment(
+        issue, comment.id, body: "Same", headers: api_headers_for(user)
+      )
+
+      comment.reload
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to eql({"comment" => shape(comment)})
+      expect(comment.edited?).to be(false)
+    end
+
+    it "edits a Comment on a done Issue" do
+      user = create(:user)
+      issue = create(:issue, user:, status: :done)
+      comment = create(:issues_comment, issue:)
+
+      patch_comment(
+        issue, comment.id, body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(comment.reload.body).to eq("New")
+    end
+
+    it "edits a Comment on a cancelled Issue" do
+      user = create(:user)
+      issue = create(:issue, user:, status: :cancelled)
+      comment = create(:issues_comment, issue:)
+
+      patch_comment(
+        issue, comment.id, body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(comment.reload.body).to eq("New")
+    end
+
+    it "answers 404 for a Comment id that does not exist" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      create(:issues_comment, issue:)
+
+      patch_comment(
+        issue, Issues::Comment.maximum(:id) + 1,
+        body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+    end
+
+    it "answers 404 for a Comment id beyond the bigint range" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+
+      patch_comment(
+        issue, "99999999999999999999",
+        body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "answers 404 for a Comment of another Issue and keeps it" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      sibling = create(:issue, :sibling_of, sibling: issue)
+      mine = create(:issues_comment, issue:, body: "Mine")
+      theirs = create(:issues_comment, issue: sibling, body: "Sibling")
+
+      patch_comment(
+        issue, theirs.id, body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+      expect([theirs.reload.body, mine.reload.body]).to eq(
+        ["Sibling", "Mine"]
+      )
+    end
+
+    it "answers 404 Comment not found for another user's Comment" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      other = create(:issues_comment, body: "Theirs")
+
+      patch_comment(
+        issue, other.id, body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+      expect(other.reload.body).to eq("Theirs")
+    end
+
+    it "answers 404 Issue not found for another user's Issue" do
+      user = create(:user)
+      other = create(:issues_comment, body: "Theirs")
+
+      patch_comment(
+        other.issue, other.id, body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(other.reload.body).to eq("Theirs")
+    end
+
+    it "answers 404 for a malformed Comment id and edits nothing" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+      headers = api_headers_for(user)
+
+      replies = ["abc", "0", "-42", "#{comment.id}abc", "#{comment.id}%2F9"]
+        .map do |id|
+          patch_comment(issue, id, body: "New", headers:)
+          [response.status, json_response]
+        end
+
+      expect(replies).to eq([[404, {"error" => "Comment not found"}]] * 5)
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "answers 404 for an Issue identifier that does not resolve" do
+      user = create(:user)
+      headers = api_headers_for(user)
+
+      replies = ["NOPE-9", "garbage"].map do |identifier|
+        patch(
+          "/api/issues/#{identifier}/comments/1",
+          params: {comment: {body: "New"}}, headers:
+        )
+        [response.status, json_response]
+      end
+
+      expect(replies).to eq([[404, {"error" => "Issue not found"}]] * 2)
+    end
+
+    it "names the Issue when the Issue and the Comment are both wrong" do
+      patch(
+        "/api/issues/NOPE-9/comments/999999",
+        params: {comment: {body: "New"}},
+        headers: api_headers_for(create(:user))
+      )
+
+      expect(json_response).to eql({"error" => "Issue not found"})
+    end
+
+    it "answers 404 for a missing Comment before it checks the body" do
+      user = create(:user)
+      issue = create(:issue, user:)
+
+      patch(
+        "/api/issues/#{issue.identifier}/comments/999999",
+        params: {}.to_json,
+        headers: api_headers_for(user).merge(
+          "Content-Type" => "application/json"
+        )
+      )
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+    end
+
+    it "answers 400 for a request with no comment body" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+      headers = api_headers_for(user).merge(
+        "Content-Type" => "application/json"
+      )
+      path = "/api/issues/#{issue.identifier}/comments/#{comment.id}"
+
+      statuses = [
+        {}, {text: "x"}, {comment: {x: 1}}, {comment: "s"}
+      ].map do |payload|
+        patch(path, params: payload.to_json, headers:)
+        response.status
+      end
+      patch(path, params: {body: "x"}, headers: api_headers_for(user))
+      statuses << response.status
+
+      expect(statuses).to eq([400, 400, 400, 400, 400])
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "wraps a bare JSON body into a Comment, as create does" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+
+      patch(
+        "/api/issues/#{issue.identifier}/comments/#{comment.id}",
+        params: {body: "Bare"}.to_json,
+        headers: api_headers_for(user).merge(
+          "Content-Type" => "application/json"
+        )
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(comment.reload.body).to eq("Bare")
+    end
+
+    it "answers 401 with no credential and keeps the Comment" do
+      comment = create(:issues_comment, body: "Old")
+
+      patch(
+        "/api/issues/#{comment.issue.identifier}/comments/#{comment.id}",
+        params: {comment: {body: "New"}}
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "answers 401 for a token that does not exist" do
+      comment = create(:issues_comment, body: "Old")
+
+      patch(
+        "/api/issues/#{comment.issue.identifier}/comments/#{comment.id}",
+        params: {comment: {body: "New"}},
+        headers: {"Authorization" => "Bearer nope"}
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(comment.reload.body).to eq("Old")
+    end
+  end
 end

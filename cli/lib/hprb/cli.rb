@@ -21,15 +21,15 @@ module Hprb
   class CLI
     USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
       "commands: login, whoami, gallery list, gallery upload,\n" \
-      "  issue comment add, issue comment list, issue create,\n" \
-      "  issue link add, issue list, issue update, issue view,\n" \
-      "  label create, label list, project list"
+      "  issue comment add, issue comment edit, issue comment list,\n" \
+      "  issue create, issue link add, issue list, issue update,\n" \
+      "  issue view, label create, label list, project list"
     GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
       "commands: list, upload"
     GALLERY_UPLOAD_USAGE = "usage: hprb gallery upload --gallery ID FILE..."
     ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
-      "commands: comment add, comment list, create, link add, list, " \
-      "update, view"
+      "commands: comment add, comment edit, comment list, create, " \
+      "link add,\n  list, update, view"
     ISSUE_CREATE_USAGE = "usage: hprb issue create --project KEY " \
       "--title TITLE [--status KEY]\n" \
       "  [--description TEXT | --description-file PATH]\n" \
@@ -40,9 +40,11 @@ module Hprb
       "  [--add-label NAME]... [--remove-label NAME]... " \
       "[--parent IDENTIFIER]"
     ISSUE_COMMENT_USAGE = "usage: hprb issue comment <command> [options]\n" \
-      "commands: add, list"
+      "commands: add, edit, list"
     ISSUE_COMMENT_ADD_USAGE =
       "usage: hprb issue comment add IDENTIFIER --body-file PATH"
+    ISSUE_COMMENT_EDIT_USAGE = "usage: hprb issue comment edit IDENTIFIER " \
+      "COMMENT_ID --body-file PATH"
     ISSUE_COMMENT_LIST_USAGE = "usage: hprb issue comment list IDENTIFIER"
     ISSUE_LINK_USAGE = "usage: hprb issue link <command> [options]\n" \
       "commands: add"
@@ -380,6 +382,7 @@ module Hprb
       subcommand = args.shift
       case subcommand
       when "add" then issue_comment_add(args)
+      when "edit" then issue_comment_edit(args)
       when "list" then issue_comment_list(args)
       when nil then raise(UsageError.new(ISSUE_COMMENT_USAGE))
       else
@@ -404,6 +407,27 @@ module Hprb
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       payload = utf8_payload({"body" => read_description(file)})
       body = client.post(comments_path(identifier), {"comment" => payload})
+      entry = CommentList.copy_entry(body["comment"], client.origin)
+      @stdout.puts(JSON.generate({"comment" => entry})) if @json
+    end
+
+    def issue_comment_edit(args)
+      file = nil
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.on("--body-file PATH") { |value| file = value }
+      parser.parse!(args)
+      identifier = args.shift.to_s
+      comment_id = args.shift.to_s
+      if identifier.empty? || comment_id.empty? || file.nil?
+        raise(UsageError.new(ISSUE_COMMENT_EDIT_USAGE))
+      end
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      payload = utf8_payload({"body" => read_description(file)})
+      path = "#{comments_path(identifier)}/" \
+        "#{URI.encode_uri_component(comment_id)}"
+      body = client.patch(path, {"comment" => payload})
       entry = CommentList.copy_entry(body["comment"], client.origin)
       @stdout.puts(JSON.generate({"comment" => entry})) if @json
     end

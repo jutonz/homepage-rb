@@ -28,6 +28,9 @@ module GeneratedUrlHelpersModule
   def api_inbox_images_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_issue_comment_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_issue_comments_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

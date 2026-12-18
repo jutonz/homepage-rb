@@ -91,11 +91,12 @@ module Parity
     LABELS_PATH = "/api/issues/labels"
     LABELS = [{"name" => "A"}, {"name" => "B, C"}]
     ISSUE_SUBPATH = %r{\A/api/issues/([^/]+)/(comments|links)\z}
+    COMMENT_PATH = %r{\A/api/issues/([^/]+)/comments/([^/]+)\z}
     COMMENT_ISSUES = ["INFRA-1", "INFRA-2"]
     COMMENTS = [
       {"id" => 1, "body" => "First\nline two",
        "created_at" => "2026-12-01T10:00:00.000Z",
-       "updated_at" => "2026-12-01T10:00:00.000Z", "via" => nil},
+       "updated_at" => "2026-12-01T11:00:00.000Z", "via" => nil},
       {"id" => 2, "body" => "Äpfel ✓",
        "created_at" => "2026-12-02T10:00:00.000Z",
        "updated_at" => "2026-12-02T10:00:00.000Z", "via" => "agent"}
@@ -255,6 +256,22 @@ module Parity
         JSON.generate({"comment" => comment})]
     end
 
+    def comment_update(identifier, id, body)
+      unless COMMENT_ISSUES.include?(identifier)
+        return error_reply("404 Not Found", "Issue not found")
+      end
+      comment = (identifier == "INFRA-1") ? COMMENTS.find { |c|
+        c["id"].to_s == id
+      } : nil
+      return error_reply("404 Not Found", "Comment not found") unless comment
+      text = JSON.parse(body)["comment"]["body"]
+      return unprocessable("Body can't be blank") if text.to_s.strip.empty?
+      edited = comment.merge(
+        "body" => text, "updated_at" => "2026-12-03T10:00:00.000Z"
+      )
+      ["200 OK", "application/json", JSON.generate({"comment" => edited})]
+    end
+
     def link_create(identifier, fields)
       if fields["issue"] == identifier
         return unprocessable("Issue cannot link to itself")
@@ -300,6 +317,10 @@ module Parity
     end
 
     def patch_route(token, path, body)
+      comment = COMMENT_PATH.match(path)
+      if token == "good-token" && comment
+        return comment_update(comment[1], comment[2], body)
+      end
       issue = ISSUES[path]
       return route(token, path) unless token == "good-token" && issue
       fields = JSON.parse(body)

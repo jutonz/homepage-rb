@@ -24,7 +24,7 @@ Rails.application.routes.draw do
       param: :identifier,
       constraints: {identifier: %r{[^/]+}} do
       resource :links, only: %i[show create destroy], module: :issues
-      resources :comments, only: %i[index create], module: :issues
+      resources :comments, only: %i[index create update], module: :issues
     end
     scope module: :plants do
       resources :inbox_images, only: :create
