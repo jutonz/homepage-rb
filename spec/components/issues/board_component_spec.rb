@@ -220,8 +220,17 @@ RSpec.describe Issues::BoardComponent, type: :component do
 
     render_inline(component)
 
-    root = page.find("[data-controller='issue-board']")
-    expect(root["data-action"]).to eq("keydown@window->issue-board#navigate")
+    root = page.find("[data-controller~='issue-board']")
+    expect(root["data-controller"].split).to eq(%w[issue-board blockers-panel])
+    expect(root["data-action"].split).to eq(
+      %w[
+        keydown@window->issue-board#navigate
+        keydown@window->blockers-panel#key
+        mouseover->blockers-panel#track
+        mouseout->blockers-panel#untrack
+        issue-board:drag-start->blockers-panel#closeAll
+      ]
+    )
   end
 
   it "fills the height and scrolls each list on its own" do
@@ -231,7 +240,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
 
     render_inline(component)
 
-    root = page.find("[data-controller='issue-board']")
+    root = page.find("[data-controller~='issue-board']")
     expect(root[:class].split).to include(
       "flex", "flex-col", "flex-1", "min-h-100", "-mb-4", "overflow-x-auto"
     )
@@ -247,6 +256,151 @@ RSpec.describe Issues::BoardComponent, type: :component do
       "scroll-py-2"
     )
     expect(list[:class].split).not_to include("min-h-24")
+  end
+
+  def blocked_board(count: 1, labels: [], status: :backlog)
+    project = build_stubbed(:issues_project, key: "P1")
+    issue = build_stubbed(
+      :issue, project:, number: 1, title: "Blocked", status:, labels:
+    )
+    blockers = Array.new(count) do |i|
+      build_stubbed(:issue, project:, number: i + 2, title: "Blocker #{i}")
+    end
+    [issue, blockers]
+  end
+
+  it "marks a Blocked Card once, before its identifier, whatever the " \
+    "number of blockers" do
+    issue, blockers = blocked_board(count: 3)
+    plain = build_stubbed(
+      :issue, project: issue.project, number: 9, title: "Plain", labels: []
+    )
+    component = described_class.new(
+      project: issue.project,
+      issues: [issue, plain], blockers: {issue.id => blockers}
+    )
+
+    render_inline(component)
+
+    expect(page).to have_css("[data-role=blocked-indicator]", count: 1)
+    card = page.find("[data-issue-id='#{issue.id}']")
+    expect(card).to have_css("[data-role=blocked-indicator] svg", count: 1)
+    html = card.native.to_html
+    expect(html.index("blocked-indicator")).to be < html.index("P1-1")
+    unmarked = page.find("[data-issue-id='#{plain.id}']")
+    expect(unmarked).not_to have_css("[data-role=blocked-indicator], svg")
+  end
+
+  it "marks a Blocked Card in each open status" do
+    %i[backlog ready in_progress in_review].each do |status|
+      issue, blockers = blocked_board(status:)
+      component = described_class.new(
+        project: issue.project,
+        issues: [issue], blockers: {issue.id => blockers}
+      )
+
+      render_inline(component)
+
+      expect(page).to have_css(
+        "[data-status=#{status}] [data-role=blocked-indicator]", count: 1
+      )
+    end
+  end
+
+  it "adds the blocker count after the title and before the Labels" do
+    issue, blockers = blocked_board(
+      count: 3, labels: [build_stubbed(:issues_label, name: "Bug")]
+    )
+    single, one = blocked_board(count: 1)
+    one_board = described_class.new(
+      project: single.project, issues: [single], blockers: {single.id => one}
+    )
+    board = described_class.new(
+      project: issue.project, issues: [issue], blockers: {issue.id => blockers}
+    )
+
+    render_inline(board)
+
+    card = page.find("[data-role=issue]")
+    hidden = card.find("[data-role=blocked-text]")
+    expect(hidden.text).to eq(", blocked by 3 open Issues")
+    expect(card.text.squish).to eq(
+      "P1-1 Blocked, blocked by 3 open Issues Bug"
+    )
+    expect(card.native.to_html).to include(
+      "Blocked<span data-role=\"blocked-text\""
+    )
+    render_inline(one_board)
+    expect(page.find("[data-role=blocked-text]").text)
+      .to eq(", blocked by 1 open Issue")
+  end
+
+  it "leaves an unblocked Card's text as its identifier and title" do
+    issue, = blocked_board
+    component = described_class.new(
+      project: issue.project, issues: [issue]
+    )
+
+    render_inline(component)
+
+    card = page.find("[data-role=issue]")
+    expect(card.text.squish).to eq("P1-1 Blocked")
+    expect(card).not_to have_css("[data-role=blocked-text]")
+  end
+
+  it "renders one panel per Blocked Card after the columns, outside Cards" do
+    issue, blockers = blocked_board(count: 2)
+    plain = build_stubbed(
+      :issue, project: issue.project, number: 9, title: "Plain", labels: []
+    )
+    component = described_class.new(
+      project: issue.project,
+      issues: [issue, plain], blockers: {issue.id => blockers}
+    )
+
+    render_inline(component)
+
+    panels = page.all("[data-role=blockers-panel]", visible: :all)
+    expect(panels.map { it["id"] }).to eq(["blockers_issue_#{issue.id}"])
+    expect(panels.first.all("li", visible: :all).size).to eq(2)
+    root = page.find("[data-controller~='issue-board']")
+    expect(root).to have_css("> [data-role=blockers-panel]", visible: :all)
+    expect(page).not_to have_css(
+      "[data-role=issue] [data-role=blockers-panel]", visible: :all
+    )
+    expect(page).not_to have_css("a [data-role=blockers-panel]", visible: :all)
+  end
+
+  it "renders no panel for blockers of an Issue that is not on the Board" do
+    issue, blockers = blocked_board
+    component = described_class.new(
+      project: issue.project,
+      issues: [issue], blockers: {issue.id => blockers, 0 => blockers}
+    )
+
+    render_inline(component)
+
+    expect(page).to have_css("[data-role=blocked-indicator]", count: 1)
+    expect(page).to have_css(
+      "[data-role=blockers-panel]", count: 1, visible: :all
+    )
+  end
+
+  it "adds no link, button or focus target inside a Blocked Card" do
+    issue, blockers = blocked_board(
+      count: 2, labels: [build_stubbed(:issues_label, name: "Bug")]
+    )
+    component = described_class.new(
+      project: issue.project, issues: [issue], blockers: {issue.id => blockers}
+    )
+
+    render_inline(component)
+
+    card = page.find("[data-role=issue]")
+    expect(card).to have_css("[data-role=blocked-indicator] svg")
+    expect(card).to have_css("ul li", text: "Bug")
+    expect(card).not_to have_css("a, button, [tabindex]")
+    expect(page).to have_css("a[data-role=issue]", count: 1)
   end
 
   it "carries a hidden failure flash for the client" do
@@ -322,7 +476,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(described_class.target_id(project))
       .to eq("board_project_#{project.id}")
     expect(page).to have_css(
-      "##{described_class.target_id(project)}[data-controller=issue-board]"
+      "##{described_class.target_id(project)}[data-controller~=issue-board]"
     )
   end
 end

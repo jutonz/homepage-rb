@@ -110,6 +110,31 @@ RSpec.describe Issues::Broadcaster do
       expect(stream_for(issue).card).to have_text("Bug")
     end
 
+    it "keeps the Blocked indicator on the Card of a Blocked Issue" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:)
+      issue = create(:issue, user:, project:)
+      create(:issues_link, source_issue: blocker, target_issue: issue)
+
+      described_class.issue_changed(issue)
+
+      card = stream_for(issue).card
+      expect(card).to have_css("[data-role=blocked-indicator]")
+      expect(card).to have_css("[data-role=blocked-text]", visible: :all)
+    end
+
+    it "leaves the indicator off the Card of an Issue with no blocker" do
+      user = create(:user)
+      issue = create(:issue, user:)
+
+      described_class.issue_changed(issue)
+
+      card = stream_for(issue).card
+      expect(card).to have_css("##{card_id(issue)}")
+      expect(card).to have_no_css("[data-role=blocked-indicator]")
+    end
+
     it "sends to the stream of the owner only" do
       user = create(:user)
       other = create(:user)

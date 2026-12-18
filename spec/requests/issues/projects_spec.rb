@@ -364,6 +364,149 @@ RSpec.describe Issues::ProjectsController do
       expect(issue_rows.size).to eq(3)
     end
 
+    def board_queries(project)
+      get(project_path(project))
+      sql_during { get(project_path(project)) }
+        .reject { it.match?(/\A\s*SELECT .*FROM "users"|pg_|relname/m) }
+    end
+
+    def blocked_board(user:, project:, cards:, links:)
+      issues = create_list(:issue, cards, user:, project:)
+      links.times do |i|
+        create(
+          :issues_link, source_issue: issues[i], target_issue: issues[i + 1]
+        )
+      end
+      issues
+    end
+
+    it "marks a blocked card and lists its open blockers in a panel",
+      :bullet do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      other_project = create(:issues_project, user:, key: "P2")
+      blocked = create(:issue, user:, project:, title: "Waits")
+      late = create(:issue, user:, project:, title: "<b>&", status: :ready)
+      early = create(:issue, user:, project:, title: "Early")
+      done = create(:issue, user:, project:, title: "Gone", status: :done)
+      foreign = create(:issue, user:, project: other_project, title: "Far")
+      [early, late, done, foreign].each do |blocker|
+        create(:issues_link, source_issue: blocker, target_issue: blocked)
+      end
+      login_as(user)
+
+      get(project_path(project))
+
+      card = page.find("[data-role=issue][data-issue-id='#{blocked.id}']")
+      expect(card).to have_css("[data-role=blocked-indicator] svg", count: 1)
+      expect(card).to have_css(
+        "[data-role=blocked-text]", text: "blocked by 2 open Issues"
+      )
+      panel = page.find("#blockers_issue_#{blocked.id}", visible: :all)
+      rows = panel.all("li a", visible: :all)
+      expect(rows.map { it.text(:all).squish }).to eq(
+        ["P1-2 <b>&", "P1-3 Early"]
+      )
+      expect(rows.map { it["href"] }).to eq(
+        [issue_path(late), issue_path(early)]
+      )
+      expect(panel).not_to have_css("b", visible: :all)
+      expect(page).to have_css("[data-role=blocked-indicator]", count: 1)
+      expect(page).to have_css(
+        "[data-role=blockers-panel]", count: 1, visible: :all
+      )
+    end
+
+    it "lists only the open same-Project blockers of a Card" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      other_project = create(:issues_project, user:, key: "P2")
+      blocked = create(:issue, user:, project:, title: "Waits")
+      first = create(:issue, user:, project:, title: "First")
+      second = create(:issue, user:, project:, title: "Second", status: :ready)
+      done = create(:issue, user:, project:, title: "Gone", status: :done)
+      nix = create(:issue, user:, project:, title: "Nix", status: :cancelled)
+      far = create(:issue, user:, project: other_project, title: "Far")
+      near = create(:issue, user:, project:, title: "Near")
+      [first, second, done, nix, far].each do |blocker|
+        create(:issues_link, source_issue: blocker, target_issue: blocked)
+      end
+      create(:issues_link, :related, source_issue: near, target_issue: blocked)
+      login_as(user)
+
+      get(project_path(project))
+
+      panel = page.find("#blockers_issue_#{blocked.id}", visible: :all)
+      rows = panel.all("li a", visible: :all).map { it.text(:all).squish }
+      expect(rows).to eq(["P1-2 First", "P1-3 Second"])
+      card = page.find("[data-role=issue][data-issue-id='#{blocked.id}']")
+      expect(card).to have_css(
+        "[data-role=blocked-text]", text: "blocked by 2 open Issues"
+      )
+    end
+
+    it "marks no card when every blocker is closed or in another Project" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      other_project = create(:issues_project, user:)
+      waits = create(:issue, user:, project:)
+      done = create(:issue, user:, project:, status: :done)
+      far = create(:issue, user:, project: other_project)
+      create(:issues_link, source_issue: done, target_issue: waits)
+      create(:issues_link, source_issue: far, target_issue: waits)
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(response).to be_successful
+      expect(issue_rows.size).to eq(2)
+      expect(page).not_to have_css("[data-role=blocked-indicator]")
+      expect(page).not_to have_css("[data-role=blockers-panel]", visible: :all)
+    end
+
+    it "runs the same number of queries for any number of blocked cards" do
+      small_user = create(:user)
+      small = create(:issues_project, user: small_user)
+      blocked_board(user: small_user, project: small, cards: 2, links: 1)
+      large_user = create(:user)
+      large = create(:issues_project, user: large_user)
+      blocked_board(user: large_user, project: large, cards: 30, links: 25)
+      none_user = create(:user)
+      none = create(:issues_project, user: none_user)
+      create_list(:issue, 3, user: none_user, project: none)
+      login_as(small_user)
+      small_count = board_queries(small).size
+      login_as(large_user)
+      large_count = board_queries(large).size
+      expect(page).to have_css("[data-role=blocked-indicator]", count: 25)
+      login_as(none_user)
+      none_count = board_queries(none).size
+
+      expect(small_count).to eq(6)
+      expect(large_count).to eq(small_count)
+      expect(none_count).to eq(5)
+    end
+
+    it "runs no more queries with closed and other-Project blockers" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      other_project = create(:issues_project, user:)
+      issues = create_list(:issue, 6, user:, project:)
+      issues.each do |issue|
+        done = create(:issue, user:, project:, status: :done)
+        far = create(:issue, user:, project: other_project)
+        create(:issues_link, source_issue: done, target_issue: issue)
+        create(:issues_link, source_issue: far, target_issue: issue)
+      end
+      create(:issues_link, source_issue: issues[0], target_issue: issues[1])
+      login_as(user)
+
+      count = board_queries(project).size
+
+      expect(count).to eq(6)
+      expect(page).to have_css("[data-role=blocked-indicator]", count: 1)
+    end
+
     it "shows each card's Labels in name order, ignoring case" do
       user = create(:user)
       project = create(:issues_project, user:, key: "P1")

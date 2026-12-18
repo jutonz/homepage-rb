@@ -59,4 +59,29 @@ RSpec.describe Issues::IssueCardComponent, type: :component do
     expect(card[:draggable]).to eq("false")
     expect(card.text.squish).to eq("P1-1 <b>&")
   end
+
+  it "shows the Blocked indicator and hidden text for open blockers" do
+    issue = build_stubbed(:issue, labels: [])
+    blocker = build_stubbed(:issue)
+
+    render_inline(described_class.new(issue:, blockers: [blocker]))
+
+    card = page.find("[data-role=issue]")
+    expect(card).to have_css("[data-role=blocked-indicator]")
+    expect(card).to have_css(
+      "[data-role=blocked-text]",
+      text: ", blocked by 1 open Issue",
+      visible: :all
+    )
+  end
+
+  it "shows no Blocked indicator without blockers" do
+    issue = build_stubbed(:issue, labels: [])
+
+    render_inline(described_class.new(issue:))
+
+    expect(page).to have_css("[data-role=issue]")
+    expect(page).to have_no_css("[data-role=blocked-indicator]")
+    expect(page).to have_no_css("[data-role=blocked-text]", visible: :all)
+  end
 end

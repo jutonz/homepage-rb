@@ -31,4 +31,9 @@
 <% end %>
 
 <%= render(Issues::LiveUpdatesComponent.new(user: current_user)) %>
-<%= render(Issues::BoardComponent.new(project: @project, issues: @issues)) %>
+
+<%= render(
+  Issues::BoardComponent.new(
+    project: @project, issues: @issues, blockers: @blockers
+  )
+) %>
