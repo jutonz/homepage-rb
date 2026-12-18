@@ -1,7 +1,85 @@
 require "rails_helper"
 
 RSpec.describe Issues::LabelSetsController do
+  def card_id(issue) = Issues::IssueCardComponent.target_id(issue)
+
   describe "update" do
+    it "sends a Live update with the new Labels to the owner only" do
+      user = create(:user)
+      other = create(:user)
+      issue = create(:issue, :with_labels, user:, status: :ready)
+      aardvark = create(:issues_label, user:, name: "Aardvark")
+      login_as(user)
+
+      patch(
+        issue_label_set_path(issue),
+        params: {label_ids: [aardvark.id]},
+        headers: turbo_stream_headers
+      )
+
+      update = card_update(user)
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(response).to have_http_status(:ok)
+      expect(update["target"])
+        .to eq(Issues::BoardComponent.column_id(issue.project, "ready"))
+      expect(update.card).to have_text("Aardvark")
+      expect(update.card).to have_no_text("Bug")
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "sends a Live update with no pills when every Label goes" do
+      user = create(:user)
+      issue = create(:issue, :with_labels, user:)
+      login_as(user)
+
+      patch(issue_label_set_path(issue), params: {label_ids: [""]})
+
+      update = card_update(user)
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(response).to redirect_to(issue_path(issue))
+      expect(issue.reload.labels).to be_empty
+      expect(update.card).to have_css("##{card_id(issue)}")
+      expect(update.card).to have_no_text("Bug")
+      expect(update.card).to have_no_text("Chore")
+    end
+
+    it "sends no Live update when the Issue cannot save" do
+      user = create(:user)
+      issue = create(:issue, :with_labels, user:)
+      issue.update_column(:title, "")
+      login_as(user)
+
+      patch(
+        issue_label_set_path(issue),
+        params: {label_ids: [""]},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to eq("The Labels did not change.")
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "keeps the reply and logs a warning when the broadcast raises" do
+      user = create(:user)
+      issue = create(:issue, :with_labels, user:)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(
+        issue_label_set_path(issue),
+        params: {label_ids: [""]},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("None")
+      expect(issue.reload.labels).to be_empty
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
     it "sets the Labels to the sent ids and streams only the pills" do
       user = create(:user)
       issue = create(:issue, :with_labels, user:)

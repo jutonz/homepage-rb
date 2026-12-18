@@ -259,4 +259,205 @@ RSpec.describe Issues::Broadcaster do
         .with(a_string_starting_with("Issue #{issue.id} broadcast failed:"))
     end
   end
+
+  describe ".issue_deleted" do
+    def delete_with_broadcast(issue)
+      described_class.issue_deleted(issue) { issue.destroy! }
+    end
+
+    it "removes the Card and the blockers list of the Issue" do
+      user = create(:user)
+      other = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      bystander = create(:issue, user:, project:)
+      create(:issue, user: other)
+
+      delete_with_broadcast(issue)
+
+      stream = live_updates(user).sole
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Issue.exists?(bystander.id)).to be(true)
+      expect(stream["action"]).to eq("remove")
+      expect(stream["targets"]).to eq(
+        "##{card_id(issue)}, " \
+          "##{Issues::BlockersPanelComponent.panel_id(issue)}"
+      )
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "re-places the Card that the Issue alone blocked, with no indicator" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      blocked = create(:issue, user:, project:, status: :ready)
+      create(:issues_link, source_issue: issue, target_issue: blocked)
+
+      delete_with_broadcast(issue)
+
+      updates = live_updates(user)
+      expect(updates.map { it["action"] }).to eq(%w[remove place_card])
+      expect(updates.last["target"])
+        .to eq(Issues::BoardComponent.column_id(project, "ready"))
+      expect(updates.last.card).to have_css("##{card_id(blocked)}")
+      expect(updates.last.card).to have_no_css("[data-role=blocked-indicator]")
+    end
+
+    it "keeps the indicator on a Card that has another open blocker" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      second = create(:issue, user:, project:)
+      blocked = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: blocked)
+      create(:issues_link, source_issue: second, target_issue: blocked)
+
+      delete_with_broadcast(issue)
+
+      card = live_updates(user).last.card
+      expect(card).to have_css("[data-role=blocked-indicator]")
+      expect(card).to have_css(
+        "[data-role=blocked-text]", text: "blocked by 1 open Issue",
+        visible: :all
+      )
+    end
+
+    it "sends nothing for Issues that it blocks in another Project" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      elsewhere = create(:issue, user:)
+      create(:issues_link, source_issue: issue, target_issue: elsewhere)
+
+      delete_with_broadcast(issue)
+
+      updates = live_updates(user)
+      expect(updates.map { it["action"] }).to eq(["remove"])
+      expect(updates.sole.raw).not_to include(card_id(elsewhere))
+    end
+
+    it "sends nothing for a Blocks link between two other Issues" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      source = create(:issue, user:, project:)
+      target = create(:issue, user:, project:)
+      create(:issues_link, source_issue: source, target_issue: target)
+
+      delete_with_broadcast(issue)
+
+      expect(live_updates(user).map { it["action"] }).to eq(["remove"])
+      expect(Issue.exists?(issue.id)).to be(false)
+    end
+
+    it "removes a blocked Issue's Card and list and leaves its blocker" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:)
+      issue = create(:issue, user:, project:)
+      create(:issues_link, source_issue: blocker, target_issue: issue)
+      allow(Rails.logger).to receive(:warn)
+
+      delete_with_broadcast(issue)
+
+      update = live_updates(user).sole
+      expect(update["action"]).to eq("remove")
+      expect(update["targets"]).to eq(
+        "##{card_id(issue)}, " \
+          "##{Issues::BlockersPanelComponent.panel_id(issue)}"
+      )
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Issue.exists?(blocker.id)).to be(true)
+      expect(Rails.logger).not_to have_received(:warn)
+    end
+
+    it "sends nothing for Related and Duplicate targets" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      related = create(:issue, user:, project:)
+      duplicate = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: related,
+        link_type: :related)
+      create(:issues_link, source_issue: issue, target_issue: duplicate,
+        link_type: :duplicate)
+
+      delete_with_broadcast(issue)
+
+      updates = live_updates(user)
+      expect(updates.map { it["action"] }).to eq(["remove"])
+      expect(Issue.exists?(issue.id)).to be(false)
+    end
+
+    it "re-places the Cards that a closed Issue blocked" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:, status: :done)
+      blocked = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: blocked)
+
+      delete_with_broadcast(issue)
+
+      expect(live_updates(user).map { it["action"] })
+        .to eq(%w[remove place_card])
+    end
+
+    it "passes on an error from the block and sends nothing" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      blocked = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: blocked)
+
+      expect {
+        described_class.issue_deleted(issue) { raise("db down") }
+      }.to raise_error("db down")
+
+      expect(Issue.exists?(issue.id)).to be(true)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "deletes the Issue and logs a warning when a message fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      expect { delete_with_broadcast(issue) }.not_to raise_error
+
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
+    it "deletes the Issue and logs a warning when the read fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      allow(Issues::Link).to receive(:link_type_blocks)
+        .and_raise(RuntimeError, "read failed")
+      allow(Rails.logger).to receive(:warn)
+
+      expect { delete_with_broadcast(issue) }.not_to raise_error
+
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(live_updates(user).map { it["action"] }).to eq(["remove"])
+      expect(Rails.logger).to have_received(:warn).once
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: read failed")
+    end
+
+    it "deletes the Issue and logs a warning when the owner read fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      allow(issue).to receive(:user).and_raise(RuntimeError, "owner failed")
+      allow(Rails.logger).to receive(:warn)
+
+      expect { delete_with_broadcast(issue) }.not_to raise_error
+
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Rails.logger).to have_received(:warn).once
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: owner failed")
+    end
+  end
 end

@@ -13,6 +13,36 @@ RSpec.describe Spinel::ReleaseCheckJob do
     expect(Spinel::ReleaseNotice).to have_received(:open).with(no_args)
   end
 
+  it "sends a Live update for the notice Issue that it opens" do
+    owner = create(:user)
+    other = create(:user)
+    project = create(:issues_project, user: owner, key: "HPRB")
+    FakeSpinelRelease.latest("2099.01.01")
+
+    described_class.new.perform
+
+    issue = project.issues.sole
+    update = card_update(owner)
+    expect(live_update_actions(owner)).to eq(LiveUpdates::ALL_ACTIONS)
+    expect(issue.title).to eql("Upgrade Spinel to 2099.01.01")
+    expect(update["target"])
+      .to eql(Issues::BoardComponent.column_id(project, "backlog"))
+    expect(update.card).to have_text("Upgrade Spinel to 2099.01.01")
+    expect(live_updates(other)).to be_empty
+  end
+
+  it "sends no Live update when it opens no Issue" do
+    owner = create(:user)
+    project = create(:issues_project, user: owner, key: "HPRB")
+    pin = Spinel::ReleaseNotice::PIN_PATH.read.chomp
+    FakeSpinelRelease.latest(pin)
+
+    described_class.new.perform
+
+    expect(project.issues.count).to eql(0)
+    expect(live_updates(owner)).to be_empty
+  end
+
   it "retries on a server error, then raises" do
     stub = FakeSpinelRelease.stub.to_return(status: 503, body: "{}")
     project = create(:issues_project, key: "HPRB")

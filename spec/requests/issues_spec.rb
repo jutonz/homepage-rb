@@ -175,6 +175,92 @@ RSpec.describe IssuesController do
   end
 
   describe "create" do
+    it "sends a Live update that puts the new Card first in its column" do
+      user = create(:user)
+      other = create(:user)
+      project = create(:issues_project, user:)
+      older = create(:issue, user:, project:, status: :ready)
+      login_as(user)
+      params = {
+        issue: {title: "<b>&", status: "ready", project_id: project.id}
+      }
+
+      post(project_issues_path(project), params:)
+
+      issue = Issue.find_by!(title: "<b>&")
+      update = card_update(user)
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(response).to redirect_to(issue_path(issue))
+      expect(update["action"]).to eq("place_card")
+      expect(update["target"])
+        .to eq(Issues::BoardComponent.column_id(project, "ready"))
+      expect(update["board"]).to eq(Issues::BoardComponent.target_id(project))
+      expect(update["previous-card"]).to be_nil
+      expect(issue.position).to be < older.position
+      expect(update.card).to have_text("<b>&")
+      expect(update.card).to have_no_css("b")
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "puts a Card of the default status in the Backlog column" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      post(project_issues_path(project), params: {issue: {title: "Fix"}})
+
+      update = card_update(user)
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(response).to have_http_status(:found)
+      expect(update["target"])
+        .to eq(Issues::BoardComponent.column_id(project, "backlog"))
+    end
+
+    it "shows the Labels and no indicator on the new Card" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      label = create(:issues_label, user:, name: "Bug")
+      login_as(user)
+      params = {issue: {title: "Fix", label_ids: ["", label.id]}}
+
+      post(project_issues_path(project), params:)
+
+      card = card_update(user).card
+      expect(response).to have_http_status(:found)
+      expect(card).to have_text("Bug")
+      expect(card).to have_no_css("[data-role=blocked-indicator]")
+    end
+
+    it "sends no Live update when the Issue is refused" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+      allow(Rails.logger).to receive(:warn)
+
+      post(project_issues_path(project), params: {issue: {title: ""}})
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Issue.count).to eq(0)
+      expect(live_updates(user)).to be_empty
+      expect(Rails.logger).not_to have_received(:warn)
+    end
+
+    it "creates the Issue and redirects when the broadcast raises" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(project_issues_path(project), params: {issue: {title: "Fix"}})
+
+      issue = Issue.find_by!(title: "Fix")
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:notice]).to eq("Issue was successfully created.")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
     it "redirects a signed-out visitor and creates nothing" do
       project = create(:issues_project)
       params = {issue: {title: "Nope"}}
@@ -1228,6 +1314,85 @@ RSpec.describe IssuesController do
   end
 
   describe "destroy" do
+    it "sends a Live update that removes the Card" do
+      user = create(:user)
+      other = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, :with_labels, user:, project:, status: :done)
+      create(:issues_comment, issue:)
+      create(:issues_activity_entry, issue:)
+      create(:issue, user:, project:)
+      login_as(user)
+
+      delete(issue_path(issue))
+
+      update = live_updates(user).sole
+      expect(response).to redirect_to(project_path(project))
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(update["action"]).to eq("remove")
+      expect(update["targets"]).to eq(
+        "##{Issues::IssueCardComponent.target_id(issue)}, " \
+          "##{Issues::BlockersPanelComponent.panel_id(issue)}"
+      )
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "re-places the Cards that the deleted Issue blocked" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      blocked = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: blocked)
+      login_as(user)
+
+      delete(issue_path(issue))
+
+      updates = live_updates(user)
+      expect(response).to have_http_status(:see_other)
+      expect(updates.map { it["action"] }).to eq(%w[remove place_card])
+      expect(updates.last.card)
+        .to have_css("##{Issues::IssueCardComponent.target_id(blocked)}")
+    end
+
+    it "deletes the Issue and redirects when the broadcast raises" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      delete(issue_path(issue))
+
+      expect(response).to redirect_to(project_path(issue.project))
+      expect(response).to have_http_status(:see_other)
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
+    it "sends no Live update for another user's Issue" do
+      user = create(:user)
+      issue = create(:issue)
+      login_as(user)
+
+      delete(issue_path(issue))
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issue.exists?(issue.id)).to be(true)
+      expect(live_updates(user)).to be_empty
+      expect(live_updates(issue.user)).to be_empty
+    end
+
+    it "sends no Live update to a signed-out visitor" do
+      issue = create(:issue)
+
+      delete(issue_path(issue))
+
+      expect(response).to redirect_to(new_session_path)
+      expect(Issue.exists?(issue.id)).to be(true)
+      expect(live_updates(issue.user)).to be_empty
+    end
+
     it "deletes an issue that carries labels and keeps the label" do
       user = create(:user)
       issue = create(:issue, user:)

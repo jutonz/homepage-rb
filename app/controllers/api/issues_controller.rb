@@ -67,6 +67,7 @@ module Api
       issue.parent = parent.parent
       if resolved.errors.empty? && parent.errors.empty? &&
           issue.save_with_labels(resolved.labels)
+        ::Issues::Broadcaster.issue_changed(issue)
         render(json: {issue: entry(issue)}, status: :created)
       else
         render_refusal(issue, resolved.errors + parent.errors)

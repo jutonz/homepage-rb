@@ -30,6 +30,7 @@ class IssuesController < ApplicationController
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
 
     if @issue.save_with_labels(selected_labels)
+      Issues::Broadcaster.issue_changed(@issue)
       redirect_to(
         issue_path(@issue),
         notice: "Issue was successfully created."
@@ -76,7 +77,7 @@ class IssuesController < ApplicationController
   sig { void }
   def destroy
     issue = authorize(find_issue)
-    issue.destroy!
+    Issues::Broadcaster.issue_deleted(issue) { issue.destroy! }
 
     redirect_to(
       project_path(issue.project),
