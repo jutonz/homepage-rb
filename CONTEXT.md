@@ -302,10 +302,15 @@ on every open Board only.
 different thing), "real-time".
 
 **Blocked indicator** — the mark on a Card that shows its Issue is a
-Blocked Issue. It opens a list of the open Issues that Block it.
+Blocked Issue. It opens the Blockers panel of its Issue.
 
 *Avoid*: "blocked badge", "blocked icon"; "Status icon", which marks an
 Issue status.
+
+**Blockers panel** — the list that a Blocked indicator opens of the open
+Issues that Block its Issue.
+
+*Avoid*: "popover", "blocker list", "Blocker panel".
 
 **Issue identifier** — an Issue's Project key plus its number in that
 Project, such as `INFRA-3`. It changes only when the Project key

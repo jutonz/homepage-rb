@@ -75,6 +75,37 @@ RSpec.describe "Blocked indicator", type: :system do
     )
   end
 
+  def panel_beside?(issue)
+    page.evaluate_script(<<~JS)
+      (() => {
+        const mark = document.querySelector("#{indicator(issue)}")
+        const panel = document.querySelector("#{panel(issue)}")
+        const m = mark.getBoundingClientRect()
+        const p = panel.getBoundingClientRect()
+        return p.top >= m.bottom - 1 && p.top - m.bottom < 40 &&
+          p.left < m.right && p.right > m.left
+      })()
+    JS
+  end
+
+  def record_page_errors
+    page.execute_script(<<~JS)
+      window.pageErrors = []
+      window.addEventListener("error", (event) => {
+        window.pageErrors.push(event.message)
+      })
+      const report = console.error
+      console.error = (...args) => {
+        window.pageErrors.push(String(args[0]))
+        report(...args)
+      }
+    JS
+  end
+
+  def remove(selector)
+    page.execute_script("document.querySelector(\"#{selector}\").remove()")
+  end
+
   def count_closes(issue)
     page.execute_script(<<~JS)
       window.closes = 0
@@ -335,6 +366,57 @@ RSpec.describe "Blocked indicator", type: :system do
     page.send_keys(:escape)
     expect(page).to have_no_css("#{panel(data[:also])}:popover-open")
     expect(active_card_id).to eq(data[:also].id.to_s)
+  end
+
+  it "opens the focused Card's panel on b over an unblocked Card", :js do
+    data = seed
+    open_board(data[:project])
+    record_page_errors
+    hover(card(data[:free]))
+    page.send_keys("b")
+    expect(open_panels).to eq([])
+    page.send_keys("j")
+    expect(active_card_id).to eq(data[:free].id.to_s)
+    page.send_keys("b")
+    expect(open_panels).to eq([])
+    page.send_keys("j")
+    expect(active_card_id).to eq(data[:also].id.to_s)
+
+    page.send_keys("b")
+
+    expect(page).to have_css("#{panel(data[:also])}:popover-open")
+    expect(active_text).to eq("K-1 Alpha")
+    expect(panel_beside?(data[:also])).to be(true)
+    move_to_empty_space
+    sleep(0.3)
+    expect(open_panels).to eq(["blockers_issue_#{data[:also].id}"])
+    page.send_keys(:escape)
+    expect(active_card_id).to eq(data[:also].id.to_s)
+    hover(card(data[:waits]))
+    page.send_keys("b")
+    expect(open_panels).to eq(["blockers_issue_#{data[:waits].id}"])
+    expect(page.evaluate_script("window.pageErrors")).to eq([])
+  end
+
+  it "ignores a hovered Card that leaves the page on b", :js do
+    data = seed
+    open_board(data[:project])
+    record_page_errors
+    page.send_keys("j", "j")
+    expect(active_card_id).to eq(data[:also].id.to_s)
+    hover(card(data[:waits]))
+    remove(card(data[:waits]))
+
+    page.send_keys("b")
+
+    expect(open_panels).to eq(["blockers_issue_#{data[:also].id}"])
+    page.send_keys(:escape)
+    hover(card(data[:also]))
+    remove(card(data[:also]))
+    page.execute_script("document.activeElement.blur()")
+    page.send_keys("b")
+    expect(open_panels).to eq([])
+    expect(page.evaluate_script("window.pageErrors")).to eq([])
   end
 
   it "returns focus to a hovered Card on Escape", :js do
