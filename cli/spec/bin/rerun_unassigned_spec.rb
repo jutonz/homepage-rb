@@ -21,16 +21,18 @@ RSpec.describe "cli/bin/rerun-unassigned" do
         if [ -n "${GH_RERUN_FAIL:-}" ]; then echo boom >&2; exit 1; fi
         exit 0
       fi
-      n="$(echo "$2" | sed -E 's#.*/attempts/([0-9]+).*#\\1#')"
+      n="${2#*/attempts/}"; n="${n%%[!0-9]*}"
       if [ "$1" = api ] && [ "${3:-}" = --jq ] && [ "${4:-}" = .status ]
       then
         f="$GH_DATA/status-a$n"
         [ -f "$f" ] || exit 1
-        head -n 1 "$f"
-        if [ "$(wc -l < "$f")" -gt 1 ]; then
-          tail -n +2 "$f" > "$f.next"
-          mv "$f.next" "$f"
-        fi
+        {
+          IFS= read -r first
+          set --
+          while IFS= read -r l || [ -n "$l" ]; do set -- "$@" "$l"; done
+        } < "$f"
+        printf '%s\\n' "$first"
+        [ "$#" -eq 0 ] || printf '%s\\n' "$@" > "$f"
         exit 0
       fi
       case "$2" in
@@ -38,7 +40,7 @@ RSpec.describe "cli/bin/rerun-unassigned" do
         *) f="$GH_DATA/run-a$n.json" ;;
       esac
       [ -f "$f" ] || { echo "HTTP 404" >&2; exit 1; }
-      cat "$f"
+      while IFS= read -r l || [ -n "$l" ]; do printf '%s\\n' "$l"; done < "$f"
     SH
   end
 
