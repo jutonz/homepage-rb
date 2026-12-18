@@ -4,6 +4,13 @@ module Issues
   class KeyboardShortcutsComponent < ApplicationComponent
     Shortcut = T.type_alias { [String, String] }
 
+    class Action < T::Struct
+      const :label, String
+      const :keys, String
+      const :url, T.nilable(String)
+      const :command, T.nilable(String)
+    end
+
     SHORTCUTS = T.let(
       [
         ["⌘K or Ctrl K", "Open the command palette"],
@@ -13,7 +20,8 @@ module Issues
         ["⌘⇧. or Ctrl Shift .", "Copy Branch name"],
         ["G then I", "Go to Issues"],
         ["G then P", "Go to Projects"],
-        ["O then I", "Open an Issue"]
+        ["O then I", "Open an Issue"],
+        ["O then P", "Open a Project"]
       ].freeze,
       T::Array[Shortcut]
     )
@@ -65,6 +73,7 @@ module Issues
           data-action="
             close->command-palette#reset
             command->command-palette#command
+            command->keyboard-shortcuts#command
             turbo:submit-end->command-palette#dismiss
             turbo:frame-load->command-palette#frameLoaded
             turbo:before-frame-render->command-palette#dropStaleRender
@@ -107,17 +116,36 @@ module Issues
             class="max-h-96 overflow-y-auto p-1"
           >
             <div data-role="palette-actions">
-              <% actions.each do |label, url, keys| %>
-                <%= link_to(
-                  url,
-                  data: {role: "palette-result", palette_action: label},
-                  class: "
-                    flex justify-between px-3 py-2 rounded-sm
-                    data-active:bg-sky-100 dark:data-active:bg-sky-950
-                  "
-                ) do %>
-                  <span><%= label %></span>
-                  <kbd class="text-xs text-fg-muted"><%= keys %></kbd>
+              <% actions.each do |action| %>
+                <% if action.command %>
+                  <button
+                    type="button"
+                    commandfor="<%= PALETTE_ID %>"
+                    command="<%= action.command %>"
+                    data-role="palette-result"
+                    data-palette-action="<%= action.label %>"
+                    class="
+                      flex w-full justify-between px-3 py-2 rounded-sm
+                      data-active:bg-sky-100 dark:data-active:bg-sky-950
+                    "
+                  >
+                    <span><%= action.label %></span>
+                    <kbd class="text-xs text-fg-muted"><%= action.keys %></kbd>
+                  </button>
+                <% else %>
+                  <%= link_to(
+                    action.url,
+                    data: {
+                      role: "palette-result", palette_action: action.label
+                    },
+                    class: "
+                      flex justify-between px-3 py-2 rounded-sm
+                      data-active:bg-sky-100 dark:data-active:bg-sky-950
+                    "
+                  ) do %>
+                    <span><%= action.label %></span>
+                    <kbd class="text-xs text-fg-muted"><%= action.keys %></kbd>
+                  <% end %>
                 <% end %>
               <% end %>
               <% if @issue %>
@@ -190,6 +218,44 @@ module Issues
           <div class="max-h-96 overflow-y-auto p-1">
             <%= helpers.turbo_frame_tag(
               Issues::OpenIssueResultsComponent::FRAME_ID,
+              target: "_top"
+            ) %>
+          </div>
+        </dialog>
+
+        <dialog
+          data-keyboard-shortcuts-target="openProject"
+          data-controller="command-palette"
+          data-command-palette-url-value=
+            "<%= helpers.open_project_search_path %>"
+          data-action="
+            close->command-palette#reset
+            turbo:frame-load->command-palette#frameLoaded
+            turbo:before-frame-render->command-palette#dropStaleRender
+            keyboard-shortcuts:open-project->command-palette#load
+          "
+          aria-label="Open a Project"
+          class="
+            mx-auto mt-24 w-[calc(100%-2rem)] max-w-lg rounded-lg p-0
+            bg-surface text-fg backdrop:bg-black/50
+          "
+        >
+          <input
+            type="text"
+            autofocus
+            autocomplete="off"
+            aria-label="Search Projects"
+            placeholder="Search Projects…"
+            data-command-palette-target="query"
+            data-action="
+              input->command-palette#search
+              keydown->command-palette#navigate
+            "
+            class="w-full border-0 border-b border-line p-3"
+          >
+          <div class="max-h-96 overflow-y-auto p-1">
+            <%= helpers.turbo_frame_tag(
+              Issues::OpenProjectResultsComponent::FRAME_ID,
               target: "_top"
             ) %>
           </div>
@@ -294,13 +360,25 @@ module Issues
       general + @navigation_shortcuts + [HELP_SHORTCUT]
     end
 
-    sig { returns(T::Array[T::Array[T.nilable(String)]]) }
+    sig { returns(T::Array[Action]) }
     def actions
       [
-        (["Create Issue", new_issue_url, "C"] if @project),
-        ["Go to Issues", issues_url, "G I"],
-        ["Go to Projects", projects_url, "G P"],
-        ["Create Project", helpers.new_project_path, ""]
+        (
+          if @project
+            Action.new(label: "Create Issue", keys: "C", url: new_issue_url)
+          end
+        ),
+        Action.new(label: "Go to Issues", keys: "G I", url: issues_url),
+        Action.new(label: "Go to Projects", keys: "G P", url: projects_url),
+        Action.new(
+          label: "Open an Issue", keys: "O I", command: "--open-issue"
+        ),
+        Action.new(
+          label: "Open a Project", keys: "O P", command: "--open-project"
+        ),
+        Action.new(
+          label: "Create Project", keys: "", url: helpers.new_project_path
+        )
       ].compact
     end
   end

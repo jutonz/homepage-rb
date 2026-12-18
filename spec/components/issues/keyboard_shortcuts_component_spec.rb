@@ -48,7 +48,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
-  it "lists the four palette actions in order with their hints" do
+  it "lists the six palette actions in order with their hints" do
     project = build_stubbed(:issues_project)
     component = described_class.new(project:)
 
@@ -59,6 +59,8 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
         "Create Issue C",
         "Go to Issues G I",
         "Go to Projects G P",
+        "Open an Issue O I",
+        "Open a Project O P",
         "Create Project"
       ]
     )
@@ -67,6 +69,8 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
         new_project_issue_path(project),
         project_path(project),
         projects_path,
+        nil,
+        nil,
         new_project_path
       ]
     )
@@ -75,16 +79,50 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
-  it "lists three palette actions without Create Issue and no project" do
+  it "lists five palette actions without Create Issue and no project" do
     component = described_class.new(project: nil)
 
     render_inline(component)
 
     expect(action_links.map { it.text.squish }).to eq(
-      ["Go to Issues G I", "Go to Projects G P", "Create Project"]
+      [
+        "Go to Issues G I", "Go to Projects G P", "Open an Issue O I",
+        "Open a Project O P", "Create Project"
+      ]
     )
     expect(action_links.map { it[:href] }).to eq(
-      [projects_path, projects_path, new_project_path]
+      [projects_path, projects_path, nil, nil, new_project_path]
+    )
+  end
+
+  it "renders Open an Issue and Open a Project as command buttons" do
+    render_inline(described_class.new(project: nil))
+
+    issue_row = page.find("[data-palette-action='Open an Issue']")
+    project_row = page.find("[data-palette-action='Open a Project']")
+    expect(issue_row.tag_name).to eq("button")
+    expect(issue_row[:type]).to eq("button")
+    expect(issue_row[:commandfor]).to eq(described_class::PALETTE_ID)
+    expect(issue_row[:command]).to eq("--open-issue")
+    expect(issue_row["data-role"]).to eq("palette-result")
+    expect(issue_row).to have_css("kbd", text: "O I")
+    expect(project_row.tag_name).to eq("button")
+    expect(project_row[:type]).to eq("button")
+    expect(project_row[:commandfor]).to eq(described_class::PALETTE_ID)
+    expect(project_row[:command]).to eq("--open-project")
+    expect(project_row["data-role"]).to eq("palette-result")
+    expect(project_row).to have_css("kbd", text: "O P")
+  end
+
+  it "routes the palette's command event to the shortcuts controller" do
+    render_inline(described_class.new(project: nil))
+
+    dialog = page.find("dialog##{described_class::PALETTE_ID}", visible: :all)
+    expect(dialog["data-action"]).to include(
+      "command->keyboard-shortcuts#command"
+    )
+    expect(dialog["data-action"]).to include(
+      "command->command-palette#command"
     )
   end
 
@@ -94,7 +132,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     render_inline(described_class.new(project: issue.project, issue:))
 
     actions = action_links
-    expect(actions.size).to eq(5)
+    expect(actions.size).to eq(7)
     expect(actions.last.text.squish).to eq("Add parent")
     expect(actions.last["data-palette-action"]).to eq("Add parent")
     expect(actions.last["data-role"]).to eq("palette-result")
@@ -171,7 +209,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
       "turbo-frame##{Issues::ParentSearchResultsComponent::FRAME_ID}",
       visible: :all
     )
-    expect(action_links.size).to eq(3)
+    expect(action_links.size).to eq(5)
   end
 
   it "renders the palette dialog with a labelled search field" do
@@ -223,6 +261,34 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     ])
   end
 
+  it "renders the Open a Project dialog with its own filter" do
+    render_inline(described_class.new(project: nil))
+
+    dialog = page.find("dialog[aria-label='Open a Project']", visible: :all)
+    expect(dialog["data-controller"]).to eq("command-palette")
+    expect(dialog["data-keyboard-shortcuts-target"]).to eq("openProject")
+    expect(dialog["data-command-palette-url-value"]).to eq(
+      open_project_search_path
+    )
+    expect(dialog).to have_css(
+      "input[type='text'][aria-label='Search Projects'][autofocus]" \
+        "[autocomplete='off']" \
+        "[placeholder='Search Projects…']" \
+        "[data-command-palette-target='query']",
+      visible: :all
+    )
+    expect(dialog).to have_css(
+      "turbo-frame#open_project_results[target='_top']", visible: :all
+    )
+    expect(dialog).not_to have_css("[data-palette-action]", visible: :all)
+    expect(dialog["data-action"].split.sort).to eq([
+      "close->command-palette#reset",
+      "keyboard-shortcuts:open-project->command-palette#load",
+      "turbo:before-frame-render->command-palette#dropStaleRender",
+      "turbo:frame-load->command-palette#frameLoaded"
+    ])
+  end
+
   it "renders the shortcuts dialog in order with a close button" do
     component = described_class.new(
       project: build_stubbed(:issues_project), navigation: :board
@@ -236,15 +302,15 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(dialog).to have_css("h3", text: "Keyboard shortcuts", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "C", "G then I", "G then P", "O then I", "J", "K",
-        "H", "L", "Enter", "B", "?"
+        "⌘K or Ctrl K", "C", "G then I", "G then P", "O then I", "O then P",
+        "J", "K", "H", "L", "Enter", "B", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).to eq(
       [
         "Open the command palette", "Create an Issue", "Go to Issues",
-        "Go to Projects", "Open an Issue", "Focus the next Issue",
-        "Focus the previous Issue",
+        "Go to Projects", "Open an Issue", "Open a Project",
+        "Focus the next Issue", "Focus the previous Issue",
         "Focus the Issue in the previous column",
         "Focus the Issue in the next column", "Open the focused Issue",
         "Show the Issues that block this Issue", "Show keyboard shortcuts"
@@ -263,11 +329,11 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "?"
+        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "O then P", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).not_to include("Create an Issue")
-    expect(labels.size).to eq(5)
+    expect(labels.size).to eq(6)
   end
 
   it "lists the S row after C and names the trigger when given one" do
@@ -286,8 +352,8 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
       .to eq("issue_1_status_trigger")
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "C", "S", "G then I", "G then P", "O then I", "J",
-        "K", "H", "L", "Enter", "B", "?"
+        "⌘K or Ctrl K", "C", "S", "G then I", "G then P", "O then I",
+        "O then P", "J", "K", "H", "L", "Enter", "B", "?"
       ]
     )
     expect(labels.map { it.text(:all) }[2]).to eq("Change status")
@@ -329,14 +395,14 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "J", "K",
-        "Enter", "?"
+        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "O then P",
+        "J", "K", "Enter", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).to eq(
       [
         "Open the command palette", "Go to Issues", "Go to Projects",
-        "Open an Issue", "Focus the next Project",
+        "Open an Issue", "Open a Project", "Focus the next Project",
         "Focus the previous Project", "Open the focused Project",
         "Show keyboard shortcuts"
       ]
@@ -364,6 +430,8 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
       ]
     )
     expect(labels[3..4]).to eq(["Copy Issue identifier", "Copy Branch name"])
+    expect(rows[rows.index("O then I") + 1]).to eq("O then P")
+    expect(labels[rows.index("O then P")]).to eq("Open a Project")
     expect(root["data-keyboard-shortcuts-issue-identifier-value"])
       .to eq(issue.identifier)
     expect(root["data-keyboard-shortcuts-branch-name-value"])

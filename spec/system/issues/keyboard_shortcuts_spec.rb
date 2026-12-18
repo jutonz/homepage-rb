@@ -125,7 +125,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_css(
       "[data-palette-action][data-active]", text: "Create Issue"
     )
-    expect(page).to have_css("[data-palette-action]", count: 4)
+    expect(page).to have_css("[data-palette-action]", count: 6)
   end
 
   it "opens the palette with Cmd K while Caps Lock is on", :js do
@@ -193,7 +193,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
     palette_field.fill_in(with: "   ")
 
-    expect(page).to have_css("[data-palette-action]", count: 4)
+    expect(page).to have_css("[data-palette-action]", count: 6)
     expect(page).to have_no_css("[data-role=palette-empty]")
   end
 
@@ -347,7 +347,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_no_css("dialog[open]")
     page.send_keys([:meta, "k"])
     expect(page).to have_field("Search Issues and Projects", with: "")
-    expect(page).to have_css("[data-palette-action]", count: 4)
+    expect(page).to have_css("[data-palette-action]", count: 6)
     expect(page).to have_no_css("turbo-frame [data-role=palette-result]")
     palette_field.fill_in(with: "go to issues")
     palette_field.send_keys(:enter)
@@ -683,7 +683,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     end
 
     expect(page).to have_field("Search Issues and Projects", with: "")
-    expect(page).to have_css("[data-palette-action]", count: 4)
+    expect(page).to have_css("[data-palette-action]", count: 6)
     rows = page.evaluate_script(
       "document.querySelectorAll('turbo-frame [data-role=palette-result]')" \
       ".length"
@@ -1175,7 +1175,8 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(dialog_open?).to be(false)
     expect(active_tag).to eq("BODY")
     page.send_keys("o", "c")
-    page.send_keys("o", "p")
+    page.send_keys("o", "g", "p")
+    expect(dialog_open?).to be(false)
     expect(page).to have_current_path(project_path(projects[:infra]))
     expect(visits).to eq([])
     sleep(0.5)
@@ -1412,5 +1413,335 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
       playwright.unroute("**/open_issue_search**")
     end
     visit(projects_path)
+  end
+
+  def seed_projects
+    user = create(:user)
+    %w[GAMMA Beta alpha M0 M1 M2 M3 M4 M5 M6].each_with_index do |key, index|
+      create(:issues_project, user:, key:, name: "Proj #{index}")
+    end
+    login_as(user)
+    user
+  end
+
+  def open_project_field
+    find_field("Search Projects", exact: true)
+  end
+
+  def open_project_dialog
+    "dialog[open][aria-label='Open a Project']"
+  end
+
+  def project_rows
+    "#{open_project_dialog} [data-role=palette-result]"
+  end
+
+  def project_row_texts
+    all(project_rows).map { it.text.squish }
+  end
+
+  it "opens Open a Project with O P and lists every Project", :js do
+    user = seed_projects
+    visit(project_path(user.issues_projects.find_by!(key: "M0")))
+    ready("command-palette")
+
+    page.send_keys("o", "p")
+
+    expect(page).to have_css(open_project_dialog)
+    expect(page.evaluate_script("document.activeElement.ariaLabel")).to eq(
+      "Search Projects"
+    )
+    expect(page).to have_css(project_rows, count: 10)
+    expect(project_row_texts.first(4)).to eq(
+      ["alpha Proj 2", "Beta Proj 1", "GAMMA Proj 0", "M0 Proj 3"]
+    )
+    expect(page).to have_css("#{project_rows}[data-active]", text: "alpha")
+    expect(page).to have_no_content("No projects yet")
+    open_project_field.send_keys(:enter)
+    expect(page).to have_current_path(
+      project_path(user.issues_projects.find_by!(key: "alpha"))
+    )
+  end
+
+  it "opens Open a Project on every Issues page, even with no Projects", :js do
+    user = seed_projects
+    issue = create(
+      :issue, user:, project: user.issues_projects.find_by!(key: "M0")
+    )
+    pages = [projects_path, labels_path, issue_path(issue)]
+
+    pages.each do |path|
+      visit(path)
+      ready("command-palette")
+      page.send_keys("o", "p")
+      expect(page).to have_css(project_rows, count: 10)
+      page.send_keys(:escape)
+      expect(page).to have_no_css("dialog[open]")
+    end
+    login_as(create(:user))
+    visit(projects_path)
+    ready("command-palette")
+    page.send_keys("o", "p")
+    expect(page).to have_css(open_project_dialog, text: "No projects yet")
+  end
+
+  it "opens with O then Shift P but not Shift O then P", :js do
+    seed_projects
+    visit(projects_path)
+    ready("command-palette")
+
+    page.send_keys("o", [:shift, "p"])
+
+    expect(page).to have_css(open_project_dialog)
+    page.send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
+    page.send_keys([:shift, "o"], "p")
+    expect(dialog_open?).to be(false)
+  end
+
+  it "ignores O P with a modifier, after a delay or on another key", :js do
+    seed_projects
+    visit(projects_path)
+    ready("command-palette")
+
+    page.send_keys([:meta, "o"], "p")
+    page.send_keys([:control, "o"], "p")
+    page.send_keys([:alt, "o"], "p")
+    page.send_keys("o", [:meta, "p"])
+    page.send_keys("o", [:control, "p"])
+    page.send_keys("o", [:alt, "p"])
+    page.send_keys("o", "x", "p")
+    page.send_keys("o")
+    sleep(1.2)
+    page.send_keys("p")
+
+    expect(dialog_open?).to be(false)
+    page.send_keys("o", "p")
+    expect(page).to have_css(open_project_dialog)
+  end
+
+  it "ignores O P in a text field or under another dialog", :js do
+    user = seed_projects
+    project = user.issues_projects.find_by!(key: "M0")
+    visit(new_project_issue_path(project))
+    ready("command-palette")
+
+    page.send_keys("o", "p")
+
+    expect(find_field("Title").value).to eq("op")
+    expect(page).to have_no_css("dialog[open]")
+    blur_focus
+    page.send_keys("?")
+    page.send_keys("o", "p")
+    expect(page).to have_no_css(open_project_dialog)
+    page.send_keys(:escape)
+    page.send_keys([:meta, "k"])
+    palette_field.send_keys("o", "p")
+    expect(palette_field.value).to eq("op")
+    expect(page).to have_no_css(open_project_dialog)
+    page.send_keys(:escape)
+    page.send_keys(:escape)
+    page.send_keys("o", "i")
+    expect(page).to have_css(open_issue_dialog)
+    page.send_keys("o", "p")
+    expect(page).to have_no_css(open_project_dialog)
+  end
+
+  it "filters, moves the highlight and opens a Project Board", :js do
+    user = seed_projects
+    visit(projects_path)
+    ready("command-palette")
+    page.send_keys("o", "p")
+    expect(page).to have_css(project_rows, count: 10)
+
+    open_project_field.fill_in(with: "  PROJ 1  ")
+    expect(page).to have_css(project_rows, count: 1)
+    expect(project_row_texts).to eq(["Beta Proj 1"])
+    open_project_field.fill_in(with: "m")
+    expect(page).to have_css(project_rows, count: 8)
+    expect(page).to have_css("#{project_rows}[data-active]", text: "GAMMA")
+    open_project_field.send_keys(:down)
+    expect(page).to have_css("[data-active]", text: "M0")
+    open_project_field.send_keys([:control, "j"])
+    expect(page).to have_css("[data-active]", text: "M1")
+    open_project_field.send_keys([:control, "k"])
+    expect(page).to have_css("[data-active]", text: "M0")
+    open_project_field.send_keys(:up)
+    expect(page).to have_css("[data-active]", text: "GAMMA")
+    open_project_field.fill_in(with: "")
+    expect(page).to have_css(project_rows, count: 10)
+    expect(page).to have_css("#{project_rows}[data-active]", text: "alpha")
+    open_project_field.fill_in(with: "m")
+    expect(page).to have_css(project_rows, count: 8)
+    expect(page).to have_css("#{project_rows}[data-active]", text: "GAMMA")
+    open_project_field.send_keys(:down, :enter)
+
+    expect(page).to have_current_path(
+      project_path(user.issues_projects.find_by!(key: "M0"))
+    )
+  end
+
+  it "opens a clicked Project and clears the field on Escape", :js do
+    user = seed_projects
+    visit(projects_path)
+    ready("command-palette")
+    page.send_keys("o", "p")
+    open_project_field.fill_in(with: "beta")
+    expect(page).to have_css(project_rows, count: 1)
+
+    open_project_field.send_keys(:escape)
+
+    expect(page).to have_no_css("dialog[open]")
+    expect(page).to have_field(
+      "Search Projects", with: "", exact: true, visible: :all
+    )
+    expect(page).to have_current_path(projects_path)
+    page.send_keys("o", "p")
+    expect(page).to have_field("Search Projects", with: "", exact: true)
+    expect(page).to have_css(project_rows, count: 10)
+    open_project_field.fill_in(with: "beta")
+    find(project_rows).click
+    expect(page).to have_current_path(
+      project_path(user.issues_projects.find_by!(key: "Beta"))
+    )
+  end
+
+  it "shows the empty messages and ignores Enter with no row", :js do
+    seed_projects
+    visit(projects_path)
+    ready("command-palette")
+    page.send_keys("o", "p")
+    open_project_field.fill_in(with: "zzzz")
+    expect(page).to have_css(open_project_dialog, text: "No matching projects")
+
+    open_project_field.send_keys(:enter)
+
+    expect(page).to have_css(open_project_dialog)
+    expect(page).to have_current_path(projects_path)
+    page.send_keys(:escape)
+    login_as(create(:user))
+    visit(projects_path)
+    ready("command-palette")
+    page.send_keys("o", "p")
+    expect(page).to have_css(open_project_dialog, text: "No projects yet")
+    expect(page).to have_no_css("#{open_project_dialog} [data-active]")
+    open_project_field.send_keys(:enter)
+    expect(page).to have_current_path(projects_path)
+    within(open_project_dialog) { click_link("New Project") }
+    expect(page).to have_current_path(new_project_path)
+  end
+
+  it "shows the results for the latest text after a slow reply", :js do
+    seed_projects
+    visit(projects_path)
+    ready("command-palette")
+    page.send_keys("o", "p")
+    expect(page).to have_css(project_rows, count: 10)
+    page.execute_script(<<~JS)
+      window.__renders = null
+      document.addEventListener("turbo:before-frame-render", (event) => {
+        if (!event.target.getAttribute("src").endsWith("query=m")) return
+        window.__renders = []
+        const input = document.querySelector(
+          "dialog[aria-label='Open a Project'] " +
+            "[data-command-palette-target=query]"
+        )
+        input.value = "m0"
+        input.dispatchEvent(new Event("input", {bubbles: true}))
+      }, {capture: true})
+      document.addEventListener("turbo:frame-render", (event) => {
+        window.__renders?.push(event.target
+          .querySelectorAll("[data-role=palette-result]").length)
+      })
+    JS
+
+    open_project_field.send_keys("m")
+
+    expect(page).to have_css(project_rows, count: 1)
+    expect(project_row_texts).to eq(["M0 Proj 3"])
+    renders = page.evaluate_script("window.__renders")
+    expect(renders).not_to be_empty
+    expect(renders).to all(be <= 1)
+  end
+
+  it "lists the new shortcut after O then I in the help", :js do
+    seed_projects
+    visit(projects_path)
+    ready("command-palette")
+
+    page.send_keys("?")
+
+    keys = all("[data-role=shortcut-list] dt").map(&:text)
+    expect(keys[keys.index("O then I") + 1]).to eq("O then P")
+  end
+
+  it "lists the Open actions in the palette and filters them", :js do
+    user = seed_projects
+    visit(project_path(user.issues_projects.find_by!(key: "M0")))
+    ready("command-palette")
+    page.send_keys([:meta, "k"])
+
+    labels = all("[data-palette-action]").map { it.text.squish }
+    expect(labels).to eq(
+      [
+        "Create Issue C", "Go to Issues G I", "Go to Projects G P",
+        "Open an Issue O I", "Open a Project O P", "Create Project"
+      ]
+    )
+    palette_field.fill_in(with: "open")
+    expect(all("[data-palette-action]").map { it.text.squish }).to eq(
+      ["Open an Issue O I", "Open a Project O P"]
+    )
+    palette_field.fill_in(with: "project")
+    expect(all("[data-palette-action]").map { it.text.squish }).to include(
+      "Open a Project O P"
+    )
+    expect(page).to have_no_css("[data-palette-action]", text: "Open an Issue")
+  end
+
+  it "opens Open a Project from the palette by click and by Enter", :js do
+    user = seed_projects
+    visit(project_path(user.issues_projects.find_by!(key: "M0")))
+    ready("command-palette")
+    page.send_keys([:meta, "k"])
+
+    find("[data-palette-action='Open a Project']").click
+
+    expect(page).to have_css(open_project_dialog)
+    expect(page).to have_no_css("dialog[open][aria-label='Command palette']")
+    expect(page.evaluate_script("document.activeElement.ariaLabel")).to eq(
+      "Search Projects"
+    )
+    expect(page).to have_css(project_rows, count: 10)
+    page.send_keys(:escape)
+    page.send_keys([:meta, "k"])
+    palette_field.fill_in(with: "open a pro")
+    expect(page).to have_css(
+      "[data-palette-action][data-active]", text: "Open a Project"
+    )
+    palette_field.send_keys(:enter)
+    expect(page).to have_css(open_project_dialog)
+    expect(page).to have_no_css("dialog[open][aria-label='Command palette']")
+    expect(page).to have_css(project_rows, count: 10)
+  end
+
+  it "opens Open an Issue from the palette by click and by Enter", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys([:meta, "k"])
+
+    find("[data-palette-action='Open an Issue']").click
+
+    expect(page).to have_css(open_issue_dialog)
+    expect(page).to have_no_css("dialog[open][aria-label='Command palette']")
+    expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
+    page.send_keys(:escape)
+    page.send_keys([:meta, "k"])
+    palette_field.fill_in(with: "open an")
+    palette_field.send_keys(:enter)
+    expect(page).to have_css(open_issue_dialog)
+    expect(page).to have_no_css("dialog[open][aria-label='Command palette']")
+    expect(page).to have_css(recent_rows, count: 8)
   end
 end

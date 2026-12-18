@@ -53,7 +53,7 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_css(
       "[data-palette-action][data-active]", text: "Create Issue"
     )
-    expect(action_labels.size).to eq(5)
+    expect(action_labels.size).to eq(7)
     find("[data-palette-action]", text: "Add parent").click
     palette_field.fill_in(with: "first")
     expect(page).to have_css(parent_rows, count: 1)
