@@ -17,6 +17,6 @@ module UnbundledProcess
   private
 
   def child_env(env)
-    Bundler.unbundled_env.merge(env)
+    Bundler.unbundled_env.merge("RUBYOPT" => "--disable-gems", **env)
   end
 end
