@@ -13,6 +13,21 @@ RSpec.describe Issues::HeaderTitleComponent, type: :component do
     expect(span.text).to eq("P1-4 Fix it")
   end
 
+  it "returns the identifier and title with one space and no colon" do
+    project = build_stubbed(:issues_project, key: "P1")
+    issue = build_stubbed(:issue, project:, number: 4, title: "Fix it")
+
+    expect(described_class.text(issue)).to eq("P1-4 Fix it")
+  end
+
+  it "renders the same text that text returns" do
+    issue = build_stubbed(:issue, title: "<b>&")
+
+    render_inline(described_class.new(issue:))
+
+    expect(page.find("span").text).to eq(described_class.text(issue))
+  end
+
   it "shows a title with HTML characters as literal text" do
     issue = build_stubbed(:issue, title: "<b>&")
 

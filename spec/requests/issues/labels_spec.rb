@@ -324,4 +324,34 @@ RSpec.describe Issues::LabelsController do
       expect(Issues::Label.exists?(label.id)).to be(true)
     end
   end
+
+  describe "page title" do
+    it "stays Homepage on the Labels list" do
+      login_as(create(:user))
+
+      get(labels_path)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.title).to eq("Homepage")
+    end
+
+    it "stays Homepage on New Label" do
+      login_as(create(:user))
+
+      get(new_label_path)
+
+      expect(response).to have_http_status(:ok)
+      expect(page.title).to eq("Homepage")
+    end
+
+    it "stays Homepage on Edit Label" do
+      label = create(:issues_label)
+      login_as(label.user)
+
+      get(edit_label_path(label))
+
+      expect(response).to have_http_status(:ok)
+      expect(page.title).to eq("Homepage")
+    end
+  end
 end

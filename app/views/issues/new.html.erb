@@ -1,3 +1,5 @@
+<% content_for(:title, "New #{@project.key} Issue") %>
+
 <%= render(HeaderComponent.new(title: "New Issue")) do |header| %>
   <%= header.with_crumb("Home", home_path) %>
   <%= header.with_crumb("Projects", projects_path) %>
