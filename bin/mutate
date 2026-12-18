@@ -8,6 +8,8 @@ separator = ARGV.index("--")
 specs = separator ? ARGV[0...separator] : ARGV
 passthrough = separator ? ARGV[(separator + 1)..] : []
 report_dir = File.join(root, "tmp/mutineer")
+mutineer_env = {"RAILS_ENV" => "test", "COVERAGE" => nil,
+                "GEM_HOME" => nil, "GEM_PATH" => nil}
 
 steps = MutationGate.plan(root:, base: "main", report_dir:, specs:,
   passthrough:)
@@ -21,8 +23,11 @@ results = steps.map do |step|
   puts("== #{step.source}/")
   FileUtils.rm_f(step.report)
   FileUtils.mkdir_p(File.dirname(step.report))
-  mutineer_ok = system({"RAILS_ENV" => "test", "COVERAGE" => nil},
-    *step.argv, chdir: step.chdir)
+  # bundler/setup put $GEM_HOME/bin first on PATH. A GEM_HOME from another
+  # install holds binstubs whose shebang names another Ruby.
+  mutineer_ok = Bundler.with_original_env do
+    system(mutineer_env, *step.argv, chdir: step.chdir)
+  end
   unless File.exist?(step.report)
     warn("mutineer wrote no report to #{step.report}")
     next false

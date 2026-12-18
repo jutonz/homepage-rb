@@ -45,12 +45,14 @@ RSpec.describe "bin/mutate" do
 
   def run_mutate(repo, *args, env: {})
     shims = File.join(repo, "shims")
-    env = {
-      "PATH" => "#{shims}:#{ENV.fetch("PATH")}",
-      "BUNDLE_GEMFILE" => real("Gemfile"),
-      **env
-    }
-    Open3.capture3(env, "ruby", "bin/mutate", *args, chdir: repo)
+    Bundler.with_original_env do
+      env = {
+        "PATH" => "#{shims}:#{ENV.fetch("PATH")}",
+        "BUNDLE_GEMFILE" => real("Gemfile"),
+        **env
+      }
+      Open3.capture3(env, "ruby", "bin/mutate", *args, chdir: repo)
+    end
   end
 
   def install_shim(repo, app_json: File.join(repo, "shims/app.json"),
@@ -59,7 +61,8 @@ RSpec.describe "bin/mutate" do
     write(repo, "shims/bundle", <<~SH)
       #!/bin/sh
       echo "$PWD $*" >> "#{repo}/calls.log"
-      echo "${RAILS_ENV-unset} ${COVERAGE-unset}" >> "#{repo}/env.log"
+      echo "${RAILS_ENV-unset} ${COVERAGE-unset}" \\
+        "${GEM_HOME-unset} ${GEM_PATH-unset}" >> "#{repo}/env.log"
       out=""
       while [ $# -gt 0 ]; do
         [ "$1" = "--output" ] && out="$2"
@@ -194,7 +197,29 @@ RSpec.describe "bin/mutate" do
                              "COVERAGE" => "true"})
 
       expect(File.readlines(File.join(repo, "env.log"), chomp: true))
-        .to eq(["test unset", "test unset"])
+        .to eq(["test unset unset unset", "test unset unset unset"])
+    end
+  end
+
+  it "runs mutineer without the caller's GEM_HOME and GEM_PATH" do
+    with_repo(app_report: report, cli_report: report) do |repo|
+      install_shim(repo)
+      write(repo, "other-gems/bin/bundle", "#!/bin/sh\nexit 1\n")
+      File.chmod(0o755, File.join(repo, "other-gems/bin/bundle"))
+      gem_env = {"GEM_HOME" => File.join(repo, "other-gems"),
+                 "GEM_PATH" => Gem.path.join(File::PATH_SEPARATOR)}
+      baseline_out, baseline_err, baseline_status = run_mutate(repo)
+      baseline_calls = File.read(File.join(repo, "calls.log"))
+      FileUtils.rm(File.join(repo, "calls.log"))
+      FileUtils.rm(File.join(repo, "env.log"))
+
+      out, err, status = run_mutate(repo, env: gem_env)
+
+      expect(File.readlines(File.join(repo, "env.log"), chomp: true))
+        .to eq(["test unset unset unset", "test unset unset unset"])
+      expect([out, err, status.exitstatus])
+        .to eq([baseline_out, baseline_err, baseline_status.exitstatus])
+      expect(File.read(File.join(repo, "calls.log"))).to eq(baseline_calls)
     end
   end
 
