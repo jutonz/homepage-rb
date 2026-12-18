@@ -11,22 +11,29 @@ RSpec.describe "cli/bin/install-spinel" do
     File.read(File.expand_path("../../.spinel-version", __dir__)).strip
   end
 
-  def shim(dir, name)
-    path = File.join(dir, "shims", name)
-    FileUtils.mkdir_p(File.dirname(path))
-    File.write(path, "#!/bin/sh\necho \"#{name} $*\" >> \"$CALL_LOG\"\n")
-    File.chmod(0o755, path)
+  def self.shims
+    @shims ||= Dir.mktmpdir.tap do |dir|
+      %w[git make].each do |name|
+        path = File.join(dir, name)
+        File.write(path, "#!/bin/sh\necho \"#{name} $*\" >> \"$CALL_LOG\"\n")
+        File.chmod(0o755, path)
+      end
+      at_exit { FileUtils.remove_entry(dir) }
+    end
+  end
+
+  def run_with_shims(dir, *command)
+    env = {
+      "PATH" => "#{self.class.shims}:#{ENV.fetch("PATH")}",
+      "CALL_LOG" => File.join(dir, "calls.log")
+    }
+    out, err, status = Open3.capture3(env, *command, chdir: dir)
+    log = env["CALL_LOG"]
+    [status.exitstatus, out + err, File.exist?(log) ? File.readlines(log) : []]
   end
 
   def install(dir, *args)
-    %w[git make].each { |name| shim(dir, name) }
-    env = {
-      "PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}",
-      "CALL_LOG" => File.join(dir, "calls.log")
-    }
-    out, err, status = Open3.capture3(env, script, *args, chdir: dir)
-    log = env["CALL_LOG"]
-    [status.exitstatus, out + err, File.exist?(log) ? File.readlines(log) : []]
+    run_with_shims(dir, script, *args)
   end
 
   def install_copy(dir, pin_name:)
@@ -34,14 +41,7 @@ RSpec.describe "cli/bin/install-spinel" do
     copy = File.join(dir, "bin", "install-spinel")
     FileUtils.cp(script, copy)
     File.write(File.join(dir, pin_name), "abc\n") if pin_name
-    %w[git make].each { |name| shim(dir, name) }
-    env = {
-      "PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}",
-      "CALL_LOG" => File.join(dir, "calls.log")
-    }
-    out, err, status = Open3.capture3(env, copy, File.join(dir, "out"))
-    log = env["CALL_LOG"]
-    [status.exitstatus, out + err, File.exist?(log) ? File.readlines(log) : []]
+    run_with_shims(dir, "sh", copy, File.join(dir, "out"))
   end
 
   def installed_prefix(calls)
