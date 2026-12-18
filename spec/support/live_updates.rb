@@ -24,7 +24,9 @@ module LiveUpdates
   end
 
   def page_updates(user)
-    live_updates(user).reject { it["action"] == "place_card" }
+    live_updates(user).reject do
+      %w[place_card update_blockers].include?(it["action"])
+    end
   end
 
   def header_update(user) = page_updates(user).first
@@ -43,6 +45,20 @@ module LiveUpdates
 
   def have_panel_label(text)
     have_css("#issue_labels li", text:)
+  end
+
+  def blockers_update(user, issue)
+    target = Issues::IssueCardComponent.target_id(issue)
+    live_updates(user).find do
+      it["action"] == "update_blockers" && it["target"] == target
+    end
+  end
+
+  def placed_update(user, issue)
+    id = Issues::IssueCardComponent.target_id(issue)
+    live_updates(user).find do
+      it["action"] == "place_card" && it.card.has_css?("##{id}")
+    end
   end
 
   def raise_on_broadcast

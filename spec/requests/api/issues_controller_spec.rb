@@ -879,8 +879,12 @@ RSpec.describe Api::IssuesController do
       expect(update["target"])
         .to eql(Issues::BoardComponent.column_id(issue.project, "in_progress"))
       expect(update.card).to have_text("New")
-      expect(live_update_actions(user)).to eql(LiveUpdates::ALL_ACTIONS)
+      expect(live_update_actions(user))
+        .to eql(LiveUpdates::ALL_ACTIONS + ["update_blockers"])
       expect(header_update(user).card).to have_text("New")
+      blocked = blockers_update(user, bystander)
+      expect(blocked["action"]).to eql("update_blockers")
+      expect(blocked.card).to have_text("New")
     end
 
     it "sends the Issue page messages for every field" do
@@ -940,6 +944,27 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:ok)
       expect(update["target"])
         .to eql(Issues::BoardComponent.column_id(issue.project, "done"))
+    end
+
+    it "unblocks the Cards that a status change to Done released" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      blocker = create(:issue, user:, project:, status: :ready)
+      waits = create(:issue, user:, project:)
+      create(:issues_link, source_issue: blocker, target_issue: waits)
+
+      patch(
+        "/api/issues/#{blocker.identifier}",
+        params: {status: "done"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(blockers_update(user, waits).card)
+        .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
+      expect(blockers_update(user, waits).card)
+        .to have_no_css("[data-role=blocked-indicator]", visible: :all)
     end
 
     it "keeps the change and answers 200 when the broadcast raises" do
