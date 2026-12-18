@@ -6,8 +6,12 @@ RSpec.describe Hprb::LinearImport::Runner do
     described_class.new.json("ruby", "-e", code, "--", *args)
   end
 
+  def run_sh(script)
+    described_class.new.json("sh", "-c", script)
+  end
+
   it "returns the parsed JSON of a command" do
-    result = run_ruby("puts(%q({\"a\":[1,2]}))")
+    result = run_sh(%q(printf '{"a":[1,2]}'))
 
     expect(result).to eq({"a" => [1, 2]})
   end
@@ -21,16 +25,16 @@ RSpec.describe Hprb::LinearImport::Runner do
   end
 
   it "raises with the command and its message on a non-zero exit" do
-    code = "warn(%q(boom here\n)); exit(3)"
+    script = 'echo "boom here" >&2; exit 3'
 
-    expect { run_ruby(code) }.to raise_error(
-      Hprb::LinearImport::Failure, "ruby failed: boom here"
+    expect { run_sh(script) }.to raise_error(
+      Hprb::LinearImport::Failure, "sh failed: boom here"
     )
   end
 
   it "raises on output that is not JSON" do
-    expect { run_ruby("puts(%q(not json))") }.to raise_error(
-      Hprb::LinearImport::Failure, "ruby printed output that is not JSON"
+    expect { run_sh("echo not json") }.to raise_error(
+      Hprb::LinearImport::Failure, "sh printed output that is not JSON"
     )
   end
 
@@ -45,7 +49,7 @@ RSpec.describe Hprb::LinearImport::Runner do
 
   it "closes the standard input of the command" do
     result = Timeout.timeout(2) do
-      run_ruby("require(%q(json)); puts(JSON.generate($stdin.read))")
+      run_sh(%q(printf '"%s"' "$(cat)"))
     end
 
     expect(result).to eq("")
