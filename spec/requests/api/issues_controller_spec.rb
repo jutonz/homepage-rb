@@ -28,11 +28,12 @@ RSpec.describe Api::IssuesController do
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Hello **world**\n- one",
         "labels" => %w[Apple zed],
+        "url" => "http://www.example.com/issues/#{issue.id}",
         "links" => []
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
-        links
+        url links
       ])
     end
 
@@ -413,10 +414,12 @@ RSpec.describe Api::IssuesController do
         "parent" => nil,
         "pr_url" => nil,
         "description" => "",
-        "labels" => []
+        "labels" => [],
+        "url" => "http://www.example.com/issues/#{issue.id}"
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
+        url
       ])
       expect([issue.user, issue.project]).to eql([user, project])
       expect(Issue.pluck(:id)).to contain_exactly(issue.id, other.id)
@@ -444,6 +447,7 @@ RSpec.describe Api::IssuesController do
       expect(json_response.dig("issue", "labels")).to eql(%w[Bug Chore])
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
+        url
       ])
       expect(Issue.find_by!(title: "L").labels.to_a).to eql([bug, chore])
       expect(Issue.find_by!(title: "L").number).to eql(2)
@@ -867,10 +871,12 @@ RSpec.describe Api::IssuesController do
         "parent" => nil,
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Old",
-        "labels" => %w[Bug Chore]
+        "labels" => %w[Bug Chore],
+        "url" => "http://www.example.com/issues/#{issue.id}"
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
+        url
       ])
       expect(snapshot(issue)).to eql(before.merge("title" => "New"))
       expect(label_names(issue)).to eql(%w[Bug Chore])
@@ -1381,6 +1387,8 @@ RSpec.describe Api::IssuesController do
 
       expect(response).to have_http_status(:ok)
       expect(json_response.dig("issue", "labels")).to eql(%w[Chore Zed])
+      expect(json_response.dig("issue", "url"))
+        .to eql("http://www.example.com/issues/#{issue.id}")
       expect(issue.reload.labels.to_a.map(&:id)).to contain_exactly(
         zed.id, Issues::Label.find_by!(user:, name: "Chore").id
       )
@@ -1609,10 +1617,12 @@ RSpec.describe Api::IssuesController do
         "parent" => nil,
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Hello **world**\n- one",
-        "labels" => %w[Apple zed]
+        "labels" => %w[Apple zed],
+        "url" => "http://www.example.com/issues/#{issue.id}"
       }]})
       expect(json_response["issues"].first.keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
+        url
       ])
     end
 
@@ -2289,6 +2299,105 @@ RSpec.describe Api::IssuesController do
 
       expect(json_response["issues"].to_h { [it["identifier"], it["parent"]] })
         .to eql({"INFRA-1" => nil, "INFRA-2" => "INFRA-1"})
+    end
+  end
+
+  describe "url" do
+    it "gives each issue its own database id, not its number" do
+      user = create(:user)
+      other = create(:issue, user:, project_key: "OTHER")
+      project = create(:issues_project, user:, key: "INFRA")
+      first, second = create_pair(:issue, user:, project:)
+
+      get("/api/issues", headers: api_headers_for(user))
+
+      urls = json_response["issues"].to_h { [it["identifier"], it["url"]] }
+      expect(first.id).not_to eql(first.number)
+      expect(urls).to eql({
+        other.identifier => "http://www.example.com/issues/#{other.id}",
+        first.identifier => "http://www.example.com/issues/#{first.id}",
+        second.identifier => "http://www.example.com/issues/#{second.id}"
+      })
+    end
+
+    it "lists nothing for a user with no issues" do
+      user = create(:user)
+
+      get("/api/issues", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to eql({"issues" => []})
+    end
+
+    it "names the issue created in the 201 response" do
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA")
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "New one"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      created = Issue.find_by!(title: "New one")
+      expect(response).to have_http_status(:created)
+      expect(json_response.dig("issue", "url"))
+        .to eql("http://www.example.com/issues/#{created.id}")
+    end
+
+    it "uses https for an HTTPS request" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      https!
+
+      get("/api/issues", headers: api_headers_for(user))
+
+      expect(json_response["issues"].first["url"])
+        .to eql("https://www.example.com/issues/#{issue.id}")
+    end
+
+    it "keeps a nonstandard port on an HTTP request" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      host!("example.test:3000")
+
+      get("/api/issues/#{issue.identifier}", headers: api_headers_for(user))
+
+      expect(json_response.dig("issue", "url"))
+        .to eql("http://example.test:3000/issues/#{issue.id}")
+    end
+
+    it "keeps a nonstandard port on an HTTPS request" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      https!
+      host!("app.example.test:8443")
+
+      patch(
+        "/api/issues/#{issue.identifier}",
+        params: {title: "Moved"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response.dig("issue", "url"))
+        .to eql("https://app.example.test:8443/issues/#{issue.id}")
+    end
+
+    it "uses the forwarded host and scheme" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      headers = api_headers_for(user).merge(
+        "X-Forwarded-Host" => "proxy.example.test",
+        "X-Forwarded-Proto" => "https"
+      )
+
+      get("/api/issues/#{issue.identifier}", headers:)
+
+      expect(json_response.dig("issue", "url"))
+        .to eql("https://proxy.example.test/issues/#{issue.id}")
     end
   end
 end

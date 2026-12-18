@@ -170,7 +170,8 @@ module Api
         parent: issue.parent&.identifier,
         pr_url: issue.pr_url,
         description: issue.description,
-        labels: issue.labels.map(&:name)
+        labels: issue.labels.map(&:name),
+        url: issue_url(issue)
       }
     end
   end

@@ -217,14 +217,15 @@ it prints one line with the `id`, `body`, `created_at`, `updated_at` and
 ### Issue create
 
 `issue create` creates an issue in one of your projects and prints its
-identifier, such as `INFRA-13`. The new issue gets the next number in its
-project and sits at the top of the project, as an issue from the web UI
-does. A script can capture the identifier with `id=$(hprb issue create
-...)`.
+identifier, such as `INFRA-13`, and its web address. The new issue gets
+the next number in its project and sits at the top of the project, as an
+issue from the web UI does. A script can capture the identifier with
+`id=$(hprb issue create ... | head -1)`.
 
 ```sh
 $ hprb issue create --project infra --title "Rotate the backup keys"
 INFRA-13
+URL: https://app.jutonz.com/issues/13
 ```
 
 | Flag | What it does |
@@ -251,8 +252,10 @@ $ cat notes.md | hprb issue create --project INFRA --title "Notes" \
     --description-file -
 ```
 
-The command prints the identifier on the first line. When the issue has a
-parent, it prints `Parent: IDENTIFIER` on the next line. When the issue
+The command prints the identifier on the first line and
+`URL: ADDRESS` on the second line. The address is the web page of the
+new issue. When the issue has a parent, it prints `Parent: IDENTIFIER`
+on the next line. When the issue
 has labels, it prints `Labels: A, B, C` after that. A script that reads
 the whole output as an identifier must take the first line, or use
 `--json`.
@@ -261,7 +264,7 @@ With `--json`, it prints one line with the new issue, in the same shape
 as `issue view --json`, without `links`:
 
 ```json
-{"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":"","parent":null,"labels":[]}}
+{"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":"","parent":null,"labels":[],"url":"https://app.jutonz.com/issues/13"}}
 ```
 
 When the server refuses the issue, the command prints each message on
@@ -330,23 +333,26 @@ HP-3      backlog      Add a footer
 You cannot give `--all` together with `--status`. When the project key
 or a status is not known, the command prints the error from the server
 and exits with status 1. When no issue matches, it prints `No issues.`.
-With `--json`, it prints one line with the same fields for each issue as
-`issue view --json`:
+The text has no web address. With `--json`, it prints one line with the
+same fields for each issue as `issue view --json`, except `parent`,
+`labels` and `links`. Each issue has a `url`, the web address of the
+issue, after `description`:
 
 ```json
-{"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys."}]}
+{"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","url":"https://app.jutonz.com/issues/12"}]}
 ```
 
 ### Issue update
 
 `issue update IDENTIFIER` changes one of your issues and prints its
-identifier, such as `INFRA-12`. It changes only the fields that you give
-a flag for. It cannot move the issue to another project.
+identifier, such as `INFRA-12`, and its web address. It changes only the
+fields that you give a flag for. It cannot move the issue to another project.
 
 ```sh
 $ hprb issue update infra-12 --status in_review \
     --pr-url https://github.com/jutonz/homepage-rb/pull/2
 INFRA-12
+URL: https://app.jutonz.com/issues/12
 ```
 
 | Flag | What it does |
@@ -372,8 +378,9 @@ one command: the command prints
 The `--parent` value must be in the same project and must not make a loop,
 or the command prints the message from the server and exits with status 1.
 
-The command prints the identifier on the first line, then `Parent:` and
-`Labels:` lines as `issue create` does.
+The command prints the identifier on the first line, then
+`URL: ADDRESS`, then `Parent:` and `Labels:` lines as `issue create`
+does.
 
 You must give at least one of these flags. Without one, the command
 prints `nothing to update` and the usage text, and exits with status 2.
@@ -397,13 +404,14 @@ hprb: Title can't be blank
 `issue view IDENTIFIER` shows one of your issues. The identifier is the
 project key, a hyphen, and the issue number, such as `INFRA-12`. You can
 write the key in any letter case. The command prints the identifier and
-the title, the status, the PR URL when the issue has one, the parent
-issue and the labels when it has them, the issue links, and then the
-description as Markdown.
+the title, the web address, the status, the PR URL when the issue has
+one, the parent issue and the labels when it has them, the issue links,
+and then the description as Markdown.
 
 ```sh
 $ hprb issue view infra-12
 INFRA-12  Rotate the backup keys
+URL: https://app.jutonz.com/issues/12
 Status: in_progress
 PR: https://github.com/jutonz/homepage-rb/pull/1
 Parent: INFRA-9
@@ -440,12 +448,13 @@ issue has the identifier, it prints `Issue not found`. An identifier
 that a move or a key change made stale also finds nothing. With
 `--json`, it prints one line with the identifier, title, status, project
 key, PR URL, the description as Markdown, `parent` (an identifier or
-`null`), `labels` (an array of names), and `links`. The `links` value
+`null`), `labels` (an array of names), `url` (the web address of the issue),
+and `links`. The `links` value
 is an array in the order that the server sends. Each entry has the link
 `type` and the identifier, title and status of the other issue:
 
 ```json
-{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","parent":"INFRA-9","labels":["Backup","Security"],"links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
+{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","parent":"INFRA-9","labels":["Backup","Security"],"url":"https://app.jutonz.com/issues/12","links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
 ```
 
 ### Label list

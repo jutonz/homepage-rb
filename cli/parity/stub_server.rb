@@ -24,18 +24,40 @@ module Parity
       "status" => "in_progress", "project_key" => "INFRA",
       "pr_url" => "https://github.com/o/r/pull/1",
       "description" => "One\nTwo\n\n- Three",
-      "parent" => "INFRA-9", "labels" => ["A", "B, C"]
+      "parent" => "INFRA-9", "labels" => ["A", "B, C"],
+      "url" => "https://app.example.test/issues/101"
     }
     BARE_ISSUE = ISSUE.merge(
       "identifier" => "INFRA-2", "title" => "Bare", "status" => "backlog",
-      "pr_url" => nil, "description" => "", "parent" => nil, "labels" => []
+      "pr_url" => nil, "description" => "", "parent" => nil, "labels" => [],
+      "url" => "http://localhost:3000/issues/102"
     )
     SPACED_ISSUE = ISSUE.merge(
-      "identifier" => "In-fra x-3", "project_key" => "In-fra x"
+      "identifier" => "In-fra x-3", "project_key" => "In-fra x",
+      "url" => "https://app.example.test/issues/105"
     )
     SLASHED_ISSUE = ISSUE.merge(
-      "identifier" => "a/b-1", "project_key" => "a/b"
+      "identifier" => "a/b-1", "project_key" => "a/b",
+      "url" => "https://app.example.test/issues/106"
     )
+    CREATED_URL = "http://127.0.0.1:1/issues/42"
+    ABSENT = Object.new
+    BAD_URLS = {
+      "missing" => ABSENT, "null" => nil, "empty" => "",
+      "spaced-host" => "https://exa mple.com/issues/1",
+      "not-a-url" => "not a url", "absolute-path" => "/issues/12",
+      "relative-path" => "issues/12",
+      "scheme-relative" => "//example.com/issues/1",
+      "http-no-host" => "http://", "https-no-host" => "https:///issues/1",
+      "opaque-http" => "http:issues/1", "ftp" => "ftp://example.com/issues/1",
+      "mailto" => "mailto:a@example.com", "integer" => 12, "boolean" => true,
+      "array" => [], "object" => {}
+    }
+    BAD_URL_KEY = /\AURL-([a-z-]+)\z/
+    def self.with_url(issue, url)
+      (url == ABSENT) ? issue.except("url") : issue.merge("url" => url)
+    end
+
     def self.link(type, identifier, status, title)
       {"type" => type, "issue" => {
         "identifier" => identifier, "title" => title, "status" => status
@@ -57,7 +79,8 @@ module Parity
         "identifier" => "INFRA-3", "links" => LINKS.first(1)
       ),
       "/api/issues/INFRA-4" => ISSUE.merge(
-        "identifier" => "INFRA-4", "pr_url" => nil, "links" => LINKS.last(1)
+        "identifier" => "INFRA-4", "pr_url" => nil, "links" => LINKS.last(1),
+        "url" => "https://app.example.test/issues/104"
       ),
       "/api/issues/In-fra%20x-3" => SPACED_ISSUE.merge("links" => []),
       "/api/issues/a%2Fb-1" => SLASHED_ISSUE.merge("links" => []),
@@ -79,12 +102,23 @@ module Parity
       "/api/issues/BAD-8" => ISSUE.merge("labels" => "A", "links" => []),
       "/api/issues/BAD-9" => ISSUE.merge("labels" => ["A", 1], "links" => [])
     }
+    BAD_URLS.each do |kind, url|
+      ISSUES["/api/issues/URL-#{kind}-1"] =
+        with_url(ISSUE.merge("identifier" => "URL-#{kind}-1"), url)
+          .merge("links" => [])
+    end
     LIST_ISSUES = [
-      ISSUE.merge("identifier" => "INFRA-12", "title" => "Rotate Äpfel"),
-      BARE_ISSUE.merge("identifier" => "HP-3", "project_key" => "HP"),
+      ISSUE.merge(
+        "identifier" => "INFRA-12", "title" => "Rotate Äpfel",
+        "url" => "https://app.example.test/issues/112"
+      ),
+      BARE_ISSUE.merge(
+        "identifier" => "HP-3", "project_key" => "HP",
+        "url" => "http://127.0.0.1/issues/203"
+      ),
       BARE_ISSUE.merge(
         "identifier" => "Ü-1", "title" => "Closed", "status" => "done",
-        "project_key" => "Ü"
+        "project_key" => "Ü", "url" => "HTTPS://Example.com/issues/301"
       )
     ]
     ISSUES_PATH = "/api/issues"
@@ -216,8 +250,11 @@ module Parity
         "project_key" => fields["project"], "pr_url" => nil,
         "description" => fields.fetch("description", ""),
         "parent" => fields["parent"].to_s.empty? ? nil : fields["parent"],
-        "labels" => fields.fetch("labels", [])
+        "labels" => fields.fetch("labels", []),
+        "url" => CREATED_URL
       }
+      bad = BAD_URL_KEY.match(fields["project"])
+      issue = StubServer.with_url(issue, BAD_URLS.fetch(bad[1])) if bad
       ["201 Created", "application/json", JSON.generate({"issue" => issue})]
     end
 
@@ -382,6 +419,13 @@ module Parity
           "422 Unprocessable Entity",
           "Unknown status \"bogus\"; use one of #{STATUS_LIST}"
         )
+      end
+      bad = /project=URL-([a-z-]+)/.match(query)
+      if bad
+        broken = StubServer.with_url(LIST_ISSUES.last, BAD_URLS.fetch(bad[1]))
+        return json_ok(JSON.generate({
+          "issues" => [LIST_ISSUES.first, broken]
+        }))
       end
       json_ok(JSON.generate({"issues" => LIST_ISSUES}))
     end

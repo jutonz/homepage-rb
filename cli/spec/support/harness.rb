@@ -29,6 +29,14 @@ module Harness
     Parity::StubServer.link(type, identifier, status, title)
   end
 
+  def self.created(project)
+    "#{project}-42\nURL: #{Parity::StubServer::CREATED_URL}\n"
+  end
+
+  def self.updated(issue = Parity::StubServer::ISSUE)
+    "#{issue["identifier"]}\nURL: #{issue["url"]}\n"
+  end
+
   def self.call(cli, argv)
     cli.run(argv)
   rescue SystemExit => error

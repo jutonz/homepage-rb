@@ -24,16 +24,26 @@ module Hprb
       TEXT_KEYS.each { |key| issue[key] = entry[key] }
       issue["parent"] = entry["parent"]
       issue["labels"] = entry["labels"]
+      issue["url"] = entry["url"]
       issue
     end
 
     def self.valid_entry?(entry)
       return false unless entry.is_a?(Hash)
-      TEXT_KEYS.all? do |key|
+      text = TEXT_KEYS.all? do |key|
         value = entry[key]
         entry.key?(key) &&
           (value.is_a?(String) || (key == "pr_url" && value.nil?))
       end
+      text && valid_url?(entry["url"])
+    end
+
+    def self.valid_url?(value)
+      uri = URI.parse(value)
+      web = uri.scheme == "http" || uri.scheme == "https"
+      web && !uri.host.to_s.empty?
+    rescue URI::InvalidURIError
+      false
     end
 
     def self.valid_family?(entry)
@@ -61,11 +71,12 @@ module Hprb
     end
 
     def summary_lines
-      [@issue["identifier"]] + family_lines
+      [@issue["identifier"], "URL: #{@issue["url"]}"] + family_lines
     end
 
     def lines
       out = ["#{@issue["identifier"]}  #{@issue["title"]}"]
+      out << "URL: #{@issue["url"]}"
       out << "Status: #{@issue["status"]}"
       out << "PR: #{@issue["pr_url"]}" unless @issue["pr_url"].nil?
       family_lines.each { |line| out << line }
