@@ -58,6 +58,103 @@ RSpec.describe IssuesController do
         .to eq(project_issues_path(project))
     end
 
+    it "selects Backlog and fills nothing when no issue param is given" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      get(new_project_issue_path(project))
+
+      expect(response).to be_successful
+      expect(page).to have_select("Status", selected: "Backlog")
+      expect(page.find("#issue_title").value).to be_blank
+      expect(page.find("#issue_pr_url").value).to be_blank
+      expect(page.find("#issue_description").value).to be_blank
+    end
+
+    it "selects the status of the issue param, for each status" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      selected = Issue.statuses.map { |key, label|
+        get(new_project_issue_path(project, issue: {status: key}))
+        [response.status, page.find("#issue_status").value, label]
+      }
+
+      expect(selected).to eq(
+        Issue.statuses.map { |key, label| [200, key, label] }
+      )
+      expect(page).to have_select("Status", selected: "Cancelled")
+    end
+
+    it "selects Backlog for an unknown or blank status" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      get(new_project_issue_path(project, issue: {status: "bogus"}))
+      unknown = [response.status, page.find("#issue_status").value]
+      get(new_project_issue_path(project, issue: {status: ""}))
+      blank = [response.status, page.find("#issue_status").value]
+
+      expect(unknown).to eq([200, "backlog"])
+      expect(blank).to eq([200, "backlog"])
+    end
+
+    it "fills the title, description and pull request URL" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+      issue = {title: "Fix it", description: "Why", pr_url: "https://x.test/1"}
+
+      get(new_project_issue_path(project, issue:))
+
+      expect(page).to have_field("Title", with: "Fix it")
+      expect(page).to have_field("Pull request URL", with: "https://x.test/1")
+      expect(page.find("#issue_description").value.strip).to eq("Why")
+    end
+
+    it "shows a title that holds HTML as literal text" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      get(new_project_issue_path(project, issue: {title: "<b>x</b>"}))
+
+      expect(page).to have_field("Title", with: "<b>x</b>")
+      expect(page).not_to have_css("form b")
+      expect(response.body).to include("&lt;b&gt;x&lt;/b&gt;")
+    end
+
+    it "creates no issue when it opens a pre-filled form" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+      issue = {status: "ready", title: "Fix it"}
+
+      get(new_project_issue_path(project, issue:))
+
+      expect(page).to have_field("Title", with: "Fix it")
+      expect(page).to have_select("Status", selected: "Ready")
+      expect(Issue.count).to eq(0)
+    end
+
+    it "ignores a project_id in the issue param" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      other = create(:issues_project, user:)
+      login_as(user)
+      issue = {title: "Fix it", project_id: other.id}
+
+      get(new_project_issue_path(project, issue:))
+
+      expect(page).to have_field("Title", with: "Fix it")
+      expect(page.find("form.simple_form")[:action])
+        .to eq(project_issues_path(project))
+      expect(page).to have_no_css("[name='issue[project_id]']")
+    end
+
     it "gives not found for a project of another user" do
       me, them = create_pair(:user)
       theirs = create(:issues_project, user: them)
@@ -108,6 +205,23 @@ RSpec.describe IssuesController do
       expect(issue.project).to eq(project)
       expect(issue.title).to eq("Fix it")
       expect(issue.description).to eq("**Bold**\ntext\nend")
+    end
+
+    it "creates an issue in the status of a column plus, with no activity" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      other = create(:issues_project, user:)
+      login_as(user)
+      params = {
+        issue: {title: "Fix it", status: "ready", project_id: other.id}
+      }
+
+      post(project_issues_path(project), params:)
+
+      issue = Issue.last
+      expect(response).to redirect_to(issue_path(issue))
+      expect([issue.project, issue.status]).to eq([project, "ready"])
+      expect(Issues::ActivityEntry.where(issue:).count).to eq(0)
     end
 
     it "numbers each new issue from its project counter" do
@@ -209,6 +323,21 @@ RSpec.describe IssuesController do
       issue = Issue.last
       expect(response).to redirect_to(issue_path(issue))
       expect(issue.status).to eq("in_progress")
+    end
+
+    it "creates an issue in a closed column and shows its Card there" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+      params = {issue: {title: "Logged late", status: "done"}}
+
+      post(project_issues_path(project), params:)
+      get(project_path(project))
+
+      issue = Issue.find_by!(title: "Logged late")
+      expect([issue.project, issue.status]).to eq([project, "done"])
+      done = page.find("[data-role=board-column][aria-label='Done']")
+      expect(done).to have_css("[data-role=issue]", text: "Logged late")
     end
 
     it "rejects a blank status and creates nothing" do

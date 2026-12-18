@@ -279,7 +279,7 @@ Project, open and closed, in the order the user sets for the Project.
 It is not an Issue list, so it does not hide closed Issues. Each
 Project has one Board.
 
-*Avoid*: "kanban"; "column" as a name for an Issue status.
+*Avoid*: "kanban"; "swimlane"; "column" as a name for an Issue status.
 
 **Card** — one Issue as the Board shows it: its Issue identifier, title
 and Labels. A Card is a link to the Issue, and the user drags it

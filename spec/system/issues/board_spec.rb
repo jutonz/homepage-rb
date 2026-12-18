@@ -737,4 +737,89 @@ RSpec.describe "Issue Board", type: :system do
     }
     expect(counts).to eq([1] * 6)
   end
+
+  it "names each column plus and opens the form with its status", :js do
+    data = seed
+
+    open_board(data[:project])
+
+    names = Issue.statuses.values.map { "New Issue in #{it}" }
+    counts = names.map { pw.get_by_role("link", name: it, exact: true).count }
+    expect(counts).to eq([1] * 6)
+    expect(all("a[title^='New Issue in']").map { it["title"] }).to eq(names)
+    pw.get_by_role("link", name: "New Issue in In Review").click
+    expect(page).to have_select("Status", selected: "In Review")
+    fill_in("Title", with: "From the plus")
+    click_button("Create Issue")
+    expect(page).to have_content("Issue was successfully created.")
+    created = Issue.find_by!(title: "From the plus")
+    expect([created.project, created.status]).to eq(
+      [data[:project], "in_review"]
+    )
+    expect(Issues::ActivityEntry.where(issue: created).count).to eq(0)
+    visit(project_path(data[:project]))
+    expect(titles("in_review")).to eq(["From the plus"])
+  end
+
+  it "reaches the plus by Tab and opens the form with Enter", :js do
+    project = create(:issues_project, user: create(:user), key: "B")
+    login_as(project.user)
+
+    open_board(project)
+
+    20.times do
+      break if page.evaluate_script(
+        "document.activeElement.title"
+      ) == "New Issue in Ready"
+
+      pw.keyboard.press("Tab")
+    end
+    expect(page.evaluate_script("document.activeElement.title")).to eq(
+      "New Issue in Ready"
+    )
+    pw.keyboard.press("Enter")
+    expect(page).to have_select("Status", selected: "Ready")
+    expect(page).to have_current_path(
+      new_project_issue_path(project, issue: {status: "ready"})
+    )
+  end
+
+  it "keeps J, K, H and L and drag away from the plus", :js do
+    data = seed
+
+    open_board(data[:project])
+
+    plus = "a[title='New Issue in Ready']"
+    page.execute_script("document.querySelector(\"#{plus}\").focus()")
+    %w[j k].each do |key|
+      pw.keyboard.press(key)
+      expect(focused_title).to eq(titles("backlog").first)
+      page.execute_script("document.querySelector(\"#{plus}\").focus()")
+    end
+    %w[h l].each do |key|
+      pw.keyboard.press(key)
+      expect(page.evaluate_script("document.activeElement.title")).to eq(
+        "New Issue in Ready"
+      )
+      expect(page).to have_current_path(project_path(data[:project]))
+    end
+    pw.keyboard.press("j")
+    pw.keyboard.press("l")
+    expect(focused_row_text("issue")).not_to be_empty
+    expect(page.evaluate_script("document.activeElement.title")).to eq("")
+    page.execute_script("document.querySelector(\"#{plus}\").focus()")
+    before = statuses("A", "R")
+    x, y = center(box(plus))
+    to = box(column("done"))
+    pw.mouse.move(x, y)
+    pw.mouse.down
+    pw.mouse.move(to["x"] + 20, to["y"] + 40, steps: 20)
+    pw.mouse.up
+    expect(page).to have_css("[data-role=issue]", count: 4)
+    expect(page).to have_current_path(project_path(data[:project]))
+    expect(statuses("A", "R")).to eq(before)
+    expect(titles("done")).to be_empty
+    find(plus).click
+    expect(page).to have_select("Status", selected: "Ready")
+  end
 end
