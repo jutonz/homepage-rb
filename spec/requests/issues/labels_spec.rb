@@ -9,6 +9,31 @@ RSpec.describe Issues::LabelsController do
     page.all("div.text-md a").map { [it.text, it[:href]] }
   end
 
+  def checked_colors
+    page.all("input[type=radio][name='label[color]']")
+      .select { it.checked? }.map { it[:value] }
+  end
+
+  def json_format
+    {as: :json, headers: {"Accept" => "text/html"}}
+  end
+
+  def pill_classes(text)
+    page.find("[data-role=label] span.rounded-full", text:)[:class].split
+  end
+
+  invalid_colors = [
+    ["an empty string", {form: ""}],
+    ["whitespace", {form: " "}],
+    ["null", {json: nil}],
+    ["an unknown name", {form: "pink"}],
+    ["another case", {form: "Blue"}],
+    ["an array", {form: ["blue"]}],
+    ["an object", {form: {a: "blue"}}],
+    ["a number", {json: 3}],
+    ["a boolean", {json: false}]
+  ]
+
   describe "index" do
     it "redirects a signed-out visitor to sign in" do
       get(labels_path)
@@ -54,12 +79,41 @@ RSpec.describe Issues::LabelsController do
       expect(page).to have_link("New Label", href: new_label_path)
     end
 
+    it "shows each label as a medium pill in its color" do
+      user = create(:user)
+      create(:issues_label, user:, name: "A gray")
+      create(:issues_label, user:, name: "B red", color: "red")
+      create(:issues_label, user:, name: "C teal", color: "teal")
+      login_as(user)
+
+      get(labels_path)
+
+      expect(pill_classes("A gray")).to include("bg-surface-strong", "px-3")
+      expect(pill_classes("B red"))
+        .to include("bg-red-100", "text-red-800", "px-3", "py-1", "text-sm")
+      expect(pill_classes("C teal")).to include("bg-teal-100")
+    end
+
+    it "keeps a name of 50 characters with no spaces inside its row" do
+      user = create(:user)
+      create(:issues_label, user:, name: "a" * 50, color: "blue")
+      login_as(user)
+
+      get(labels_path)
+
+      row = page.find("[data-role=label]")
+      expect(row.find("span.grow")[:class].split)
+        .to include("min-w-0", "break-words")
+      expect(pill_classes("a" * 50)).to include("max-w-full", "break-words")
+    end
+
     it "shows an empty state with a link to create a label" do
       login_as(create(:user))
 
       get(labels_path)
 
       expect(page).to have_content("No labels yet")
+      expect(page).to have_no_css("[data-role=label]")
       expect(page).to have_link("Create a label", href: new_label_path)
     end
 
@@ -95,6 +149,7 @@ RSpec.describe Issues::LabelsController do
 
       expect(page).to have_css("[data-role=label]", text: "<b>\"x\"&")
       expect(page).not_to have_css("[data-role=label] b")
+      expect(pill_classes("<b>\"x\"&")).to include("rounded-full")
       expect(response.body).to include("&lt;b&gt;&quot;x&quot;&amp;")
       expect(page.find("form[action^='/labels/'] button")[
         "data-turbo-confirm"
@@ -111,6 +166,17 @@ RSpec.describe Issues::LabelsController do
       expect(response).to be_successful
       expect(page).to have_css("h1", text: "New Label")
       expect(page).to have_field("Name")
+    end
+
+    it "selects Gray and offers the six colors" do
+      login_as(create(:user))
+
+      get(new_label_path)
+
+      values = page.all("input[name='label[color]'][type=radio]")
+        .map { it[:value] }
+      expect(values).to eq(%w[gray blue green red purple teal])
+      expect(checked_colors).to eq(["gray"])
     end
 
     it "links back to Home and Labels in the crumbs" do
@@ -141,6 +207,90 @@ RSpec.describe Issues::LabelsController do
       follow_redirect!
       expect(page).to have_content("Label was successfully created.")
       expect(row_texts).to eq(["iOS Edit Delete"])
+    end
+
+    it "saves each of the six colors" do
+      user = create(:user)
+      login_as(user)
+
+      colors = %w[gray blue green red purple teal]
+      colors.each do |color|
+        post(labels_path, params: {label: {name: color, color:}})
+      end
+
+      expect(user.issues_labels.pluck(:name, :color)).to match_array(
+        colors.map { [it, it] }
+      )
+      get(labels_path)
+      expect(pill_classes("teal")).to include("bg-teal-100")
+    end
+
+    it "gives gray to a label created without a color key" do
+      user = create(:user)
+      login_as(user)
+
+      post(labels_path, params: {label: {name: "Bug"}})
+
+      expect(response).to redirect_to(labels_path)
+      expect(user.issues_labels.pluck(:color)).to eq(["gray"])
+    end
+
+    invalid_colors.each do |description, value|
+      it "refuses #{description} as the color" do
+        user = create(:user)
+        login_as(user)
+        label = {name: "Bug", color: value.values.first}
+        format = value.key?(:json) ? json_format : {}
+
+        post(labels_path, params: {label:}, **format)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(page).to have_css(
+          "[role=radiogroup] span.error",
+          text: "Choose a valid color."
+        )
+        expect(page).to have_field("Name", with: "Bug")
+        expect(checked_colors).to be_empty
+        expect(user.issues_labels.count).to eq(0)
+      end
+    end
+
+    it "keeps the color and the name after a bad name" do
+      user = create(:user)
+      login_as(user)
+
+      post(labels_path, params: {label: {name: "", color: "red"}})
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_content("can't be blank")
+      expect(checked_colors).to eq(["red"])
+      post(labels_path, params: {label: {name: "Bug", color: "red"}})
+
+      expect(user.issues_labels.pluck(:name, :color)).to eq([%w[Bug red]])
+    end
+
+    it "fails again when the form is sent with no option chosen" do
+      user = create(:user)
+      login_as(user)
+      post(labels_path, params: {label: {name: "Bug", color: "pink"}})
+
+      post(labels_path, params: {label: {name: "Bug", color: ""}})
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_css(
+        "[role=radiogroup] span.error",
+        text: "Choose a valid color."
+      )
+      expect(user.issues_labels.count).to eq(0)
+    end
+
+    it "saves the label when a valid color follows a refused one" do
+      user = create(:user)
+      login_as(user)
+      post(labels_path, params: {label: {name: "Bug", color: "pink"}})
+
+      post(labels_path, params: {label: {name: "Bug", color: "blue"}})
+
+      expect(user.issues_labels.pluck(:name, :color)).to eq([%w[Bug blue]])
     end
 
     it "saves a name of 50 characters and a name with a comma" do
@@ -213,6 +363,27 @@ RSpec.describe Issues::LabelsController do
       expect(page).to have_field("Name", with: "Bug")
     end
 
+    it "selects the saved color and shows the name in each option" do
+      label = create(:issues_label, name: "<b>&", color: "teal")
+      login_as(label.user)
+
+      get(edit_label_path(label))
+
+      expect(checked_colors).to eq(["teal"])
+      pills = page.all("[role=radiogroup] label[for] span.rounded-full")
+      expect(pills.map { it.text.squish }).to eq(["<b>&"] * 6)
+      expect(page).to have_no_css("[role=radiogroup] b")
+    end
+
+    it "selects Gray for a gray label" do
+      label = create(:issues_label)
+      login_as(label.user)
+
+      get(edit_label_path(label))
+
+      expect(checked_colors).to eq(["gray"])
+    end
+
     it "links back to Home and Labels in the crumbs" do
       label = create(:issues_label)
       login_as(label.user)
@@ -247,6 +418,70 @@ RSpec.describe Issues::LabelsController do
       expect(page).to have_content("Label was successfully updated.")
     end
 
+    it "keeps the color when the update omits it, even with a new name" do
+      label = create(:issues_label, name: "Bug", color: "red")
+      login_as(label.user)
+
+      patch(label_path(label), params: {label: {name: "Defect"}})
+
+      expect(response).to redirect_to(labels_path)
+      expect(label.reload.attributes.slice("name", "color"))
+        .to eq({"name" => "Defect", "color" => "red"})
+    end
+
+    it "changes the name and the color together" do
+      label = create(:issues_label, name: "Bug", color: "red")
+      login_as(label.user)
+
+      patch(
+        label_path(label),
+        params: {label: {name: "Defect", color: "blue"}}
+      )
+      get(labels_path)
+
+      expect(label.reload.attributes.slice("name", "color"))
+        .to eq({"name" => "Defect", "color" => "blue"})
+      expect(pill_classes("Defect")).to include("bg-blue-100")
+    end
+
+    it "resets a purple label to the default gray" do
+      user = create(:user)
+      purple = create(:issues_label, user:, name: "Purple", color: "purple")
+      login_as(user)
+
+      patch(
+        label_path(purple),
+        params: {label: {name: "Purple", color: "gray"}}
+      )
+      get(labels_path)
+
+      expect(purple.reload.color).to eq("gray")
+      expect(pill_classes("Purple")).to include("bg-surface-strong")
+      expect(pill_classes("Purple")).not_to include("bg-purple-100")
+    end
+
+    it "shows the new color on every issue and card that uses the label" do
+      label = create(:issues_label, name: "Bug", color: "gray")
+      first = create(:issue, user: label.user)
+      second = create(:issue, user: label.user)
+      create(:issues_issue_label, issue: first, label:)
+      create(:issues_issue_label, issue: second, label:)
+      login_as(label.user)
+      pill = "ul[aria-label='Labels'] span.rounded-full"
+
+      patch(label_path(label), params: {label: {name: "Bug", color: "green"}})
+      get(issue_path(first))
+      first_issue = page.find(pill)[:class]
+      get(issue_path(second))
+      second_issue = page.find(pill)[:class]
+      get(project_path(first.project))
+      card = page.find("[data-role=issue] #{pill}")[:class]
+
+      expect(first.project).not_to eq(second.project)
+      expect([first_issue, second_issue, card])
+        .to all(include("bg-green-100"))
+    end
+
     it "accepts a change of only the case" do
       label = create(:issues_label, name: "ios")
       login_as(label.user)
@@ -267,6 +502,44 @@ RSpec.describe Issues::LabelsController do
       expect(response).to have_http_status(:unprocessable_content)
       expect(page).to have_content("has already been taken")
       expect(label.reload.name).to eq("Bug")
+    end
+
+    invalid_colors.each do |description, value|
+      it "refuses #{description} as the color and keeps what was saved" do
+        label = create(:issues_label, name: "Bug", color: "red")
+        bystander = create(:issues_label, user: label.user, color: "blue")
+        login_as(label.user)
+        params = {label: {name: "Defect", color: value.values.first}}
+        format = value.key?(:json) ? json_format : {}
+
+        patch(label_path(label), params:, **format)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(page).to have_css(
+          "[role=radiogroup] span.error",
+          text: "Choose a valid color."
+        )
+        expect(checked_colors).to be_empty
+        expect(label.reload.attributes.slice("name", "color"))
+          .to eq({"name" => "Bug", "color" => "red"})
+        expect(bystander.reload.color).to eq("blue")
+      end
+    end
+
+    it "keeps both saved values after a duplicate name, then saves both" do
+      label = create(:issues_label, name: "Bug", color: "red")
+      create(:issues_label, user: label.user, name: "UI")
+      login_as(label.user)
+
+      patch(label_path(label), params: {label: {name: "ui", color: "teal"}})
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(checked_colors).to eq(["teal"])
+      expect(label.reload.attributes.slice("name", "color"))
+        .to eq({"name" => "Bug", "color" => "red"})
+      patch(label_path(label), params: {label: {name: "Fix", color: "teal"}})
+
+      expect(label.reload.attributes.slice("name", "color"))
+        .to eq({"name" => "Fix", "color" => "teal"})
     end
 
     it "shows the new name on the pages of its issues" do

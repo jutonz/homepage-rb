@@ -6,9 +6,7 @@ module Issues
       <ul aria-label="Labels" class="<%= list_classes %>">
         <% @labels.each do |label| %>
           <li class="max-w-full">
-            <%= render(
-              PillComponent.new(text: label.name, color: :gray, size: @size)
-            ) %>
+            <%= render(Issues::LabelPillComponent.new(label:, size: @size)) %>
           </li>
         <% end %>
       </ul>

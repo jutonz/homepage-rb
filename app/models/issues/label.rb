@@ -6,6 +6,7 @@
 # Database name: primary
 #
 #  id         :bigint           not null, primary key
+#  color      :enum             default("gray"), not null
 #  name       :string           not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
@@ -27,6 +28,13 @@ module Issues
       class_name: "Issues::IssueLabel",
       foreign_key: :label_id,
       dependent: :destroy
+    )
+
+    enum(
+      :color,
+      %w[gray blue green red purple teal].index_by(&:itself),
+      validate: {message: "Choose a valid color."},
+      prefix: true
     )
 
     normalizes(:name, with: ->(value) { value.strip })

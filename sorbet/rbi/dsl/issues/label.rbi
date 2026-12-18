@@ -8,6 +8,7 @@
 class Issues::Label
   include GeneratedAssociationMethods
   include GeneratedAttributeMethods
+  include EnumMethodsModule
   extend CommonRelationMethods
   extend GeneratedRelationMethods
 
@@ -17,6 +18,9 @@ class Issues::Label
   def to_ary; end
 
   class << self
+    sig { returns(T::Hash[T.any(String, Symbol), String]) }
+    def colors; end
+
     sig do
       params(
         attributes: T.untyped,
@@ -415,6 +419,44 @@ class Issues::Label
     def third_to_last!; end
   end
 
+  module EnumMethodsModule
+    sig { void }
+    def color_blue!; end
+
+    sig { returns(T::Boolean) }
+    def color_blue?; end
+
+    sig { void }
+    def color_gray!; end
+
+    sig { returns(T::Boolean) }
+    def color_gray?; end
+
+    sig { void }
+    def color_green!; end
+
+    sig { returns(T::Boolean) }
+    def color_green?; end
+
+    sig { void }
+    def color_purple!; end
+
+    sig { returns(T::Boolean) }
+    def color_purple?; end
+
+    sig { void }
+    def color_red!; end
+
+    sig { returns(T::Boolean) }
+    def color_red?; end
+
+    sig { void }
+    def color_teal!; end
+
+    sig { returns(T::Boolean) }
+    def color_teal?; end
+  end
+
   module GeneratedAssociationMethods
     sig { params(args: T.untyped, blk: T.untyped).returns(::User) }
     def build_user(*args, &blk); end
@@ -470,6 +512,24 @@ class Issues::Label
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def arel_columns(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def color_blue(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def color_gray(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def color_green(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def color_purple(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def color_red(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def color_teal(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def create_with(*args, &blk); end
@@ -533,6 +593,24 @@ class Issues::Label
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def none(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_color_blue(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_color_gray(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_color_green(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_color_purple(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_color_red(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_color_teal(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def null_relation?(*args, &blk); end
@@ -611,6 +689,51 @@ class Issues::Label
   end
 
   module GeneratedAttributeMethods
+    sig { returns(::String) }
+    def color; end
+
+    sig { params(value: T.any(::String, ::Symbol)).returns(T.any(::String, ::Symbol)) }
+    def color=(value); end
+
+    sig { returns(T::Boolean) }
+    def color?; end
+
+    sig { returns(T.nilable(::String)) }
+    def color_before_last_save; end
+
+    sig { returns(T.untyped) }
+    def color_before_type_cast; end
+
+    sig { returns(T::Boolean) }
+    def color_came_from_user?; end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def color_change; end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def color_change_to_be_saved; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def color_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def color_in_database; end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def color_previous_change; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def color_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def color_previously_was; end
+
+    sig { returns(T.nilable(::String)) }
+    def color_was; end
+
+    sig { void }
+    def color_will_change!; end
+
     sig { returns(::ActiveSupport::TimeWithZone) }
     def created_at; end
 
@@ -792,6 +915,9 @@ class Issues::Label
     def name_will_change!; end
 
     sig { void }
+    def restore_color!; end
+
+    sig { void }
     def restore_created_at!; end
 
     sig { void }
@@ -808,6 +934,12 @@ class Issues::Label
 
     sig { void }
     def restore_user_id!; end
+
+    sig { returns(T.nilable([::String, ::String])) }
+    def saved_change_to_color; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def saved_change_to_color?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { returns(T.nilable([::ActiveSupport::TimeWithZone, ::ActiveSupport::TimeWithZone])) }
     def saved_change_to_created_at; end
@@ -936,6 +1068,9 @@ class Issues::Label
     def user_id_will_change!; end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def will_save_change_to_color?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_created_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
@@ -966,6 +1101,24 @@ class Issues::Label
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def arel_columns(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def color_blue(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def color_gray(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def color_green(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def color_purple(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def color_red(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def color_teal(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def create_with(*args, &blk); end
@@ -1029,6 +1182,24 @@ class Issues::Label
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def none(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_color_blue(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_color_gray(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_color_green(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_color_purple(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_color_red(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_color_teal(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def null_relation?(*args, &blk); end

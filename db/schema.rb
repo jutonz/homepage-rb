@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_051444) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -22,6 +22,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_051444) do
   create_enum "issue_activity_kind", ["status_changed", "pr_url_changed", "link_added", "link_removed", "parent_changed"]
   create_enum "issue_link_type", ["Blocks", "Related", "Duplicate"]
   create_enum "issue_status", ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
+  create_enum "label_color", ["gray", "blue", "green", "red", "purple", "teal"]
   create_enum "theme", ["light", "dark", "system_default"]
 
   create_table "action_text_rich_texts", force: :cascade do |t|
@@ -231,6 +232,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_051444) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.enum "color", default: "gray", null: false, enum_type: "label_color"
     t.index "user_id, lower((name)::text)", name: "index_issues_labels_on_user_id_and_lower_name", unique: true
   end
 

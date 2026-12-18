@@ -77,7 +77,10 @@ module Issues
 
     sig { returns(ActionController::Parameters) }
     def label_params
-      params.expect(label: %i[name])
+      attributes = params.expect(label: %i[name color])
+      submitted = params[:label]
+      attributes[:color] = submitted[:color].to_s if submitted.key?(:color)
+      attributes
     end
   end
 end

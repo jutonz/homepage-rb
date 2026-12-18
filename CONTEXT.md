@@ -390,6 +390,11 @@ case, and the app keeps it as the user typed it.
 
 *Avoid*: "tag", which labels gallery images; "category".
 
+**Label color** — the color of a Label's pill, chosen from six: gray,
+blue, green, red, purple and teal. Gray is the default.
+
+*Avoid*: "tag color", "label colour".
+
 **Comment** — a note in Markdown that the user writes on one Issue. The
 user can edit or delete it. A Comment cannot reply to another Comment.
 
