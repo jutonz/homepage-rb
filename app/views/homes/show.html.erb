@@ -165,16 +165,15 @@
     <% end %>
   <% end %>
 
-  <%= render(CardComponent.new(title: "API Access")) do |card| %>
+  <%= render(CardComponent.new(title: "Settings")) do |card| %>
     <% card.with_body do %>
       <p class="text-gray-600 mb-4">
-        Manage your API tokens for programmatic access to your data and
-        integrations.
+        Choose your Theme and manage your API tokens.
       </p>
 
       <%= link_to(
-        "Manage Tokens",
-        settings_api_tokens_path,
+        "Manage Settings",
+        settings_path,
         class: "button"
       ) %>
     <% end %>

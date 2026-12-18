@@ -13,6 +13,7 @@ RSpec.describe Session::CallbackController do
       expect(response.status).to eql(200)
       expect(User.count).to eql(1)
       expect(User.last).to have_attributes(
+        theme: "system_default",
         foreign_id: attrs[:id],
         email: attrs[:email],
         access_token: jwt,
@@ -58,6 +59,19 @@ RSpec.describe Session::CallbackController do
 
       expect(response.status).to eql(200)
       expect(User.count).to eql(1)
+    end
+
+    it "keeps the saved theme when the user signs in again" do
+      user = create(:user, theme: "dark")
+      jwt, _attrs = build(:access_token, user:)
+
+      get(session_callback_path(
+        access_token: jwt,
+        refresh_token: "todo"
+      ))
+
+      expect(response.status).to eql(200)
+      expect(user.reload.theme).to eq("dark")
     end
 
     it "redirects if a return_to value is saved" do

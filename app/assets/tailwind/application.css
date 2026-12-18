@@ -54,6 +54,10 @@
   input {
     @apply rounded-xs;
   }
+
+  input[type="radio"] {
+    @apply rounded-full;
+  }
 }
 
 .hp-form.invalid {

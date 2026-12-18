@@ -508,6 +508,12 @@ module GeneratedPathHelpersModule
   def settings_api_tokens_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def settings_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def settings_theme_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def shared_bill_bill_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

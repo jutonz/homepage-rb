@@ -9,6 +9,7 @@
 #  access_token  :string           not null
 #  email         :string           not null
 #  refresh_token :string           not null
+#  theme         :enum             default("system_default"), not null
 #  created_at    :datetime         not null
 #  updated_at    :datetime         not null
 #  foreign_id    :string           not null
@@ -19,6 +20,13 @@
 #  index_users_on_foreign_id  (foreign_id) UNIQUE
 #
 class User < ActiveRecord::Base
+  enum(
+    :theme,
+    {light: "light", dark: "dark", system_default: "system_default"},
+    validate: true,
+    prefix: true
+  )
+
   has_one_attached :avatar
   has_many :api_tokens, class_name: "Api::Token"
   has_many :galleries

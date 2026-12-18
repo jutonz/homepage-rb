@@ -134,7 +134,10 @@ Rails.application.routes.draw do
     resource :acceptance, only: [:create], module: :invitations
   end
 
+  resource :settings, only: :show
+
   namespace :settings do
+    resource :theme, only: :update
     namespace :api do
       resources :tokens
     end

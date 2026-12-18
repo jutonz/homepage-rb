@@ -17,6 +17,32 @@ RSpec.describe HomesController do
       expect(response.body).to include("Signed in as #{user.email}")
     end
 
+    it "shows a Settings card and no API Access card" do
+      user = create(:user)
+      login_as(user)
+
+      get(home_path)
+
+      expect(page).to have_css("h3", text: "Settings")
+      expect(page).to have_content(
+        "Choose your Theme and manage your API tokens."
+      )
+      expect(page).to have_link("Manage Settings", href: settings_path)
+      expect(page).not_to have_css("h3", text: "API Access")
+      expect(page).to have_text("Signed in as #{user.email}")
+    end
+
+    it "shows the Settings card at root" do
+      user = create(:user)
+      login_as(user)
+
+      get(root_path)
+
+      expect(page).to have_link("Manage Settings", href: settings_path)
+      expect(page).not_to have_css("h3", text: "API Access")
+      expect(page).to have_text("Signed in as #{user.email}")
+    end
+
     it "shows a Projects card" do
       user = create(:user)
       login_as(user)

@@ -395,3 +395,10 @@ oldest first.
 **PR URL** — the address of the pull request that does an Issue's work.
 
 *Avoid*: "PR link", which is easy to confuse with Issue link.
+
+## Settings
+
+**Theme** — a user's chosen colour scheme: Light, Dark, or System
+default. System default follows the operating system's colour setting.
+
+*Avoid*: "display mode" and "appearance".
