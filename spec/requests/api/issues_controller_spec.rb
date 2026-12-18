@@ -780,6 +780,47 @@ RSpec.describe Api::IssuesController do
       expect(snapshot(issue)).to eql(before.merge("title" => "New"))
       expect(label_names(issue)).to eql(%w[Bug Chore])
       expect(snapshot(bystander)).to eql(bystander_before)
+      update = live_updates(user).sole
+      expect(update["target"])
+        .to eql(Issues::BoardComponent.column_id(issue.project, "in_progress"))
+      expect(update.card).to have_text("New")
+    end
+
+    it "sends a Live update for a status change with a token" do
+      user = create(:user)
+      issue = infra_issue(user)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {status: "done"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      update = live_updates(user).sole
+      expect(response).to have_http_status(:ok)
+      expect(update["target"])
+        .to eql(Issues::BoardComponent.column_id(issue.project, "done"))
+    end
+
+    it "keeps the change and answers 200 when the broadcast raises" do
+      user = create(:user)
+      issue = infra_issue(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(
+        "/api/issues/INFRA-1",
+        params: {title: "New"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["title"]).to eql("New")
+      expect(issue.reload.title).to eql("New")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "changes status, pr_url and description together" do
@@ -1014,6 +1055,7 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response["errors"].size).to eql(1)
       expect(snapshot(issue)).to eql(before)
+      expect(live_updates(user)).to be_empty
     end
 
     it "accepts a title of 255 characters" do
@@ -1221,6 +1263,7 @@ RSpec.describe Api::IssuesController do
       expect(snapshot(issue)).to eql(before)
       expect(label_names(issue)).to eql(%w[Bug Chore])
       expect(Issues::Label.count).to eql(count)
+      expect(live_updates(user)).to be_empty
     end
 
     it "keeps the label set when a field fails" do

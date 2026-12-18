@@ -29,6 +29,39 @@ RSpec.describe Issues::PositionsController do
 
       expect(response).to have_http_status(:no_content)
       expect(order(project)).to eq([b, a, c])
+      update = live_updates(user).sole
+      expect(update["previous-card"])
+        .to eq(Issues::IssueCardComponent.target_id(b))
+      expect(update.card)
+        .to have_css("##{Issues::IssueCardComponent.target_id(a)}")
+    end
+
+    it "keeps the saved order and answers 204 when the broadcast raises" do
+      user, project, (a, b, c) = seed(issues_count: 3)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(issue_position_path(a), params: {target_id: b.id, side: "after"})
+
+      expect(response).to have_http_status(:no_content)
+      expect(order(project)).to eq([b, a, c])
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+
+    it "keeps the saved status and answers 204 when a drop broadcast raises" do
+      user, _project, (a, _b, _c) = seed(issues_count: 3)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(issue_position_path(a), params: {status: "done"})
+
+      expect(response).to have_http_status(:no_content)
+      expect(a.reload.status).to eq("done")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
     end
 
     it "places the issue next to a target that is not adjacent" do
@@ -101,6 +134,10 @@ RSpec.describe Issues::PositionsController do
       expect(a.status).to eq("backlog")
       expect(c.status).to eq("backlog")
       expect(order(project)).to eq([a, b, c])
+      update = live_updates(user).sole
+      expect(update["target"])
+        .to eq(Issues::BoardComponent.column_id(project, "done"))
+      expect(update["previous-card"]).to be_nil
     end
 
     it "answers 422 for an unknown status and changes nothing" do
@@ -255,6 +292,7 @@ RSpec.describe Issues::PositionsController do
       expect(response).to have_http_status(:unprocessable_content)
       expect(order(project)).to eq([a, b])
       expect(target.reload.position).to eq(0)
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 404 for another user's issue" do

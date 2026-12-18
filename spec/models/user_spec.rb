@@ -32,4 +32,12 @@ RSpec.describe User do
   it { is_expected.to have_many(:todo_tasks) }
   it { is_expected.to have_many(:user_group_memberships) }
   it { is_expected.to have_many(:user_groups) }
+
+  describe "#issues_stream_name" do
+    it "names the Issues stream after the user id" do
+      user = build_stubbed(:user)
+
+      expect(user.issues_stream_name).to eq("user_#{user.id}_issues")
+    end
+  end
 end

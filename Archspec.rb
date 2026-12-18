@@ -4,6 +4,7 @@
 # names. Components that overlap must therefore carry no dependency rule
 # (cannot_use, can_only_be_used_by), and a broad "app/**/*.rb" component
 # makes every layer rule fail against itself.
+component(:broadcasters, in: "app/broadcasters/**/*.rb")
 component(:channels, in: "app/channels/**/*.rb")
 component(:components, in: "app/components/**/*.rb")
 component(:controllers, in: "app/controllers/**/*.rb")
@@ -42,6 +43,12 @@ policies.can_only_be_used_by(
   :controllers,
   because: "controllers own authorization; other layers receive records " \
     "that a policy scope has already filtered"
+)
+
+broadcasters.cannot_use(
+  :controllers, :policies,
+  because: "dependencies point away from the HTTP layer, and controllers " \
+    "own authorization"
 )
 
 channels.cannot_use(
@@ -98,6 +105,13 @@ writes = %i[
   save save! update update! destroy destroy_all delete_all create create!
 ]
 
+broadcasters.cannot_call(
+  *http_response, :policy_scope, *writes,
+  because: "broadcasters send a message about a write that a caller " \
+    "already committed; they own neither the HTTP response nor a write, " \
+    "and HPRB-48 replaced policy_scope with Policy.scope_for"
+)
+
 controllers.cannot_call(
   :policy_scope,
   because: "HPRB-48 replaced policy_scope with Policy.scope_for"
@@ -147,8 +161,8 @@ models.cannot_call(
 # any component that overlaps another one.
 no_cycles(
   among: %i[
-    channels components controllers forms helpers mailers models policies
-    services
+    broadcasters channels components controllers forms helpers mailers
+    models policies services
   ],
   because: "each of these components depends on the ones below it, so " \
     "none of them may be reachable from itself"

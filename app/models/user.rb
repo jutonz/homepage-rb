@@ -42,4 +42,9 @@ class User < ActiveRecord::Base
   has_many :todo_tasks, class_name: "Todo::Task"
   has_many :user_group_memberships
   has_many :user_groups, through: :user_group_memberships
+
+  sig { returns(String) }
+  def issues_stream_name
+    "user_#{id}_issues"
+  end
 end

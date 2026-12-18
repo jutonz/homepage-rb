@@ -6,6 +6,7 @@ module Issues
 
     erb_template <<~ERB
       <div
+        id="<%= self.class.target_id(@project) %>"
         class="
           flex flex-col flex-1 min-h-100 mt-6 -mb-4 pb-4 overflow-x-auto
         "
@@ -54,6 +55,11 @@ module Issues
         </template>
       </div>
     ERB
+
+    sig { params(project: Issues::Project).returns(String) }
+    def self.target_id(project)
+      ActionView::RecordIdentifier.dom_id(project, :board)
+    end
 
     sig do
       params(project: Issues::Project, status: T.any(String, Symbol))

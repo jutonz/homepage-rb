@@ -8,7 +8,12 @@ module Issues
     sig { void }
     def update
       issue = authorize(scope.find(params[:issue_id]), :update?)
-      head(moved?(issue) ? :no_content : :unprocessable_content)
+      if moved?(issue)
+        Issues::Broadcaster.issue_changed(issue)
+        head(:no_content)
+      else
+        head(:unprocessable_content)
+      end
     end
 
     private

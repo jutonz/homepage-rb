@@ -63,6 +63,7 @@ class IssuesController < ApplicationController
     end
 
     if saved
+      Issues::Broadcaster.issue_changed(@issue)
       redirect_to(
         issue_path(@issue),
         notice: "Issue was successfully updated."

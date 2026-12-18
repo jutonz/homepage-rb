@@ -987,6 +987,40 @@ RSpec.describe IssuesController do
       expect(issue.number).to eq(1)
       expect(issue.project.last_issue_number).to eq(1)
       expect(bystander.number).to eq(1)
+      update = live_updates(user).sole
+      expect(update.card).to have_css(
+        "##{Issues::IssueCardComponent.target_id(issue)}", text: "After"
+      )
+    end
+
+    it "sends a Live update for a title change that keeps the status" do
+      user = create(:user)
+      issue = create(:issue, user:, status: :ready, title: "Before")
+      login_as(user)
+
+      patch(issue_path(issue), params: {issue: {title: "Renamed"}})
+
+      update = live_updates(user).sole
+      expect(response).to redirect_to(issue_path(issue))
+      expect(update["target"])
+        .to eq(Issues::BoardComponent.column_id(issue.project, "ready"))
+      expect(update.card).to have_text("Renamed")
+    end
+
+    it "saves the change and redirects when the broadcast raises" do
+      user = create(:user)
+      issue = create(:issue, user:, title: "Before")
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(issue_path(issue), params: {issue: {title: "After"}})
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:notice]).to eq("Issue was successfully updated.")
+      expect(issue.reload.title).to eq("After")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "stores a pull request URL" do
@@ -1389,6 +1423,7 @@ RSpec.describe IssuesController do
       expect(issue.reload.labels).to eq([stored])
       expect(page).to have_checked_field("Chosen")
       expect(page).to have_unchecked_field("Stored")
+      expect(live_updates(user)).to be_empty
     end
 
     it "creates no label link and keeps the boxes when create fails" do
