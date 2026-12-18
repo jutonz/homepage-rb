@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe Issues::BlockedIndicatorComponent, type: :component do
   def indicator = page.find("[data-role=blocked-indicator]")
 
-  it "draws the amber octagon at Status icon size, hidden from readers" do
+  it "draws the red octagon at Status icon size, hidden from readers" do
     issue = build_stubbed(:issue)
     blocker = build_stubbed(:issue, project: issue.project)
 
@@ -18,8 +18,9 @@ RSpec.describe Issues::BlockedIndicatorComponent, type: :component do
     )
     expect(svg[:class].split).to include("size-4", "shrink-0")
     expect(svg[:class].split).to include(
-      "text-amber-600", "dark:text-amber-400"
+      "text-red-600", "dark:text-red-500"
     )
+    expect(svg[:class]).not_to include("amber")
     paths = svg.all("path").map do |path|
       path.native.attribute_nodes.to_h { [it.name, it.value] }
     end
@@ -40,9 +41,10 @@ RSpec.describe Issues::BlockedIndicatorComponent, type: :component do
 
     expect(indicator.tag_name).to eq("span")
     expect(indicator[:class].split).to include(
-      "inline-flex", "mr-1", "align-[-0.12em]", "text-amber-600",
-      "cursor-pointer"
+      "inline-flex", "mr-1", "align-[-0.12em]", "text-red-600",
+      "dark:text-red-500", "cursor-pointer"
     )
+    expect(indicator[:class]).not_to include("amber")
     expect(indicator).not_to have_css("a, button, [tabindex]")
     expect(indicator["tabindex"]).to be_nil
   end
