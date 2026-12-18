@@ -279,6 +279,101 @@ RSpec.describe Api::IssuesController do
   end
 
   describe "create" do
+    it "sends a Live update that places the new Card first" do
+      user = create(:user)
+      other = create(:user)
+      project = create(:issues_project, user:, key: "InFra")
+      older = create(:issue, user:, project:, status: :ready)
+      create(:issues_label, user:, name: "Bug")
+
+      post(
+        api_issues_path,
+        params: {
+          project: "infra", title: "<b>&", status: "ready", labels: ["Bug"]
+        },
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      issue = Issue.find_by!(title: "<b>&")
+      update = card_update(user)
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(response).to have_http_status(:created)
+      expect(update["target"])
+        .to eql(Issues::BoardComponent.column_id(project, "ready"))
+      expect(update["previous-card"]).to be_nil
+      expect(issue.position).to be < older.position
+      expect(update.card).to have_text("Bug")
+      expect(update.card).to have_no_css("[data-role=blocked-indicator]")
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "sends a Live update for an Issue created under a parent" do
+      user = create(:user)
+      parent = create(:issue, user:, project_key: "INFRA")
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "Sub", parent: parent.identifier},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      update = card_update(user)
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(response).to have_http_status(:created)
+      expect(update.card).to have_text("Sub")
+      expect(update.card).to have_no_css("[data-role=blocked-indicator]")
+    end
+
+    it "sends no Live update for a refused Label, Parent or title" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+      headers = api_headers_for(user)
+      allow(Rails.logger).to receive(:warn)
+      bodies = [
+        {title: "A", labels: ["Nope"]},
+        {title: "B", parent: "INFRA-99"},
+        {title: ""}
+      ]
+
+      statuses = bodies.map do |body|
+        post(
+          api_issues_path,
+          params: {project: "INFRA"}.merge(body),
+          headers:,
+          as: :json
+        )
+        response.status
+      end
+
+      expect(statuses).to eql([422, 422, 422])
+      expect(Issue.count).to eql(0)
+      expect(live_updates(user)).to be_empty
+      expect(Rails.logger).not_to have_received(:warn)
+    end
+
+    it "creates the Issue and answers 201 when the broadcast raises" do
+      user = create(:user)
+      create(:issues_project, user:, key: "InFra")
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(
+        api_issues_path,
+        params: {project: "infra", title: "Fix it"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      issue = Issue.find_by!(title: "Fix it")
+      expect(response).to have_http_status(:created)
+      expect(json_response.dig("issue", "identifier")).to eql("InFra-1")
+      expect(json_response.dig("issue", "title")).to eql("Fix it")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
     it "writes no Activity entry" do
       user = create(:user)
       create(:issues_project, user:, key: "InFra")

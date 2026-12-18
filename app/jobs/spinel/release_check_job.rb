@@ -8,7 +8,8 @@ module Spinel
 
     sig { void }
     def perform
-      Spinel::ReleaseNotice.open
+      issue = Spinel::ReleaseNotice.open
+      Issues::Broadcaster.issue_changed(issue) if issue
     end
   end
 end

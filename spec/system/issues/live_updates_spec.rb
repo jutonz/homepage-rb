@@ -24,6 +24,10 @@ RSpec.describe "Issue Board live updates", :js, :real_cable, type: :system do
     pw.add_init_script(script: <<~JS)
       window.refreshes = 0
       window.loads = 0
+      window.streams = []
+      document.addEventListener("turbo:before-stream-render", (event) => {
+        window.streams.push(event.target.getAttribute("action"))
+      })
       document.addEventListener("turbo:load", () => { window.loads += 1 })
       document.addEventListener("turbo:visit", (event) => {
         if (event.detail.action === "replace") window.refreshes += 1
@@ -37,6 +41,16 @@ RSpec.describe "Issue Board live updates", :js, :real_cable, type: :system do
   def refreshes = page.evaluate_script("window.refreshes")
 
   def loads = page.evaluate_script("window.loads")
+
+  def streams = page.evaluate_script("window.streams")
+
+  def expect_streams(count)
+    page.document.synchronize do
+      next if streams.size >= count
+
+      raise Capybara::ExpectationNotMet, "#{streams.size} < #{count}"
+    end
+  end
 
   def expect_connected_after_load(loads_before)
     source = "turbo-cable-stream-source[connected]"
@@ -144,10 +158,20 @@ RSpec.describe "Issue Board live updates", :js, :real_cable, type: :system do
     open_board(project)
 
     change(elsewhere, status: :ready)
+    created = create(:issue, user:, project: other, title: "Y")
+    Issues::Broadcaster.issue_changed(created)
+    Issues::Broadcaster.issue_deleted(elsewhere) { elsewhere.destroy! }
     change(issues["B"], status: :ready)
 
+    expect_streams(13)
+    expect(streams.grep(/place_card|remove/)).to eq(
+      %w[place_card place_card remove place_card]
+    )
     expect_titles(:ready, ["R1", "B", "R2"])
+    expect_titles(:backlog, ["A", "<b>&"])
     expect(page).to have_no_css("##{card_id(elsewhere)}")
+    expect(page).to have_no_css("##{card_id(created)}")
+    expect(Issue.exists?(elsewhere.id)).to be(false)
     expect(refreshes).to eq(0)
   end
 
@@ -236,6 +260,40 @@ RSpec.describe "Issue Board live updates", :js, :real_cable, type: :system do
 
     expect_titles(:ready, ["R1", "B", "R2"])
     expect(refreshes).to eq(0)
+  end
+
+  it "shows a created Card and drops a deleted one in the open Board" do
+    _user, project, issues = seed
+    board = page.current_window
+    open_board(project)
+    expect_titles(:ready, ["R1", "R2"])
+    form = open_new_window
+    within_window(form) { visit(new_project_issue_path(project)) }
+
+    within_window(form) do
+      select("Ready", from: "Status")
+      fill_in("Title", with: "Fresh")
+      click_button("Create Issue")
+      expect(page).to have_content("Issue was successfully created.")
+    end
+
+    within_window(board) do
+      expect_titles(:ready, ["Fresh", "R1", "R2"])
+      expect_titles(:backlog, ["A", "B", "<b>&"])
+      expect(refreshes).to eq(0)
+    end
+    within_window(form) do
+      visit(issue_path(issues["B"]))
+      accept_confirm { click_button("Delete") }
+      expect(page).to have_content("Issue was successfully deleted.")
+    end
+
+    within_window(board) do
+      expect_titles(:backlog, ["A", "<b>&"])
+      expect_titles(:ready, ["Fresh", "R1", "R2"])
+      expect(page).to have_no_css("##{card_id(issues["B"])}")
+      expect(refreshes).to eq(0)
+    end
   end
 
   it "shows a status change that an API token makes" do
