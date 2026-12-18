@@ -227,8 +227,8 @@ RSpec.describe Hprb::CLI, "issue" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: usage: hprb issue <command> [options]\n" \
-        "commands: comment add, comment list, create, link add, list, " \
-        "update, view\n"
+        "commands: comment add, comment edit, comment list, create, " \
+        "link add,\n  list, update, view\n"
     ])
   end
 
@@ -238,8 +238,8 @@ RSpec.describe Hprb::CLI, "issue" do
     expect(outcome.to_a).to eq([
       2, "", "hprb: unknown issue command: frob\n" \
         "usage: hprb issue <command> [options]\n" \
-        "commands: comment add, comment list, create, link add, list, " \
-        "update, view\n"
+        "commands: comment add, comment edit, comment list, create, " \
+        "link add,\n  list, update, view\n"
     ])
   end
 

@@ -6,8 +6,14 @@ module Api
       before_action :ensure_authenticated!
       after_action :verify_authorized
 
-      rescue_from(ActiveRecord::RecordNotFound) do
-        render(json: {error: "Issue not found"}, status: :not_found)
+      COMMENT_ID = /\A[1-9][0-9]*\z/
+
+      rescue_from(ActiveRecord::RecordNotFound) do |error|
+        T.bind(self, Api::Issues::CommentsController)
+        render(
+          json: {error: not_found_message(error)},
+          status: :not_found
+        )
       end
 
       sig { void }
@@ -37,7 +43,48 @@ module Api
         end
       end
 
+      sig { void }
+      def update
+        comment = authorize(find_comment, :update?)
+
+        if comment.update(body: params.expect(comment: [:body])[:body])
+          render(json: {comment: entry(comment)})
+        else
+          render(
+            json: {errors: comment.errors.full_messages},
+            status: :unprocessable_content
+          )
+        end
+      end
+
       private
+
+      sig { returns(::Issues::Comment) }
+      def find_comment
+        issue = find_issue
+        id = params[:id].to_s
+        unless COMMENT_ID.match?(id)
+          raise(
+            ActiveRecord::RecordNotFound.new(
+              nil, # mutineer:disable-line boolean_literal -- message unused
+              ::Issues::Comment.to_s
+            )
+          )
+        end
+
+        ::Issues::CommentPolicy.scope_for(current_user)
+          .where(issue:)
+          .find(id)
+      end
+
+      sig { params(error: ActiveRecord::RecordNotFound).returns(String) }
+      def not_found_message(error)
+        if error.model == ::Issues::Comment.to_s
+          "Comment not found"
+        else
+          "Issue not found"
+        end
+      end
 
       sig { returns(Issue) }
       def find_issue

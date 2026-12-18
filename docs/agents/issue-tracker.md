@@ -45,6 +45,9 @@ to check your login.
   so read it first and edit a copy.
 - **Comment**: `hprb issue comment add HPRB-123 --body-file <path>`. Write
   `-` as the path to read the body from stdin.
+- **Edit a comment**: `hprb issue comment edit HPRB-123 42 --body-file
+  <path>`. The `#42` at the start of each `comment list` header is the
+  comment id. The command replaces the whole body.
 - **Parent Issue**: give a new issue its parent with `hprb issue create
   --project HPRB --title "<title>" --parent HPRB-100`, or set it on an
   existing issue with `hprb issue update HPRB-123 --parent HPRB-100`.

@@ -20,25 +20,47 @@ RSpec.describe Hprb::CommentList do
     )
   end
 
-  it "prints the date, then the body, with a blank line between two" do
+  it "prints the id and date, then the body, a blank line between two" do
     list = build([
-      comment(body: "First\nline two"),
-      comment(id: 2, body: "Äpfel ✓", created_at: "2026-12-02T10:00:00.000Z")
+      comment(body: "First\nline two", updated_at: "2026-12-01T10:00:00.000Z"),
+      comment(
+        id: 2, body: "Äpfel ✓",
+        created_at: "2026-12-02T10:00:00.000Z",
+        updated_at: "2026-12-02T10:00:00.000Z"
+      )
     ])
 
     expect(list.lines).to eq([
-      "2026-12-01T10:00:00.000Z", "First", "line two", "",
-      "2026-12-02T10:00:00.000Z", "Äpfel ✓"
+      "#1 2026-12-01T10:00:00.000Z", "First", "line two", "",
+      "#2 2026-12-02T10:00:00.000Z", "Äpfel ✓"
     ])
   end
 
   it "adds the token name to the header when the comment has one" do
-    list = build([comment(via: "agent"), comment(id: 2)])
+    list = build([
+      comment(via: "agent", updated_at: "2026-12-01T10:00:00.000Z"),
+      comment(id: 2, updated_at: "2026-12-01T10:00:00.000Z")
+    ])
 
     expect(list.lines).to eq([
-      "2026-12-01T10:00:00.000Z via agent", "b", "",
-      "2026-12-01T10:00:00.000Z", "b"
+      "#1 2026-12-01T10:00:00.000Z via agent", "b", "",
+      "#2 2026-12-01T10:00:00.000Z", "b"
     ])
+  end
+
+  it "marks an edited comment after the token name" do
+    list = build([comment(id: 7, via: "agent"), comment(id: 1)])
+
+    expect(list.lines).to eq([
+      "#7 2026-12-01T10:00:00.000Z via agent (edited)", "b", "",
+      "#1 2026-12-01T10:00:00.000Z (edited)", "b"
+    ])
+  end
+
+  it "does not mark a comment whose update time is earlier" do
+    list = build([comment(updated_at: "2026-12-01T09:00:00.000Z")])
+
+    expect(list.lines).to eq(["#1 2026-12-01T10:00:00.000Z", "b"])
   end
 
   it "keeps the five keys, in order, and the server's row order" do

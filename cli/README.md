@@ -64,6 +64,7 @@ the token only when that request succeeds. The config file is
 | `gallery list` | List the id and name of your visible galleries. |
 | `gallery upload` | Upload files to one of your galleries. |
 | `issue comment add` | Add a comment to an issue. |
+| `issue comment edit` | Replace the body of a comment. |
 | `issue comment list` | List the comments of an issue. |
 | `issue create` | Create an issue in one of your projects. |
 | `issue link add` | Link an issue to another issue. |
@@ -167,20 +168,41 @@ UTF-8 is refused. When the body is empty, the command prints
 `Body can't be blank` and exits with status 1. When no issue of yours has
 the identifier, it prints `Issue not found (HTTP 404)`.
 
+### Issue comment edit
+
+`issue comment edit IDENTIFIER COMMENT_ID --body-file PATH` replaces the
+body of one comment on one of your issues. `COMMENT_ID` is the number
+after `#` in the header that `issue comment list` prints. The body is the
+text of the file. Write `-` to read all of stdin. The command prints
+nothing and exits with status 0.
+
+```sh
+$ hprb issue comment edit INFRA-12 3 --body-file note.md
+$ echo "Fixed in v2." | hprb issue comment edit INFRA-12 3 --body-file -
+```
+
+With `--json`, it prints one line with the edited comment, in the same
+shape as `issue comment add`. The `via` value stays the name of the token
+that made the comment. When the comment does not exist, or belongs to
+another issue, the command prints `Comment not found (HTTP 404)`. When no
+issue of yours has the identifier, it prints `Issue not found (HTTP 404)`.
+An empty body prints `Body can't be blank` and exits with status 1.
+
 ### Issue comment list
 
 `issue comment list IDENTIFIER` prints the comments of one of your
-issues, oldest first. Each comment has a header line with its creation
-time, exactly as the server sends it, and then the body. A comment that
-you made with an API token adds `via` and the name of the token to the
-header. A blank line separates two comments.
+issues, oldest first. Each comment has a header line with its id after
+`#`, its creation time exactly as the server sends it, and then the body.
+A comment that you made with an API token adds `via` and the name of the
+token to the header. A comment that you edited ends the header with
+`(edited)`. A blank line separates two comments.
 
 ```sh
 $ hprb issue comment list INFRA-12
-2026-12-01T10:00:00.000Z
+#1 2026-12-01T10:00:00.000Z (edited)
 Start with the staging keys.
 
-2026-12-02T10:00:00.000Z via agent
+#2 2026-12-02T10:00:00.000Z via agent
 Fixed in the next deploy.
 ```
 
@@ -472,7 +494,8 @@ prints one line with the `key` and `name` of each project:
 
 - `--json` prints JSON. `whoami` and `login` print
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
-  `gallery list`, `issue comment add`, `issue comment list`,
+  `gallery list`, `issue comment add`, `issue comment edit`,
+  `issue comment list`,
   `issue create`, `issue link add`, `issue list`, `issue update`,
   `issue view`, `label create`, `label list` and `project list` print the
   shapes above.

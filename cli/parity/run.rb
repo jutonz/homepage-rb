@@ -24,8 +24,10 @@ UPDATE_USAGE = "usage: hprb issue update IDENTIFIER " \
 CREATE_USAGE = "usage: hprb issue create --project KEY --title TITLE " \
   "[--status KEY]\n  [--description TEXT | --description-file PATH]\n" \
   "  [--label NAME]... [--parent IDENTIFIER]\n"
-ISSUE_COMMANDS = "commands: comment add, comment list, create, link add, " \
-  "list, update, view\n"
+ISSUE_COMMANDS = "commands: comment add, comment edit, comment list, " \
+  "create, link add,\n  list, update, view\n"
+COMMENT_EDIT_USAGE = "usage: hprb issue comment edit IDENTIFIER " \
+  "COMMENT_ID --body-file PATH\n"
 COMMENT_ADD_USAGE =
   "usage: hprb issue comment add IDENTIFIER --body-file PATH\n"
 LINK_ADD_USAGE = "usage: hprb issue link add IDENTIFIER " \
@@ -954,10 +956,58 @@ def cases(urls)
     {name: "issue comment add bad shape", args: ["issue", "comment", "add",
       "INFRA-1", "--body-file", "-"], stdin: "x",
      config: saved.call(h, "bad-shape-token"), status: 1},
+    {name: "issue comment edit file", args: ["issue", "comment", "edit",
+      "INFRA-1", "2", "--body-file", "c.md"],
+     files: {"c.md" => "# Head\r\n\nÄpfel ✓ \"q\" \\\n"},
+     config: g, status: 0, stdout: ""},
+    {name: "issue comment edit stdin", args: ["issue", "comment", "edit",
+      "INFRA-1", "1", "--body-file", "-"], stdin: "Äpfel\nline\n",
+     config: g, status: 0, stdout: ""},
+    {name: "issue comment edit json", args: ["issue", "comment", "edit",
+      "INFRA-1", "2", "--body-file", "-", "--json"], stdin: "Äpfel",
+     config: g, status: 0},
+    {name: "issue comment edit json first", args: ["--json", "issue",
+      "comment", "edit", "INFRA-1", "1", "--body-file", "-"], stdin: "x",
+     config: g, status: 0},
+    {name: "issue comment edit encoded id", args: ["issue", "comment",
+      "edit", "INFRA-1", "1/2", "--body-file", "-"], stdin: "x",
+     config: g, status: 1, stderr: "hprb: Comment not found (HTTP 404)\n"},
+    {name: "issue comment edit unknown comment", args: ["issue", "comment",
+      "edit", "INFRA-1", "9", "--body-file", "-"], stdin: "x",
+     config: g, status: 1, stderr: "hprb: Comment not found (HTTP 404)\n"},
+    {name: "issue comment edit unknown issue", args: ["issue", "comment",
+      "edit", "NOPE-9", "1", "--body-file", "-"], stdin: "x",
+     config: g, status: 1, stderr: "hprb: Issue not found (HTTP 404)\n"},
+    {name: "issue comment edit empty body", args: ["issue", "comment",
+      "edit", "INFRA-1", "1", "--body-file", "-"], stdin: " \n",
+     config: g, status: 1, stderr: "hprb: Body can't be blank\n"},
+    {name: "issue comment edit no file", args: ["issue", "comment", "edit",
+      "INFRA-1", "1"], config: g, status: 2,
+     stderr: "hprb: #{COMMENT_EDIT_USAGE}"},
+    {name: "issue comment edit no comment id", args: ["issue", "comment",
+      "edit", "INFRA-1", "--body-file", "-"], config: g, status: 2,
+     stderr: "hprb: #{COMMENT_EDIT_USAGE}"},
+    {name: "issue comment edit no identifier", args: ["issue", "comment",
+      "edit", "--body-file", "-"], config: g, status: 2,
+     stderr: "hprb: #{COMMENT_EDIT_USAGE}"},
+    {name: "issue comment edit extra argument", args: ["issue", "comment",
+      "edit", "INFRA-1", "1", "2", "--body-file", "-"], config: g,
+     status: 2, stderr: "hprb: unexpected argument: 2\n"},
+    {name: "issue comment edit missing file", args: ["issue", "comment",
+      "edit", "INFRA-1", "1", "--body-file", "no.md"], config: g, status: 1,
+     stderr: "hprb: cannot read no.md (Errno::ENOENT)\n"},
+    {name: "issue comment edit bad utf8", args: ["issue", "comment", "edit",
+      "INFRA-1", "1", "--body-file", "b.md"], files: {"b.md" => "\xff bad"},
+     config: g, status: 1, stderr: "hprb: body is not valid UTF-8\n"},
+    {name: "issue comment edit no config", args: ["issue", "comment", "edit",
+      "INFRA-1", "1", "--body-file", "-"], stdin: "x", status: 1},
+    {name: "issue comment edit bad shape", args: ["issue", "comment", "edit",
+      "INFRA-1", "1", "--body-file", "-"], stdin: "x",
+     config: saved.call(h, "bad-shape-token"), status: 1},
     {name: "issue comment list", args: ["issue", "comment", "list",
       "INFRA-1"], config: g, status: 0,
-     stdout: "2026-12-01T10:00:00.000Z\nFirst\nline two\n\n" \
-             "2026-12-02T10:00:00.000Z via agent\nÄpfel ✓\n"},
+     stdout: "#1 2026-12-01T10:00:00.000Z (edited)\nFirst\nline two\n\n" \
+             "#2 2026-12-02T10:00:00.000Z via agent\nÄpfel ✓\n"},
     {name: "issue comment list json", args: ["issue", "comment", "list",
       "INFRA-1", "--json"], config: g, status: 0},
     {name: "issue comment list empty", args: ["issue", "comment", "list",
@@ -982,12 +1032,12 @@ def cases(urls)
     {name: "issue comment no subcommand", args: ["issue", "comment"],
      status: 2,
      stderr: "hprb: usage: hprb issue comment <command> [options]\n" \
-             "commands: add, list\n"},
+             "commands: add, edit, list\n"},
     {name: "issue comment unknown subcommand", args: ["issue", "comment",
       "frob"], status: 2,
      stderr: "hprb: unknown issue comment command: frob\n" \
              "usage: hprb issue comment <command> [options]\n" \
-             "commands: add, list\n"},
+             "commands: add, edit, list\n"},
     {name: "issue link add blocks", args: ["issue", "link", "add", "INFRA-1",
       "blocks", "INFRA-2"], config: g, status: 0,
      stdout: "INFRA-1 blocks INFRA-2\n"},
