@@ -33,6 +33,10 @@ commands send that token on each request. It creates no Browser session.
 
 *Avoid*: "sign in" and "session" for this.
 
+**SSO provider** — the external service that signs a user in and
+returns them to the app with a signed token. The request host chooses
+which SSO provider the app uses.
+
 ## Authorization
 
 **Policy** — the authorization rules governing one model. One class per
