@@ -1,4 +1,5 @@
 <% content_for(:palette_issue, @issue.to_param) %>
+<%= render(Issues::LiveUpdatesComponent.new(user: current_user)) %>
 
 <% content_for(
   :status_menu_trigger_id,
@@ -33,6 +34,12 @@
   <div
     id="<%= Issues::PropertiesPanelComponent.container_id(@issue) %>"
     class="lg:col-start-4 lg:row-start-1"
+    data-controller="held-updates"
+    data-action="
+      turbo:before-stream-render@document->held-updates#hold
+      <%# toggle does not bubble, so listen in the capture phase %>
+      toggle->held-updates#release:capture
+    "
   >
     <%= render(Issues::PropertiesPanelComponent.new(issue: @issue)) %>
   </div>

@@ -780,10 +780,54 @@ RSpec.describe Api::IssuesController do
       expect(snapshot(issue)).to eql(before.merge("title" => "New"))
       expect(label_names(issue)).to eql(%w[Bug Chore])
       expect(snapshot(bystander)).to eql(bystander_before)
-      update = live_updates(user).sole
+      update = card_update(user)
       expect(update["target"])
         .to eql(Issues::BoardComponent.column_id(issue.project, "in_progress"))
       expect(update.card).to have_text("New")
+      expect(live_update_actions(user)).to eql(LiveUpdates::ALL_ACTIONS)
+      expect(header_update(user).card).to have_text("New")
+    end
+
+    it "sends the Issue page messages for every field" do
+      user = create(:user)
+      mom = create(:issue, user:, project_key: "INFRA", title: "Mom")
+      issue = create(:issue, :sibling_of, sibling: mom, title: "Before")
+      create(:issues_label, user:, name: "Bugz")
+
+      patch(
+        "/api/issues/#{issue.identifier}",
+        params: {
+          description: "**New** text", status: "done", parent: mom.identifier,
+          labels: ["Bugz"], pr_url: "https://github.com/a/b/pull/77"
+        },
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      panel = panel_update(user).card
+      expect(response).to have_http_status(:ok)
+      expect(description_update(user).card)
+        .to have_css("strong", text: "New")
+      expect(panel).to have_panel_status("Done")
+      expect(panel).to have_text("Mom")
+      expect(panel).to have_css("#issue_labels li", text: "Bugz")
+      expect(panel).to have_text("#77")
+    end
+
+    it "sends a panel without the parent when the API clears it" do
+      user = create(:user)
+      mom = create(:issue, user:, project_key: "INFRA", title: "Mom")
+      issue = create(:issue, :sibling_of, sibling: mom, parent: mom)
+
+      patch(
+        "/api/issues/#{issue.identifier}",
+        params: {parent: ""},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(panel_update(user).card).to have_no_text("Mom")
+      expect(panel_update(user).card).to have_button("Add parent")
     end
 
     it "sends a Live update for a status change with a token" do
@@ -797,7 +841,7 @@ RSpec.describe Api::IssuesController do
         as: :json
       )
 
-      update = live_updates(user).sole
+      update = card_update(user)
       expect(response).to have_http_status(:ok)
       expect(update["target"])
         .to eql(Issues::BoardComponent.column_id(issue.project, "done"))

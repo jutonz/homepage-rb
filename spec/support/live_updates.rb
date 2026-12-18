@@ -1,4 +1,6 @@
 module LiveUpdates
+  ALL_ACTIONS = %w[place_card replace replace update].freeze
+
   class Update
     attr_reader :raw, :card
 
@@ -15,6 +17,32 @@ module LiveUpdates
     ActionCable.server.pubsub.broadcasts(user.issues_stream_name).map do
       Update.new(it)
     end
+  end
+
+  def card_update(user)
+    live_updates(user).select { it["action"] == "place_card" }.sole
+  end
+
+  def page_updates(user)
+    live_updates(user).reject { it["action"] == "place_card" }
+  end
+
+  def header_update(user) = page_updates(user).first
+
+  def description_update(user) = page_updates(user).second
+
+  def panel_update(user) = page_updates(user).last
+
+  def live_update_actions(user)
+    live_updates(user).map { it["action"] }
+  end
+
+  def have_panel_status(text)
+    have_css("button[aria-label='Change status']", text:)
+  end
+
+  def have_panel_label(text)
+    have_css("#issue_labels li", text:)
   end
 
   def raise_on_broadcast

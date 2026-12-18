@@ -29,11 +29,16 @@ RSpec.describe Issues::PositionsController do
 
       expect(response).to have_http_status(:no_content)
       expect(order(project)).to eq([b, a, c])
-      update = live_updates(user).sole
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      update = card_update(user)
       expect(update["previous-card"])
         .to eq(Issues::IssueCardComponent.target_id(b))
       expect(update.card)
         .to have_css("##{Issues::IssueCardComponent.target_id(a)}")
+      expect(panel_update(user)["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(a))
+      expect(panel_update(user).card)
+        .to have_panel_status("Backlog")
     end
 
     it "keeps the saved order and answers 204 when the broadcast raises" do
@@ -134,10 +139,15 @@ RSpec.describe Issues::PositionsController do
       expect(a.status).to eq("backlog")
       expect(c.status).to eq("backlog")
       expect(order(project)).to eq([a, b, c])
-      update = live_updates(user).sole
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      update = card_update(user)
       expect(update["target"])
         .to eq(Issues::BoardComponent.column_id(project, "done"))
       expect(update["previous-card"]).to be_nil
+      expect(panel_update(user)["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(b))
+      expect(panel_update(user).card)
+        .to have_panel_status("Done")
     end
 
     it "answers 422 for an unknown status and changes nothing" do

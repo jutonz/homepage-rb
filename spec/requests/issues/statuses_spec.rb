@@ -18,10 +18,14 @@ RSpec.describe Issues::StatusesController do
       expect(entry.issue_id).to eq(issue.id)
       expect([entry.kind, entry.from_value, entry.to_value])
         .to eq(["status_changed", "Backlog", "In Progress"])
-      update = live_updates(issue.user).sole
-      expect(update["action"]).to eq("place_card")
+      expect(live_update_actions(issue.user)).to eq(LiveUpdates::ALL_ACTIONS)
+      update = card_update(issue.user)
       expect(update["target"])
         .to eq(Issues::BoardComponent.column_id(issue.project, "in_progress"))
+      expect(panel_update(issue.user)["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(issue))
+      expect(panel_update(issue.user).card)
+        .to have_panel_status("In Progress")
     end
 
     it "keeps the saved status and redirects when the broadcast raises" do

@@ -45,4 +45,28 @@ RSpec.describe Issues::LiveUpdatesChannel do
 
     expect(subscription).to be_rejected
   end
+
+  it "transmits a message on the calling thread, before it returns" do
+    user = create(:user)
+    stub_connection(current_user: user)
+    signed = Turbo::StreamsChannel.signed_stream_name(user.issues_stream_name)
+    subscribe(signed_stream_name: signed)
+    pooled = []
+    pool = Object.new
+    pool.define_singleton_method(:async_invoke) { |*args, **| pooled << args }
+    subscription.connection.define_singleton_method(:worker_pool) { pool }
+    caller_thread = Thread.current
+    calls = []
+    callback = ->(message) {
+      calls << [message, Thread.current.equal?(caller_thread)]
+    }
+
+    handler = subscription.send(
+      :worker_pool_stream_handler, user.issues_stream_name, callback
+    )
+    handler.call("payload")
+
+    expect(calls).to eq([["payload", true]])
+    expect(pooled).to be_empty
+  end
 end

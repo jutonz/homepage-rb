@@ -15,6 +15,7 @@ module Issues
       end
 
       if saved
+        Issues::Broadcaster.issue_changed(issue)
         respond_to do |format|
           format.turbo_stream do
             render(turbo_stream: stream_for(issue))
