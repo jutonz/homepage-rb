@@ -166,7 +166,7 @@ module Harness
   BLACK_HOLE = "192.0.2.1"
 
   def self.black_hole?
-    Socket.tcp(BLACK_HOLE, 81, connect_timeout: 0.5) { false }
+    Socket.tcp(BLACK_HOLE, 81, connect_timeout: 0.1) { false }
   rescue Errno::ETIMEDOUT
     true
   rescue SystemCallError, SocketError
