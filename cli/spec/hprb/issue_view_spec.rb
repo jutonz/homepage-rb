@@ -9,8 +9,16 @@ RSpec.describe Hprb::IssueView do
     {
       "identifier" => "A-1", "title" => "t", "status" => "backlog",
       "project_key" => "A", "pr_url" => nil, "description" => "",
-      "parent" => nil, "labels" => []
+      "parent" => nil, "labels" => [], "url" => url
     }.merge(overrides)
+  end
+
+  def url
+    "https://x.test/issues/1"
+  end
+
+  def url_line
+    "URL: #{url}"
   end
 
   def build(entry)
@@ -30,7 +38,8 @@ RSpec.describe Hprb::IssueView do
     expect(view.to_json).to eq(
       "{\"issue\":{\"identifier\":\"A-1\",\"title\":\"t\"," \
         "\"status\":\"backlog\",\"project_key\":\"A\",\"pr_url\":\"u\"," \
-        "\"description\":\"\",\"parent\":null,\"labels\":[]}}"
+        "\"description\":\"\",\"parent\":null,\"labels\":[]," \
+        "\"url\":\"#{url}\"}}"
     )
   end
 
@@ -38,7 +47,8 @@ RSpec.describe Hprb::IssueView do
     view = build(issue("parent" => "A-9", "labels" => ["x", "y, z"]))
 
     expect(view.to_json).to end_with(
-      "\"description\":\"\",\"parent\":\"A-9\",\"labels\":[\"x\",\"y, z\"]}}"
+      "\"description\":\"\",\"parent\":\"A-9\"," \
+        "\"labels\":[\"x\",\"y, z\"],\"url\":\"#{url}\"}}"
     )
     expect(view.labels).to eq(["x", "y, z"])
   end
@@ -64,15 +74,24 @@ RSpec.describe Hprb::IssueView do
   it "prints each line of the Markdown description" do
     view = build(issue("pr_url" => "u", "description" => "# a\n\n- b"))
 
-    expect(view.lines).to eq(
-      ["A-1  t", "Status: backlog", "PR: u", "", "# a", "", "- b"]
-    )
+    expect(view.lines).to eq([
+      "A-1  t", url_line, "Status: backlog", "PR: u", "", "# a", "", "- b"
+    ])
   end
 
   it "leaves out the PR line and the blank line when they are empty" do
     view = build(issue)
 
-    expect(view.lines).to eq(["A-1  t", "Status: backlog"])
+    expect(view.lines).to eq(["A-1  t", url_line, "Status: backlog"])
+  end
+
+  it "prints the URL as the server sent it" do
+    view = build(issue("url" => "HTTPS://Example.com/issues/1"))
+
+    expect(view.lines[1]).to eq("URL: HTTPS://Example.com/issues/1")
+    expect(view.to_json).to end_with(
+      "\"url\":\"HTTPS://Example.com/issues/1\"}}"
+    )
   end
 
   it "rejects each bad shape with the unexpected-response error" do
@@ -86,7 +105,8 @@ RSpec.describe Hprb::IssueView do
       {"issue" => issue("labels" => nil)},
       {"issue" => issue("labels" => "x")},
       {"issue" => issue("labels" => ["x", 1])},
-      {"issue" => issue("labels" => [nil])}
+      {"issue" => issue("labels" => [nil])},
+      {"issue" => issue.except("url")}, {"issue" => issue("url" => nil)}
     ]
     bad += %w[identifier title status project_key description]
       .flat_map do |key|
@@ -105,7 +125,7 @@ RSpec.describe Hprb::IssueView do
     )
   end
 
-  it "puts the links after the six keys in the JSON of a shown issue" do
+  it "puts the links after the url in the JSON of a shown issue" do
     links = [Harness.link("related", "B-2"), Harness.link("blocks", "C-3")]
     links[0]["id"] = 7
     links[1]["issue"]["id"] = 8
@@ -115,7 +135,8 @@ RSpec.describe Hprb::IssueView do
     expect(view.to_json).to eq(
       "{\"issue\":{\"identifier\":\"A-1\",\"title\":\"t\"," \
         "\"status\":\"backlog\",\"project_key\":\"A\",\"pr_url\":null," \
-        "\"description\":\"\",\"parent\":null,\"labels\":[],\"links\":[" \
+        "\"description\":\"\",\"parent\":null,\"labels\":[]," \
+        "\"url\":\"#{url}\",\"links\":[" \
         "{\"type\":\"related\",\"issue\":{\"identifier\":\"B-2\"," \
         "\"title\":\"t\",\"status\":\"backlog\"}}," \
         "{\"type\":\"blocks\",\"issue\":{\"identifier\":\"C-3\"," \
@@ -126,8 +147,10 @@ RSpec.describe Hprb::IssueView do
   it "gives an empty links array in the JSON for an issue without links" do
     view = build_shown([])
 
-    expect(view.to_json).to end_with("\"labels\":[],\"links\":[]}}")
-    expect(view.lines).to eq(["A-1  t", "Status: backlog"])
+    expect(view.to_json).to end_with(
+      "\"labels\":[],\"url\":\"#{url}\",\"links\":[]}}"
+    )
+    expect(view.lines).to eq(["A-1  t", url_line, "Status: backlog"])
   end
 
   it "leaves links out of the JSON of a created or updated issue" do
@@ -137,9 +160,13 @@ RSpec.describe Hprb::IssueView do
 
     view = build(entry)
 
-    expect(view.to_json).to end_with("\"parent\":null,\"labels\":[]}}")
+    expect(view.to_json).to end_with(
+      "\"labels\":[],\"url\":\"#{url}\"}}"
+    )
     expect(view.to_json).to include("\"pr_url\":\"u\"")
-    expect(view.lines).to eq(["A-1  t", "Status: backlog", "PR: u"])
+    expect(view.lines).to eq(
+      ["A-1  t", url_line, "Status: backlog", "PR: u"]
+    )
   end
 
   it "ignores bad links of a created or updated issue" do
@@ -148,7 +175,9 @@ RSpec.describe Hprb::IssueView do
     views = bad.map { |links| build(issue.merge("links" => links)) }
 
     expect(views.map(&:to_json).uniq).to eq([build(issue).to_json])
-    expect(views.map(&:lines).uniq).to eq([["A-1  t", "Status: backlog"]])
+    expect(views.map(&:lines).uniq).to eq(
+      [["A-1  t", url_line, "Status: backlog"]]
+    )
   end
 
   it "prints the links between the PR line and the description" do
@@ -157,7 +186,7 @@ RSpec.describe Hprb::IssueView do
     view = build_shown(links, "pr_url" => "u", "description" => "# a\n- b")
 
     expect(view.lines).to eq([
-      "A-1  t", "Status: backlog", "PR: u", "",
+      "A-1  t", url_line, "Status: backlog", "PR: u", "",
       "Blocks:", "  B-2  done  Two", "", "# a", "- b"
     ])
   end
@@ -166,7 +195,8 @@ RSpec.describe Hprb::IssueView do
     view = build_shown([Harness.link("related", "B-2", title: "Two")])
 
     expect(view.lines).to eq([
-      "A-1  t", "Status: backlog", "", "Related:", "  B-2  backlog  Two"
+      "A-1  t", url_line, "Status: backlog", "", "Related:",
+      "  B-2  backlog  Two"
     ])
   end
 
@@ -177,8 +207,8 @@ RSpec.describe Hprb::IssueView do
     )
 
     expect(view.lines).to eq([
-      "A-1  t", "Status: backlog", "", "Related:", "  B-2  backlog  Two",
-      "", "# a"
+      "A-1  t", url_line, "Status: backlog", "", "Related:",
+      "  B-2  backlog  Two", "", "# a"
     ])
   end
 
@@ -190,8 +220,8 @@ RSpec.describe Hprb::IssueView do
     )
 
     expect(view.lines).to eq([
-      "A-1  t", "Status: backlog", "PR: u", "Parent: A-9", "Labels: x, y",
-      "", "Blocks:", "  B-2  done  Two", "", "d"
+      "A-1  t", url_line, "Status: backlog", "PR: u", "Parent: A-9",
+      "Labels: x, y", "", "Blocks:", "  B-2  done  Two", "", "d"
     ])
   end
 
@@ -200,8 +230,8 @@ RSpec.describe Hprb::IssueView do
     labels = build(issue("labels" => ["x"]))
 
     expect([parent.lines, labels.lines]).to eq([
-      ["A-1  t", "Status: backlog", "Parent: A-9"],
-      ["A-1  t", "Status: backlog", "Labels: x"]
+      ["A-1  t", url_line, "Status: backlog", "Parent: A-9"],
+      ["A-1  t", url_line, "Status: backlog", "Labels: x"]
     ])
   end
 
@@ -212,9 +242,30 @@ RSpec.describe Hprb::IssueView do
     neither = build(issue)
 
     expect([both, parent, labels, neither].map(&:summary_lines)).to eq([
-      ["A-1", "Parent: A-9", "Labels: x, y"], ["A-1", "Parent: A-9"],
-      ["A-1", "Labels: x"], ["A-1"]
+      ["A-1", url_line, "Parent: A-9", "Labels: x, y"],
+      ["A-1", url_line, "Parent: A-9"], ["A-1", url_line, "Labels: x"],
+      ["A-1", url_line]
     ])
+  end
+
+  it "accepts an absolute HTTP or HTTPS URL with a host" do
+    urls = [
+      "https://app.example.test/issues/1", "http://example.test/issues/1",
+      "http://localhost:3000/issues/1", "http://127.0.0.1/issues/1",
+      "HTTPS://Example.com/issues/1"
+    ]
+
+    verdicts = urls.map { |value| described_class.valid_url?(value) }
+
+    expect(verdicts).to eq([true] * urls.size)
+  end
+
+  it "gives false, not nil or an error, for a value it rejects" do
+    bad = [nil, 12, 1.5, true, [], {}, "not a url", "ftp://x.test/1", "http://"]
+
+    verdicts = bad.map { |value| described_class.valid_url?(value) }
+
+    expect(verdicts).to eq([false] * bad.size)
   end
 
   it "rejects a shown issue with a bad issue or bad links" do
@@ -223,6 +274,8 @@ RSpec.describe Hprb::IssueView do
       {"issue" => issue.merge("links" => {})},
       {"issue" => issue.merge("links" => [1])},
       {"issue" => issue("title" => 1).merge("links" => [])},
+      {"issue" => issue.except("url").merge("links" => [])},
+      {"issue" => issue("url" => "/issues/1").merge("links" => [])},
       {"issue" => issue.except("title").merge("links" => [])}
     ]
 

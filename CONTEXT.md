@@ -317,6 +317,13 @@ order.
 *Avoid*: "relation", which names a link between Linear issues;
 "dependency".
 
+**Issue URL** — the absolute address of an Issue's web page, such as
+`https://app.jutonz.com/issues/42`. The server that answers names the
+host, so each environment gives its own address.
+
+*Avoid*: "Issue link", which connects two Issues; "PR URL", which
+addresses a pull request; "issue path".
+
 **Link type** — the kind of an Issue link: Blocks, Related or Duplicate.
 
 **Blocks** — the Link type with a direction: one Issue must finish before

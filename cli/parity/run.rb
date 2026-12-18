@@ -30,6 +30,9 @@ COMMENT_EDIT_USAGE = "usage: hprb issue comment edit IDENTIFIER " \
   "COMMENT_ID --body-file PATH\n"
 COMMENT_ADD_USAGE =
   "usage: hprb issue comment add IDENTIFIER --body-file PATH\n"
+CREATED_URL_LINE = "URL: #{Parity::StubServer::CREATED_URL}\n"
+UPDATED_URL_LINE = "URL: #{Parity::StubServer::ISSUE["url"]}\n"
+BARE_URL_LINE = "URL: #{Parity::StubServer::BARE_ISSUE["url"]}\n"
 LINK_ADD_USAGE = "usage: hprb issue link add IDENTIFIER " \
   "blocks|blocked_by|related|duplicate_of|duplicated_by OTHER\n"
 
@@ -206,7 +209,7 @@ def cases(urls)
   xdg = {XDG_CONFIG => 0o600}
   cannot_read = "hprb: cannot read %HOME%/#{CONFIG} (Errno::EACCES)\n"
   no_home = "hprb: HOME is not set\n"
-  [
+  ([
     {name: "version", args: ["--version"], status: 0},
     {name: "version json", args: ["--json", "--version"], status: 0},
     {name: "version wins", args: ["--version", "login"], status: 0},
@@ -524,7 +527,8 @@ def cases(urls)
      stderr: "hprb: invalid option: --nope\n"},
     {name: "issue view", args: ["issue", "view", "INFRA-1"],
      config: saved.call(h, "good-token"), status: 0,
-     stdout: "INFRA-1  Fix Äpfel ✓\nStatus: in_progress\n" \
+     stdout: "INFRA-1  Fix Äpfel ✓\n#{UPDATED_URL_LINE}" \
+             "Status: in_progress\n" \
              "PR: https://github.com/o/r/pull/1\n" \
              "Parent: INFRA-9\nLabels: A, B, C\n\n" \
              "Blocks:\n  INFRA-13  backlog      Deploy Äpfel ✓\n" \
@@ -698,11 +702,13 @@ def cases(urls)
      config: saved.call(h, "good-token"), status: 0},
     {name: "issue update identifier only title", args: ["issue", "update",
       "INFRA-2", "--title", "T"],
-     config: saved.call(h, "good-token"), status: 0, stdout: "INFRA-2\n"},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "INFRA-2\n#{BARE_URL_LINE}"},
     {name: "issue update shows parent and labels", args: ["issue", "update",
       "INFRA-1", "--title", "T"],
      config: saved.call(h, "good-token"), status: 0,
-     stdout: "INFRA-1\nParent: INFRA-9\nLabels: A, B, C\n"},
+     stdout: "INFRA-1\n#{UPDATED_URL_LINE}Parent: INFRA-9\n" \
+             "Labels: A, B, C\n"},
     {name: "issue update json first", args: ["--json", "issue", "update",
       "INFRA-1", "--status", "done"],
      config: saved.call(h, "good-token"), status: 0},
@@ -762,7 +768,8 @@ def cases(urls)
      config: saved.call(h, "good-token"), status: 0},
     {name: "issue create second project", args: ["issue", "create",
       "--project", "HP", "--title", "T"],
-     config: saved.call(h, "good-token"), status: 0, stdout: "HP-42\n"},
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "HP-42\n#{CREATED_URL_LINE}"},
     {name: "issue create json", args: ["--json", "issue", "create",
       "--project", "INFRA", "--title", "T", "--status", "in_progress"],
      config: saved.call(h, "good-token"), status: 0},
@@ -856,7 +863,8 @@ def cases(urls)
      config: g, status: 1},
     {name: "issue create labels", args: ["issue", "create", "--project",
       "INFRA", "--title", "T", "--label", "A", "--label", "B, C"],
-     config: g, status: 0, stdout: "INFRA-42\nLabels: A, B, C\n"},
+     config: g, status: 0,
+     stdout: "INFRA-42\n#{CREATED_URL_LINE}Labels: A, B, C\n"},
     {name: "issue create parent json", args: ["issue", "create", "--project",
       "INFRA", "--title", "T", "--parent", "INFRA-9", "--json"],
      config: g, status: 0},
@@ -864,7 +872,7 @@ def cases(urls)
       "--project", "INFRA", "--title", "T", "--label", "A", "--parent",
       "INFRA-9"],
      config: g, status: 0,
-     stdout: "INFRA-42\nParent: INFRA-9\nLabels: A\n"},
+     stdout: "INFRA-42\n#{CREATED_URL_LINE}Parent: INFRA-9\nLabels: A\n"},
     {name: "issue create unknown label", args: ["issue", "create",
       "--project", "INFRA", "--title", "T", "--label", "UNKNOWN"],
      config: g, status: 1, stderr: "hprb: Unknown Label: UNKNOWN\n"},
@@ -875,7 +883,8 @@ def cases(urls)
       "--add-label", "D", "--json"], config: g, status: 0},
     {name: "issue update add label human", args: ["issue", "update",
       "INFRA-1", "--add-label", "D"], config: g, status: 0,
-     stdout: "INFRA-1\nParent: INFRA-9\nLabels: A, B, C, D\n"},
+     stdout: "INFRA-1\n#{UPDATED_URL_LINE}Parent: INFRA-9\n" \
+             "Labels: A, B, C, D\n"},
     {name: "issue update add label other case", args: ["issue", "update",
       "INFRA-1", "--add-label", "a", "--json"], config: g, status: 0},
     {name: "issue update remove label", args: ["issue", "update", "INFRA-1",
@@ -886,7 +895,8 @@ def cases(urls)
       "INFRA-1", "--remove-label", "Z", "--json"], config: g, status: 0},
     {name: "issue update remove every label", args: ["issue", "update",
       "INFRA-1", "--remove-label", "A", "--remove-label", "B, C"],
-     config: g, status: 0, stdout: "INFRA-1\nParent: INFRA-9\n"},
+     config: g, status: 0,
+     stdout: "INFRA-1\n#{UPDATED_URL_LINE}Parent: INFRA-9\n"},
     {name: "issue update add and remove", args: ["issue", "update",
       "INFRA-1", "--title", "T", "--add-label", "D", "--remove-label", "A",
       "--json"], config: g, status: 0},
@@ -906,7 +916,7 @@ def cases(urls)
       "--parent", "INFRA-9", "--json"], config: g, status: 0},
     {name: "issue update clear parent", args: ["issue", "update", "INFRA-1",
       "--parent", ""], config: g, status: 0,
-     stdout: "INFRA-1\nLabels: A, B, C\n"},
+     stdout: "INFRA-1\n#{UPDATED_URL_LINE}Labels: A, B, C\n"},
     {name: "issue update unknown parent", args: ["issue", "update",
       "INFRA-1", "--parent", "NOPE-1"], config: g, status: 1,
      stderr: "hprb: Parent not found\n"},
@@ -1165,7 +1175,28 @@ def cases(urls)
              "commands: list\n"},
     {name: "project unknown subcommand", args: ["project", "frob"],
      status: 2, stderr: "hprb: unknown project command: frob\n"}
-  ].reject { |kase| Process.euid.zero? && kase[:config_mode] == 0o000 }
+  ] + bad_url_cases(g)).reject do |kase|
+    Process.euid.zero? && kase[:config_mode] == 0o000
+  end
+end
+
+def bad_url_cases(config)
+  kinds = Parity::StubServer::BAD_URLS.keys
+  kinds.flat_map do |kind|
+    [
+      {name: "issue view bad url #{kind}",
+       args: ["issue", "view", "URL-#{kind}-1"]},
+      {name: "issue list bad url #{kind}",
+       args: ["issue", "list", "--json", "--project", "URL-#{kind}"]},
+      {name: "issue create bad url #{kind}",
+       args: ["issue", "create", "--project", "URL-#{kind}", "--title", "T"]},
+      {name: "issue update bad url #{kind}",
+       args: ["issue", "update", "URL-#{kind}-1", "--title", "T"]}
+    ].map { |kase| kase.merge(config:, status: 1, stdout: "") }
+  end + [
+    {name: "issue update add label bad url", config:, status: 1,
+     args: ["issue", "update", "URL-missing-1", "--add-label", "A"]}
+  ]
 end
 
 def pty_cases(urls)

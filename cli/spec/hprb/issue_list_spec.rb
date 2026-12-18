@@ -3,7 +3,7 @@ require_relative "../support/harness"
 RSpec.describe Hprb::IssueList do
   def issue(overrides = {})
     Parity::StubServer::BARE_ISSUE
-      .slice(*Hprb::IssueView::TEXT_KEYS).merge(overrides)
+      .slice(*Hprb::IssueView::TEXT_KEYS, "url").merge(overrides)
   end
 
   def build(entries)
@@ -46,7 +46,7 @@ RSpec.describe Hprb::IssueList do
     )
   end
 
-  it "ignores links, even bad ones, and prints the six keys" do
+  it "ignores links, even bad ones, and prints the seven keys" do
     good = issue("identifier" => "A-1")
     entries = [
       good.merge("links" => [Harness.link("blocks", "B-1")]),
@@ -61,12 +61,25 @@ RSpec.describe Hprb::IssueList do
     expect(list.lines.size).to eq(2)
   end
 
+  it "keeps each URL as sent, after the description" do
+    first = issue("identifier" => "A-1", "url" => "http://a.test:3000/issues/1")
+    second = issue("identifier" => "A-2", "url" => "HTTPS://B.test/issues/2")
+
+    list = build([first, second])
+
+    expect(list.to_json).to eq(JSON.generate({"issues" => [first, second]}))
+    expect(list.to_json).to include("\"description\":\"\",\"url\":")
+  end
+
   it "rejects each bad shape with the unexpected-response error" do
     bad = [
       {}, {"issues" => nil}, {"issues" => {}}, {"issues" => [1]},
       {"issues" => [nil]}, {"issues" => [issue, nil]},
       {"issues" => [issue("pr_url" => 5)]},
-      {"issues" => [issue.except("pr_url")]}
+      {"issues" => [issue.except("pr_url")]},
+      {"issues" => [issue.except("url")]},
+      {"issues" => [issue, issue("url" => nil)]},
+      {"issues" => [issue, issue("url" => "/issues/1")]}
     ]
     bad += %w[identifier title status project_key description]
       .flat_map do |key|

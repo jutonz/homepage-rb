@@ -6,6 +6,10 @@ RSpec.describe Hprb::CLI, "issue" do
      "HPRB_API_TOKEN" => token}
   end
 
+  def updated
+    Harness.updated
+  end
+
   def first_link_json
     "{\"type\":\"blocks\",\"issue\":{\"identifier\":\"INFRA-13\"," \
     "\"title\":\"Deploy Äpfel ✓\",\"status\":\"backlog\"}}"
@@ -33,6 +37,7 @@ RSpec.describe Hprb::CLI, "issue" do
     "\"pr_url\":\"https://github.com/o/r/pull/1\"," \
     "\"description\":\"One\\nTwo\\n\\n- Three\"," \
     "\"parent\":\"INFRA-9\",\"labels\":#{labels_json}," \
+    "\"url\":\"https://app.example.test/issues/101\"," \
     "\"links\":[#{links_json}]}}\n"
   end
 
@@ -45,7 +50,9 @@ RSpec.describe Hprb::CLI, "issue" do
       outcome = Harness.run(["issue", "view", "INFRA-1"], env: env_for(server))
 
       expect([outcome.to_a, server.requests]).to eq([
-        [0, "INFRA-1  Fix Äpfel ✓\nStatus: in_progress\n" \
+        [0, "INFRA-1  Fix Äpfel ✓\n" \
+          "URL: https://app.example.test/issues/101\n" \
+          "Status: in_progress\n" \
           "PR: https://github.com/o/r/pull/1\n" \
           "Parent: INFRA-9\nLabels: A, B, C\n\n" \
           "Blocks:\n" \
@@ -75,7 +82,8 @@ RSpec.describe Hprb::CLI, "issue" do
       outcome = Harness.run(["issue", "view", "INFRA-2"], env: env_for(server))
 
       expect([outcome.to_a, server.requests.size]).to eq(
-        [[0, "INFRA-2  Bare\nStatus: backlog\n", ""], 1]
+        [[0, "INFRA-2  Bare\nURL: http://localhost:3000/issues/102\n" \
+          "Status: backlog\n", ""], 1]
       )
     end
   end
@@ -216,7 +224,8 @@ RSpec.describe Hprb::CLI, "issue" do
       outcome = Harness.run(["issue", "view", "INFRA-3"], env: env_for(server))
 
       expect(outcome.stdout).to eq(
-        "INFRA-3  Bare\nStatus: backlog\n\nBlocks:\n" \
+        "INFRA-3  Bare\nURL: http://localhost:3000/issues/102\n" \
+          "Status: backlog\n\nBlocks:\n" \
           "  INFRA-13  backlog  Deploy Äpfel ✓\n"
       )
     end
@@ -274,7 +283,8 @@ RSpec.describe Hprb::CLI, "issue" do
       JSON.generate({"issue" => {
         "identifier" => "INFRA-42", "title" => "T", "status" => status,
         "project_key" => "INFRA", "pr_url" => nil, "description" => "",
-        "parent" => nil, "labels" => []
+        "parent" => nil, "labels" => [],
+        "url" => Parity::StubServer::CREATED_URL
       }})
     end
 
@@ -291,7 +301,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
         body = "{\"project\":\"INFRA\",\"title\":\"T\"}"
         expect([outcome.to_a, requests(server)]).to eq(
-          [[0, "INFRA-42\n", ""], [post_record(body)]]
+          [[0, Harness.created("INFRA"), ""], [post_record(body)]]
         )
       end
     end
@@ -302,7 +312,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
         outcome = Harness.run(argv, env: env_for(server))
 
-        expect(outcome.to_a).to eq([0, "HP-42\n", ""])
+        expect(outcome.to_a).to eq([0, Harness.created("HP"), ""])
       end
     end
 
@@ -366,7 +376,7 @@ RSpec.describe Hprb::CLI, "issue" do
             create_args("--description-file", path), env: env_for(server)
           )
 
-          expect(outcome.to_a).to eq([0, "INFRA-42\n", ""])
+          expect(outcome.to_a).to eq([0, Harness.created("INFRA"), ""])
           expect(sent_description(server)).to eq(text)
         end
       end
@@ -379,7 +389,7 @@ RSpec.describe Hprb::CLI, "issue" do
             create_args("--description-file", path), env: env_for(server)
           )
 
-          expect(outcome.to_a).to eq([0, "INFRA-42\n", ""])
+          expect(outcome.to_a).to eq([0, Harness.created("INFRA"), ""])
           expect(sent_description(server)).to eq("")
         end
       end
@@ -632,7 +642,7 @@ RSpec.describe Hprb::CLI, "issue" do
         )
 
         expect([outcome.to_a, bodies(server)]).to eq([
-          [0, "INFRA-42\n", ""],
+          [0, Harness.created("INFRA"), ""],
           [{"project" => "INFRA", "title" => "Fix Äpfel ✓"}]
         ])
       end
@@ -686,7 +696,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
         record = server.requests.first
         expect([outcome.to_a, server.requests.size]).to eq(
-          [[0, "INFRA-1\nParent: INFRA-9\nLabels: A, B, C\n", ""], 1]
+          [[0, "#{updated}Parent: INFRA-9\nLabels: A, B, C\n", ""], 1]
         )
         expect(record.except(:headers)).to eq({
           verb: "PATCH", path: "/api/issues/INFRA-1",
@@ -1036,7 +1046,7 @@ RSpec.describe Hprb::CLI, "issue" do
   describe "list" do
     def list_json
       issues = Parity::StubServer::LIST_ISSUES.map do |issue|
-        issue.slice(*Hprb::IssueView::TEXT_KEYS)
+        issue.slice(*Hprb::IssueView::TEXT_KEYS, "url")
       end
       "#{JSON.generate({"issues" => issues})}\n"
     end
@@ -1069,6 +1079,18 @@ RSpec.describe Hprb::CLI, "issue" do
 
         expect([outcome.to_a, server.requests.size]).to eq(
           [[0, "No issues.\n", ""], 1]
+        )
+      end
+    end
+
+    it "prints an empty issues array as JSON for an empty list" do
+      Harness.with_server do |server|
+        env = env_for(server, "empty-list-token")
+
+        outcome = Harness.run(["issue", "list", "--json"], env:)
+
+        expect([outcome.to_a, server.requests.size]).to eq(
+          [[0, "{\"issues\":[]}\n", ""], 1]
         )
       end
     end
@@ -1128,7 +1150,8 @@ RSpec.describe Hprb::CLI, "issue" do
             "\"title\":\"Fix Äpfel ✓\",\"status\":\"in_progress\"," \
             "\"project_key\":\"INFRA\"," \
             "\"pr_url\":\"https://github.com/o/r/pull/1\"," \
-            "\"description\":\"One\\nTwo\\n\\n- Three\"}]}\n", ""
+            "\"description\":\"One\\nTwo\\n\\n- Three\"," \
+            "\"url\":\"https://app.example.test/issues/101\"}]}\n", ""
         ])
       end
     end

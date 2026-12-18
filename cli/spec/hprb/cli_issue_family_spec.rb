@@ -1,6 +1,14 @@
 require_relative "../support/harness"
 
 RSpec.describe Hprb::CLI, "issue labels and parent" do
+  def created
+    Harness.created("INFRA")
+  end
+
+  def updated
+    Harness.updated
+  end
+
   def create_args(*extra)
     ["issue", "create", "--project", "INFRA", "--title", "T", *extra]
   end
@@ -30,7 +38,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         outcome = Harness.run(argv, env: Harness.env_for(server))
 
         expect([outcome.to_a, bodies(server)]).to eq([
-          [0, "INFRA-42\nLabels: A, B, C\n", ""],
+          [0, "#{created}Labels: A, B, C\n", ""],
           [{"project" => "INFRA", "title" => "T",
             "labels" => ["A", "B, C"]}]
         ])
@@ -44,7 +52,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         outcome = Harness.run(argv, env: Harness.env_for(server))
 
         expect([outcome.to_a, bodies(server)]).to eq([
-          [0, "INFRA-42\nParent: INFRA-9\n", ""],
+          [0, "#{created}Parent: INFRA-9\n", ""],
           [{"project" => "INFRA", "title" => "T", "parent" => "INFRA-9"}]
         ])
       end
@@ -57,7 +65,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         outcome = Harness.run(argv, env: Harness.env_for(server))
 
         expect(outcome.to_a).to eq(
-          [0, "INFRA-42\nParent: INFRA-9\nLabels: A\n", ""]
+          [0, "#{created}Parent: INFRA-9\nLabels: A\n", ""]
         )
       end
     end
@@ -72,7 +80,8 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
           0, "{\"issue\":{\"identifier\":\"INFRA-42\",\"title\":\"T\"," \
             "\"status\":\"backlog\",\"project_key\":\"INFRA\"," \
             "\"pr_url\":null,\"description\":\"\"," \
-            "\"parent\":\"INFRA-9\",\"labels\":[\"A\"]}}\n", ""
+            "\"parent\":\"INFRA-9\",\"labels\":[\"A\"]," \
+            "\"url\":\"#{Parity::StubServer::CREATED_URL}\"}}\n", ""
         ])
       end
     end
@@ -129,7 +138,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         )
 
         expect([outcome.to_a, sent(server)]).to eq([
-          [0, "INFRA-1\nParent: INFRA-9\nLabels: A, B, C, D\n", ""],
+          [0, "#{updated}Parent: INFRA-9\nLabels: A, B, C, D\n", ""],
           [["GET", "/api/issues/INFRA-1"], ["PATCH", "/api/issues/INFRA-1"]]
         ])
         expect(bodies(server).last).to eq({"labels" => ["A", "B, C", "D"]})
@@ -154,7 +163,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         )
 
         expect([outcome.to_a, bodies(server).last]).to eq([
-          [0, "INFRA-1\nParent: INFRA-9\nLabels: B, C\n", ""],
+          [0, "#{updated}Parent: INFRA-9\nLabels: B, C\n", ""],
           {"labels" => ["B, C"]}
         ])
       end
@@ -178,7 +187,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         outcome = Harness.run(argv, env: Harness.env_for(server))
 
         expect([outcome.to_a, bodies(server).last]).to eq([
-          [0, "INFRA-1\nParent: INFRA-9\n", ""], {"labels" => []}
+          [0, "#{updated}Parent: INFRA-9\n", ""], {"labels" => []}
         ])
       end
     end
@@ -268,7 +277,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         )
 
         expect([outcome.to_a, bodies(server), sent(server)]).to eq([
-          [0, "INFRA-1\nParent: INFRA-9\nLabels: A, B, C\n", ""],
+          [0, "#{updated}Parent: INFRA-9\nLabels: A, B, C\n", ""],
           [{"parent" => "INFRA-9"}], [["PATCH", "/api/issues/INFRA-1"]]
         ])
       end
@@ -281,7 +290,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         )
 
         expect([outcome.to_a, bodies(server)]).to eq([
-          [0, "INFRA-1\nLabels: A, B, C\n", ""], [{"parent" => ""}]
+          [0, "#{updated}Labels: A, B, C\n", ""], [{"parent" => ""}]
         ])
       end
     end
@@ -294,7 +303,8 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         )
 
         expect(outcome.stdout).to end_with(
-          "\"parent\":\"INFRA-9\",\"labels\":[\"A\",\"B, C\",\"D\"]}}\n"
+          "\"parent\":\"INFRA-9\",\"labels\":[\"A\",\"B, C\",\"D\"]," \
+          "\"url\":\"https://app.example.test/issues/101\"}}\n"
         )
       end
     end
@@ -306,7 +316,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
         outcome = Harness.run(argv, env: Harness.env_for(server))
 
         expect([outcome.to_a, server.requests.size]).to eq(
-          [[0, "INFRA-2\n", ""], 1]
+          [[0, Harness.updated(Parity::StubServer::BARE_ISSUE), ""], 1]
         )
       end
     end

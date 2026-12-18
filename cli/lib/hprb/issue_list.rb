@@ -8,6 +8,7 @@ module Hprb
         raise(unexpected) unless IssueView.valid_entry?(entry)
         issue = {}
         IssueView::TEXT_KEYS.each { |key| issue[key] = entry[key] }
+        issue["url"] = entry["url"]
         issue
       end
       new(issues)
