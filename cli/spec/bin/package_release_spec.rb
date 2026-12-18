@@ -39,50 +39,23 @@ RSpec.describe "cli/bin/package-release" do
     File.read(File.join(dir, "out", "hprb.rb"))
   end
 
-  it "writes the tarball, its checksum and the formula" do
+  it "writes the tarball of the binary, its checksum and the formula" do
     Dir.mktmpdir do |dir|
-      out, err, status = package(dir, "cli-v0.1.0")
-
+      out, err, status = package(dir, "cli-v1.2.3", version: "1.2.3")
       out_dir = File.join(dir, "out")
-      asset = "hprb-0.1.0-darwin-arm64.tar.gz"
-      listing, = Open3.capture2("tar", "-tzvf", File.join(out_dir, asset))
-      sha, = Open3.capture2("shasum", "-a", "256", File.join(out_dir, asset))
-      checksum = File.read(File.join(out_dir, "#{asset}.sha256"))
-      expect([out, err, status.exitstatus, Dir.children(out_dir).sort,
-        listing.lines.size, listing.split.first, listing.split.last,
-        checksum]).to eq([
-          "", "", 0, ["hprb-0.1.0-darwin-arm64.tar.gz",
-            "hprb-0.1.0-darwin-arm64.tar.gz.sha256", "hprb.rb"],
-          1, "-rwxr-xr-x", "hprb", "#{sha.split.first}  #{asset}\n"
-        ])
-    end
-  end
-
-  it "packs the binary that it was given" do
-    Dir.mktmpdir do |dir|
-      package(dir, "cli-v0.1.0")
-
+      asset = "hprb-1.2.3-darwin-arm64.tar.gz"
+      tarball = File.join(out_dir, asset)
       extract = File.join(dir, "extract")
       FileUtils.mkdir_p(extract)
-      tarball = File.join(dir, "out", "hprb-0.1.0-darwin-arm64.tar.gz")
       system("tar", "-xzf", tarball, "-C", extract, exception: true)
-      expect(File.read(File.join(extract, "hprb"))).to eq(
-        File.read(File.join(dir, "hprb"))
-      )
-    end
-  end
+      listing, = Open3.capture2("tar", "-tzvf", tarball)
 
-  it "writes a formula for the release download" do
-    Dir.mktmpdir do |dir|
-      package(dir, "cli-v1.2.3", version: "1.2.3")
-
-      sha = File.read(File.join(dir, "out",
-        "hprb-1.2.3-darwin-arm64.tar.gz.sha256")).split.first
+      sha = Open3.capture2("shasum", "-a", "256", tarball).first.split.first
       url = "https://github.com/jutonz/homepage-rb/releases/download/" \
-        "cli-v1.2.3/hprb-1.2.3-darwin-arm64.tar.gz"
+        "cli-v1.2.3/#{asset}"
       version_check = "assert_equal \"hprb \#{version}\\n\", " \
         "shell_output(\"\#{bin}/hprb --version\")"
-      expect(read_formula(dir)).to eq(<<~RUBY)
+      formula = <<~RUBY
         class Hprb < Formula
           desc "Command-line client for the homepage-rb API"
           homepage "https://github.com/jutonz/homepage-rb/tree/main/cli"
@@ -104,6 +77,15 @@ RSpec.describe "cli/bin/package-release" do
           end
         end
       RUBY
+
+      expect([out, err, status.exitstatus, Dir.children(out_dir).sort,
+        listing.lines.size, listing.split.first, listing.split.last,
+        File.read("#{tarball}.sha256"), File.read(File.join(extract, "hprb")),
+        read_formula(dir)]).to eq([
+          "", "", 0, [asset, "#{asset}.sha256", "hprb.rb"],
+          1, "-rwxr-xr-x", "hprb", "#{sha}  #{asset}\n",
+          File.read(File.join(dir, "hprb")), formula
+        ])
     end
   end
 
