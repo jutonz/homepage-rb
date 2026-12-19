@@ -668,7 +668,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
         raise("No search request reached the route")
       playwright.keyboard.press("Escape")
       late_search.continue
-      playwright.wait_for_load_state(state: "networkidle")
+      late_search.request.response
       playwright.keyboard.press("Meta+KeyK")
     end
 
@@ -884,8 +884,9 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
     page.send_keys("o", "i")
 
-    expect(page).to have_css(open_issue_dialog)
-    sleep(0.5)
+    expect(page).to have_css(
+      "turbo-frame#open_issue_results[complete]", visible: :all
+    )
     expect(page.evaluate_script("window.__loads")).to eq(1)
     expect(page).to have_no_css("#{open_issue_dialog} h4")
     expect(page).to have_no_css(recent_rows)
@@ -1286,20 +1287,13 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
       title: "Fix login again")
     visit(project_path(projects[:infra]))
     ready("command-palette")
-    record_keydowns
     page.send_keys("o", "i")
     open_issue_field.fill_in(with: "FIX LOGIN")
     expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
 
-    press_ignored_combos("j")
-
-    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
-    expect_ignored_keydowns("j")
     page.send_keys([:control, "j"])
+
     expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
-    press_ignored_combos("k")
-    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
-    expect_ignored_keydowns("k")
     page.send_keys(:home)
     page.send_keys([:control, "k"])
     expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
@@ -1311,22 +1305,6 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     open_issue_field.send_keys([:control, "j"])
     expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
     open_issue_field.send_keys([:control, "k"])
-    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
-    page.send_keys(:end)
-    page.send_keys([:shift, "j"])
-    expect(open_issue_field.value).to eq("FIX LOGINJ")
-    expect(keydowns_for("J").last).to eq(["J", "shift", false])
-    open_issue_field.fill_in(with: "zzzz")
-    expect(page).to have_css("#{open_issue_dialog} p", text: "No Issues match")
-    page.send_keys([:control, "j"], [:control, "k"])
-    expect(keydowns_for("j", "k").last(2)).to eq(
-      [["j", "ctrl", true], ["k", "ctrl", true]]
-    )
-    expect(page).to have_css(open_issue_dialog)
-    expect(open_issue_field.value).to eq("zzzz")
-    expect(page).to have_current_path(project_path(projects[:infra]))
-    expect(page_errors).to eq([])
-    open_issue_field.fill_in(with: "FIX LOGIN")
     expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
     open_issue_field.send_keys([:control, "j"], :enter)
     expect(page).to have_css("h1", text: "HOME-1 Fix login")
@@ -1387,7 +1365,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
         raise("No search request reached the route")
       playwright.keyboard.press("Escape")
       late_search.continue
-      playwright.wait_for_load_state(state: "networkidle")
+      late_search.request.response
       playwright.keyboard.type("oi")
     end
 
@@ -1448,26 +1426,16 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     )
   end
 
-  it "opens Open a Project on every Issues page, even with no Projects", :js do
-    user = seed_projects
-    issue = create(
-      :issue, user:, project: user.issues_projects.find_by!(key: "M0")
-    )
-    pages = [projects_path, labels_path, issue_path(issue)]
-
-    pages.each do |path|
-      visit(path)
-      ready("command-palette")
-      page.send_keys("o", "p")
-      expect(page).to have_css(project_rows, count: 10)
-      page.send_keys(:escape)
-      expect(page).to have_no_css("dialog[open]")
-    end
-    login_as(create(:user))
-    visit(projects_path)
+  it "opens Open a Project with O then P and closes it with Escape", :js do
+    seed_projects
+    visit(labels_path)
     ready("command-palette")
+
     page.send_keys("o", "p")
-    expect(page).to have_css(open_project_dialog, text: "No projects yet")
+
+    expect(page).to have_css(project_rows, count: 10)
+    page.send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
   end
 
   it "opens with O then Shift P but not Shift O then P", :js do

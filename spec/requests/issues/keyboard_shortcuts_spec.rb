@@ -59,7 +59,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     expect(after_link).to eq(expected)
   end
 
-  it "renders on every Issues page" do
+  it "renders on every Issues page with its Open a Project dialog" do
     user = create(:user)
     issue = create(:issue, user:)
     project = issue.project
@@ -73,12 +73,18 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
       edit_label_path(label)
     ]
 
+    open_project = "dialog[data-keyboard-shortcuts-target=openProject]" \
+      "[data-controller=command-palette]"
+
     counts = paths.map do |path|
       get(path)
-      page.all("[data-controller='keyboard-shortcuts']", visible: :all).size
+      [
+        page.all("[data-controller='keyboard-shortcuts']", visible: :all),
+        page.all(open_project, visible: :all)
+      ].map(&:size)
     end
 
-    expect(counts).to eq([1] * paths.size)
+    expect(counts).to eq([[1, 1]] * paths.size)
   end
 
   it "offers the parent action on the Issue page only" do
