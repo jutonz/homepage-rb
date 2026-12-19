@@ -9,25 +9,43 @@ RSpec.describe "cli/bin/release-due" do
     File.expand_path("../../bin/release-due", __dir__)
   end
 
-  def shim(dir, name, body)
+  def self.shim(dir, name, body)
     path = File.join(dir, name)
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, "#!/bin/sh\n#{body}\n")
     File.chmod(0o755, path)
-    path
   end
 
-  def check(dir, version: "0.4.0", git: "exit 2", binary_body: nil,
-    args: nil)
-    shim(dir, "shims/git", "echo \"$*\" > #{dir}/git-args\n#{git}")
-    binary = shim(dir, "hprb", binary_body || <<~SH)
+  def self.shims
+    @shims ||= Dir.mktmpdir.tap do |dir|
+      shim(dir, "shims/git", "echo \"$*\" > \"$GIT_ARGS\"\neval \"$GIT_BODY\"")
+      shim(dir, "hprb", "eval \"$HPRB_BODY\"")
+      at_exit { FileUtils.remove_entry(dir) }
+    end
+  end
+
+  def binary_path
+    File.join(self.class.shims, "hprb")
+  end
+
+  def default_body(version)
+    <<~SH
       case "$*" in
         "--json --version") echo '{"version":"#{version}"}' ;;
         *) exit 3 ;;
       esac
     SH
-    env = {"PATH" => unbundled_path(File.join(dir, "shims"))}
-    capture_unbundled(env, script, *(args || [binary, "origin"]))
+  end
+
+  def check(dir, version: "0.4.0", git: "exit 2", binary_body: nil,
+    args: nil)
+    env = {
+      "PATH" => unbundled_path(File.join(self.class.shims, "shims")),
+      "GIT_ARGS" => File.join(dir, "git-args"),
+      "GIT_BODY" => git,
+      "HPRB_BODY" => binary_body || default_body(version)
+    }
+    capture_unbundled(env, script, *(args || [binary_path, "origin"]))
   end
 
   it "reports a release as due when the remote has no release tag" do
@@ -133,8 +151,7 @@ RSpec.describe "cli/bin/release-due" do
         out, err, status = check(dir, binary_body: body)
 
         expect([out, err, status.exitstatus]).to eq([
-          "", "release-due: cannot read the version of " \
-            "#{File.join(dir, "hprb")}\n", 1
+          "", "release-due: cannot read the version of #{binary_path}\n", 1
         ])
       end
     end
@@ -142,13 +159,11 @@ RSpec.describe "cli/bin/release-due" do
 
   [[], ["hprb"], ["hprb", "origin", "extra"]].each do |args|
     it "rejects the arguments #{args.inspect}" do
-      Dir.mktmpdir do |dir|
-        out, err, status = check(dir, args:)
+      out, err, status = capture_unbundled({}, script, *args)
 
-        expect([out, err, status.exitstatus]).to eq([
-          "", "release-due: usage: release-due BINARY REMOTE\n", 1
-        ])
-      end
+      expect([out, err, status.exitstatus]).to eq([
+        "", "release-due: usage: release-due BINARY REMOTE\n", 1
+      ])
     end
   end
 end
