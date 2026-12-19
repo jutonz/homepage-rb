@@ -1,6 +1,10 @@
 import { Turbo } from "@hotwired/turbo-rails"
 import { refreshPage } from "util/page_refresh"
 
+function panelIds(action) {
+  return action.getAttribute("panels").split(" ")
+}
+
 function syncPanel(board, panelId, panel) {
   const old = document.getElementById(panelId)
   if (!panel) old?.remove()
@@ -8,13 +12,17 @@ function syncPanel(board, panelId, panel) {
   else board.append(panel)
 }
 
+function syncPanels(board, ids, template) {
+  ids.forEach((id) => syncPanel(board, id, template.getElementById(id)))
+}
+
 function reanchorPanel(panelId, card) {
   const panel = document.getElementById(panelId)
-  const indicator = card.querySelector("[data-role=blocked-indicator]")
-  if (!panel || !indicator) return
+  const trigger = card.querySelector(`[data-card-panel-id-param="${panelId}"]`)
+  if (!panel || !trigger) return
 
   panel.hidePopover()
-  panel.showPopover({ source: indicator })
+  panel.showPopover({ source: trigger })
 }
 
 Turbo.StreamActions.place_card = function () {
@@ -28,25 +36,26 @@ Turbo.StreamActions.place_card = function () {
     column && (!previousId || previous?.parentElement === column)
   if (!placeable) return refreshPage()
 
-  const [card, panel] = this.templateContent.children
-  const panelId = this.getAttribute("panel")
-  const wasOpen = document
-    .getElementById(panelId)
-    ?.matches(":popover-open")
+  const template = this.templateContent
+  const card = template.firstElementChild
+  const ids = panelIds(this)
+  const open = ids.filter((id) =>
+    document.getElementById(id)?.matches(":popover-open"),
+  )
   const old = document.getElementById(card.id)
   old?.remove()
   if (previous) previous.after(card)
   else column.prepend(card)
-  syncPanel(board, panelId, panel)
-  if (wasOpen) reanchorPanel(panelId, card)
+  syncPanels(board, ids, template)
+  open.forEach((id) => reanchorPanel(id, card))
 }
 
-Turbo.StreamActions.update_blockers = function () {
+Turbo.StreamActions.update_card = function () {
   const board = document.getElementById(this.getAttribute("board"))
   const card = document.getElementById(this.target)
   if (!board || !card) return
 
-  const [fresh, panel] = this.templateContent.children
-  Turbo.morphElements(card, fresh)
-  syncPanel(board, this.getAttribute("panel"), panel)
+  const template = this.templateContent
+  Turbo.morphElements(card, template.firstElementChild)
+  syncPanels(board, panelIds(this), template)
 }

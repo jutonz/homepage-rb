@@ -10,13 +10,13 @@ module Issues
         class="
           flex flex-col flex-1 min-h-100 mt-6 -mb-4 pb-4 overflow-x-auto
         "
-        data-controller="issue-board blockers-panel"
+        data-controller="issue-board card-panel"
         data-action="
           keydown@window->issue-board#navigate
-          keydown@window->blockers-panel#key
-          mouseover->blockers-panel#track
-          mouseout->blockers-panel#untrack
-          issue-board:drag-start->blockers-panel#closeAll
+          keydown@window->card-panel#key
+          mouseover->card-panel#track
+          mouseout->card-panel#untrack
+          issue-board:drag-start->card-panel#closeAll
         "
       >
         <div class="flex flex-1 min-h-0 gap-4 w-max">
@@ -42,7 +42,8 @@ module Issues
                 <% issues.each do |issue| %>
                   <%= render(
                     Issues::IssueCardComponent.new(
-                      issue:, blockers: blockers_of(issue)
+                      issue:, blockers: blockers_of(issue),
+                      sub_issues: sub_issues_of(issue)
                     )
                   ) %>
                 <% end %>
@@ -55,6 +56,11 @@ module Issues
           <%= render(
             Issues::BlockersPanelComponent.new(
               issue:, blockers: blockers_of(issue)
+            )
+          ) %>
+          <%= render(
+            Issues::SubIssuesPanelComponent.new(
+              issue:, sub_issues: sub_issues_of(issue)
             )
           ) %>
         <% end %>
@@ -98,9 +104,18 @@ module Issues
       @project = T.let(project, Issues::Project)
       @issues = T.let(issues, T::Enumerable[Issue])
       @blockers = T.let(blockers, T::Hash[Integer, T::Array[Issue]])
+      @sub_issues = T.let(
+        issues.group_by(&:parent_id),
+        T::Hash[T.nilable(Integer), T::Array[Issue]]
+      )
     end
 
     private
+
+    sig { params(issue: Issue).returns(T::Array[Issue]) }
+    def sub_issues_of(issue)
+      @sub_issues.fetch(issue.id, [])
+    end
 
     sig { params(issue: Issue).returns(T::Array[Issue]) }
     def blockers_of(issue)

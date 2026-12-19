@@ -28,7 +28,7 @@ RSpec.describe "Blocked indicator", type: :system do
 
   def open_board(project)
     visit(project_path(project))
-    wait_for_stimulus("blockers-panel")
+    wait_for_stimulus("card-panel")
   end
 
   def card(issue) = "[data-role=issue][data-issue-id='#{issue.id}']"
@@ -288,6 +288,23 @@ RSpec.describe "Blocked indicator", type: :system do
     page.send_keys(:tab, :tab, :tab, :tab)
     expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
     expect(focus_in_panel?).to be(false)
+  end
+
+  it "keeps a pinned panel open when focus returns to its Card", :js do
+    data = seed
+    open_board(data[:project])
+    hover(card(data[:waits]))
+    page.send_keys("b")
+    expect(page).to have_css("#{panel(data[:waits])}:popover-open")
+    expect(focus_in_panel?).to be(true)
+
+    page.evaluate_script(
+      "document.querySelector(\"#{card(data[:waits])}\").focus()"
+    )
+
+    expect(active_card_id).to eq(data[:waits].id.to_s)
+    expect(focus_in_panel?).to be(false)
+    expect(panel_open?(data[:waits])).to be(true)
   end
 
   it "forgets the hovered Card once the pointer leaves the Board", :js do

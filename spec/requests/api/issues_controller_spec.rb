@@ -321,10 +321,17 @@ RSpec.describe Api::IssuesController do
       )
 
       update = card_update(user)
-      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(live_update_actions(user))
+        .to eq(LiveUpdates::ALL_ACTIONS + ["update_card"])
       expect(response).to have_http_status(:created)
       expect(update.card).to have_text("Sub")
       expect(update.card).to have_no_css("[data-role=blocked-indicator]")
+      parent_update = updated_card(user, parent)
+      expect(parent_update.card).to have_css("[data-role=sub-issue-progress]")
+      expect(parent_update.card).to have_css(
+        "##{Issues::SubIssuesPanelComponent.panel_id(parent)}",
+        text: "Sub", visible: :all
+      )
     end
 
     it "sends no Live update for a refused Label, Parent or title" do
@@ -886,10 +893,10 @@ RSpec.describe Api::IssuesController do
         .to eql(Issues::BoardComponent.column_id(issue.project, "in_progress"))
       expect(update.card).to have_text("New")
       expect(live_update_actions(user))
-        .to eql(LiveUpdates::ALL_ACTIONS + ["update_blockers"])
+        .to eql(LiveUpdates::ALL_ACTIONS + ["update_card"])
       expect(header_update(user).card).to have_text("New")
-      blocked = blockers_update(user, bystander)
-      expect(blocked["action"]).to eql("update_blockers")
+      blocked = updated_card(user, bystander)
+      expect(blocked["action"]).to eql("update_card")
       expect(blocked.card).to have_text("New")
     end
 
@@ -952,6 +959,29 @@ RSpec.describe Api::IssuesController do
         .to eql(Issues::BoardComponent.column_id(issue.project, "done"))
     end
 
+    it "updates the Parent's ring for a status change with a token" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:, title: "Old")
+
+      patch(
+        "/api/issues/#{child.identifier}",
+        params: {status: "done", title: "New"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      update = updated_card(user, parent)
+      expect(update.card).to have_css(
+        "[data-role=sub-issue-progress-arc]", visible: :all
+      )
+      expect(update.card).to have_css(
+        "##{Issues::SubIssuesPanelComponent.panel_id(parent)}",
+        text: "New", visible: :all
+      )
+    end
+
     it "unblocks the Cards that a status change to Done released" do
       user = create(:user)
       project = create(:issues_project, user:, key: "INFRA")
@@ -967,9 +997,9 @@ RSpec.describe Api::IssuesController do
       )
 
       expect(response).to have_http_status(:ok)
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_no_css("[data-role=blocked-indicator]", visible: :all)
     end
 
@@ -2162,6 +2192,34 @@ RSpec.describe Api::IssuesController do
       expect(append.card).to have_css(
         "li#activity_entry_#{child.activity_entries.sole.id}",
         text: fresh.identifier
+      )
+    end
+
+    it "updates both Parents when the API moves a Sub-issue" do
+      user = create(:user)
+      parent, child = family(user)
+      fresh = create(:issue, :sibling_of, sibling: parent)
+      child.update!(parent:)
+
+      patch_parent(child.identifier, fresh.identifier, user:)
+
+      expect(updated_card(user, parent).card).to have_no_css(
+        "[data-role=sub-issue-progress]", visible: :all
+      )
+      expect(updated_card(user, fresh).card).to have_css(
+        "[data-role=sub-issue-progress]"
+      )
+    end
+
+    it "updates the old Parent when the API clears the parent" do
+      user = create(:user)
+      parent, child = family(user)
+      child.update!(parent:)
+
+      patch_parent(child.identifier, "", user:)
+
+      expect(updated_card(user, parent).card).to have_no_css(
+        "[data-role=sub-issue-progress]", visible: :all
       )
     end
 

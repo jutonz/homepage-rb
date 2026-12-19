@@ -1130,10 +1130,31 @@ RSpec.describe IssuesController do
       patch(issue_path(blocker), params: {issue: {status: "done"}})
 
       expect(response).to redirect_to(issue_path(blocker))
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
+    it "updates the Parent's ring and panel when a Sub-issue is edited" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:, title: "Old")
+      login_as(user)
+
+      patch(
+        issue_path(child), params: {issue: {status: "done", title: "New"}}
+      )
+
+      update = updated_card(user, parent)
+      expect(update.card).to have_css(
+        "[data-role=sub-issue-progress-arc]", visible: :all
+      )
+      expect(update.card).to have_css(
+        "##{Issues::SubIssuesPanelComponent.panel_id(parent)}",
+        text: "New", visible: :all
+      )
     end
 
     it "saves the change and redirects when the broadcast raises" do
@@ -1349,7 +1370,8 @@ RSpec.describe IssuesController do
       expect(update["action"]).to eq("remove")
       expect(update["targets"]).to eq(
         "##{Issues::IssueCardComponent.target_id(issue)}, " \
-          "##{Issues::BlockersPanelComponent.panel_id(issue)}"
+          "##{Issues::BlockersPanelComponent.panel_id(issue)}, " \
+          "##{Issues::SubIssuesPanelComponent.panel_id(issue)}"
       )
       expect(live_updates(other)).to be_empty
     end

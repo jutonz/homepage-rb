@@ -6,11 +6,11 @@ module Issues
       <span
         data-role="blocked-indicator"
         data-action="
-          mouseenter->blockers-panel#show
-          mouseleave->blockers-panel#hideSoon
-          click->blockers-panel#pin
+          mouseenter->card-panel#show
+          mouseleave->card-panel#hideSoon
+          click->card-panel#pin
         "
-        data-blockers-panel-id-param="<%= panel_id %>"
+        data-card-panel-id-param="<%= panel_id %>"
         class="
           inline-flex mr-1 align-[-0.12em] text-red-600
           dark:text-red-500 cursor-pointer

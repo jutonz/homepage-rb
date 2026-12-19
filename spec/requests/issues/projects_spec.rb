@@ -445,6 +445,58 @@ RSpec.describe Issues::ProjectsController do
       )
     end
 
+    it "draws a ring and lists the direct Sub-issues of a Parent card",
+      :bullet do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      parent = create(:issue, user:, project:, title: "Parent")
+      done = create(:issue, user:, project:, parent:, title: "Fin",
+        status: :done)
+      open = create(:issue, user:, project:, parent:, title: "<b>&")
+      create(:issue, user:, project:, parent: open, title: "Grand")
+      create(:issue, user:, project:, title: "Lone")
+      login_as(user)
+
+      get(project_path(project))
+
+      card = page.find("[data-role=issue][data-issue-id='#{parent.id}']")
+      expect(card).to have_css("[data-role=sub-issue-progress]", count: 1)
+      expect(card).to have_css(
+        "[data-role=sub-issues-text]",
+        text: ", 1 of 2 Sub-issues closed", visible: :all
+      )
+      panel = page.find("#sub_issues_panel_issue_#{parent.id}", visible: :all)
+      rows = panel.all("li a", visible: :all).map { it.text(:all).squish }
+      expect(rows).to eq(["P1-2 Fin", "P1-3 <b>&"])
+      expect(panel.all("li a", visible: :all).map { it["href"] }).to eq(
+        [issue_path(done), issue_path(open)]
+      )
+      expect(panel).not_to have_css("b", visible: :all)
+      expect(page).to have_css("[data-role=sub-issue-progress]", count: 2)
+      expect(page).to have_css(
+        "[data-role=sub-issues-panel]", count: 2, visible: :all
+      )
+    end
+
+    it "runs the same number of queries for any number of Parent cards" do
+      small_user = create(:user)
+      small = create(:issues_project, user: small_user)
+      create_list(:issue, 3, user: small_user, project: small)
+      large_user = create(:user)
+      large = create(:issues_project, user: large_user)
+      create_list(:issue, 5, user: large_user, project: large).each do |parent|
+        create_list(
+          :issue, 2, user: large_user, project: large, parent:
+        )
+      end
+      login_as(small_user)
+      small_count = board_queries(small).size
+      login_as(large_user)
+      large_count = board_queries(large).size
+
+      expect(large_count).to eq(small_count)
+    end
+
     it "marks no card when every blocker is closed or in another Project" do
       user = create(:user)
       project = create(:issues_project, user:)

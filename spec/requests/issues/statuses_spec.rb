@@ -46,10 +46,26 @@ RSpec.describe Issues::StatusesController do
       patch(issue_status_path(blocker), params: {status: "cancelled"})
 
       expect(response).to have_http_status(:see_other)
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
+    it "updates the Parent's ring when a Sub-issue status changes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      login_as(user)
+
+      patch(issue_status_path(child), params: {status: "done"})
+
+      expect(response).to have_http_status(:see_other)
+      update = updated_card(user, parent)
+      expect(update.card).to have_css(
+        "[data-role=sub-issue-progress-arc]", visible: :all
+      )
     end
 
     it "keeps the saved status and redirects when the broadcast raises" do

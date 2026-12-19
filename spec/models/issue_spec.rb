@@ -250,6 +250,20 @@ RSpec.describe Issue do
     expect(other.reload.number).to eq(first.number)
   end
 
+  describe "#closed?" do
+    it "is true for Done and Cancelled" do
+      expect(build_stubbed(:issue, status: :done)).to be_closed
+      expect(build_stubbed(:issue, status: :cancelled)).to be_closed
+    end
+
+    it "is false for every open status" do
+      open = %i[backlog ready in_progress in_review]
+
+      expect(open.map { build_stubbed(:issue, status: it).closed? })
+        .to eq([false, false, false, false])
+    end
+  end
+
   describe "#identifier" do
     it "keeps case and inner characters of the key" do
       project = build_stubbed(:issues_project, key: "In-fra x")

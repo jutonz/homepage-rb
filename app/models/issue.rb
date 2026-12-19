@@ -110,6 +110,11 @@ class Issue < ApplicationRecord
     "#{T.must(project).key}-#{number}"
   end
 
+  sig { returns(T::Boolean) }
+  def closed?
+    CLOSED_STATUSES.include?(status)
+  end
+
   sig { returns(String) }
   def branch_name
     "#{BRANCH_PREFIX}#{identifier}"

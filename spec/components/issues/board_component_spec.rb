@@ -221,14 +221,14 @@ RSpec.describe Issues::BoardComponent, type: :component do
     render_inline(component)
 
     root = page.find("[data-controller~='issue-board']")
-    expect(root["data-controller"].split).to eq(%w[issue-board blockers-panel])
+    expect(root["data-controller"].split).to eq(%w[issue-board card-panel])
     expect(root["data-action"].split).to eq(
       %w[
         keydown@window->issue-board#navigate
-        keydown@window->blockers-panel#key
-        mouseover->blockers-panel#track
-        mouseout->blockers-panel#untrack
-        issue-board:drag-start->blockers-panel#closeAll
+        keydown@window->card-panel#key
+        mouseover->card-panel#track
+        mouseout->card-panel#untrack
+        issue-board:drag-start->card-panel#closeAll
       ]
     )
   end
@@ -477,6 +477,71 @@ RSpec.describe Issues::BoardComponent, type: :component do
       .to eq("board_project_#{project.id}")
     expect(page).to have_css(
       "##{described_class.target_id(project)}[data-controller~=issue-board]"
+    )
+  end
+
+  it "gives each Parent its ring, text and panel from the Board's Issues" do
+    project = build_stubbed(:issues_project, key: "P1")
+    parent = build_stubbed(:issue, project:, number: 1, labels: [])
+    done = build_stubbed(
+      :issue, project:, number: 2, labels: [], parent_id: parent.id,
+      status: :done
+    )
+    open = build_stubbed(
+      :issue, project:, number: 3, labels: [], parent_id: parent.id
+    )
+    lone = build_stubbed(:issue, project:, number: 4, labels: [])
+    component = described_class.new(
+      project:, issues: [parent, done, open, lone]
+    )
+
+    render_inline(component)
+
+    card = page.find("##{Issues::IssueCardComponent.target_id(parent)}")
+    expect(card).to have_css("[data-role=sub-issue-progress]")
+    expect(card).to have_css(
+      "[data-role=sub-issues-text]",
+      text: ", 1 of 2 Sub-issues closed", visible: :all
+    )
+    expect(page).to have_css("[data-role=sub-issue-progress]", count: 1)
+    panels = page.all("[data-role=sub-issues-panel]", visible: :all)
+    expect(panels.map { it["id"] }).to eq(
+      [Issues::SubIssuesPanelComponent.panel_id(parent)]
+    )
+    expect(panels.first.all("li", visible: :all).size).to eq(2)
+    root = page.find("[data-controller~='issue-board']")
+    expect(root).to have_css("> [data-role=sub-issues-panel]", visible: :all)
+    expect(page).not_to have_css(
+      "[data-role=issue] [data-role=sub-issues-panel]", visible: :all
+    )
+  end
+
+  it "counts only direct Sub-issues for a Parent that is itself a " \
+    "Sub-issue" do
+    project = build_stubbed(:issues_project, key: "P1")
+    grandparent = build_stubbed(:issue, project:, number: 1, labels: [])
+    child = build_stubbed(
+      :issue, project:, number: 2, labels: [], parent_id: grandparent.id
+    )
+    grandchild = build_stubbed(
+      :issue, project:, number: 3, labels: [], parent_id: child.id,
+      status: :done
+    )
+    component = described_class.new(
+      project:, issues: [grandparent, child, grandchild]
+    )
+
+    render_inline(component)
+
+    top = page.find("##{Issues::IssueCardComponent.target_id(grandparent)}")
+    middle = page.find("##{Issues::IssueCardComponent.target_id(child)}")
+    expect(top).to have_css(
+      "[data-role=sub-issues-text]",
+      text: ", 0 of 1 Sub-issues closed", visible: :all
+    )
+    expect(middle).to have_css(
+      "[data-role=sub-issues-text]",
+      text: ", 1 of 1 Sub-issues closed", visible: :all
     )
   end
 end

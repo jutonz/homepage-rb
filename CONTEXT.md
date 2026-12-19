@@ -293,9 +293,9 @@ Project's Board.
 *Avoid*: "project picker", "project switcher".
 
 **Card** — one Issue as the Board shows it: its Issue identifier, title
-and Labels, and the Blocked indicator when the Issue is a Blocked Issue.
-A Card is a link to the Issue, and the user drags it between Issue
-statuses.
+and Labels, the Blocked indicator when the Issue is a Blocked Issue, and
+Sub-issue progress when the Issue has Sub-issues. A Card is a link to the
+Issue, and the user drags it between Issue statuses.
 
 *Avoid*: "tile", "row".
 
@@ -319,6 +319,12 @@ Issue status.
 Issues that Block its Issue.
 
 *Avoid*: "popover", "blocker list", "Blocker panel".
+
+**Sub-issue progress** — the ring on a Card whose Issue has Sub-issues.
+Its green arc shows the share of those Sub-issues that are Closed
+Issues, and it opens a list of them. Only direct Sub-issues count.
+
+*Avoid*: "child", "progress icon", "resolved".
 
 **Issue identifier** — an Issue's Project key plus its number in that
 Project, such as `INFRA-3`. It changes only when the Project key

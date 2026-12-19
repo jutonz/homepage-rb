@@ -12,8 +12,8 @@ RSpec.describe Issues::BlockersPanelComponent, type: :component do
 
     expect(panel["popover"]).to eq("auto")
     expect(panel["id"]).to eq("blockers_issue_#{issue.id}")
-    expect(panel["data-blockers-panel-target"]).to eq("panel")
-    expect(panel["data-blockers-issue-id"]).to eq(issue.id.to_s)
+    expect(panel["data-card-panel-target"]).to eq("panel")
+    expect(panel["data-card-panel-issue-id"]).to eq(issue.id.to_s)
     heading = panel.find("p", visible: :all)
     expect(heading.text(:all)).to eq("BLK-3 is blocked by")
     expect(panel["aria-labelledby"]).to eq(heading["id"])
@@ -65,8 +65,8 @@ RSpec.describe Issues::BlockersPanelComponent, type: :component do
 
     expect(panel["data-action"].split).to eq(
       %w[
-        mouseenter->blockers-panel#keep mouseleave->blockers-panel#hideSoon
-        keydown->blockers-panel#navigate focusout->blockers-panel#leave
+        mouseenter->card-panel#keep mouseleave->card-panel#hideSoon
+        keydown->card-panel#navigate focusout->card-panel#leave
       ]
     )
     expect(panel[:class].split).to include(

@@ -507,7 +507,7 @@ RSpec.describe Api::Issues::LinksController do
 
       expect(response).to have_http_status(:created)
       expect(kinds(user)).to eq(
-        %w[place_card place_card update_blockers append append]
+        %w[place_card place_card update_card append append]
       )
       appends = timeline_appends(user)
       expect(appends.map { it["target"] }).to eq(
