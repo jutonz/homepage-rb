@@ -62,8 +62,13 @@ module Issues
         data-keyboard-shortcuts-issue-identifier-value=
           "<%= @issue&.identifier %>"
         data-keyboard-shortcuts-branch-name-value="<%= @issue&.branch_name %>"
-        data-action="keydown@window->keyboard-shortcuts#handle:capture"
+        data-action="
+          keydown@window->keyboard-shortcuts#handle:capture
+          turbo:before-cache@document->keyboard-shortcuts#closeDialogs
+        "
       >
+        <%# Turbo clones the page right after turbo:before-cache, so the close
+            event fires too late for the clone. Keep this reset binding. %>
         <dialog
           id="<%= PALETTE_ID %>"
           data-keyboard-shortcuts-target="palette"
@@ -72,6 +77,7 @@ module Issues
           data-command-palette-parent-url-value="<%= parent_search_url %>"
           data-action="
             close->command-palette#reset
+            turbo:before-cache@document->command-palette#reset
             command->command-palette#command
             command->keyboard-shortcuts#command
             turbo:submit-end->command-palette#dismiss
@@ -192,6 +198,7 @@ module Issues
           data-command-palette-url-value="<%= helpers.open_issue_search_path %>"
           data-action="
             close->command-palette#reset
+            turbo:before-cache@document->command-palette#reset
             turbo:frame-load->command-palette#frameLoaded
             turbo:before-frame-render->command-palette#dropStaleRender
             keyboard-shortcuts:open-issue->command-palette#load
@@ -232,6 +239,7 @@ module Issues
             close->command-palette#reset
             turbo:frame-load->command-palette#frameLoaded
             turbo:before-frame-render->command-palette#dropStaleRender
+            turbo:before-cache@document->command-palette#reset
             keyboard-shortcuts:open-project->command-palette#load
           "
           aria-label="Open a Project"
