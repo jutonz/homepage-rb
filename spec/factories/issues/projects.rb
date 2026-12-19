@@ -30,13 +30,15 @@ FactoryBot.define do
     trait(:infra) { key { "INFRA" } }
 
     trait(:long_board) do
-      transient { backlog_count { 30 } }
+      transient { backlog_count { 20 } }
 
       after(:create) do |project, evaluator|
         user = project.user
-        create_list(
-          :issue, evaluator.backlog_count, user:, project:, status: :backlog
-        ) { |issue, index| issue.update!(title: "L#{index}") }
+        evaluator.backlog_count.times do |index|
+          create(
+            :issue, user:, project:, status: :backlog, title: "L#{index}"
+          )
+        end
         create(:issue, user:, project:, title: "S", status: :ready)
       end
     end
