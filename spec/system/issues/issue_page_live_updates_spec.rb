@@ -24,6 +24,11 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     Issues::Broadcaster.issue_changed(issue)
   end
 
+  def sync(issue, title)
+    change(issue, title:)
+    expect(page).to have_css(header, text: title)
+  end
+
   def relabel(issue, *labels)
     issue.save_with_labels(Issues::Label.where(id: labels.map(&:id)))
     Issues::Broadcaster.issue_changed(issue)
@@ -102,13 +107,12 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     expect(page).to have_no_css(aside, text: "Bugz")
     expect(page).to have_css("#issue_labels", text: "None")
 
-    change(issue, pr_url: "https://github.com/a/b/pull/78")
-    expect(page).to have_css(aside, text: "#78")
     change(
       other, title: "Elsewhere", description: "Elsewhere words", status: :done
     )
     change(stranger, title: "Hostile", status: :done)
-    sleep(1)
+    change(issue, pr_url: "https://github.com/a/b/pull/78")
+    expect(page).to have_css(aside, text: "#78")
     expect(page).to have_css(header, text: "<b>&")
     expect(page).to have_css(aside, text: "In Review")
     expect(page).to have_css(aside, text: issue.project.name)
@@ -175,7 +179,7 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     expect(page).to have_css(header, text: "T2")
     change(issue, pr_url: "https://github.com/a/b/pull/13")
     expect(page).to have_css(header, text: "T2")
-    sleep(1)
+    sync(issue, "T3")
     expect_open("status-menu", true)
     expect(find_field("Filter statuses").value).to eq("rev")
     expect(page).to have_field("Filter statuses", focused: true)
@@ -197,7 +201,7 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     click_button("Change status")
     expect(page).to have_field("Filter statuses", focused: true)
     change(issue, pr_url: "https://github.com/a/b/pull/14")
-    sleep(1)
+    sync(issue, "T4")
     expect(page).to have_no_css(aside, text: "#14")
     find("h1, header").click
     expect_open("status-menu", false)
@@ -205,7 +209,7 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
 
     click_button("Change status")
     change(issue, pr_url: "https://github.com/a/b/pull/15")
-    sleep(1)
+    sync(issue, "T5")
     expect(page).to have_no_css(aside, text: "#15")
     within("[data-controller=status-menu]") { click_button("Done") }
     expect(page).to have_css(aside, text: "Done")
@@ -227,13 +231,13 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     page.send_keys("o")
 
     change(issue, pr_url: "https://github.com/a/b/pull/55")
-    sleep(1)
+    sync(issue, "T6")
     expect_open("label-menu", true)
     expect(page).to have_no_css(aside, text: "#55")
 
     find("label", text: "Docs").click
     expect(page).to have_css("#issue_labels li", text: "Docs")
-    sleep(1)
+    sync(issue, "T7")
     expect_open("label-menu", true)
     expect(find_field("Filter labels").value).to eq("o")
     find("label", text: "Docs").click
@@ -253,13 +257,13 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     click_button("Change status")
     expect(page).to have_field("Filter statuses", focused: true)
     change(issue, pr_url: "https://github.com/a/b/pull/12")
-    sleep(1)
+    sync(issue, "T8")
 
     find_button("Change labels").execute_script("this.focus()")
     page.send_keys(:space)
     expect(page).to have_field("Filter labels", focused: true)
     page.send_keys("o")
-    sleep(1)
+    sync(issue, "T9")
 
     expect_open("label-menu", true)
     expect(find_field("Filter labels").value).to eq("o")
@@ -274,7 +278,7 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     click_button("Change status")
     expect(page).to have_field("Filter statuses", focused: true)
     change(issue, pr_url: "https://github.com/a/b/pull/12")
-    sleep(1)
+    sync(issue, "T10")
     page.send_keys(:escape)
     expect(page).to have_css(aside, text: "#12")
     change(issue, pr_url: "https://github.com/a/b/pull/13")
@@ -283,7 +287,7 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     click_button("Change status")
     expect(page).to have_field("Filter statuses", focused: true)
     page.send_keys(:escape)
-    sleep(1)
+    sync(issue, "T11")
 
     expect(page).to have_css(aside, text: "#13")
     expect(page).to have_no_css(aside, text: "#12")
