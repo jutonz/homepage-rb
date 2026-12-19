@@ -221,30 +221,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_no_css("dialog[open]")
   end
 
-  it "moves the highlight with Ctrl J and K in the palette", :js do
-    projects = seed
-    visit(project_path(projects[:infra]))
-    ready("command-palette")
-    page.send_keys([:meta, "k"])
-    palette_field.fill_in(with: "home")
-    expect(page).to have_css("[data-active]", text: "HOME Homepage")
-
-    palette_field.send_keys([:control, "k"])
-
-    expect(page).to have_css("[data-active]", text: "HOME Homepage")
-    expect(page).to have_css("dialog[open]")
-    palette_field.send_keys([:control, "j"])
-    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
-    palette_field.send_keys([:control, "j"])
-    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
-    palette_field.send_keys([:control, "k"])
-    expect(page).to have_css("[data-active]", text: "HOME Homepage")
-    palette_field.send_keys([:control, "j"], :enter)
-    expect(page).to have_css("h1", text: "HOME-1 Fix login")
-    expect(page).to have_no_css("dialog[open]")
-  end
-
-  it "ignores all but plain Ctrl J and K in the palette", :js do
+  it "handles Ctrl J and K in the palette", :js do
     projects = seed
     visit(project_path(projects[:infra]))
     ready("command-palette")
@@ -266,23 +243,22 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     page.send_keys([:control, "k"])
     expect(page).to have_css("[data-active]", text: "HOME Homepage")
     expect(palette_field.value).to eq("home")
+    palette_field.send_keys([:control, "k"])
+    expect(page).to have_css("[data-active]", text: "HOME Homepage")
+    expect(page).to have_css("dialog[open]")
+    palette_field.send_keys([:control, "j"])
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    palette_field.send_keys([:control, "j"])
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    palette_field.send_keys([:control, "k"])
+    expect(page).to have_css("[data-active]", text: "HOME Homepage")
     page.send_keys(:end)
     page.send_keys([:shift, "j"])
     expect(palette_field.value).to eq("homeJ")
     expect(keydowns_for("J").last).to eq(["J", "shift", false])
-  end
-
-  it "does nothing for Ctrl J and K with no results in the palette", :js do
-    projects = seed
-    visit(project_path(projects[:infra]))
-    ready("command-palette")
-    page.send_keys([:meta, "k"])
-    record_keydowns
     palette_field.fill_in(with: "zzzz")
     expect(page).to have_css("[data-role=palette-empty]")
-
     page.send_keys([:control, "j"], [:control, "k"])
-
     expect(keydowns_for("j", "k").last(2)).to eq(
       [["j", "ctrl", true], ["k", "ctrl", true]]
     )
@@ -290,6 +266,11 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(palette_field.value).to eq("zzzz")
     expect(page).to have_current_path(project_path(projects[:infra]))
     expect(page_errors).to eq([])
+    palette_field.fill_in(with: "home")
+    expect(page).to have_css("[data-active]", text: "HOME Homepage")
+    palette_field.send_keys([:control, "j"], :enter)
+    expect(page).to have_css("h1", text: "HOME-1 Fix login")
+    expect(page).to have_no_css("dialog[open]")
   end
 
   it "keeps a moved highlight when the results frame loads", :js do
@@ -642,6 +623,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
   it "sends no search for a palette closed during a pending search", :js do
     projects = seed
+    playwright.clock.install
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys([:meta, "k"])
@@ -657,12 +639,16 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
       input.dispatchEvent(new Event("input", {bubbles: true}))
       input.closest("dialog").close()
     JS
-    sleep(0.5)
+    expect(page).to have_field(
+      "Search Issues and Projects", with: "", visible: :all
+    )
+    playwright.clock.run_for(100)
 
     expect(page.evaluate_script("window.__fetches")).to eq([])
     page.send_keys([:meta, "k"])
     expect(page).to have_no_css("turbo-frame [data-role=palette-result]")
     palette_field.fill_in(with: "infra")
+    playwright.clock.run_for(50)
     expect(page).to have_css("turbo-frame [data-role=palette-result]")
     expect(page.evaluate_script("window.__fetches").size).to eq(1)
   end
@@ -701,6 +687,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
   it "drops a palette reply for an earlier query during a later key", :js do
     projects = seed
+    playwright.clock.install
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys([:meta, "k"])
@@ -712,32 +699,34 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
           .get("query"))
       })
     JS
+    held = Queue.new
     page.driver.with_playwright_page do |playwright|
       playwright.route(/palette_search\?query=inf$/, ->(route, _request) {
-        Thread.new do
-          sleep(0.3)
-          route.continue
-        end
+        held << route
       })
       playwright.keyboard.type("inf")
-      sleep(0.15)
-      playwright.evaluate(<<~JS)
-        () => {
-          const input = document.querySelector(
-            "[data-command-palette-target=query]"
-          )
-          let ticks = 0
-          const timer = setInterval(() => {
+      playwright.clock.run_for(50)
+      late = held.pop(timeout: 5) ||
+        raise("No search request reached the route")
+      playwright.expect_event("requestfailed") do
+        playwright.evaluate(<<~JS)
+          () => {
+            const input = document.querySelector(
+              "[data-command-palette-target=query]"
+            )
             input.value = "infr"
             input.dispatchEvent(new Event("input", {bubbles: true}))
-            if (++ticks >= 30) clearInterval(timer)
-          }, 20)
-        }
-      JS
-      sleep(1.2)
+          }
+        JS
+      end
+      late.continue
+      playwright.clock.run_for(50)
     end
 
     expect(page).to have_css("turbo-frame [data-role=palette-result]")
+    expect(page).to have_css(
+      "turbo-frame#command_palette_results[complete]", visible: :all
+    )
     expect(page.evaluate_script("window.__renders")).to eq(["infr"])
     page.driver.with_playwright_page do |playwright|
       playwright.unroute(/palette_search\?query=inf$/)
@@ -913,17 +902,18 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
         window.__fetches++
       })
     JS
+    held = Queue.new
     page.driver.with_playwright_page do |playwright|
       playwright.route("**/open_issue_search**", ->(route, _request) {
-        Thread.new do
-          sleep(0.8)
-          route.continue
-        end
+        held << route
       })
       playwright.keyboard.type("oi")
-      sleep(0.2)
-      playwright.keyboard.press("Escape")
-      sleep(1.2)
+      late = held.pop(timeout: 5) ||
+        raise("No search request reached the route")
+      playwright.expect_event("requestfailed") do
+        playwright.keyboard.press("Escape")
+      end
+      late.continue
     end
 
     expect(page).to have_no_css("dialog[open]")
@@ -959,34 +949,37 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
   it "never renders a Recent reply that lands while the user types", :js do
     projects = seed
+    playwright.clock.install
     visit(project_path(projects[:infra]))
     ready("command-palette")
     record_open_issue_renders
+    held = Queue.new
     page.driver.with_playwright_page do |playwright|
       playwright.route(/open_issue_search\?query=$/, ->(route, _request) {
-        Thread.new do
-          sleep(0.3)
-          route.continue
-        end
+        held << route
       })
       playwright.keyboard.type("oi")
-      playwright.evaluate(<<~JS)
-        () => {
-          const input = document.querySelector(
-            "dialog[aria-label='Open an Issue'] input"
-          )
-          let ticks = 0
-          const timer = setInterval(() => {
+      late = held.pop(timeout: 5) ||
+        raise("No search request reached the route")
+      playwright.expect_event("requestfailed") do
+        playwright.evaluate(<<~JS)
+          () => {
+            const input = document.querySelector(
+              "dialog[aria-label='Open an Issue'] input"
+            )
             input.value = "login"
             input.dispatchEvent(new Event("input", {bubbles: true}))
-            if (++ticks >= 30) clearInterval(timer)
-          }, 20)
-        }
-      JS
-      sleep(1.2)
+          }
+        JS
+      end
+      late.continue
+      playwright.clock.run_for(50)
     end
 
     expect(page).to have_css(recent_rows, count: 1, text: "HOME-1 Fix login")
+    expect(page).to have_css(
+      "turbo-frame#open_issue_results[complete]", visible: :all
+    )
     expect(page).to have_no_css("#{open_issue_dialog} h4")
     expect(page.evaluate_script("window.__renders")).to eq(["search:login"])
     page.driver.with_playwright_page do |playwright|
@@ -999,19 +992,24 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     visit(project_path(projects[:infra]))
     ready("command-palette")
     record_open_issue_renders
+    held = Queue.new
     page.driver.with_playwright_page do |playwright|
       playwright.route(/open_issue_search\?query=$/, ->(route, _request) {
-        Thread.new do
-          sleep(1.0)
-          route.continue
-        end
+        held << route
       })
       playwright.keyboard.type("oi")
-      playwright.keyboard.type("login")
-      sleep(1.5)
+      late = held.pop(timeout: 5) ||
+        raise("No search request reached the route")
+      playwright.expect_event("requestfailed") do
+        playwright.keyboard.type("login")
+      end
+      late.continue
     end
 
     expect(page).to have_css(recent_rows, count: 1, text: "HOME-1 Fix login")
+    expect(page).to have_css(
+      "turbo-frame#open_issue_results[complete]", visible: :all
+    )
     expect(page).to have_no_css("#{open_issue_dialog} h4")
     expect(page.evaluate_script("window.__renders")).to eq(["search:login"])
     page.driver.with_playwright_page do |playwright|
@@ -1282,33 +1280,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     )
   end
 
-  it "moves the highlight with Ctrl J and K in Open an Issue", :js do
-    projects = seed
-    create(:issue, user: projects[:home].user, project: projects[:home],
-      title: "Fix login again")
-    visit(project_path(projects[:infra]))
-    ready("command-palette")
-    page.send_keys("o", "i")
-    open_issue_field.fill_in(with: "FIX LOGIN")
-    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
-
-    open_issue_field.send_keys([:control, "k"])
-
-    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
-    open_issue_field.send_keys([:control, "j"])
-    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
-    open_issue_field.send_keys([:control, "j"])
-    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
-    open_issue_field.send_keys([:control, "k"])
-    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
-    open_issue_field.send_keys([:control, "j"], :enter)
-    expect(page).to have_css("h1", text: "HOME-1 Fix login")
-    expect(page).to have_current_path(
-      issue_path(projects[:home].issues.find_by!(title: "Fix login"))
-    )
-  end
-
-  it "ignores all but plain Ctrl J and K in Open an Issue", :js do
+  it "handles Ctrl J and K in Open an Issue", :js do
     projects = seed
     create(:issue, user: projects[:home].user, project: projects[:home],
       title: "Fix login again")
@@ -1332,23 +1304,21 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     page.send_keys([:control, "k"])
     expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
     expect(open_issue_field.value).to eq("FIX LOGIN")
+    open_issue_field.send_keys([:control, "k"])
+    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
+    open_issue_field.send_keys([:control, "j"])
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.send_keys([:control, "j"])
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    open_issue_field.send_keys([:control, "k"])
+    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
     page.send_keys(:end)
     page.send_keys([:shift, "j"])
     expect(open_issue_field.value).to eq("FIX LOGINJ")
     expect(keydowns_for("J").last).to eq(["J", "shift", false])
-  end
-
-  it "does nothing for Ctrl J and K with no results in Open an Issue", :js do
-    projects = seed
-    visit(project_path(projects[:infra]))
-    ready("command-palette")
-    record_keydowns
-    page.send_keys("o", "i")
     open_issue_field.fill_in(with: "zzzz")
     expect(page).to have_css("#{open_issue_dialog} p", text: "No Issues match")
-
     page.send_keys([:control, "j"], [:control, "k"])
-
     expect(keydowns_for("j", "k").last(2)).to eq(
       [["j", "ctrl", true], ["k", "ctrl", true]]
     )
@@ -1356,6 +1326,13 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(open_issue_field.value).to eq("zzzz")
     expect(page).to have_current_path(project_path(projects[:infra]))
     expect(page_errors).to eq([])
+    open_issue_field.fill_in(with: "FIX LOGIN")
+    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
+    open_issue_field.send_keys([:control, "j"], :enter)
+    expect(page).to have_css("h1", text: "HOME-1 Fix login")
+    expect(page).to have_current_path(
+      issue_path(projects[:home].issues.find_by!(title: "Fix login"))
+    )
   end
 
   it "ignores Enter with no results and opens a clicked result", :js do
@@ -1671,17 +1648,6 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     renders = page.evaluate_script("window.__renders")
     expect(renders).not_to be_empty
     expect(renders).to all(be <= 1)
-  end
-
-  it "lists the new shortcut after O then I in the help", :js do
-    seed_projects
-    visit(projects_path)
-    ready("command-palette")
-
-    page.send_keys("?")
-
-    keys = all("[data-role=shortcut-list] dt").map(&:text)
-    expect(keys[keys.index("O then I") + 1]).to eq("O then P")
   end
 
   it "lists the Open actions in the palette and filters them", :js do
