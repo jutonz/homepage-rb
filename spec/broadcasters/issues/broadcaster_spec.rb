@@ -28,7 +28,16 @@ RSpec.describe Issues::Broadcaster do
     end
   end
 
+  def latest_description(issue)
+    target = Issues::DescriptionComponent.target_id(issue)
+    page_updates(issue.user).select { it["target"] == target }.last.card
+  end
+
   def paths = Rails.application.routes.url_helpers
+
+  def card(issue)
+    "#description_issue_#{issue.id}.border.border-line.bg-surface.p-4"
+  end
 
   describe ".issue_changed" do
     it "sends the Card, header, description and panel messages in order" do
@@ -94,7 +103,41 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(issue)
 
+      replaced = latest_description(issue)
       expect(page_updates(issue.user).second.card).to have_no_text("Old words")
+      expect(replaced).to have_css("#description_issue_#{issue.id}")
+      expect(replaced).to have_no_css(".border, .bg-surface, .p-4, .prose")
+    end
+
+    it "draws the card on a description added where there was none" do
+      issue = create(:issue, description: "")
+      issue.update!(description: "First")
+
+      described_class.issue_changed(issue)
+
+      expect(latest_description(issue))
+        .to have_css("#{card(issue)} > .prose", text: "First")
+    end
+
+    it "keeps the card on a changed description" do
+      issue = create(:issue, description: "First")
+      issue.update!(description: "Second")
+
+      described_class.issue_changed(issue)
+
+      expect(latest_description(issue))
+        .to have_css("#{card(issue)} > .prose", text: "Second")
+    end
+
+    it "drops the card when the description turns whitespace only" do
+      issue = create(:issue, description: "First")
+      issue.update!(description: "  \n ")
+
+      described_class.issue_changed(issue)
+
+      replaced = latest_description(issue)
+      expect(replaced).to have_css("#description_issue_#{issue.id}")
+      expect(replaced).to have_no_css(".border, .bg-surface, .p-4, .prose")
     end
 
     it "places the Card in its column after the neighbor Card" do

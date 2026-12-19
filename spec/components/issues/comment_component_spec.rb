@@ -86,11 +86,13 @@ RSpec.describe Issues::CommentComponent, type: :component do
   end
 
   it "draws the card on the item, outside the frame" do
-    comment = build_stubbed(:issues_comment)
+    comment = build_stubbed(:issues_comment, body: "**bold** text")
 
     render_inline(described_class.new(comment:))
 
     item = page.find("li##{dom_id(comment)}_item")
+    expect(item).to have_css(".prose strong", text: "bold")
+    expect(item).to have_no_css(".prose.border, .prose .border")
     expect(item[:class].split).to include(
       "group", "border", "border-line", "rounded-lg", "bg-surface", "p-4"
     )
