@@ -90,6 +90,11 @@ export default class extends BaseController {
     }
   }
 
+  closeDialogs() {
+    this.element.querySelectorAll("dialog[open]")
+      .forEach((dialog) => dialog.close())
+  }
+
   isPaletteChord(event) {
     return (event.metaKey || event.ctrlKey) && !event.altKey &&
       !event.shiftKey && event.key.toLowerCase() === "k"

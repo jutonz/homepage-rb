@@ -233,6 +233,20 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
+  it "closes dialogs and resets the palette before Turbo caches the page" do
+    render_inline(described_class.new(project: nil))
+
+    root = page.find("[data-controller='keyboard-shortcuts']", visible: :all)
+    palette = page.find("dialog[aria-label='Command palette']", visible: :all)
+    expect(root["data-action"].split).to eq([
+      "keydown@window->keyboard-shortcuts#handle:capture",
+      "turbo:before-cache@document->keyboard-shortcuts#closeDialogs"
+    ])
+    expect(palette["data-action"].split).to include(
+      "turbo:before-cache@document->command-palette#reset"
+    )
+  end
+
   it "renders the Open an Issue dialog with its own search" do
     component = described_class.new(project: nil)
 
@@ -256,6 +270,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(dialog["data-action"].split.sort).to eq([
       "close->command-palette#reset",
       "keyboard-shortcuts:open-issue->command-palette#load",
+      "turbo:before-cache@document->command-palette#reset",
       "turbo:before-frame-render->command-palette#dropStaleRender",
       "turbo:frame-load->command-palette#frameLoaded"
     ])
@@ -284,6 +299,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(dialog["data-action"].split.sort).to eq([
       "close->command-palette#reset",
       "keyboard-shortcuts:open-project->command-palette#load",
+      "turbo:before-cache@document->command-palette#reset",
       "turbo:before-frame-render->command-palette#dropStaleRender",
       "turbo:frame-load->command-palette#frameLoaded"
     ])
