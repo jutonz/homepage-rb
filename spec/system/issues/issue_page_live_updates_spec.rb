@@ -103,6 +103,8 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
 
     relabel(issue, bug)
     expect(page).to have_css(aside, text: "Bugz")
+    expect(page).to have_css("#{aside} div.flex > h2 + button", count: 1)
+    expect(page).to have_css("#{aside} div.flex + #issue_labels li")
     relabel(issue)
     expect(page).to have_no_css(aside, text: "Bugz")
     expect(page).to have_css("#issue_labels", text: "None")
@@ -143,9 +145,12 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
 
     change(issue, pr_url: "https://github.com/a/b/pull/6")
     expect(page).to have_css(aside, text: "#6")
+    expect(page).to have_css("#{aside} div.flex > h2 + button", count: 1)
     within(aside) { click_button("Change labels") }
     find("label", text: "Bugz").click
     expect(page).to have_css("#issue_labels li", text: "Bugz")
+    expect(page).to have_css("#{aside} div.flex + #issue_labels li")
+    expect(page).to have_css("#{aside} div.flex > h2 + button", count: 1)
     expect(issue.reload.labels.map(&:name)).to eq(["Bugz"])
     page.send_keys(:escape)
 

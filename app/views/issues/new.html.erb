@@ -6,4 +6,4 @@
   <%= header.with_crumb(@project.name, project_path(@project)) %>
 <% end %>
 
-<%= render(IssueFormComponent.new(issue: @issue, labels: @labels)) %>
+<%= render(IssueFormComponent.new(issue: @issue)) %>

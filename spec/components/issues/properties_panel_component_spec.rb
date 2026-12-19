@@ -259,20 +259,34 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
     expect(page).not_to have_link("Edit")
   end
 
-  it "shows the pills, then the Label menu trigger, in the Labels section" do
+  it "puts the Label menu trigger by the heading and pills below" do
     issue = create(:issue, :with_labels)
 
     render_panel(issue)
 
     section = page.find("h2", text: "Labels", exact_text: true)
       .ancestor("section")
-    expect(section).to have_css("#issue_labels li", count: 2)
     expect(section).to have_css(
-      "#issue_labels ~ button[aria-label='Change labels']"
+      "div.flex > h2 + button[aria-label='Change labels']"
     )
+    expect(section).to have_css("div.flex + #issue_labels li")
+    expect(section).to have_no_css("#issue_labels button")
     expect(section).to have_css(
       "[data-controller='label-menu']", visible: :all
     )
+  end
+
+  it "keeps the trigger by the heading when no Label is attached" do
+    issue = build_stubbed(:issue)
+
+    render_panel(issue)
+
+    section = page.find("h2", text: "Labels", exact_text: true)
+      .ancestor("section")
+    expect(section).to have_css(
+      "div.flex > h2 + button[aria-label='Change labels']"
+    )
+    expect(section).to have_css("div.flex + #issue_labels", text: "None")
   end
 
   it "loads the labels once" do
