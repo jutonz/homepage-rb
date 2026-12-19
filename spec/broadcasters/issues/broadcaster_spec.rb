@@ -472,6 +472,73 @@ RSpec.describe Issues::Broadcaster do
       expect(label_loads.size).to eq(4)
       expect(card_actions(user).size).to eq(4)
     end
+
+    it "appends each entry to the Timeline list after the page messages" do
+      issue = create(:issue)
+      first = create(:issues_activity_entry, issue:)
+      second = create(:issues_activity_entry, :pr_url_changed, issue:)
+
+      described_class.issue_changed(issue, entries: [first, second])
+
+      expect(live_update_actions(issue.user))
+        .to eq(%w[place_card replace replace update append append])
+      appends = timeline_appends(issue.user)
+      expect(appends.map { it["target"] }).to all(
+        eq(Issues::TimelineComponent.list_id(issue))
+      )
+      expect(appends.map { it.card.find("li")[:id] }).to eq(
+        [
+          ActionView::RecordIdentifier.dom_id(first),
+          ActionView::RecordIdentifier.dom_id(second)
+        ]
+      )
+      expect(appends.first.card).to have_text("Changed the status")
+    end
+
+    it "sends no append when it has no entries" do
+      issue = create(:issue)
+      create(:issues_activity_entry, issue:)
+
+      described_class.issue_changed(issue)
+
+      expect(live_update_actions(issue.user))
+        .to eq(LiveUpdates::ALL_ACTIONS)
+      expect(timeline_appends(issue.user)).to be_empty
+    end
+
+    it "appends an entry inside the Issue row lock" do
+      issue = create(:issue)
+      entry = create(:issues_activity_entry, issue:)
+      statements = []
+      subscriber = ActiveSupport::Notifications
+        .subscribe("sql.active_record") { statements << it.payload[:sql] }
+      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to) do
+        statements << "APPEND"
+      end
+
+      described_class.issue_changed(issue, entries: [entry])
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      lock = statements.index { it.match?(/FROM "issues".*FOR UPDATE/) }
+      release = statements.index { it.start_with?("RELEASE SAVEPOINT") }
+      append = statements.index("APPEND")
+      expect(lock).to be < append
+      expect(append).to be < release
+    end
+
+    it "logs a warning and does not raise when an append fails" do
+      issue = create(:issue)
+      entry = create(:issues_activity_entry, issue:)
+      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to)
+        .and_raise(RuntimeError, "cable down")
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.issue_changed(issue, entries: [entry]) }
+        .not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
   end
 
   describe "row locks" do
@@ -667,6 +734,113 @@ RSpec.describe Issues::Broadcaster do
 
       expect(Rails.logger).to have_received(:warn)
         .with(a_string_starting_with("Issue #{a.id} broadcast failed:"))
+    end
+
+    it "appends each entry to the list of its own Issue" do
+      user = create(:user)
+      first, second = create_pair(:issue, user:)
+      entries = [
+        create(:issues_activity_entry, :link_added, issue: first),
+        create(:issues_activity_entry, :link_added, issue: second)
+      ]
+
+      described_class.link_changed(first, second, entries:)
+
+      appends = timeline_appends(user)
+      expect(appends.map { it["target"] }).to eq(
+        [
+          Issues::TimelineComponent.list_id(first),
+          Issues::TimelineComponent.list_id(second)
+        ]
+      )
+      expect(appends.map { it.card.find("li")[:id] }).to eq(
+        entries.map { ActionView::RecordIdentifier.dom_id(it) }
+      )
+      expect(live_update_actions(user).first(2))
+        .to eq(%w[place_card place_card])
+    end
+
+    it "sends no append when it has no entries" do
+      user = create(:user)
+      first, second = create_pair(:issue, user:)
+      create(:issues_activity_entry, :link_added, issue: first)
+
+      described_class.link_changed(first, second)
+
+      expect(live_updates(user)).not_to be_empty
+      expect(timeline_appends(user)).to be_empty
+    end
+
+    it "logs a warning and does not raise when an append fails" do
+      first, second = create_pair(:issue)
+      entry = create(:issues_activity_entry, :link_added, issue: first)
+      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to)
+        .and_raise(RuntimeError, "cable down")
+      allow(Rails.logger).to receive(:warn)
+
+      expect do
+        described_class.link_changed(first, second, entries: [entry])
+      end.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{first.id} broadcast failed: cable down")
+    end
+  end
+
+  describe ".comment_added" do
+    it "appends the Comment to the Timeline list of its Issue" do
+      comment = create(:issues_comment, body: "Hello **there**")
+
+      described_class.comment_added(comment)
+
+      append = timeline_appends(comment.issue.user).sole
+      expect(append["target"])
+        .to eq(Issues::TimelineComponent.list_id(comment.issue))
+      expect(append.card).to have_css(
+        "li##{Issues::CommentComponent.item_id(comment)} strong",
+        text: "there"
+      )
+      expect(live_updates(comment.issue.user).size).to eq(1)
+    end
+
+    it "sends nothing to another user" do
+      comment = create(:issues_comment)
+      other = create(:user)
+
+      described_class.comment_added(comment)
+
+      expect(timeline_appends(comment.issue.user).size).to eq(1)
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "appends inside the Issue row lock" do
+      comment = create(:issues_comment)
+      statements = []
+      subscriber = ActiveSupport::Notifications
+        .subscribe("sql.active_record") { statements << it.payload[:sql] }
+      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to) do
+        statements << "APPEND"
+      end
+
+      described_class.comment_added(comment)
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      lock = statements.index { it.match?(/FROM "issues".*FOR UPDATE/) }
+      release = statements.index { it.start_with?("RELEASE SAVEPOINT") }
+      append = statements.index("APPEND")
+      expect(lock).to be < append
+      expect(append).to be < release
+    end
+
+    it "logs a warning that names the Issue and does not raise" do
+      comment = create(:issues_comment)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.comment_added(comment) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{comment.issue.id} broadcast failed: cable down")
     end
   end
 

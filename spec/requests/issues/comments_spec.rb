@@ -36,6 +36,35 @@ RSpec.describe Issues::CommentsController do
       expect(comment.api_token_name).to be_nil
       expect(stream_page).to have_css("#issue_timeline strong", text: "bold")
       expect(issue.activity_entries).to be_empty
+      append = timeline_appends(user).sole
+      expect(append["target"]).to eq(Issues::TimelineComponent.list_id(issue))
+      expect(append.card).to have_css(
+        "li##{Issues::CommentComponent.item_id(comment)} strong",
+        text: "bold"
+      )
+      expect(live_updates(user).size).to eq(1)
+    end
+
+    it "keeps the Comment and the response when the append fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(
+        issue_comments_path(issue),
+        params: {comment: {body: "Hi"}},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_timeline">'
+      )
+      expect(Issues::Comment.sole.body).to eq("Hi")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "redirects an html request back to the Issue" do
@@ -79,6 +108,7 @@ RSpec.describe Issues::CommentsController do
       )
       expect(stream_page).to have_text("Body can't be blank")
       expect(Issues::Comment.count).to eq(0)
+      expect(live_updates(user)).to be_empty
     end
 
     it "refuses an over-long body with the length message" do
@@ -119,6 +149,7 @@ RSpec.describe Issues::CommentsController do
 
       expect(response).to have_http_status(:not_found)
       expect(Issues::Comment.count).to eq(0)
+      expect(live_updates(issue.user)).to be_empty
     end
   end
 
@@ -211,6 +242,7 @@ RSpec.describe Issues::CommentsController do
       expect(response).to have_http_status(:see_other)
       expect(comment.reload.body).to eq("New")
       expect(comment.issue.activity_entries).to be_empty
+      expect(live_updates(user)).to be_empty
     end
 
     it "refuses a blank body with the form and keeps the old body" do
@@ -268,6 +300,7 @@ RSpec.describe Issues::CommentsController do
       expect(stream_page).to have_css("#issue_timeline li", count: 1)
       expect(Issues::Comment.all).to eq([bystander])
       expect(issue.activity_entries).to be_empty
+      expect(live_updates(user)).to be_empty
     end
 
     it "shows No activity yet. when the last Comment goes" do

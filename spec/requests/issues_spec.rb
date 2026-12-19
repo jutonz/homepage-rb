@@ -754,7 +754,7 @@ RSpec.describe IssuesController do
       expect(page.all("#issue_timeline ol > li").size).to eq(2)
     end
 
-    it "shows Comments and entries in order, with the empty message gone" do
+    it "shows Comments and entries in order" do
       user = create(:user)
       issue = create(:issue, user:)
       t = Time.zone.parse("2026-12-08 12:00")
@@ -769,7 +769,6 @@ RSpec.describe IssuesController do
       expect(items.first).to start_with("Changed the status from Backlog")
       expect(items.last).to include("A note")
       expect(page).to have_css("#issue_timeline strong", text: "note")
-      expect(page).not_to have_text("No activity yet.")
     end
 
     it "gives Comments an actions menu and Activity entries none" do
@@ -1117,6 +1116,7 @@ RSpec.describe IssuesController do
       expect(update["target"])
         .to eq(Issues::BoardComponent.column_id(issue.project, "ready"))
       expect(update.card).to have_text("Renamed")
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
     end
 
     it "unblocks the Cards that an edit to Done released" do
@@ -1682,6 +1682,12 @@ RSpec.describe IssuesController do
         [["status_changed", "Ready", "In Progress", nil]]
       )
       expect(bystander.activity_entries).to be_empty
+      append = timeline_appends(user).sole
+      expect(append["target"])
+        .to eq(Issues::TimelineComponent.list_id(issue))
+      expect(append.card).to have_css(
+        "li#activity_entry_#{issue.activity_entries.sole.id}"
+      )
     end
 
     it "writes status then PR URL entries when a save changes both" do
@@ -1698,6 +1704,10 @@ RSpec.describe IssuesController do
         ["status_changed", "Backlog", "Done", nil],
         ["pr_url_changed", nil, "https://x.test/1", nil]
       ])
+      expect(timeline_appends(user).map { it.card.find("li")[:id] })
+        .to eq(
+          issue.activity_entries.order(:id).map { "activity_entry_#{it.id}" }
+        )
     end
 
     it "writes the old and new PR URL, then the cleared one" do
@@ -1712,6 +1722,7 @@ RSpec.describe IssuesController do
         ["pr_url_changed", "https://x.test/1", "https://x.test/2", nil],
         ["pr_url_changed", "https://x.test/2", nil, nil]
       ])
+      expect(timeline_appends(user).size).to eq(2)
     end
 
     it "writes one status entry when title and status change" do

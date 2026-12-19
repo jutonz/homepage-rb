@@ -11,8 +11,9 @@ module Issues
     def update
       issue = authorize(find_issue, :update?)
       status = params.expect(:status).to_s
-      if change_status(issue, status)
-        Issues::Broadcaster.issue_changed(issue)
+      recorder = Issues::ActivityRecorder.new
+      if change_status(issue, status, recorder)
+        Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
         redirect_to(issue_path(issue), status: :see_other)
       else
         redirect_to(issue_path(issue), status: :see_other, alert: FAILURE)
@@ -21,16 +22,17 @@ module Issues
 
     private
 
-    sig { params(issue: Issue, status: String).returns(T::Boolean) }
-    def change_status(issue, status)
-      Issue.statuses.key?(status) && record_change(issue, status)
+    sig do
+      params(
+        issue: Issue, status: String, recorder: Issues::ActivityRecorder
+      ).returns(T::Boolean)
+    end
+    def change_status(issue, status, recorder)
+      Issue.statuses.key?(status) && recorder.save(issue) do
+        issue.update(status:)
+      end
     rescue ActiveRecord::RecordInvalid
       false # mutineer:disable-line return_nil -- mutineer skips the sig
-    end
-
-    sig { params(issue: Issue, status: String).returns(T::Boolean) }
-    def record_change(issue, status)
-      Issues::ActivityRecorder.new.save(issue) { issue.update(status:) }
     end
 
     sig { returns(Issue) }

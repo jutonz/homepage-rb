@@ -444,6 +444,16 @@ RSpec.describe Issues::LinksController do
         it.card.has_css?("##{Issues::IssueCardComponent.target_id(b)}")
       end
       expect(placed.card).to have_css("[data-role=blocked-indicator]")
+      appends = timeline_appends(user)
+      expect(appends.map { it["target"] }).to eq(
+        [
+          Issues::TimelineComponent.list_id(a),
+          Issues::TimelineComponent.list_id(b)
+        ]
+      )
+      expect(appends.map { it.card.find("li")[:id] }).to eq(
+        [a, b].map { "activity_entry_#{it.activity_entries.sole.id}" }
+      )
     end
 
     it "shows the Blocked indicator that a blocked_by add makes" do
@@ -507,6 +517,12 @@ RSpec.describe Issues::LinksController do
       end
       expect(placed.card).to have_no_css("[data-role=blocked-indicator]")
       expect(Issues::Link.count).to eq(0)
+      expect(timeline_appends(user).map { it["target"] }).to eq(
+        [
+          Issues::TimelineComponent.list_id(a),
+          Issues::TimelineComponent.list_id(b)
+        ]
+      )
     end
 
     it "sends nothing when an add is refused" do
@@ -519,6 +535,7 @@ RSpec.describe Issues::LinksController do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(live_updates(user)).to be_empty
+      expect(Issues::Link.count).to eq(1)
     end
 
     it "keeps the new link and redirects when the broadcast raises" do
@@ -526,6 +543,22 @@ RSpec.describe Issues::LinksController do
       a, b = create_pair(:issue, user:)
       login_as(user)
       raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(issue_links_path(a), params: link_params("blocks", b))
+
+      expect(response).to redirect_to(issue_path(a))
+      expect(Issues::Link.sole.target_issue).to eq(b)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+
+    it "keeps the new link and redirects when an append fails" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      login_as(user)
+      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to)
+        .and_raise(RuntimeError, "cable down")
       allow(Rails.logger).to receive(:warn)
 
       post(issue_links_path(a), params: link_params("blocks", b))

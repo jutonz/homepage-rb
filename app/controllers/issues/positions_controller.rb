@@ -8,8 +8,9 @@ module Issues
     sig { void }
     def update
       issue = authorize(scope.find(params[:issue_id]), :update?)
-      if moved?(issue)
-        Issues::Broadcaster.issue_changed(issue)
+      recorder = Issues::ActivityRecorder.new
+      if moved?(issue, recorder)
+        Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
         head(:no_content)
       else
         head(:unprocessable_content)
@@ -18,8 +19,11 @@ module Issues
 
     private
 
-    sig { params(issue: Issue).returns(T::Boolean) }
-    def moved?(issue)
+    sig do
+      params(issue: Issue, recorder: Issues::ActivityRecorder)
+        .returns(T::Boolean)
+    end
+    def moved?(issue, recorder)
       status = params.expect(:status) if params.key?(:status)
       if status && !params.key?(:target_id) && !params.key?(:side)
         return recorder.save(issue) { issue.update(status:) }
@@ -28,11 +32,6 @@ module Issues
       target = scope.find(params.expect(:target_id))
       side = params.expect(:side)
       recorder.save(issue) { issue.reposition(target:, side:, status:) }
-    end
-
-    sig { returns(Issues::ActivityRecorder) }
-    def recorder
-      Issues::ActivityRecorder.new
     end
 
     sig { returns(T.all(ActiveRecord::Relation, T::Enumerable[Issue])) }

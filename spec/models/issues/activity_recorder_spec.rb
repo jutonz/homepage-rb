@@ -337,4 +337,92 @@ RSpec.describe Issues::ActivityRecorder do
       expect(Issues::Link.count).to eq(1)
     end
   end
+
+  describe "#entries" do
+    it "lists the entries of a save in the order it recorded them" do
+      issue = create(:issue)
+      issue.assign_attributes(status: :done, pr_url: "https://x.test/1")
+      recorder = described_class.new
+
+      recorder.save(issue) { issue.save }
+
+      expect(recorder.entries).to eq(issue.activity_entries.order(:id).to_a)
+      expect(recorder.entries.map(&:kind))
+        .to eq(%w[status_changed pr_url_changed])
+    end
+
+    it "lists the entries of every call on one recorder" do
+      issue = create(:issue)
+      recorder = described_class.new
+
+      issue.status = :done
+      recorder.save(issue) { issue.save }
+      issue.pr_url = "https://x.test/1"
+      recorder.save(issue) { issue.save }
+
+      expect(recorder.entries.map(&:kind))
+        .to eq(%w[status_changed pr_url_changed])
+    end
+
+    it "is empty for a save that records nothing" do
+      issue = create(:issue)
+      issue.title = "New title"
+      recorder = described_class.new
+
+      recorder.save(issue) { issue.save }
+
+      expect(recorder.entries).to eq([])
+    end
+
+    it "is empty before any call" do
+      expect(described_class.new.entries).to eq([])
+    end
+
+    it "lists both sides of an added link" do
+      source, target = create_pair(:issue, user: create(:user))
+      link = build(:issues_link, source_issue: source, target_issue: target)
+      recorder = described_class.new
+
+      recorder.add_link(link)
+
+      expect(recorder.entries).to eq(
+        [source.activity_entries.sole, target.activity_entries.sole]
+      )
+    end
+
+    it "lists both sides of a removed link" do
+      source, target = create_pair(:issue, user: create(:user))
+      link = create(:issues_link, source_issue: source, target_issue: target)
+      recorder = described_class.new
+
+      recorder.remove_link(link)
+
+      expect(recorder.entries).to eq(
+        [source.activity_entries.sole, target.activity_entries.sole]
+      )
+    end
+
+    it "is empty when a link is refused" do
+      source, target = create_pair(:issue, user: create(:user))
+      create(:issues_link, source_issue: source, target_issue: target)
+      link = build(:issues_link, source_issue: source, target_issue: target)
+      recorder = described_class.new
+
+      result = recorder.add_link(link)
+
+      expect(result).to be(false)
+      expect(recorder.entries).to eq([])
+    end
+
+    it "does not let the caller change the list" do
+      issue = create(:issue)
+      issue.status = :done
+      recorder = described_class.new
+      recorder.save(issue) { issue.save }
+
+      recorder.entries.clear
+
+      expect(recorder.entries.size).to eq(1)
+    end
+  end
 end

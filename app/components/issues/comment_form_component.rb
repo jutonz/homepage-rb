@@ -35,7 +35,10 @@ module Issues
       helpers.simple_form_for(
         [@comment.issue, @comment],
         html: {
-          data: {controller: "submit-shortcut"},
+          data: {
+            controller: "submit-shortcut",
+            comment_draft: (true unless @comment.persisted?)
+          },
           class: @comment.persisted? ? nil : CARD_CLASS
         }
       ) do |form|

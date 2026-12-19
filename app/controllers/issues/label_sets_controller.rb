@@ -10,12 +10,13 @@ module Issues
     sig { void }
     def update
       issue = authorize(find_issue, :update?)
-      saved = Issues::ActivityRecorder.new.save(issue) do
+      recorder = Issues::ActivityRecorder.new
+      saved = recorder.save(issue) do
         issue.save_with_labels(selected_labels)
       end
 
       if saved
-        Issues::Broadcaster.issue_changed(issue)
+        Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
         respond_to do |format|
           format.turbo_stream do
             render(turbo_stream: stream_for(issue))

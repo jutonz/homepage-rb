@@ -18,7 +18,14 @@ RSpec.describe Issues::StatusesController do
       expect(entry.issue_id).to eq(issue.id)
       expect([entry.kind, entry.from_value, entry.to_value])
         .to eq(["status_changed", "Backlog", "In Progress"])
-      expect(live_update_actions(issue.user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(live_update_actions(issue.user))
+        .to eq(LiveUpdates::ALL_ACTIONS + %w[append])
+      append = timeline_appends(issue.user).sole
+      expect(append["target"]).to eq(Issues::TimelineComponent.list_id(issue))
+      expect(append.card).to have_css(
+        "li##{ActionView::RecordIdentifier.dom_id(entry)}",
+        text: "Changed the status"
+      )
       update = card_update(issue.user)
       expect(update["target"])
         .to eq(Issues::BoardComponent.column_id(issue.project, "in_progress"))
@@ -57,6 +64,23 @@ RSpec.describe Issues::StatusesController do
       expect(response).to redirect_to(issue_path(issue))
       expect(flash[:alert]).to be_nil
       expect(issue.reload.status).to eq("done")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
+    it "keeps the saved status and redirects when the append fails" do
+      issue = create(:issue)
+      login_as(issue.user)
+      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to)
+        .and_raise(RuntimeError, "cable down")
+      allow(Rails.logger).to receive(:warn)
+
+      patch(issue_status_path(issue), params: {status: "done"})
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(flash[:alert]).to be_nil
+      expect(issue.reload.status).to eq("done")
+      expect(Issues::ActivityEntry.sole.kind).to eq("status_changed")
       expect(Rails.logger).to have_received(:warn)
         .with("Issue #{issue.id} broadcast failed: cable down")
     end

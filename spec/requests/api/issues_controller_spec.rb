@@ -1020,6 +1020,11 @@ RSpec.describe Api::IssuesController do
       expect(issue.status).to eql("in_progress")
       expect(issue.pr_url).to eql("http://example.com/pull/2")
       expect(issue.description).to eql("a\nb\nc")
+      expect(issue.activity_entries.map(&:kind))
+        .to eq(%w[status_changed pr_url_changed])
+      expect(timeline_appends(user).map { it.card.find("li")[:id] }).to eq(
+        issue.activity_entries.order(:id).map { "activity_entry_#{it.id}" }
+      )
     end
 
     it "treats PUT like PATCH" do
@@ -1108,6 +1113,12 @@ RSpec.describe Api::IssuesController do
         .to eql([nil, ""])
       issue.reload
       expect([issue.pr_url, issue.description]).to eql([nil, ""])
+      expect(entries(issue).map(&:first)).to eq(%w[pr_url_changed])
+      append = timeline_appends(user).sole
+      expect(append["target"])
+        .to eq(Issues::TimelineComponent.list_id(issue))
+      expect(append.card)
+        .to have_css("li#activity_entry_#{issue.activity_entries.sole.id}")
     end
 
     it "keeps every field that is null, and labels null" do
@@ -2070,6 +2081,13 @@ RSpec.describe Api::IssuesController do
         api_token_name: "CLI"
       )
       expect(parent.activity_entries).to be_empty
+      append = timeline_appends(user).sole
+      expect(append["target"])
+        .to eq(Issues::TimelineComponent.list_id(child))
+      expect(append.card).to have_css(
+        "li#activity_entry_#{child.activity_entries.sole.id}",
+        text: "via CLI"
+      )
     end
 
     it "writes entries for status and PR URL changes with the token name" do
@@ -2086,6 +2104,11 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:ok)
       expect(issue.activity_entries.map { [it.kind, it.api_token_name] })
         .to eq([["status_changed", "CLI"], ["pr_url_changed", "CLI"]])
+      appends = timeline_appends(user)
+      expect(appends.map { it.card.find("li")[:id] }).to eq(
+        issue.activity_entries.order(:id).map { "activity_entry_#{it.id}" }
+      )
+      expect(appends.map { it.card.find("li").text }).to all(include("via CLI"))
     end
 
     it "writes no entry when nothing tracked changes" do
@@ -2102,6 +2125,7 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:ok)
       expect(issue.reload.title).to eql("Renamed")
       expect(Issues::ActivityEntry.count).to eql(0)
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
     end
 
     it "clears the parent with an empty string" do
@@ -2115,6 +2139,30 @@ RSpec.describe Api::IssuesController do
       expect(json_response["issue"]["parent"]).to be_nil
       expect(child.reload.parent_id).to be_nil
       expect(entries(child)).to eql([["parent_changed", "INFRA-1", nil]])
+      expect(timeline_appends(user).map { it.card.find("li")[:id] })
+        .to eq(["activity_entry_#{child.activity_entries.sole.id}"])
+    end
+
+    it "appends an entry when the API changes the parent" do
+      user = create(:user)
+      parent, child = family(user)
+      fresh = create(:issue, :sibling_of, sibling: parent)
+      child.update!(parent:)
+
+      patch_parent(child.identifier, fresh.identifier, user:)
+
+      expect(response).to have_http_status(:ok)
+      expect(child.reload.parent).to eq(fresh)
+      expect(entries(child)).to eql(
+        [["parent_changed", parent.identifier, fresh.identifier]]
+      )
+      append = timeline_appends(user).sole
+      expect(append["target"])
+        .to eq(Issues::TimelineComponent.list_id(child))
+      expect(append.card).to have_css(
+        "li#activity_entry_#{child.activity_entries.sole.id}",
+        text: fresh.identifier
+      )
     end
 
     it "keeps the parent when the key is absent or null" do
