@@ -102,7 +102,13 @@ export default class extends BaseController {
   copyChordValue(event) {
     if (event.code !== "Period" || event.altKey) return ""
     if (!event.metaKey && !event.ctrlKey) return ""
-    return event.shiftKey ? this.branchNameValue : this.issueIdentifierValue
+    if (this.issueIdentifierValue) {
+      return event.shiftKey ? this.branchNameValue : this.issueIdentifierValue
+    }
+    const card = document.activeElement?.closest("[data-role=issue]")
+    if (!card) return ""
+    const { branchName, issueIdentifier } = card.dataset
+    return event.shiftKey ? branchName : issueIdentifier
   }
 
   // Safari and Firefox allow writeText only inside a user-activated handler,

@@ -30,6 +30,17 @@ RSpec.describe Issues::IssueCardComponent, type: :component do
     expect(card).not_to have_css("ul")
   end
 
+  it "carries its identifier and Branch name for the copy chords" do
+    project = build_stubbed(:issues_project, key: %(A&"<b>))
+    issue = build_stubbed(:issue, project:, number: 7, labels: [])
+
+    render_inline(described_class.new(issue:))
+
+    card = page.find("[data-role=issue]")
+    expect(card["data-issue-identifier"]).to eq(issue.identifier)
+    expect(card["data-branch-name"]).to eq(issue.branch_name)
+  end
+
   it "shows its Labels after the title" do
     bug = build_stubbed(:issues_label, name: "Bug")
     issue = build_stubbed(:issue, labels: [bug])

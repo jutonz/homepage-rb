@@ -472,6 +472,50 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(root["data-keyboard-shortcuts-branch-name-value"]).to eq("")
   end
 
+  it "words the copy rows for the focused Issue on the Board" do
+    project = build_stubbed(:issues_project)
+
+    render_inline(
+      described_class.new(project:, navigation: :board, board: true)
+    )
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+      .map { it.text(:all) }
+    labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
+      .map { it.text(:all) }
+    expect(rows.first(6)).to eq(
+      [
+        "⌘K or Ctrl K", "C", "⌘. or Ctrl .", "⌘⇧. or Ctrl Shift .",
+        "G then I", "G then P"
+      ]
+    )
+    expect(labels[2..3]).to eq(
+      [
+        "Copy the focused Issue's identifier",
+        "Copy the focused Issue's Branch name"
+      ]
+    )
+    expect(root["data-keyboard-shortcuts-issue-identifier-value"]).to eq("")
+    expect(root["data-keyboard-shortcuts-branch-name-value"]).to eq("")
+  end
+
+  it "puts the Issue wording, once, on an Issue page that is a Board" do
+    issue = build_stubbed(:issue)
+
+    render_inline(
+      described_class.new(
+        project: issue.project, issue:, navigation: :board, board: true
+      )
+    )
+
+    labels = page.all("[data-role=shortcut-list] dd", visible: :all)
+      .map { it.text(:all) }
+    expect(labels.grep(/Copy/)).to eq(
+      ["Copy Issue identifier", "Copy Branch name"]
+    )
+  end
+
   it "raises on an unknown navigation" do
     expect { described_class.new(project: nil, navigation: :labels) }
       .to raise_error(KeyError)

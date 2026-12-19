@@ -22,13 +22,24 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
       .select { copy_row_keys.include?(it) }
   end
 
+  it "gives the Board the focused-Issue copy rows and no values" do
+    user = create(:user)
+    project = create(:issues_project, user:)
+    login_as(user)
+
+    get(project_path(project))
+
+    expect(copy_values).to eq(["", ""])
+    expect(copy_rows).to eq(copy_row_keys)
+  end
+
   it "gives the Issue page both copy values and no other page any" do
     user = create(:user)
     issue = create(:issue, user:)
     login_as(user)
     others = [
-      project_path(issue.project), edit_issue_path(issue), projects_path,
-      new_project_issue_path(issue.project), labels_path
+      edit_issue_path(issue), edit_project_path(issue.project),
+      projects_path, new_project_issue_path(issue.project), labels_path
     ]
 
     get(issue_path(issue))
