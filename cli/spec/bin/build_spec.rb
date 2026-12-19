@@ -16,14 +16,14 @@ RSpec.describe "cli/bin/build" do
     ].join("\n")
   end
 
-  def shim(dir, name, body)
+  def self.shim(dir, name, body)
     path = File.join(dir, "shims", name)
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, "#!/bin/sh\n#{body}\n")
     File.chmod(0o755, path)
   end
 
-  def install_shims(dir)
+  def self.install_shims(dir)
     shim(dir, "spinel", <<~SH)
       echo "$1" >> "$SPINEL_LOG"
       case "$*" in
@@ -62,25 +62,32 @@ RSpec.describe "cli/bin/build" do
     SH
   end
 
+  def self.shim_root
+    @shim_root ||= Dir.mktmpdir.tap do |dir|
+      install_shims(dir)
+      FileUtils.mkdir_p(File.join(dir, "bin"))
+      FileUtils.cp(File.join(dir, "shims", "spinel"), File.join(dir, "bin"))
+      at_exit { FileUtils.remove_entry(dir) }
+    end
+  end
+
   def build(dir, *args, extra_library: "", unset_prefix: false,
     host: "Darwin")
     root = File.join(dir, "cli")
     FileUtils.mkdir_p(File.join(root, "bin"))
     FileUtils.cp(script, File.join(root, "bin", "build"))
-    install_shims(dir)
     File.write(File.join(dir, "plan.txt"), "#{plan}\n")
+    prefix = self.class.shim_root
     env = {
-      "PATH" => "#{File.join(dir, "shims")}:#{ENV.fetch("PATH")}",
-      "SPINEL_PREFIX" => dir, "PLAN" => File.join(dir, "plan.txt"),
+      "PATH" => "#{File.join(prefix, "shims")}:#{ENV.fetch("PATH")}",
+      "SPINEL_PREFIX" => prefix, "PLAN" => File.join(dir, "plan.txt"),
       "CC_LOG" => File.join(dir, "cc.log"),
       "SPINEL_LOG" => File.join(dir, "spinel.log"),
       "OTOOL_EXTRA" => extra_library, "LDD_EXTRA" => extra_library,
       "UNAME_S" => host
     }
     env["SPINEL_PREFIX"] = nil if unset_prefix
-    FileUtils.mkdir_p(File.join(dir, "bin"))
-    FileUtils.cp(File.join(dir, "shims", "spinel"), File.join(dir, "bin"))
-    Open3.capture3(env, File.join(root, "bin", "build"), *args)
+    Open3.capture3(env, "sh", File.join(root, "bin", "build"), *args)
   end
 
   it "names the C file after the output and links the plan statically" do
