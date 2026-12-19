@@ -211,6 +211,19 @@ collides with Ruby and Sorbet types.
 to one gallery and holds each image at most once. An image can be in
 many books. A book's name is unique within its gallery.
 
+## Interface
+
+**Flash** — a short note at the bottom of the screen that dismisses
+itself. The server or the browser sends it.
+
+*Avoid*: "toast", "notification", and "message". A message is a relayed
+process message; see Development environments.
+
+**Flash stack** — the one container on every page that holds all
+Flashes. Flashes stack in it, so none covers another.
+
+*Avoid*: "flash container" and "toast region".
+
 ## Issues
 
 **Issue** — a unit of work a user tracks in this app: a title, an

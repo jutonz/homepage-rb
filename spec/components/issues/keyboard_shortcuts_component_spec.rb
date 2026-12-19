@@ -472,34 +472,6 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(root["data-keyboard-shortcuts-branch-name-value"]).to eq("")
   end
 
-  it "renders empty live regions and one template for each toast" do
-    render_inline(described_class.new(project: nil))
-
-    status = page.find("[role=status]", visible: :all)
-    alert = page.find("[role=alert]", visible: :all)
-    expect(status.text(:all)).to eq("")
-    expect(alert.text(:all)).to eq("")
-    expect(status["data-keyboard-shortcuts-target"]).to eq("status")
-    expect(alert["data-keyboard-shortcuts-target"]).to eq("alert")
-    notice = page.find(
-      "template[data-keyboard-shortcuts-target=noticeToast]", visible: :all
-    )
-    failure = page.find(
-      "template[data-keyboard-shortcuts-target=alertToast]", visible: :all
-    )
-    expect(notice).to be_present
-    expect(failure).to be_present
-    expect(rendered_content).to match(
-      /noticeToast">\s*<div[^>]*data-flash-type="notice"/
-    )
-    expect(rendered_content).to match(
-      /alertToast">\s*<div[^>]*data-flash-type="alert"/
-    )
-    wrapper = status.find(:xpath, "..", visible: :all)
-    expect(wrapper[:class].split).to include("fixed", "bottom-20")
-    expect(wrapper[:class].split).not_to include("flex", "gap-y-3")
-  end
-
   it "raises on an unknown navigation" do
     expect { described_class.new(project: nil, navigation: :labels) }
       .to raise_error(KeyError)

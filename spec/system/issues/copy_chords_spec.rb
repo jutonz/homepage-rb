@@ -71,11 +71,10 @@ RSpec.describe "Issue copy chords", :js, type: :system do
     JS
   end
 
-  def expect_toast(text, region:)
-    expect(page).to have_css(
-      "[role=#{region}] [data-role=flash]", text:, exact_text: true
-    )
-    expect(page).to have_css("[data-role=flash]", count: 1)
+  def expect_toast(text, region:, total: 1)
+    expect(page).to have_css("[data-role=flash]", count: total)
+    newest = page.all("[role=#{region}] [data-role=flash]").last
+    expect(newest.text).to eq(text)
   end
 
   def expect_no_toast
@@ -100,30 +99,30 @@ RSpec.describe "Issue copy chords", :js, type: :system do
     issue = issue_page
     grant_clipboard
     record_keydowns
-    expect(page).to have_css("[role=status]:empty", visible: :all)
-    expect(page).to have_css("[role=alert]:empty", visible: :all)
+    expect(page).to have_css("[data-role=flash-stack]", visible: :all)
+    expect(page).to have_no_css("[data-role=flash]")
     page.execute_script("document.querySelector('main a, a').focus()")
 
     press("Meta+Period")
-    expect_toast("Copied #{issue.identifier}", region: "status")
+    expect_toast("Copied #{issue.identifier}", region: "status", total: 1)
     expect(clipboard).to eq(issue.identifier)
 
     press("Meta+Shift+Period")
-    expect_toast("Copied #{issue.branch_name}", region: "status")
+    expect_toast("Copied #{issue.branch_name}", region: "status", total: 2)
     expect(clipboard).to eq(issue.branch_name)
 
     press("Control+Period")
-    expect_toast("Copied #{issue.identifier}", region: "status")
+    expect_toast("Copied #{issue.identifier}", region: "status", total: 3)
     overwrite_clipboard("stale")
     press("Control+Shift+Period")
-    expect_toast("Copied #{issue.branch_name}", region: "status")
+    expect_toast("Copied #{issue.branch_name}", region: "status", total: 4)
     expect(clipboard).to eq(issue.branch_name)
 
     press("Meta+Control+Period")
-    expect_toast("Copied #{issue.identifier}", region: "status")
+    expect_toast("Copied #{issue.identifier}", region: "status", total: 5)
     overwrite_clipboard("stale")
     press("Meta+Control+Shift+Period")
-    expect_toast("Copied #{issue.branch_name}", region: "status")
+    expect_toast("Copied #{issue.branch_name}", region: "status", total: 6)
     expect(clipboard).to eq(issue.branch_name)
 
     overwrite_clipboard("stale")
@@ -131,7 +130,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
       {key: ".", code: "Period", metaKey: true, shiftKey: true}
     )
     expect(clipboard_becomes?(issue.branch_name)).to be(true)
-    expect_toast("Copied #{issue.branch_name}", region: "status")
+    expect_toast("Copied #{issue.branch_name}", region: "status", total: 7)
     overwrite_clipboard("stale")
     dispatch_chord(
       {key: ">", code: "Period", metaKey: true, shiftKey: true}
@@ -160,7 +159,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
     press("Meta+Period")
 
     expect_toast("Copy failed", region: "alert")
-    expect(page).to have_css("[role=status]:empty", visible: :all)
+    expect(page).to have_no_css("[role=status] [data-role=flash]")
     expect(clipboard).to eq("old")
 
     visit(issue_path(issue))
@@ -169,8 +168,11 @@ RSpec.describe "Issue copy chords", :js, type: :system do
     expect_toast("Copied #{issue.identifier}", region: "status")
     reject_clipboard_writes
     press("Meta+Shift+Period")
-    expect_toast("Copy failed", region: "alert")
-    expect(page).to have_css("[role=status]:empty", visible: :all)
+    expect_toast("Copy failed", region: "alert", total: 2)
+    expect(page).to have_css(
+      "[role=status] [data-role=flash]",
+      text: "Copied #{issue.identifier}", count: 1
+    )
 
     visit(issue_path(issue))
     wait_for_stimulus("keyboard-shortcuts")
@@ -179,7 +181,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
     expect_toast("Copy failed", region: "alert")
   end
 
-  it "leaves one notice toast after a success that follows a failure" do
+  it "leaves both toasts after a success that follows a failure" do
     issue = issue_page
     grant_clipboard
     page.execute_script("window.__writeText = navigator.clipboard.writeText")
@@ -190,22 +192,34 @@ RSpec.describe "Issue copy chords", :js, type: :system do
 
     press("Meta+Period")
 
-    expect_toast("Copied #{issue.identifier}", region: "status")
-    expect(page).to have_css("[role=alert]:empty", visible: :all)
+    expect_toast("Copied #{issue.identifier}", region: "status", total: 2)
+    expect(page).to have_css(
+      "[role=alert] [data-flash-type=alert]", text: "Copy failed", count: 1
+    )
     expect(clipboard).to eq(issue.identifier)
   end
 
-  it "keeps one toast through a repeated chord" do
+  it "stacks each copy toast below the one before it" do
     issue = issue_page
     grant_clipboard
 
     press("Meta+Period")
     expect_toast("Copied #{issue.identifier}", region: "status")
-    dispatch_chord({key: ".", code: "Period", metaKey: true, repeat: true})
-    dispatch_chord({key: ".", code: "Period", metaKey: true, repeat: true})
     press("Meta+Shift+Period")
+    expect_toast("Copied #{issue.branch_name}", region: "status", total: 2)
+    press("Meta+Shift+Period")
+    expect_toast("Copied #{issue.branch_name}", region: "status", total: 3)
 
-    expect_toast("Copied #{issue.branch_name}", region: "status")
+    tops = flash_geometry
+    expect(tops.map { it["text"] }).to eq(
+      [
+        "Copied #{issue.identifier}",
+        "Copied #{issue.branch_name}",
+        "Copied #{issue.branch_name}"
+      ]
+    )
+    expect(tops.map { it["top"] }).to eq(tops.map { it["top"] }.sort)
+    expect(tops.map { it["top"] }.uniq.size).to eq(3)
   end
 
   it "removes a notice toast at 5000 ms and an alert toast too" do
@@ -330,7 +344,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
 
     press("g")
     press("Meta+Period")
-    expect_toast("Copied #{issue.identifier}", region: "status")
+    expect_toast("Copied #{issue.identifier}", region: "status", total: 2)
     press("i")
     expect(page).to have_current_path(project_path(issue.project))
   end

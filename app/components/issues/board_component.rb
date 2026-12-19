@@ -11,6 +11,7 @@ module Issues
           flex flex-col flex-1 min-h-100 mt-6 -mb-4 pb-4 overflow-x-auto
         "
         data-controller="issue-board card-panel"
+        data-issue-board-failure-message-value="<%= FAILURE_MESSAGE %>"
         data-action="
           keydown@window->issue-board#navigate
           keydown@window->card-panel#key
@@ -64,19 +65,6 @@ module Issues
             )
           ) %>
         <% end %>
-
-        <template data-issue-board-target="failure">
-          <div
-            class="
-              flex flex-col gap-y-3 fixed bottom-20 left-4 right-4 md:left-10
-              md:right-10
-            "
-          >
-            <%= render(
-              FlashComponent.new(message: FAILURE_MESSAGE, type: :alert)
-            ) %>
-          </div>
-        </template>
       </div>
     ERB
 
