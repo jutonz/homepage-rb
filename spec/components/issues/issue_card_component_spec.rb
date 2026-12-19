@@ -73,6 +73,9 @@ RSpec.describe Issues::IssueCardComponent, type: :component do
       text: ", blocked by 1 open Issue",
       visible: :all
     )
+    blocked_text = card.find("[data-role=blocked-text]", visible: :all)
+    expect(blocked_text[:class].split)
+      .to include("[clip-path:inset(50%)]", "text-[0px]")
   end
 
   it "shows no Blocked indicator without blockers" do
@@ -83,5 +86,98 @@ RSpec.describe Issues::IssueCardComponent, type: :component do
     expect(page).to have_css("[data-role=issue]")
     expect(page).to have_no_css("[data-role=blocked-indicator]")
     expect(page).to have_no_css("[data-role=blocked-text]", visible: :all)
+  end
+
+  it "shows the ring before the identifier and the Sub-issues text" do
+    project = build_stubbed(:issues_project, key: "P1")
+    issue = build_stubbed(:issue, project:, number: 1, labels: [])
+    done = build_stubbed(:issue, project:, status: :done)
+    open = build_stubbed(:issue, project:)
+
+    render_inline(described_class.new(issue:, sub_issues: [done, open]))
+
+    card = page.find("[data-role=issue]")
+    expect(card).to have_css("[data-role=sub-issue-progress]")
+    expect(card).to have_css(
+      "[data-role=sub-issues-text]",
+      text: ", 1 of 2 Sub-issues closed",
+      visible: :all
+    )
+    sub_issues_text = card.find("[data-role=sub-issues-text]", visible: :all)
+    expect(sub_issues_text[:class].split)
+      .to include("[clip-path:inset(50%)]", "text-[0px]")
+    order = card.all(
+      "[data-role=sub-issue-progress], span.text-fg-muted", visible: :all
+    ).map { it["data-role"] || it.text }
+    expect(order).to eq(["sub-issue-progress", "P1-1"])
+    expect(card).not_to have_css("[tabindex]")
+    expect(page).to have_css("a[data-role=issue]", count: 1)
+  end
+
+  it "puts the Blocked indicator first and the blocked text before " \
+    "the Sub-issues text" do
+    issue = build_stubbed(:issue, labels: [])
+    blocker = build_stubbed(:issue)
+    sub_issue = build_stubbed(:issue)
+
+    render_inline(
+      described_class.new(issue:, blockers: [blocker], sub_issues: [sub_issue])
+    )
+
+    card = page.find("[data-role=issue]")
+    marks = card.all(
+      "[data-role=blocked-indicator], [data-role=sub-issue-progress]"
+    ).map { it["data-role"] }
+    expect(marks).to eq(%w[blocked-indicator sub-issue-progress])
+    texts = card.all(
+      "[data-role=blocked-text], [data-role=sub-issues-text]", visible: :all
+    ).map { it.text(:all) }
+    expect(texts).to eq(
+      [", blocked by 1 open Issue", ", 0 of 1 Sub-issues closed"]
+    )
+  end
+
+  it "keeps the plural wording for a single Sub-issue" do
+    issue = build_stubbed(:issue, labels: [])
+    sub_issue = build_stubbed(:issue, status: :done)
+
+    render_inline(described_class.new(issue:, sub_issues: [sub_issue]))
+
+    expect(page.find("[data-role=sub-issues-text]", visible: :all).text(:all))
+      .to eq(", 1 of 1 Sub-issues closed")
+  end
+
+  it "counts Cancelled Sub-issues as closed in the text" do
+    issue = build_stubbed(:issue, labels: [])
+    cancelled = build_stubbed(:issue, status: :cancelled)
+    review = build_stubbed(:issue, status: :in_review)
+
+    render_inline(
+      described_class.new(issue:, sub_issues: [cancelled, review])
+    )
+
+    expect(page.find("[data-role=sub-issues-text]", visible: :all).text(:all))
+      .to eq(", 1 of 2 Sub-issues closed")
+  end
+
+  it "shows no ring and no Sub-issues text without Sub-issues" do
+    issue = build_stubbed(:issue, labels: [])
+
+    render_inline(described_class.new(issue:))
+
+    expect(page).to have_css("[data-role=issue]")
+    expect(page).to have_no_css("[data-role=sub-issue-progress]")
+    expect(page).to have_no_css("[data-role=sub-issues-text]", visible: :all)
+  end
+
+  it "shows a Parent title with markup as plain text in its name" do
+    issue = build_stubbed(:issue, title: "<b>&", labels: [])
+    sub_issue = build_stubbed(:issue)
+
+    render_inline(described_class.new(issue:, sub_issues: [sub_issue]))
+
+    card = page.find("[data-role=issue]")
+    expect(card.text(:all).squish).to include("<b>&, 0 of 1 Sub-issues closed")
+    expect(card).not_to have_css("b", visible: :all)
   end
 end

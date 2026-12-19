@@ -57,14 +57,14 @@ RSpec.describe Issues::BlockedIndicatorComponent, type: :component do
 
     expect(indicator["data-action"].split).to eq(
       %w[
-        mouseenter->blockers-panel#show mouseleave->blockers-panel#hideSoon
-        click->blockers-panel#pin
+        mouseenter->card-panel#show mouseleave->card-panel#hideSoon
+        click->card-panel#pin
       ]
     )
-    expect(indicator["data-blockers-panel-id-param"]).to eq(
+    expect(indicator["data-card-panel-id-param"]).to eq(
       Issues::BlockersPanelComponent.panel_id(issue)
     )
-    expect(indicator["data-blockers-panel-id-param"]).to eq(
+    expect(indicator["data-card-panel-id-param"]).to eq(
       "blockers_issue_#{issue.id}"
     )
   end

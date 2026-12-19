@@ -2,6 +2,8 @@ import Sortable from "sortablejs"
 import { BaseController } from "controllers/application"
 import { shortcutBlocked, plainKey } from "util/keyboard"
 
+const PANEL = "[data-card-panel-target~=panel]"
+
 export default class extends BaseController {
   static targets = ["column", "failure"]
 
@@ -45,7 +47,7 @@ export default class extends BaseController {
 
   navigate(event) {
     if (shortcutBlocked(event) || event.shiftKey) return
-    if (document.activeElement?.closest("[data-role=blockers-panel]")) return
+    if (document.activeElement?.closest(PANEL)) return
 
     const key = plainKey(event)
     if (!["j", "k", "h", "l"].includes(key)) return

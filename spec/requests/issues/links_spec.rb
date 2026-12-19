@@ -425,7 +425,7 @@ RSpec.describe Issues::LinksController do
     end
 
     def blocker_updates(user)
-      live_updates(user).select { it["action"] == "update_blockers" }
+      live_updates(user).select { it["action"] == "update_card" }
     end
 
     it "updates the open Boards when a Blocks link is added" do

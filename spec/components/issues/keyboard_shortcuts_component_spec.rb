@@ -319,7 +319,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(rows.map { it.text(:all) }).to eq(
       [
         "⌘K or Ctrl K", "C", "G then I", "G then P", "O then I", "O then P",
-        "J", "K", "H", "L", "Enter", "B", "?"
+        "J", "K", "H", "L", "Enter", "B", "U", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).to eq(
@@ -329,7 +329,8 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
         "Focus the next Issue", "Focus the previous Issue",
         "Focus the Issue in the previous column",
         "Focus the Issue in the next column", "Open the focused Issue",
-        "Show the Issues that block this Issue", "Show keyboard shortcuts"
+        "Show the Issues that block this Issue",
+        "Show the Sub-issues of this Issue", "Show keyboard shortcuts"
       ]
     )
     expect(dialog).to have_css("form[method='dialog'] button", visible: :all)
@@ -369,7 +370,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(rows.map { it.text(:all) }).to eq(
       [
         "⌘K or Ctrl K", "C", "S", "G then I", "G then P", "O then I",
-        "O then P", "J", "K", "H", "L", "Enter", "B", "?"
+        "O then P", "J", "K", "H", "L", "Enter", "B", "U", "?"
       ]
     )
     expect(labels.map { it.text(:all) }[2]).to eq("Change status")

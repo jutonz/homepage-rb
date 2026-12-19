@@ -27,8 +27,13 @@ module Issues
             issue: @issue, blockers: @blockers
           )
         ) %>
+        <%= render(
+          Issues::SubIssueProgressComponent.new(
+            issue: @issue, sub_issues: @sub_issues
+          )
+        ) %>
         <span class="text-fg-muted"><%= @issue.identifier %></span>
-        <%= @issue.title %><%= blocked_text %>
+        <%= @issue.title %><%= blocked_text %><%= sub_issues_text %>
         <%= render(
           Issues::LabelPillsComponent.new(
             labels: @issue.labels, size: :small
@@ -42,10 +47,17 @@ module Issues
       ActionView::RecordIdentifier.dom_id(issue, :card)
     end
 
-    sig { params(issue: Issue, blockers: T::Array[Issue]).void }
-    def initialize(issue:, blockers: [])
+    sig do
+      params(
+        issue: Issue,
+        blockers: T::Array[Issue],
+        sub_issues: T::Array[Issue]
+      ).void
+    end
+    def initialize(issue:, blockers: [], sub_issues: [])
       @issue = T.let(issue, Issue)
       @blockers = T.let(blockers, T::Array[Issue])
+      @sub_issues = T.let(sub_issues, T::Array[Issue])
     end
 
     private
@@ -58,6 +70,18 @@ module Issues
       tag.span(
         ", blocked by #{count} open #{"Issue".pluralize(count)}",
         data: {role: "blocked-text"},
+        class: "[clip-path:inset(50%)] text-[0px]"
+      )
+    end
+
+    sig { returns(T.nilable(ActiveSupport::SafeBuffer)) }
+    def sub_issues_text
+      total = @sub_issues.size
+      return if total.zero?
+
+      tag.span(
+        ", #{@sub_issues.count(&:closed?)} of #{total} Sub-issues closed",
+        data: {role: "sub-issues-text"},
         class: "[clip-path:inset(50%)] text-[0px]"
       )
     end

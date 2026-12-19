@@ -6,7 +6,7 @@ RSpec.describe Issues::Broadcaster do
   def actions(user) = live_updates(user).map { [it["action"], it["target"]] }
 
   def card_actions(user)
-    actions(user).select { it.first.in?(%w[place_card update_blockers]) }
+    actions(user).select { it.first.in?(%w[place_card update_card]) }
   end
 
   def select_sql(&)
@@ -331,25 +331,32 @@ RSpec.describe Issues::Broadcaster do
       stream = stream_for(issue)
       panel_id = Issues::BlockersPanelComponent.panel_id(issue)
       expect(stream["action"]).to eq("place_card")
-      expect(stream["panel"]).to eq(panel_id)
+      expect(stream["panels"]).to eq(
+        "#{panel_id} #{Issues::SubIssuesPanelComponent.panel_id(issue)}"
+      )
       expect(stream.card).to have_css("##{card_id(issue)}")
       expect(stream.card).to have_css(
         "##{panel_id}", text: "Holder", visible: :all
       )
     end
 
-    it "sends the panel id and no panel for an Issue with no blocker" do
+    it "sends both panel ids and no panel for an Issue with no blocker" do
       user = create(:user)
       issue = create(:issue, user:)
 
       described_class.issue_changed(issue)
 
       stream = stream_for(issue)
-      expect(stream["panel"])
-        .to eq(Issues::BlockersPanelComponent.panel_id(issue))
+      expect(stream["panels"]).to eq(
+        [
+          Issues::BlockersPanelComponent.panel_id(issue),
+          Issues::SubIssuesPanelComponent.panel_id(issue)
+        ].join(" ")
+      )
       expect(stream.card).to have_css("##{card_id(issue)}")
       expect(stream.card).to have_no_css(
-        "[data-role=blockers-panel]", visible: :all
+        "[data-role=blockers-panel], [data-role=sub-issues-panel]",
+        visible: :all
       )
     end
 
@@ -368,12 +375,12 @@ RSpec.describe Issues::Broadcaster do
 
       expect(card_actions(user)).to contain_exactly(
         ["place_card", Issues::BoardComponent.column_id(project, "done")],
-        ["update_blockers", card_id(first)],
-        ["update_blockers", card_id(second)]
+        ["update_card", card_id(first)],
+        ["update_card", card_id(second)]
       )
       expect(live_updates(user).first["action"]).to eq("place_card")
       expect(actions(user)).not_to include(
-        ["update_blockers", card_id(bystander)]
+        ["update_card", card_id(bystander)]
       )
     end
 
@@ -388,11 +395,13 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(closed)
 
-      update = live_updates(user).find { it["action"] == "update_blockers" }
+      update = live_updates(user).find { it["action"] == "update_card" }
       panel_id = Issues::BlockersPanelComponent.panel_id(waits)
       expect(update["target"]).to eq(card_id(waits))
       expect(update["board"]).to eq(Issues::BoardComponent.target_id(project))
-      expect(update["panel"]).to eq(panel_id)
+      expect(update["panels"]).to eq(
+        "#{panel_id} #{Issues::SubIssuesPanelComponent.panel_id(waits)}"
+      )
       expect(update.raw).to start_with("<turbo-stream")
       expect(update.raw).not_to include("<html")
       expect(update.card).to have_css("[data-role=blocked-indicator]")
@@ -414,7 +423,7 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(blocker)
 
-      update = live_updates(user).find { it["action"] == "update_blockers" }
+      update = live_updates(user).find { it["action"] == "update_card" }
       expect(update.card).to have_css("##{card_id(waits)}")
       expect(update.card).to have_no_css(
         "[data-role=blocked-indicator]", visible: :all
@@ -433,7 +442,7 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(blocker)
 
-      update = live_updates(user).find { it["action"] == "update_blockers" }
+      update = live_updates(user).find { it["action"] == "update_card" }
       expect(update.card).to have_css(
         "[data-role=blockers-panel]", text: "Renamed", visible: :all
       )
@@ -448,7 +457,7 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(blocker)
 
-      expect(blockers_update(user, waits).card).to have_css(
+      expect(updated_card(user, waits).card).to have_css(
         "[data-role=blockers-panel] [data-status-icon=in_progress]",
         visible: :all
       )
@@ -464,7 +473,7 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(blocker)
 
-      update = live_updates(user).find { it["action"] == "update_blockers" }
+      update = live_updates(user).find { it["action"] == "update_card" }
       expect(update["target"]).to eq(card_id(waits))
       expect(update.card).to have_no_css(
         "[data-role=blocked-indicator]", visible: :all
@@ -584,6 +593,239 @@ RSpec.describe Issues::Broadcaster do
     end
   end
 
+  describe "Sub-issue progress" do
+    def ring(update, parent)
+      update.card.find(
+        "##{card_id(parent)} [data-role=sub-issue-progress-arc]",
+        visible: :all
+      )["stroke-dasharray"]
+    end
+
+    def parent_updates(user, parent)
+      live_updates(user).select do
+        it["action"] == "update_card" && it["target"] == card_id(parent)
+      end
+    end
+
+    it "updates the Parent's ring and panel when a Sub-issue changes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:, title: "Part")
+      create(:issue, user:, project:, parent:)
+      bystander = create(:issue, user:, project:)
+      create(:issue, user:, project:, parent: bystander)
+      child.update!(status: :done, title: "Renamed")
+
+      described_class.issue_changed(child)
+
+      update = parent_updates(user, parent).sole
+      expect(update["board"]).to eq(Issues::BoardComponent.target_id(project))
+      expect(update["panels"]).to eq(
+        [
+          Issues::BlockersPanelComponent.panel_id(parent),
+          Issues::SubIssuesPanelComponent.panel_id(parent)
+        ].join(" ")
+      )
+      expect(ring(update, parent)).to eq("18.85 37.699")
+      expect(update.card).to have_css(
+        "##{Issues::SubIssuesPanelComponent.panel_id(parent)}",
+        text: "Renamed", visible: :all
+      )
+      expect(update.card).to have_css(
+        "[data-role=sub-issues-text]",
+        text: ", 1 of 2 Sub-issues closed", visible: :all
+      )
+      expect(parent_updates(user, bystander)).to be_empty
+    end
+
+    it "keeps the ring on the Card of a changed Parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:, status: :done)
+      create(:issue, user:, project:, parent:, status: :done)
+      create(:issue, user:, project:, parent:)
+
+      described_class.issue_changed(parent)
+
+      stream = stream_for(parent)
+      expect(stream["action"]).to eq("place_card")
+      expect(ring(stream, parent)).to eq("18.85 37.699")
+      expect(stream.card).to have_css(
+        "##{Issues::SubIssuesPanelComponent.panel_id(parent)}",
+        visible: :all
+      )
+      expect(parent_updates(user, parent)).to be_empty
+    end
+
+    it "keeps the ring on the Card of an Issue that a change unblocks" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:, status: :done)
+      waits = create(:issue, user:, project:)
+      create(:issue, user:, project:, parent: waits, status: :done)
+      block(blocker, waits)
+
+      described_class.issue_changed(blocker)
+
+      update = parent_updates(user, waits).sole
+      expect(ring(update, waits)).to eq("37.699 37.699")
+    end
+
+    it "sends one update for a Parent that the changed Issue also Blocks" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      block(child, parent)
+
+      described_class.issue_changed(child)
+
+      update = parent_updates(user, parent).sole
+      expect(update.card).to have_css("[data-role=blocked-indicator]")
+      expect(update.card).to have_css(
+        "[data-role=sub-issues-text]",
+        text: ", 0 of 1 Sub-issues closed", visible: :all
+      )
+    end
+
+    it "preloads the Labels and Project of each Parent it sends" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      sent = []
+      allow(Issues::LiveCardComponent).to receive(:new)
+        .and_wrap_original do |original, **args|
+          sent << args[:issue]
+          original.call(**args)
+        end
+
+      described_class.issue_changed(child)
+
+      loaded = sent.find { it.id == parent.id }
+      expect(loaded.association(:labels)).to be_loaded
+      expect(loaded.association(:project)).to be_loaded
+    end
+
+    it "keeps the Blocked indicator on a Parent that a Sub-issue update " \
+      "refreshes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      holder = create(:issue, user:, project:, title: "Holder")
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      block(holder, parent)
+
+      described_class.issue_changed(child)
+
+      update = parent_updates(user, parent).sole
+      expect(update.card).to have_css("[data-role=blocked-indicator]")
+      expect(update.card).to have_css(
+        "##{Issues::BlockersPanelComponent.panel_id(parent)}",
+        text: "Holder", visible: :all
+      )
+    end
+
+    it "gives a Parent its first ring when its first Sub-issue is created" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+
+      described_class.issue_changed(child)
+
+      update = parent_updates(user, parent).sole
+      expect(update.card).to have_css("[data-role=sub-issue-progress]")
+      expect(update.card).to have_css(
+        "##{Issues::SubIssuesPanelComponent.panel_id(parent)}",
+        visible: :all
+      )
+    end
+
+    it "sends no Parent update for an Issue with no Parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      create(:issue, user:, project:, parent: create(:issue, user:, project:))
+
+      described_class.issue_changed(issue)
+
+      expect(stream_for(issue)["action"]).to eq("place_card")
+      expect(actions(user)).not_to include(
+        a_collection_including("update_card")
+      )
+    end
+
+    it "updates the old and the new Parent when a Sub-issue moves" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      old_parent = create(:issue, user:, project:)
+      new_parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent: old_parent)
+      create(:issue, user:, project:, parent: old_parent, status: :done)
+      child.update!(parent: new_parent)
+
+      described_class.issue_changed(child)
+
+      old_update = parent_updates(user, old_parent).sole
+      new_update = parent_updates(user, new_parent).sole
+      expect(ring(old_update, old_parent)).to eq("37.699 37.699")
+      expect(new_update.card).to have_css(
+        "##{Issues::SubIssuesPanelComponent.panel_id(new_parent)}",
+        text: child.title, visible: :all
+      )
+    end
+
+    it "updates the old Parent when a Sub-issue loses its Parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      child.update!(parent: nil)
+
+      described_class.issue_changed(child)
+
+      update = parent_updates(user, parent).sole
+      expect(update.card).to have_no_css(
+        "[data-role=sub-issue-progress]", visible: :all
+      )
+      expect(update.card).to have_no_css(
+        "[data-role=sub-issues-panel]", visible: :all
+      )
+      expect(update["panels"]).to include(
+        Issues::SubIssuesPanelComponent.panel_id(parent)
+      )
+    end
+
+    it "loads the Sub-issues of every sent Card in one query" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      blocker = create(:issue, user:, project:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      create_list(:issue, 3, user:, project:).each do |waiting|
+        block(blocker, waiting)
+        create(:issue, user:, project:, parent: waiting)
+      end
+      block(child, blocker)
+
+      queries = select_sql { described_class.issue_changed(child) }
+
+      loads = queries.grep(/"issues"\."parent_id" (IN|= ANY)/)
+      expect(loads.size).to eq(1)
+      expect(parent_updates(user, parent).size).to eq(1)
+    end
+
+    it "loads no Parent for an Issue with no Parent" do
+      issue = create(:issue)
+
+      queries = select_sql { described_class.issue_changed(issue) }
+
+      expect(queries.grep(/"issues"\."id" IS NULL/)).to be_empty
+    end
+  end
+
   describe "row locks" do
     it "locks each changed Issue in its own transaction for link_changed" do
       first = create(:issue)
@@ -638,15 +880,15 @@ RSpec.describe Issues::Broadcaster do
 
       ready = Issues::BoardComponent.column_id(project, "ready")
       expect(actions(user).map(&:first))
-        .to eq(%w[place_card place_card update_blockers])
+        .to eq(%w[place_card place_card update_card])
       expect(actions(user)).to contain_exactly(
         ["place_card", ready],
         ["place_card", ready],
-        ["update_blockers", card_id(downstream)]
+        ["update_card", card_id(downstream)]
       )
       expect(actions(user)).not_to include(
-        ["update_blockers", card_id(waits)],
-        ["update_blockers", card_id(bystander)]
+        ["update_card", card_id(waits)],
+        ["update_card", card_id(bystander)]
       )
     end
 
@@ -661,7 +903,7 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.link_changed(first, second)
 
-      expect(actions(user).count(["update_blockers", card_id(waits)]))
+      expect(actions(user).count(["update_card", card_id(waits)]))
         .to eq(1)
       expect(actions(user).map(&:first).count("place_card")).to eq(2)
     end
@@ -945,7 +1187,8 @@ RSpec.describe Issues::Broadcaster do
       expect(stream["action"]).to eq("remove")
       expect(stream["targets"]).to eq(
         "##{card_id(issue)}, " \
-          "##{Issues::BlockersPanelComponent.panel_id(issue)}"
+          "##{Issues::BlockersPanelComponent.panel_id(issue)}, " \
+          "##{Issues::SubIssuesPanelComponent.panel_id(issue)}"
       )
       expect(live_updates(other)).to be_empty
     end
@@ -1014,6 +1257,101 @@ RSpec.describe Issues::Broadcaster do
       expect(Issue.exists?(issue.id)).to be(false)
     end
 
+    it "updates the Parent's ring when one of two Sub-issues is deleted" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      gone = create(:issue, user:, project:, parent:)
+      create(:issue, user:, project:, parent:, status: :done)
+
+      delete_with_broadcast(gone)
+
+      expect(live_updates(user).map { it["action"] })
+        .to eq(%w[remove update_card])
+      update = live_updates(user).last
+      expect(update["target"]).to eq(card_id(parent))
+      expect(update.card).to have_css(
+        "[data-role=sub-issue-progress-arc]", visible: :all
+      )
+      expect(update.card).to have_css(
+        "[data-role=sub-issues-text]",
+        text: ", 1 of 1 Sub-issues closed", visible: :all
+      )
+    end
+
+    it "removes the ring and the panel of a Parent whose last Sub-issue " \
+      "is deleted" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      gone = create(:issue, user:, project:, parent:)
+
+      delete_with_broadcast(gone)
+
+      update = live_updates(user).last
+      expect(update["action"]).to eq("update_card")
+      expect(update["target"]).to eq(card_id(parent))
+      expect(update.card).to have_css("##{card_id(parent)}")
+      expect(update.card).to have_no_css(
+        "[data-role=sub-issue-progress]", visible: :all
+      )
+      expect(update.card).to have_no_css(
+        "[data-role=sub-issues-panel]", visible: :all
+      )
+      expect(update["panels"]).to include(
+        Issues::SubIssuesPanelComponent.panel_id(parent)
+      )
+    end
+
+    it "updates the Parent and re-places the Cards a deleted Sub-issue " \
+      "blocked" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      gone = create(:issue, user:, project:, parent:)
+      blocked = create(:issue, user:, project:)
+      block(gone, blocked)
+
+      delete_with_broadcast(gone)
+
+      expect(actions(user)).to contain_exactly(
+        ["remove", nil],
+        ["place_card", Issues::BoardComponent.column_id(project, "backlog")],
+        ["update_card", card_id(parent)]
+      )
+    end
+
+    it "removes a deleted Parent's Card and panel, not its Sub-issues'" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+
+      delete_with_broadcast(parent)
+
+      update = live_updates(user).sole
+      expect(update["action"]).to eq("remove")
+      expect(update["targets"]).to include(
+        Issues::SubIssuesPanelComponent.panel_id(parent)
+      )
+      expect(actions(user)).not_to include(["update_card", card_id(child)])
+      expect(child.reload.parent_id).to be_nil
+    end
+
+    it "updates the own Parent of a deleted Parent that is a Sub-issue" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      grandparent = create(:issue, user:, project:)
+      parent = create(:issue, user:, project:, parent: grandparent)
+      create(:issue, user:, project:, parent:)
+
+      delete_with_broadcast(parent)
+
+      expect(actions(user)).to contain_exactly(
+        ["remove", nil], ["update_card", card_id(grandparent)]
+      )
+    end
+
     it "removes a blocked Issue's Card and list and leaves its blocker" do
       user = create(:user)
       project = create(:issues_project, user:)
@@ -1028,7 +1366,8 @@ RSpec.describe Issues::Broadcaster do
       expect(update["action"]).to eq("remove")
       expect(update["targets"]).to eq(
         "##{card_id(issue)}, " \
-          "##{Issues::BlockersPanelComponent.panel_id(issue)}"
+          "##{Issues::BlockersPanelComponent.panel_id(issue)}, " \
+          "##{Issues::SubIssuesPanelComponent.panel_id(issue)}"
       )
       expect(Issue.exists?(issue.id)).to be(false)
       expect(Issue.exists?(blocker.id)).to be(true)

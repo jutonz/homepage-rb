@@ -47,16 +47,34 @@ RSpec.describe Issues::ParentsController do
 
       updates = live_updates(parent.user)
       expect(updates.map { it["action"] })
-        .to eq(%w[place_card replace replace update append])
+        .to eq(%w[place_card replace replace update update_card append])
       expect(panel_update(parent.user)["target"])
         .to eq(Issues::PropertiesPanelComponent.container_id(child))
       expect(panel_update(parent.user).card).to have_text(parent.title)
+      card = update_cards(parent.user).sole
+      expect(card["target"])
+        .to eq(Issues::IssueCardComponent.target_id(parent))
+      expect(card.card).to have_css("[data-role=sub-issue-progress]")
       append = timeline_appends(parent.user).sole
       expect(append["target"])
         .to eq(Issues::TimelineComponent.list_id(child))
       expect(append.card).to have_css(
         "li#activity_entry_#{child.activity_entries.sole.id}",
         text: parent.identifier
+      )
+    end
+
+    it "updates both Parents when the Sub-issue moves between them" do
+      parent, child = family
+      fresh = create(:issue, :sibling_of, sibling: parent)
+      child.update!(parent:)
+
+      patch(issue_parent_path(child), params: {parent_id: fresh.id})
+
+      targets = update_cards(parent.user).map { it["target"] }
+      expect(targets).to contain_exactly(
+        Issues::IssueCardComponent.target_id(parent),
+        Issues::IssueCardComponent.target_id(fresh)
       )
     end
 
@@ -136,7 +154,9 @@ RSpec.describe Issues::ParentsController do
       expect(response).to redirect_to(issue_path(child))
       expect(child.reload.parent).to eq(parent)
       expect(Issues::ActivityEntry.count).to eq(0)
-      expect(live_update_actions(child.user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(live_update_actions(child.user))
+        .to eq([*LiveUpdates::ALL_ACTIONS, "update_card"])
+      expect(timeline_appends(child.user)).to be_empty
     end
 
     it "refuses a parent in another project with an alert" do
@@ -238,13 +258,19 @@ RSpec.describe Issues::ParentsController do
 
       updates = live_updates(parent.user)
       expect(updates.map { it["action"] })
-        .to eq(%w[place_card replace replace update append])
+        .to eq(%w[place_card replace replace update update_card append])
       expect(panel_update(parent.user)["target"])
         .to eq(Issues::PropertiesPanelComponent.container_id(child))
       expect(panel_update(parent.user).card).to have_no_text(parent.title)
       expect(panel_update(parent.user).card).to have_button("Add parent")
       expect(timeline_appends(parent.user).sole.card).to have_css(
         "li#activity_entry_#{child.activity_entries.sole.id}"
+      )
+      card = update_cards(parent.user).sole
+      expect(card["target"])
+        .to eq(Issues::IssueCardComponent.target_id(parent))
+      expect(card.card).to have_no_css(
+        "[data-role=sub-issue-progress]", visible: :all
       )
     end
 

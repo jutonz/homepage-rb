@@ -3,8 +3,11 @@ import { shortcutBlocked, plainKey } from "util/keyboard"
 
 const GRACE_MS = 200
 const CARD = "[data-role=issue]"
-const PANEL = "[data-role=blockers-panel]"
-const INDICATOR = "[data-role=blocked-indicator]"
+const PANEL = "[data-card-panel-target~=panel]"
+const TRIGGERS = {
+  b: "[data-role=blocked-indicator]",
+  u: "[data-role=sub-issue-progress]",
+}
 
 export default class extends BaseController {
   static targets = ["panel"]
@@ -13,6 +16,7 @@ export default class extends BaseController {
     this.timer = null
     this.hoveredCard = null
     this.pinned = null
+    this.tabbing = false
   }
 
   disconnect() {
@@ -53,19 +57,19 @@ export default class extends BaseController {
   }
 
   key(event) {
+    this.tabbing = event.key === "Tab"
     if (shortcutBlocked(event) || event.shiftKey) return
-    if (plainKey(event) !== "b") return
+    const trigger = TRIGGERS[plainKey(event)]
+    if (!trigger) return
     if (document.activeElement?.closest(PANEL)) return
 
     const card = [this.hoveredCard, document.activeElement?.closest(CARD)]
-      .find((it) => it?.isConnected && it.querySelector(INDICATOR))
+      .find((it) => it?.isConnected && it.querySelector(trigger))
     if (!card) return
 
-    const indicator = card.querySelector(INDICATOR)
+    const indicator = card.querySelector(trigger)
 
-    const panel = this.panelTargets.find(
-      (it) => it.dataset.blockersIssueId === card.dataset.issueId,
-    )
+    const panel = this.panelNamed(indicator.dataset.cardPanelIdParam)
     event.preventDefault()
     this.open(panel, indicator, true)
     panel.querySelector("a")?.focus()
@@ -95,6 +99,7 @@ export default class extends BaseController {
     const panel = event.currentTarget
     if (this.pinned !== panel) return
     if (panel.contains(event.relatedTarget)) return
+    if (!this.tabbing && event.relatedTarget === this.cardFor(panel)) return
 
     this.close(panel)
   }
@@ -126,7 +131,7 @@ export default class extends BaseController {
 
   cardFor(panel) {
     return this.element.querySelector(
-      `${CARD}[data-issue-id='${panel.dataset.blockersIssueId}']`,
+      `${CARD}[data-issue-id='${panel.dataset.cardPanelIssueId}']`,
     )
   }
 }

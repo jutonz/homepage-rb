@@ -51,7 +51,7 @@ RSpec.describe "Blocked indicator live updates",
       })
     JS
     visit(project_path(project))
-    wait_for_stimulus("blockers-panel")
+    wait_for_stimulus("card-panel")
     expect(page).to have_css("turbo-cable-stream-source[connected]")
   end
 

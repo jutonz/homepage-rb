@@ -9,13 +9,13 @@ module Issues
         role="group"
         aria-labelledby="<%= panel_id %>_heading"
         data-role="blockers-panel"
-        data-blockers-panel-target="panel"
-        data-blockers-issue-id="<%= @issue.id %>"
+        data-card-panel-target="panel"
+        data-card-panel-issue-id="<%= @issue.id %>"
         data-action="
-          mouseenter->blockers-panel#keep
-          mouseleave->blockers-panel#hideSoon
-          keydown->blockers-panel#navigate
-          focusout->blockers-panel#leave
+          mouseenter->card-panel#keep
+          mouseleave->card-panel#hideSoon
+          keydown->card-panel#navigate
+          focusout->card-panel#leave
         "
         class="
           m-0 w-72 max-w-[calc(100vw-1rem)] max-h-72 overflow-y-auto

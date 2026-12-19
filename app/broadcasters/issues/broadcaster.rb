@@ -6,13 +6,14 @@ module Issues
       params(issue: Issue, entries: T::Array[Issues::ActivityEntry]).void
     end
     def self.issue_changed(issue, entries: [])
+      parent_ids = [issue.parent_id, issue.parent_id_before_last_save]
       # The row lock makes concurrent saves to one Issue send their messages
       # one after the other. Without it the messages interleave, and the page
       # can end on the older values.
       warn_on_failure(issue) do
         Issue.transaction do
           Issue.lock.find(issue.id)
-          new([issue.id]).broadcast_issue
+          new([issue.id], parent_ids:).broadcast_issue
           entries.each do # mutineer:disable-line collection_method -- map sends
             append_to_timeline(it)
           end
@@ -60,10 +61,13 @@ module Issues
     sig { params(issue: Issue, block: T.proc.void).void }
     def self.issue_deleted(issue, &block)
       blocked_ids = warn_on_failure(issue) { blocked_issue_ids(issue) } || []
+      parent_ids = [issue.parent_id].compact
       block.call
       warn_on_failure(issue) do
         remove_card(issue, T.must(issue.user).issues_stream_name)
-        new(blocked_ids).place_changed_cards if blocked_ids.any?
+        if blocked_ids.any? || parent_ids.any?
+          new(blocked_ids, parent_ids:).broadcast_removal
+        end
       end
     end
 
@@ -83,7 +87,8 @@ module Issues
         stream,
         targets: [
           Issues::IssueCardComponent.target_id(issue),
-          Issues::BlockersPanelComponent.panel_id(issue)
+          Issues::BlockersPanelComponent.panel_id(issue),
+          Issues::SubIssuesPanelComponent.panel_id(issue)
         ].map { "##{it}" }.join(", ")
       )
     end
@@ -118,15 +123,25 @@ module Issues
       Rails.logger.warn("Issue #{issue.id} broadcast failed: #{e.message}")
     end
 
-    sig { params(changed_ids: T::Array[Integer]).void }
-    def initialize(changed_ids)
+    sig do
+      params(
+        changed_ids: T::Array[Integer],
+        parent_ids: T::Array[T.nilable(Integer)]
+      ).void
+    end
+    def initialize(changed_ids, parent_ids: [])
       @changed = T.let(
         changed_ids.uniq.map { Issue.find(it) },
         T::Array[Issue]
       )
       @affected = T.let(load_affected, T::Array[Issue])
+      @parents = T.let(load_parents(parent_ids), T::Array[Issue])
       @blockers = T.let(
-        Issues::OpenBlockersQuery.call(issues: @affected),
+        Issues::OpenBlockersQuery.call(issues: @affected + @parents),
+        T::Hash[Integer, T::Array[Issue]]
+      )
+      @sub_issues = T.let(
+        Issues::SubIssuesQuery.call(issues: @changed + @affected + @parents),
         T::Hash[Integer, T::Array[Issue]]
       )
     end
@@ -137,6 +152,13 @@ module Issues
       @changed.each { place_card(it) }
       @changed.each { issue_page(it) }
       update_affected
+      update_parents
+    end
+
+    sig { void }
+    def broadcast_removal
+      place_changed_cards
+      update_parents
     end
 
     sig { void }
@@ -192,8 +214,27 @@ module Issues
     sig { void }
     def update_affected
       @affected.each do # mutineer:disable-line collection_method -- map sends
-        update_blockers(it)
+        update_card(it)
       end
+    end
+
+    sig { void }
+    def update_parents
+      @parents.each do # mutineer:disable-line collection_method -- map sends
+        update_card(it)
+      end
+    end
+
+    sig do
+      params(parent_ids: T::Array[T.nilable(Integer)])
+        .returns(T::Array[Issue])
+    end
+    def load_parents(parent_ids)
+      ids = parent_ids.compact.uniq
+      ids -= (@changed + @affected).map(&:id)
+
+      Issue.where(id: ids)
+        .preload(:project, :labels).to_a
     end
 
     sig { returns(T::Array[Issue]) }
@@ -214,7 +255,7 @@ module Issues
         target: Issues::BoardComponent.column_id(project, issue.status),
         attributes: {
           "board" => Issues::BoardComponent.target_id(project),
-          "panel" => Issues::BlockersPanelComponent.panel_id(issue),
+          "panels" => panel_ids(issue),
           "previous-card" => previous_card_id(issue)
         },
         renderable: live_card(issue),
@@ -223,14 +264,14 @@ module Issues
     end
 
     sig { params(issue: Issue).void }
-    def update_blockers(issue)
+    def update_card(issue)
       Turbo::StreamsChannel.broadcast_action_to(
         T.must(issue.user).issues_stream_name,
-        action: :update_blockers,
+        action: :update_card,
         target: Issues::IssueCardComponent.target_id(issue),
         attributes: {
           "board" => Issues::BoardComponent.target_id(T.must(issue.project)),
-          "panel" => Issues::BlockersPanelComponent.panel_id(issue)
+          "panels" => panel_ids(issue)
         },
         renderable: live_card(issue),
         layout: false
@@ -240,8 +281,18 @@ module Issues
     sig { params(issue: Issue).returns(Issues::LiveCardComponent) }
     def live_card(issue)
       Issues::LiveCardComponent.new(
-        issue:, blockers: @blockers.fetch(issue.id, [])
+        issue:,
+        blockers: @blockers.fetch(issue.id, []),
+        sub_issues: @sub_issues.fetch(issue.id, [])
       )
+    end
+
+    sig { params(issue: Issue).returns(String) }
+    def panel_ids(issue)
+      [
+        Issues::BlockersPanelComponent.panel_id(issue),
+        Issues::SubIssuesPanelComponent.panel_id(issue)
+      ].join(" ")
     end
 
     sig { params(issue: Issue).returns(T.nilable(String)) }

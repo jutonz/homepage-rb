@@ -52,10 +52,47 @@ RSpec.describe Issues::PositionsController do
       patch(issue_position_path(blocker), params: {status: "done"})
 
       expect(response).to have_http_status(:no_content)
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_css("##{Issues::IssueCardComponent.target_id(waits)}")
-      expect(blockers_update(user, waits).card)
+      expect(updated_card(user, waits).card)
         .to have_no_css("[data-role=blocked-indicator]", visible: :all)
+    end
+
+    it "updates the Parent's ring when a drag changes a Sub-issue status" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      target = create(:issue, user:, project:, status: :done)
+      login_as(user)
+
+      patch(
+        issue_position_path(child),
+        params: {target_id: target.id, side: "after", status: "done"}
+      )
+
+      expect(response).to have_http_status(:no_content)
+      update = updated_card(user, parent)
+      expect(update.card).to have_css(
+        "[data-role=sub-issue-progress-arc]", visible: :all
+      )
+    end
+
+    it "updates the Parent's ring when a drop into an empty column " \
+      "closes a Sub-issue" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      login_as(user)
+
+      patch(issue_position_path(child), params: {status: "done"})
+
+      expect(response).to have_http_status(:no_content)
+      update = updated_card(user, parent)
+      expect(update.card).to have_css(
+        "[data-role=sub-issue-progress-arc]", visible: :all
+      )
     end
 
     it "keeps the saved order and answers 204 when the broadcast raises" do

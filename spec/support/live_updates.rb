@@ -25,7 +25,7 @@ module LiveUpdates
 
   def page_updates(user)
     live_updates(user).reject do
-      %w[place_card update_blockers append].include?(it["action"])
+      %w[place_card update_card append].include?(it["action"])
     end
   end
 
@@ -35,6 +35,10 @@ module LiveUpdates
 
   def panel_update(user)
     page_updates(user).select { it["action"] == "update" }.last
+  end
+
+  def update_cards(user)
+    live_updates(user).select { it["action"] == "update_card" }
   end
 
   def timeline_appends(user)
@@ -53,10 +57,10 @@ module LiveUpdates
     have_css("#issue_labels li", text:)
   end
 
-  def blockers_update(user, issue)
+  def updated_card(user, issue)
     target = Issues::IssueCardComponent.target_id(issue)
     live_updates(user).find do
-      it["action"] == "update_blockers" && it["target"] == target
+      it["action"] == "update_card" && it["target"] == target
     end
   end
 
