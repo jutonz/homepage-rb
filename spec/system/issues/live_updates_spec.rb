@@ -216,13 +216,18 @@ RSpec.describe "Issue Board live updates", :js, :real_cable, type: :system do
       "[document.activeElement.id, document.activeElement.dataset.replaced]"
     )
     expect(focused).to eq([card_id(issues["A"]), nil])
+  end
 
+  it "keeps focus on another Card when a Card is replaced" do
+    _user, project, issues = seed
+    open_board(project)
     page.execute_script(
       "document.getElementById(arguments[0]).focus()", card_id(issues["B"])
     )
-    change(issues["A"], title: "A3")
 
-    expect(page).to have_css("##{card_id(issues["A"])}", text: "A3")
+    change(issues["A"], title: "A2")
+
+    expect(page).to have_css("##{card_id(issues["A"])}", text: "A2")
     active = page.evaluate_script("document.activeElement.id")
     expect(active).to eq(card_id(issues["B"]))
   end
