@@ -34,7 +34,24 @@ module LiveUpdates
   def description_update(user) = page_updates(user).second
 
   def panel_update(user)
-    page_updates(user).select { it["action"] == "update" }.last
+    live_updates(user).select do
+      it["action"] == "update" &&
+        it["target"].start_with?("properties_issue_")
+    end.last
+  end
+
+  def sub_issues_updates(user, parent)
+    target = Issues::SubIssuesComponent.container_id(parent)
+    live_updates(user).select do
+      it["action"] == "update" && it["target"] == target
+    end
+  end
+
+  def link_rows_updates(user, issue)
+    target = Issues::LinkRowsComponent.target_id(issue)
+    live_updates(user).select do
+      it["action"] == "replace" && it["target"] == target
+    end
   end
 
   def update_cards(user)

@@ -46,7 +46,7 @@ RSpec.describe Issues::LinksController do
       expect(response.body).not_to include("successfully")
       expect(stream_page).to have_css("h3", text: "Blocks")
       expect(stream_page.all("li").map { it.text.squish }).to eq(
-        ["#{b.identifier} #{b.title} Remove"]
+        ["#{b.identifier} #{b.title} Backlog Remove"]
       )
       expect(Issues::Link.sole.source_issue).to eq(a)
     end
@@ -75,9 +75,11 @@ RSpec.describe Issues::LinksController do
       get(issue_path(b))
       from_b = [headings, rows]
 
-      expect(from_a).to eq([["Blocks"], ["#{b.identifier} #{b.title} Remove"]])
+      expect(from_a).to eq(
+        [["Blocks"], ["#{b.identifier} #{b.title} Backlog Remove"]]
+      )
       expect(from_b).to eq(
-        [["Blocked by"], ["#{a.identifier} #{a.title} Remove"]]
+        [["Blocked by"], ["#{a.identifier} #{a.title} Backlog Remove"]]
       )
     end
 
@@ -123,10 +125,10 @@ RSpec.describe Issues::LinksController do
       from_b = [headings, rows]
 
       expect(from_a).to eq(
-        [["Duplicate of"], ["#{b.identifier} #{b.title} Remove"]]
+        [["Duplicate of"], ["#{b.identifier} #{b.title} Backlog Remove"]]
       )
       expect(from_b).to eq(
-        [["Duplicated by"], ["#{a.identifier} #{a.title} Remove"]]
+        [["Duplicated by"], ["#{a.identifier} #{a.title} Cancelled Remove"]]
       )
       expect(Issues::Link.sole).to have_attributes(
         source_issue: a, target_issue: b, link_type: "duplicate"
@@ -187,7 +189,7 @@ RSpec.describe Issues::LinksController do
         "aside[aria-label='Properties panel'] [data-role=branch-name]",
         text: a.branch_name
       )
-      expect(rows).to eq(["#{b.identifier} #{b.title} Remove"])
+      expect(rows).to eq(["#{b.identifier} #{b.title} Backlog Remove"])
       expect(Issues::Link.count).to eq(1)
     end
 
@@ -523,6 +525,46 @@ RSpec.describe Issues::LinksController do
           Issues::TimelineComponent.list_id(b)
         ]
       )
+    end
+
+    it "updates the link rows of both Issues when a link is added" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+      login_as(user)
+
+      post(issue_links_path(b), params: link_params("blocked_by", a))
+
+      expect(link_rows_updates(user, a).sole.card)
+        .to have_css("li", text: b.identifier)
+      expect(link_rows_updates(user, b).sole.card)
+        .to have_css("li", text: a.identifier)
+    end
+
+    it "updates the link rows of both Issues on removal from the source" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      delete(issue_link_path(a, link))
+
+      expect(link_rows_updates(user, a).sole.card).to have_no_css("li")
+      expect(link_rows_updates(user, b).sole.card).to have_no_css("li")
+    end
+
+    it "updates the link rows of both Issues on removal from the target" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+      link = create(:issues_link, source_issue: a, target_issue: b)
+      login_as(user)
+
+      delete(issue_link_path(b, link))
+
+      expect(link_rows_updates(user, a).sole.card).to have_no_css("li")
+      expect(link_rows_updates(user, b).sole.card).to have_no_css("li")
     end
 
     it "sends nothing when an add is refused" do

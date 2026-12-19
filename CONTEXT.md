@@ -301,9 +301,11 @@ Issue, and the user drags it between Issue statuses.
 
 **Live update** — a change to an Issue, or to an Issue link between
 Issues, that appears without a reload, whichever write path made the change.
-A change to an Issue appears on every open Board and on every open page of
-that Issue. A change to an Issue link, and the Cancel it causes, appears
-on every open Board. A new Comment, and each Activity entry a change
+A change to an Issue appears on every open Board, on every open page
+of that Issue, on every open page of its Parent Issue, and on every open
+page of each Issue it has an Issue link with. A change to an Issue link,
+and the Cancel it causes, appears on every open Board and on every open
+page of both Issues. A new Comment, and each Activity entry a change
 records, appears at the end of the Timeline on every open page of its Issue.
 
 *Avoid*: "push", "sync" (the `hprb` CLI's offline sync in HPRB-248 is a

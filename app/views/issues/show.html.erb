@@ -49,7 +49,9 @@
   <div class="lg:col-span-3">
     <%= render(Issues::DescriptionComponent.new(issue: @issue)) %>
 
-    <%= render(Issues::SubIssuesComponent.new(issue: @issue)) %>
+    <div id="<%= Issues::SubIssuesComponent.container_id(@issue) %>">
+      <%= render(Issues::SubIssuesComponent.new(issue: @issue)) %>
+    </div>
 
     <%= render(Issues::LinksComponent.new(issue: @issue)) %>
 

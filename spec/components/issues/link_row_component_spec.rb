@@ -87,4 +87,24 @@ RSpec.describe Issues::LinkRowComponent, type: :component do
 
     expect(page).not_to have_css("[data-turbo-confirm]")
   end
+
+  it "shows the Issue status of the other Issue as a pill" do
+    other = build_stubbed(:issue, status: :done)
+    result = build_stubbed(:issues_link_result, other_issue: other)
+    issue = result.link.source_issue
+
+    render_inline(described_class.new(issue:, result:))
+
+    expect(page).to have_css("li", text: "Done")
+  end
+
+  it "shows an open Issue status as a pill" do
+    other = build_stubbed(:issue, status: :backlog)
+    result = build_stubbed(:issues_link_result, other_issue: other)
+    issue = result.link.source_issue
+
+    render_inline(described_class.new(issue:, result:))
+
+    expect(page).to have_css("li", text: "Backlog")
+  end
 end

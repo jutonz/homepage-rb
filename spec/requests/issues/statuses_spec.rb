@@ -66,6 +66,34 @@ RSpec.describe Issues::StatusesController do
       expect(update.card).to have_css(
         "[data-role=sub-issue-progress-arc]", visible: :all
       )
+      expect(sub_issues_updates(user, parent).sole.card)
+        .to have_css("section", text: "1 of 1 closed")
+    end
+
+    it "counts a Cancelled Sub-issue as closed in the Parent's list" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      login_as(user)
+
+      patch(issue_status_path(child), params: {status: "cancelled"})
+
+      expect(sub_issues_updates(user, parent).sole.card)
+        .to have_css("section", text: "1 of 1 closed")
+    end
+
+    it "lowers the closed count when a Done Sub-issue reopens" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:, status: :done)
+      login_as(user)
+
+      patch(issue_status_path(child), params: {status: "in_progress"})
+
+      expect(sub_issues_updates(user, parent).sole.card)
+        .to have_css("section", text: "0 of 1 closed")
     end
 
     it "keeps the saved status and redirects when the broadcast raises" do

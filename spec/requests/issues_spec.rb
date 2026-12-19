@@ -587,7 +587,7 @@ RSpec.describe IssuesController do
       get(issue_path(issue))
 
       expect(page).to have_css(
-        "#description_issue_#{issue.id} + section#issue_links h2",
+        "#description_issue_#{issue.id} ~ section#issue_links h2",
         text: "Links"
       )
       expect(page).to have_link(
@@ -931,7 +931,12 @@ RSpec.describe IssuesController do
       )
       expect(page).to have_css(
         "#description_issue_#{issue.id} + " \
-          "section#sub_issues_issue_#{issue.id} + section#issue_links"
+          "#sub_issues_container_issue_#{issue.id} > " \
+          "section#sub_issues_issue_#{issue.id}"
+      )
+      expect(page).to have_css(
+        "#sub_issues_container_issue_#{issue.id} + section#issue_links " \
+          "> #link_rows_issue_#{issue.id}"
       )
       expect(page).to have_css(
         "section#issue_timeline > ol#timeline_issue_#{issue.id}"
@@ -1080,6 +1085,25 @@ RSpec.describe IssuesController do
       expect(header_update(user).card).to have_text("After")
       expect(description_update(user).card)
         .to have_css("strong", text: "New")
+    end
+
+    it "updates the Parent's Sub-issues and each linked Issue's links" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:, title: "Before")
+      linked = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: child,
+        target_issue: linked)
+      login_as(user)
+
+      patch(issue_path(child), params: {issue: {title: "After"}})
+
+      expect(response).to redirect_to(issue_path(child))
+      expect(sub_issues_updates(user, parent).sole.card)
+        .to have_css("li", text: "After")
+      expect(link_rows_updates(user, linked).sole.card)
+        .to have_css("li", text: "After")
     end
 
     it "sends the Issue page messages for a save of every field" do
@@ -1352,6 +1376,23 @@ RSpec.describe IssuesController do
   end
 
   describe "destroy" do
+    it "updates the Parent's Sub-issues and each linked Issue's links" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      linked = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: child,
+        target_issue: linked)
+      login_as(user)
+
+      delete(issue_path(child))
+
+      expect(Issue.exists?(child.id)).to be(false)
+      expect(sub_issues_updates(user, parent).sole.card).to have_no_css("li")
+      expect(link_rows_updates(user, linked).sole.card).to have_no_css("li")
+    end
+
     it "sends a Live update that removes the Card" do
       user = create(:user)
       other = create(:user)
@@ -1388,9 +1429,11 @@ RSpec.describe IssuesController do
 
       updates = live_updates(user)
       expect(response).to have_http_status(:see_other)
-      expect(updates.map { it["action"] }).to eq(%w[remove place_card])
-      expect(updates.last.card)
+      expect(updates.map { it["action"] })
+        .to eq(%w[remove place_card replace])
+      expect(updates.second.card)
         .to have_css("##{Issues::IssueCardComponent.target_id(blocked)}")
+      expect(link_rows_updates(user, blocked).sole.card).to have_no_css("li")
     end
 
     it "deletes the Issue and redirects when the broadcast raises" do

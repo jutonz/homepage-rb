@@ -16,6 +16,11 @@ module Issues
           </span>
           <%= @result.other_issue.title %>
         <% end %>
+        <span class="shrink-0 whitespace-nowrap">
+          <%= render(
+            IssueStatusPillComponent.new(issue: @result.other_issue)
+          ) %>
+        </span>
         <%= helpers.button_to(
           "Remove",
           helpers.issue_link_path(@issue, @result.link),

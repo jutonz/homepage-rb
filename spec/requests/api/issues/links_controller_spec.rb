@@ -507,8 +507,12 @@ RSpec.describe Api::Issues::LinksController do
 
       expect(response).to have_http_status(:created)
       expect(kinds(user)).to eq(
-        %w[place_card place_card update_card append append]
+        %w[place_card place_card update_card append append replace replace]
       )
+      expect(link_rows_updates(user, a).sole.card)
+        .to have_css("li", text: b.identifier)
+      expect(link_rows_updates(user, b).sole.card)
+        .to have_css("li", text: a.identifier)
       appends = timeline_appends(user)
       expect(appends.map { it["target"] }).to eq(
         [
@@ -524,6 +528,24 @@ RSpec.describe Api::Issues::LinksController do
       )
     end
 
+    it "updates the link rows of Issues in different Projects" do
+      user = create(:user)
+      a = create(:issue, user:, project: create(:issues_project, user:))
+      b = create(:issue, user:, project: create(:issues_project, user:))
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "related", issue: b.identifier},
+        headers: api_headers_for(user, name: token_name)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(link_rows_updates(user, a).sole.card)
+        .to have_css("li", text: b.identifier)
+      expect(link_rows_updates(user, b).sole.card)
+        .to have_css("li", text: a.identifier)
+    end
+
     it "updates the open Boards when a link is removed" do
       user = create(:user)
       a, b = create_pair(:issue, user:)
@@ -536,7 +558,10 @@ RSpec.describe Api::Issues::LinksController do
       )
 
       expect(response).to have_http_status(:no_content)
-      expect(kinds(user)).to eq(%w[place_card place_card append append])
+      expect(kinds(user))
+        .to eq(%w[place_card place_card append append replace replace])
+      expect(link_rows_updates(user, a).sole.card).to have_no_css("li")
+      expect(link_rows_updates(user, b).sole.card).to have_no_css("li")
       expect(timeline_appends(user).map { it["target"] }).to eq(
         [
           Issues::TimelineComponent.list_id(a),

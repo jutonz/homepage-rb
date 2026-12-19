@@ -18,8 +18,62 @@ module Issues
             append_to_timeline(it)
           end
         end
+        related_rows(parent_ids:, linked_ids: linked_issue_ids(issue))
       end
     end
+
+    sig do
+      params(
+        parent_ids: T::Array[T.nilable(Integer)],
+        linked_ids: T::Array[Integer]
+      ).void
+    end
+    def self.related_rows(parent_ids:, linked_ids:)
+      # Hold one row lock at a time. Two writers that change a Sub-issue and
+      # its Parent, or two linked Issues, each hold one Issue and want the
+      # other, so nested locks would deadlock.
+      parent_ids.compact.uniq.each do |id|
+        locked_issue(id) do |parent|
+          Turbo::StreamsChannel.broadcast_update_to(
+            T.must(parent.user).issues_stream_name,
+            target: Issues::SubIssuesComponent.container_id(parent),
+            renderable: Issues::SubIssuesComponent.new(issue: parent),
+            layout: false
+          )
+        end
+      end
+      unique_ids = linked_ids.uniq
+      unique_ids.each do # mutineer:disable-line collection_method -- map sends
+        locked_issue(it) do |linked|
+          Turbo::StreamsChannel.broadcast_replace_to(
+            T.must(linked.user).issues_stream_name,
+            target: Issues::LinkRowsComponent.target_id(linked),
+            renderable: Issues::LinkRowsComponent.new(issue: linked),
+            layout: false
+          )
+        end
+      end
+    end
+    private_class_method :related_rows
+
+    sig do
+      params(id: Integer, blk: T.proc.params(issue: Issue).void).void
+    end
+    def self.locked_issue(id, &blk)
+      Issue.transaction do
+        issue = Issue.lock.find_by(id:)
+        blk.call(issue) if issue
+      end
+    end
+    private_class_method :locked_issue
+
+    sig { params(issue: Issue).returns(T::Array[Integer]) }
+    def self.linked_issue_ids(issue)
+      Issues::Link.touching(issue)
+        .pluck(:source_issue_id, :target_issue_id)
+        .flatten - [issue.id]
+    end
+    private_class_method :linked_issue_ids
 
     sig { params(comment: Issues::Comment).void }
     def self.comment_added(comment)
@@ -62,12 +116,14 @@ module Issues
     def self.issue_deleted(issue, &block)
       blocked_ids = warn_on_failure(issue) { blocked_issue_ids(issue) } || []
       parent_ids = [issue.parent_id].compact
+      linked_ids = warn_on_failure(issue) { linked_issue_ids(issue) } || []
       block.call
       warn_on_failure(issue) do
         remove_card(issue, T.must(issue.user).issues_stream_name)
         if blocked_ids.any? || parent_ids.any?
           new(blocked_ids, parent_ids:).broadcast_removal
         end
+        related_rows(parent_ids:, linked_ids:)
       end
     end
 
@@ -119,6 +175,10 @@ module Issues
       entries.each do # mutineer:disable-line collection_method -- map sends
         append_to_timeline(it)
       end
+      related_rows(
+        parent_ids: [],
+        linked_ids: [issue.id, other_issue.id]
+      )
     rescue => e
       Rails.logger.warn("Issue #{issue.id} broadcast failed: #{e.message}")
     end

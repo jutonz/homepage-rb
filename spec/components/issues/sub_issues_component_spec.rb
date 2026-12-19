@@ -13,6 +13,16 @@ RSpec.describe Issues::SubIssuesComponent, type: :component do
     )
   end
 
+  it "names a container id that differs from the section id" do
+    issue = build_stubbed(:issue)
+
+    expect(described_class.container_id(issue)).to eq(
+      "sub_issues_container_issue_#{issue.id}"
+    )
+    expect(described_class.container_id(issue))
+      .not_to eq(described_class.target_id(issue))
+  end
+
   it "gives the section the id of the Parent and each row its own" do
     user = create(:user)
     project = create(:issues_project, user:)
