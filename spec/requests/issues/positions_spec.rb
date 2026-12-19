@@ -76,6 +76,8 @@ RSpec.describe Issues::PositionsController do
       expect(update.card).to have_css(
         "[data-role=sub-issue-progress-arc]", visible: :all
       )
+      expect(sub_issues_updates(user, parent).sole.card)
+        .to have_css("section", text: "1 of 1 closed")
     end
 
     it "updates the Parent's ring when a drop into an empty column " \

@@ -142,4 +142,14 @@ RSpec.describe Issues::LinksComponent, type: :component do
     )
     expect(page).not_to have_css("turbo-frame#issue_link_search_results *")
   end
+
+  it "renders the rows element before the form, apart from the form" do
+    issue = render_with([])
+
+    expect(page).to have_css(
+      "section#issue_links > div#link_rows_issue_#{issue.id} + form"
+    )
+    expect(page).not_to have_css("#link_rows_issue_#{issue.id} form")
+    expect(page).not_to have_css("#link_rows_issue_#{issue.id} turbo-frame")
+  end
 end

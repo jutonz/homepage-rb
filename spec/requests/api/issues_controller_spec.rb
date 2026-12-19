@@ -322,8 +322,10 @@ RSpec.describe Api::IssuesController do
 
       update = card_update(user)
       expect(live_update_actions(user))
-        .to eq(LiveUpdates::ALL_ACTIONS + ["update_card"])
+        .to eq(LiveUpdates::ALL_ACTIONS + %w[update_card update])
       expect(response).to have_http_status(:created)
+      expect(sub_issues_updates(user, parent).sole.card)
+        .to have_css("li", text: "Sub")
       expect(update.card).to have_text("Sub")
       expect(update.card).to have_no_css("[data-role=blocked-indicator]")
       parent_update = updated_card(user, parent)
@@ -893,7 +895,9 @@ RSpec.describe Api::IssuesController do
         .to eql(Issues::BoardComponent.column_id(issue.project, "in_progress"))
       expect(update.card).to have_text("New")
       expect(live_update_actions(user))
-        .to eql(LiveUpdates::ALL_ACTIONS + ["update_card"])
+        .to eql(LiveUpdates::ALL_ACTIONS + %w[update_card replace])
+      expect(link_rows_updates(user, bystander).sole.card)
+        .to have_css("li a", text: "New")
       expect(header_update(user).card).to have_text("New")
       blocked = updated_card(user, bystander)
       expect(blocked["action"]).to eql("update_card")
@@ -924,6 +928,8 @@ RSpec.describe Api::IssuesController do
       expect(panel).to have_text("Mom")
       expect(panel).to have_css("#issue_labels li", text: "Bugz")
       expect(panel).to have_text("#77")
+      expect(sub_issues_updates(user, mom).sole.card)
+        .to have_css("li", text: issue.identifier)
     end
 
     it "sends a panel without the parent when the API clears it" do
@@ -940,6 +946,26 @@ RSpec.describe Api::IssuesController do
 
       expect(panel_update(user).card).to have_no_text("Mom")
       expect(panel_update(user).card).to have_button("Add parent")
+      expect(sub_issues_updates(user, mom).sole.card).to have_no_css("li")
+    end
+
+    it "updates the Parent's Sub-issues when the API changes a Sub-issue" do
+      user = create(:user)
+      mom = create(:issue, user:, project_key: "INFRA")
+      issue = create(:issue, :sibling_of, sibling: mom, parent: mom)
+
+      patch(
+        "/api/issues/#{issue.identifier}",
+        params: {title: "Renamed", status: "done"},
+        headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(sub_issues_updates(user, mom).sole.card)
+        .to have_css("section li", text: "Renamed")
+      expect(sub_issues_updates(user, mom).sole.card)
+        .to have_css("section", text: "1 of 1 closed")
     end
 
     it "sends a Live update for a status change with a token" do

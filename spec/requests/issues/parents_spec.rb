@@ -46,11 +46,14 @@ RSpec.describe Issues::ParentsController do
       patch(issue_parent_path(child), params: {parent_id: parent.id})
 
       updates = live_updates(parent.user)
-      expect(updates.map { it["action"] })
-        .to eq(%w[place_card replace replace update update_card append])
+      expect(updates.map { it["action"] }).to eq(
+        %w[place_card replace replace update update_card append update]
+      )
       expect(panel_update(parent.user)["target"])
         .to eq(Issues::PropertiesPanelComponent.container_id(child))
       expect(panel_update(parent.user).card).to have_text(parent.title)
+      expect(sub_issues_updates(parent.user, parent).sole.card)
+        .to have_css("li#sub_issue_row_issue_#{child.id}")
       card = update_cards(parent.user).sole
       expect(card["target"])
         .to eq(Issues::IssueCardComponent.target_id(parent))
@@ -155,7 +158,7 @@ RSpec.describe Issues::ParentsController do
       expect(child.reload.parent).to eq(parent)
       expect(Issues::ActivityEntry.count).to eq(0)
       expect(live_update_actions(child.user))
-        .to eq([*LiveUpdates::ALL_ACTIONS, "update_card"])
+        .to eq([*LiveUpdates::ALL_ACTIONS, "update_card", "update"])
       expect(timeline_appends(child.user)).to be_empty
     end
 
@@ -257,8 +260,11 @@ RSpec.describe Issues::ParentsController do
       delete(issue_parent_path(child))
 
       updates = live_updates(parent.user)
-      expect(updates.map { it["action"] })
-        .to eq(%w[place_card replace replace update update_card append])
+      expect(updates.map { it["action"] }).to eq(
+        %w[place_card replace replace update update_card append update]
+      )
+      expect(sub_issues_updates(parent.user, parent).sole.card)
+        .to have_no_css("li")
       expect(panel_update(parent.user)["target"])
         .to eq(Issues::PropertiesPanelComponent.container_id(child))
       expect(panel_update(parent.user).card).to have_no_text(parent.title)

@@ -9,6 +9,12 @@ RSpec.describe Issues::Broadcaster do
     actions(user).select { it.first.in?(%w[place_card update_card]) }
   end
 
+  def card_messages(user)
+    live_updates(user).reject do
+      it["target"].to_s.start_with?("sub_issues_container_", "link_rows_")
+    end
+  end
+
   def select_sql(&)
     queries = []
     counter = ->(*_args, payload) { queries << payload[:sql] }
@@ -21,6 +27,8 @@ RSpec.describe Issues::Broadcaster do
   end
 
   def card_id(issue) = Issues::IssueCardComponent.target_id(issue)
+
+  def link_rows_target(issue) = Issues::LinkRowsComponent.target_id(issue)
 
   def order(*issues)
     issues.each_with_index do |issue, i|
@@ -90,7 +98,7 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.issue_changed(issue)
 
-      panel = page_updates(user).last.card
+      panel = panel_update(user).card
       expect(panel).to have_panel_status("In Review")
       expect(panel).to have_text("Mom")
       expect(panel).to have_panel_label("Bug")
@@ -827,7 +835,7 @@ RSpec.describe Issues::Broadcaster do
   end
 
   describe "row locks" do
-    it "locks each changed Issue in its own transaction for link_changed" do
+    it "locks each Issue of link_changed in its own transaction" do
       first = create(:issue)
       second = create(:issue)
       statements = []
@@ -846,22 +854,23 @@ RSpec.describe Issues::Broadcaster do
       releases = statements.each_index.select do
         statements[it].start_with?("RELEASE SAVEPOINT")
       end
-      expect(locks.size).to eq(2)
-      expect(savepoints.size).to eq(2)
-      expect(releases.size).to eq(2)
-      expect(savepoints.first).to be < locks.first
-      expect(releases.first).to be < savepoints.last
-      expect(savepoints.last).to be < locks.last
-      expect(locks.last).to be < releases.last
+      expect(locks.size).to eq(4)
+      expect(savepoints.size).to eq(4)
+      expect(releases.size).to eq(4)
+      savepoints.zip(locks, releases).each_cons(2) do |earlier, later|
+        expect(earlier.first).to be < earlier.second
+        expect(earlier.second).to be < earlier.last
+        expect(earlier.last).to be < later.first
+      end
       reads = statements.each_index.select do
         statements[it].match?(/FROM "issues".*JOIN "?issues_links"?/)
       end
       first_read = reads.find { it > savepoints.first }
-      last_read = reads.find { it > savepoints.last }
+      second_read = reads.find { it > savepoints[1] }
       expect(locks.first).to be < first_read
       expect(first_read).to be < releases.first
-      expect(locks.last).to be < last_read
-      expect(last_read).to be < releases.last
+      expect(locks[1]).to be < second_read
+      expect(second_read).to be < releases[1]
     end
   end
 
@@ -879,9 +888,9 @@ RSpec.describe Issues::Broadcaster do
       described_class.link_changed(blocker, other)
 
       ready = Issues::BoardComponent.column_id(project, "ready")
-      expect(actions(user).map(&:first))
+      expect(card_actions(user).map(&:first))
         .to eq(%w[place_card place_card update_card])
-      expect(actions(user)).to contain_exactly(
+      expect(card_actions(user)).to contain_exactly(
         ["place_card", ready],
         ["place_card", ready],
         ["update_card", card_id(downstream)]
@@ -905,7 +914,7 @@ RSpec.describe Issues::Broadcaster do
 
       expect(actions(user).count(["update_card", card_id(waits)]))
         .to eq(1)
-      expect(actions(user).map(&:first).count("place_card")).to eq(2)
+      expect(card_actions(user).map(&:first).count("place_card")).to eq(2)
     end
 
     it "does not send an update for an Issue that the link changed" do
@@ -917,7 +926,8 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.link_changed(blocker, waits)
 
-      expect(actions(user).map(&:first)).to eq(%w[place_card place_card])
+      expect(card_actions(user).map(&:first))
+        .to eq(%w[place_card place_card])
     end
 
     it "shows the Blocked indicator that a new Blocks link adds" do
@@ -959,7 +969,8 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.link_changed(blocker, waits)
 
-      expect(actions(user).map(&:first)).to eq(%w[place_card place_card])
+      expect(card_actions(user).map(&:first))
+        .to eq(%w[place_card place_card])
       expect(placed_update(user, waits).card)
         .to have_no_css("[data-role=blocked-indicator]", visible: :all)
     end
@@ -973,7 +984,8 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.link_changed(a, b)
 
-      expect(actions(user).map(&:first)).to eq(%w[place_card place_card])
+      expect(card_actions(user).map(&:first))
+        .to eq(%w[place_card place_card])
       expect(placed_update(user, b).card)
         .to have_no_css("[data-role=blocked-indicator]", visible: :all)
     end
@@ -984,7 +996,8 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.link_changed(issue, issue)
 
-      expect(actions(user).map(&:first)).to eq(%w[place_card])
+      expect(card_actions(user).map(&:first)).to eq(%w[place_card])
+      expect(link_rows_updates(user, issue).size).to eq(1)
     end
 
     it "sends to the stream of the owner only" do
@@ -995,7 +1008,7 @@ RSpec.describe Issues::Broadcaster do
 
       described_class.link_changed(a, b)
 
-      expect(live_updates(user).size).to eq(2)
+      expect(live_updates(user).size).to eq(4)
       expect(live_updates(other_user)).to be_empty
     end
 
@@ -1159,10 +1172,11 @@ RSpec.describe Issues::Broadcaster do
       locks = indexes.call(/FROM "issues".*FOR UPDATE/)
       reads = indexes.call(/FROM "issues".*JOIN "?issues_links"?/)
       releases = indexes.call(/\ARELEASE SAVEPOINT/)
-      expect(savepoints.size).to eq(2)
-      expect(locks.size).to eq(2)
-      expect(releases.size).to eq(2)
-      savepoints.zip(locks, releases).each do |savepoint, lock, release|
+      expect(savepoints.size).to eq(4)
+      expect(locks.size).to eq(4)
+      expect(releases.size).to eq(4)
+      transactions = savepoints.zip(locks, releases).first(2)
+      transactions.each do |savepoint, lock, release|
         read = reads.find { it > lock }
         expect(savepoint).to be < lock
         expect(lock).to be < read
@@ -1202,7 +1216,7 @@ RSpec.describe Issues::Broadcaster do
 
       delete_with_broadcast(issue)
 
-      updates = live_updates(user)
+      updates = card_messages(user)
       expect(updates.map { it["action"] }).to eq(%w[remove place_card])
       expect(updates.last["target"])
         .to eq(Issues::BoardComponent.column_id(project, "ready"))
@@ -1221,7 +1235,7 @@ RSpec.describe Issues::Broadcaster do
 
       delete_with_broadcast(issue)
 
-      card = live_updates(user).last.card
+      card = card_messages(user).last.card
       expect(card).to have_css("[data-role=blocked-indicator]")
       expect(card).to have_css(
         "[data-role=blocked-text]", text: "blocked by 1 open Issue",
@@ -1238,9 +1252,10 @@ RSpec.describe Issues::Broadcaster do
 
       delete_with_broadcast(issue)
 
-      updates = live_updates(user)
+      updates = card_messages(user)
       expect(updates.map { it["action"] }).to eq(["remove"])
       expect(updates.sole.raw).not_to include(card_id(elsewhere))
+      expect(link_rows_updates(user, elsewhere).size).to eq(1)
     end
 
     it "sends nothing for a Blocks link between two other Issues" do
@@ -1266,9 +1281,9 @@ RSpec.describe Issues::Broadcaster do
 
       delete_with_broadcast(gone)
 
-      expect(live_updates(user).map { it["action"] })
+      expect(card_messages(user).map { it["action"] })
         .to eq(%w[remove update_card])
-      update = live_updates(user).last
+      update = card_messages(user).last
       expect(update["target"]).to eq(card_id(parent))
       expect(update.card).to have_css(
         "[data-role=sub-issue-progress-arc]", visible: :all
@@ -1288,7 +1303,7 @@ RSpec.describe Issues::Broadcaster do
 
       delete_with_broadcast(gone)
 
-      update = live_updates(user).last
+      update = card_messages(user).last
       expect(update["action"]).to eq("update_card")
       expect(update["target"]).to eq(card_id(parent))
       expect(update.card).to have_css("##{card_id(parent)}")
@@ -1317,7 +1332,9 @@ RSpec.describe Issues::Broadcaster do
       expect(actions(user)).to contain_exactly(
         ["remove", nil],
         ["place_card", Issues::BoardComponent.column_id(project, "backlog")],
-        ["update_card", card_id(parent)]
+        ["update_card", card_id(parent)],
+        ["update", Issues::SubIssuesComponent.container_id(parent)],
+        ["replace", link_rows_target(blocked)]
       )
     end
 
@@ -1348,7 +1365,9 @@ RSpec.describe Issues::Broadcaster do
       delete_with_broadcast(parent)
 
       expect(actions(user)).to contain_exactly(
-        ["remove", nil], ["update_card", card_id(grandparent)]
+        ["remove", nil],
+        ["update_card", card_id(grandparent)],
+        ["update", Issues::SubIssuesComponent.container_id(grandparent)]
       )
     end
 
@@ -1362,19 +1381,20 @@ RSpec.describe Issues::Broadcaster do
 
       delete_with_broadcast(issue)
 
-      update = live_updates(user).sole
+      update = card_messages(user).sole
       expect(update["action"]).to eq("remove")
       expect(update["targets"]).to eq(
         "##{card_id(issue)}, " \
           "##{Issues::BlockersPanelComponent.panel_id(issue)}, " \
           "##{Issues::SubIssuesPanelComponent.panel_id(issue)}"
       )
+      expect(link_rows_updates(user, blocker).size).to eq(1)
       expect(Issue.exists?(issue.id)).to be(false)
       expect(Issue.exists?(blocker.id)).to be(true)
       expect(Rails.logger).not_to have_received(:warn)
     end
 
-    it "sends nothing for Related and Duplicate targets" do
+    it "replaces the link rows of Related and Duplicate targets" do
       user = create(:user)
       project = create(:issues_project, user:)
       issue = create(:issue, user:, project:)
@@ -1388,7 +1408,11 @@ RSpec.describe Issues::Broadcaster do
       delete_with_broadcast(issue)
 
       updates = live_updates(user)
-      expect(updates.map { it["action"] }).to eq(["remove"])
+      expect(updates.map { it["action"] })
+        .to eq(%w[remove replace replace])
+      expect(updates.map { it["target"] }.last(2)).to contain_exactly(
+        link_rows_target(related), link_rows_target(duplicate)
+      )
       expect(Issue.exists?(issue.id)).to be(false)
     end
 
@@ -1401,7 +1425,7 @@ RSpec.describe Issues::Broadcaster do
 
       delete_with_broadcast(issue)
 
-      expect(live_updates(user).map { it["action"] })
+      expect(card_messages(user).map { it["action"] })
         .to eq(%w[remove place_card])
     end
 
@@ -1461,6 +1485,424 @@ RSpec.describe Issues::Broadcaster do
       expect(Rails.logger).to have_received(:warn).once
       expect(Rails.logger).to have_received(:warn)
         .with("Issue #{issue.id} broadcast failed: owner failed")
+    end
+  end
+
+  describe "row messages" do
+    def row_actions(user)
+      actions(user).select do
+        it.last.start_with?("sub_issues_container_", "link_rows_")
+      end
+    end
+
+    def sub_issues_target(issue)
+      Issues::SubIssuesComponent.container_id(issue)
+    end
+
+    it "updates the Sub-issues of the Parent and nothing else" do
+      user = create(:user)
+      other = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:, title: "Old")
+      sibling = create(:issue, user:, project:, parent:, title: "Sibling")
+      bystander = create(:issue, user:, project:)
+      create(:issue, user: other)
+      child.update!(title: "<b>&New", status: :done)
+
+      described_class.issue_changed(child)
+
+      update = sub_issues_updates(user, parent).sole
+      expect(update["method"]).to be_nil
+      expect(update.card).to have_css(
+        "section##{Issues::SubIssuesComponent.target_id(parent)}",
+        text: "1 of 2 closed"
+      )
+      expect(update.card).to have_css("li", text: "<b>&New")
+      expect(update.card).to have_css("li", text: "Sibling")
+      expect(update.card).to have_no_css("b")
+      expect(row_actions(user)).to eq(
+        [["update", sub_issues_target(parent)]]
+      )
+      expect(sub_issues_updates(user, sibling)).to be_empty
+      expect(sub_issues_updates(user, bystander)).to be_empty
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "sends the row messages after the page messages" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      linked = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: child,
+        target_issue: linked)
+
+      described_class.issue_changed(child)
+
+      expect(actions(user).last(2)).to eq(
+        [
+          ["update", sub_issues_target(parent)],
+          ["replace", link_rows_target(linked)]
+        ]
+      )
+      expect(actions(user).first(4).map(&:first))
+        .to eq(%w[place_card replace replace update])
+    end
+
+    it "empties the container when the last Sub-issue leaves" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      child.update!(parent: nil)
+
+      described_class.issue_changed(child)
+
+      update = sub_issues_updates(user, parent).sole
+      expect(update.card).to have_no_css("section")
+      expect(update.card).to have_no_css("li")
+    end
+
+    it "updates the old and the new Parent when the Parent changes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      old_parent = create(:issue, user:, project:)
+      new_parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent: old_parent)
+      child.update!(parent: new_parent)
+
+      described_class.issue_changed(child)
+
+      expect(sub_issues_updates(user, old_parent).sole.card)
+        .to have_no_css("li")
+      expect(sub_issues_updates(user, new_parent).sole.card)
+        .to have_css("li##{"sub_issue_row_issue_#{child.id}"}")
+    end
+
+    it "sends one Sub-issues update when the Parent did not change" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+
+      described_class.issue_changed(child)
+
+      expect(sub_issues_updates(user, parent).size).to eq(1)
+      expect(link_rows_updates(user, parent)).to be_empty
+    end
+
+    it "sends no row message for an Issue with no Parent and no link" do
+      issue = create(:issue)
+
+      described_class.issue_changed(issue)
+
+      expect(live_updates(issue.user).size).to eq(4)
+      expect(row_actions(issue.user)).to be_empty
+    end
+
+    it "replaces the link rows of each linked Issue, of every type" do
+      user = create(:user)
+      other = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:, title: "<b>&Changed")
+      blocked = create(:issue, user:, project:)
+      blocker = create(:issue, user:, project:)
+      related = create(:issue, user:, project:)
+      duplicate = create(:issue, user:, project:)
+      unrelated = create(:issue, user:, project:)
+      create(:issue, user: other)
+      create(:issues_link, source_issue: issue, target_issue: blocked)
+      create(:issues_link, source_issue: blocker, target_issue: issue)
+      create(:issues_link, :related, source_issue: related,
+        target_issue: issue)
+      create(:issues_link, :duplicate, source_issue: issue,
+        target_issue: duplicate)
+      issue.update!(status: :in_review)
+
+      described_class.issue_changed(issue)
+
+      [blocked, blocker, related, duplicate].each do |linked|
+        update = link_rows_updates(user, linked).sole
+        expect(update.card).to have_css("li a", text: "<b>&Changed")
+        expect(update.card).to have_css("li", text: "In Review")
+        expect(update.card).to have_no_css("b")
+      end
+      expect(link_rows_updates(user, unrelated)).to be_empty
+      expect(link_rows_updates(user, issue)).to be_empty
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "sends one link-rows replace for an Issue joined twice" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      linked = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: linked)
+      create(:issues_link, :related, source_issue: linked,
+        target_issue: issue)
+
+      described_class.issue_changed(issue)
+
+      update = link_rows_updates(user, linked).sole
+      expect(update.card).to have_css("li", count: 2)
+    end
+
+    it "skips a Parent that is gone and still updates the linked Issues" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      linked = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: child,
+        target_issue: linked)
+      child.update!(parent: nil)
+      parent.delete
+
+      described_class.issue_changed(child)
+
+      expect(sub_issues_updates(user, parent)).to be_empty
+      expect(link_rows_updates(user, linked).size).to eq(1)
+    end
+
+    it "keeps the page messages when the row render raises" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      allow(Issues::SubIssuesComponent).to receive(:new)
+        .and_raise(RuntimeError, "render failed")
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.issue_changed(child) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{child.id} broadcast failed: render failed")
+      expect(live_updates(user).map { it["action"] })
+        .to eq(%w[place_card replace replace update update_card])
+    end
+
+    it "locks one Issue at a time for each row message" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      linked = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: child,
+        target_issue: linked)
+      statements = []
+      subscriber = ActiveSupport::Notifications
+        .subscribe("sql.active_record") { statements << it.payload[:sql] }
+      allow(Turbo::StreamsChannel).to receive(:broadcast_action_to)
+        .and_wrap_original do |original, *args, **options|
+          statements << "BROADCAST #{options[:target]}"
+          original.call(*args, **options)
+        end
+
+      described_class.issue_changed(child)
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      rows = statements.drop_while do
+        !it.start_with?("BROADCAST #{sub_issues_target(parent)}") &&
+          !it.start_with?("BROADCAST #{link_rows_target(linked)}")
+      end
+      first_release = statements.rindex { it.start_with?("RELEASE SAVEPOINT") }
+      locks = statements.each_index.select do
+        statements[it].match?(/FROM "issues".*FOR UPDATE/)
+      end
+      savepoints = statements.each_index.select do
+        statements[it].start_with?("SAVEPOINT")
+      end
+      releases = statements.each_index.select do
+        statements[it].start_with?("RELEASE SAVEPOINT")
+      end
+      expect(rows.size).to be >= 2
+      expect(first_release).to be_present
+      expect(locks.size).to eq(3)
+      expect(savepoints.size).to eq(3)
+      expect(releases.size).to eq(3)
+      expect(releases.first).to be < savepoints[1]
+      expect(releases[1]).to be < savepoints[2]
+      expect(statements.index("BROADCAST #{sub_issues_target(parent)}"))
+        .to be_between(locks[1], releases[1])
+      expect(statements.index("BROADCAST #{link_rows_target(linked)}"))
+        .to be_between(locks[2], releases[2])
+    end
+
+    it "shows both new values on the shared Parent after two changes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      first = create(:issue, user:, project:, parent:)
+      second = create(:issue, user:, project:, parent:)
+      first.update!(status: :done)
+      second.update!(status: :done)
+
+      described_class.issue_changed(first)
+      described_class.issue_changed(second)
+
+      last = sub_issues_updates(user, parent).last
+      expect(last.card).to have_css("section", text: "2 of 2 closed")
+    end
+
+    it "shows both new titles on the shared Issue after two changes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      shared = create(:issue, user:, project:)
+      first = create(:issue, user:, project:, title: "First")
+      second = create(:issue, user:, project:, title: "Second")
+      create(:issues_link, :related, source_issue: first,
+        target_issue: shared)
+      create(:issues_link, :related, source_issue: second,
+        target_issue: shared)
+      first.update!(title: "First new")
+      second.update!(title: "Second new")
+
+      described_class.issue_changed(first)
+      described_class.issue_changed(second)
+
+      last = link_rows_updates(user, shared).last
+      expect(last.card).to have_css("li", text: "First new")
+      expect(last.card).to have_css("li", text: "Second new")
+    end
+
+    it "replaces the link rows of both Issues for link_changed" do
+      user = create(:user)
+      other = create(:user)
+      project = create(:issues_project, user:)
+      source = create(:issue, user:, project:)
+      target = create(:issue, user:, project:, title: "Target")
+      bystander = create(:issue, user:, project:)
+      create(:issue, user: other)
+      create(:issues_link, :related, source_issue: source,
+        target_issue: target)
+
+      described_class.link_changed(source, target)
+
+      expect(actions(user)).to eq(
+        [
+          ["place_card", Issues::BoardComponent.column_id(
+            project, source.status
+          )],
+          ["place_card", Issues::BoardComponent.column_id(
+            project, target.status
+          )],
+          ["replace", link_rows_target(source)],
+          ["replace", link_rows_target(target)]
+        ]
+      )
+      expect(link_rows_updates(user, source).sole.card)
+        .to have_css("h3", text: "Related")
+      expect(link_rows_updates(user, target).sole.card)
+        .to have_css("li", text: source.identifier)
+      expect(link_rows_updates(user, bystander)).to be_empty
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "sends the link rows after the Timeline appends of link_changed" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      source = create(:issue, user:, project:)
+      target = create(:issue, user:, project:)
+      link = create(:issues_link, :related, source_issue: source,
+        target_issue: target)
+      entry = create(:issues_activity_entry, issue: source)
+
+      described_class.link_changed(source, target, entries: [entry])
+
+      expect(live_updates(user).map { it["action"] })
+        .to eq(%w[place_card place_card append replace replace])
+      expect(link).to be_persisted
+    end
+
+    it "keeps the Card messages when the link-rows render raises" do
+      user = create(:user)
+      source = create(:issue, user:)
+      target = create(:issue, user:)
+      allow(Issues::LinkRowsComponent).to receive(:new)
+        .and_raise(RuntimeError, "render failed")
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.link_changed(source, target) }
+        .not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{source.id} broadcast failed: render failed")
+      expect(live_updates(user).map { it["action"] })
+        .to eq(%w[place_card place_card])
+    end
+
+    it "updates the Parent and each linked Issue when an Issue is deleted" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      issue = create(:issue, user:, project:, parent:)
+      related = create(:issue, user:, project:)
+      blocker = create(:issue, user:, project:)
+      bystander = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: issue,
+        target_issue: related)
+      create(:issues_link, source_issue: blocker, target_issue: issue)
+
+      described_class.issue_deleted(issue) { issue.destroy! }
+
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(sub_issues_updates(user, parent).sole.card)
+        .to have_no_css("li")
+      expect(link_rows_updates(user, related).sole.card)
+        .to have_no_css("li")
+      expect(link_rows_updates(user, blocker).sole.card)
+        .to have_no_css("li")
+      expect(link_rows_updates(user, bystander)).to be_empty
+    end
+
+    it "deletes the Issue and warns when the row render raises" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      issue = create(:issue, user:, project:, parent:)
+      allow(Issues::SubIssuesComponent).to receive(:new)
+        .and_raise(RuntimeError, "render failed")
+      allow(Rails.logger).to receive(:warn)
+
+      expect do
+        described_class.issue_deleted(issue) { issue.destroy! }
+      end.not_to raise_error
+
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: render failed")
+    end
+
+    it "deletes the Issue and updates the Parent when the link read raises" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      issue = create(:issue, user:, project:, parent:)
+      allow(Issues::Link).to receive(:touching)
+        .and_raise(RuntimeError, "read failed")
+      allow(Rails.logger).to receive(:warn)
+
+      described_class.issue_deleted(issue) { issue.destroy! }
+
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(sub_issues_updates(user, parent).size).to eq(1)
+      expect(Rails.logger).to have_received(:warn).once
+        .with("Issue #{issue.id} broadcast failed: read failed")
+    end
+
+    it "reads the linked Issues before the delete runs" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      related = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: issue,
+        target_issue: related)
+
+      described_class.issue_deleted(issue) { issue.destroy! }
+
+      expect(Issues::Link.where(target_issue_id: related.id)).to be_empty
+      expect(link_rows_updates(user, related).size).to eq(1)
     end
   end
 end

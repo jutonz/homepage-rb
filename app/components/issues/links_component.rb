@@ -8,18 +8,7 @@ module Issues
     erb_template <<~ERB
       <section id="<%= ID %>" class="mt-6">
         <h2 class="text-lg font-semibold">Links</h2>
-        <% GROUPS.each do |type, label| %>
-          <% rows = @results.select { it.type == type } %>
-          <% next if rows.empty? %>
-          <h3 class="mt-3 text-sm font-semibold text-fg-muted"><%= label %></h3>
-          <ul>
-            <% rows.each do |result| %>
-              <%= render(
-                Issues::LinkRowComponent.new(issue: @issue, result:)
-              ) %>
-            <% end %>
-          </ul>
-        <% end %>
+        <%= render(Issues::LinkRowsComponent.new(issue: @issue)) %>
         <form
           action="<%= helpers.issue_link_search_path(@issue) %>"
           method="get"
@@ -56,10 +45,6 @@ module Issues
     sig { params(issue: Issue).void }
     def initialize(issue:)
       @issue = T.let(issue, Issue)
-      @results = T.let(
-        Issues::LinksQuery.call(issue:),
-        T::Array[Issues::LinksQuery::Result]
-      )
     end
   end
 end
