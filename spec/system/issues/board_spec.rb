@@ -759,7 +759,7 @@ RSpec.describe "Issue Board", type: :system do
     expect([created.project, created.status]).to eq(
       [data[:project], "in_review"]
     )
-    expect(Issues::ActivityEntry.where(issue: created).count).to eq(0)
+    expect(created.activity_entries.pluck(:kind)).to eq(["created"])
     visit(project_path(data[:project]))
     expect(titles("in_review")).to eq(["From the plus"])
   end

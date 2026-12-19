@@ -9,14 +9,15 @@ Accepted.
 ## Context
 
 An Issue's Timeline shows Activity entries beside Comments. An entry
-records a change to the status, the PR URL or an Issue link. Each entry
-must show the API token name that made the change, and must show the
-values as they were at the time of the change.
+records a change to the status, the PR URL or an Issue link, or the
+creation of the Issue. Each entry must show the API token name that made the
+change, and must show the values as they were at the time of the change.
 
 Four write paths change a status: the Issue form, the Status menu on
 the Issue page, the Board drag and the Board drop on an empty column. One
 path changes a PR URL. The web and the API each add and remove Issue
-links. Each path runs in a different controller.
+links. Each path runs in a different controller. Three paths create an
+Issue: the web form, the API and the Spinel release notice.
 
 ## Decision
 
@@ -25,6 +26,11 @@ form that changes a status, a PR URL or an Issue link calls
 `Issues::ActivityRecorder` in the same transaction as the change. The
 recorder is the only writer of Activity entries. If an entry write
 fails, the change rolls back.
+
+Each of the three create paths calls `Issues::ActivityRecorder#create`
+in the same transaction as the Issue insert. It writes one `created`
+entry, with the Issue's own `created_at`, and no starting values. A
+backfill task writes the same entry for Issues that exist already.
 
 The recorder reads `saved_changes` after the save, so a save that
 changes only the title or the description writes nothing. An API

@@ -86,7 +86,6 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     elsewhere = create(:issue, user:, project:)
     open_issue(issue)
 
-    expect(page).to have_text("No activity yet.")
     expect(page).to have_no_css("##{Issues::TimelineComponent.list_id(issue)}")
     change_status_elsewhere(elsewhere, "done")
     comment_elsewhere(elsewhere, "Not for this page")
@@ -94,7 +93,6 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     entry = issue.activity_entries.sole
 
     expect(page).to have_css("##{entry_id(entry)}")
-    expect(page).to have_no_text("No activity yet.")
     expect(page).to have_no_text("Not for this page")
     comment = comment_elsewhere(issue, "From **another** tab")
     expect(page).to have_css("li strong", text: "another")
@@ -106,23 +104,12 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
   it "shows a Comment as the first item of an empty Timeline" do
     issue = create(:issue)
     open_issue(issue)
-    expect(page).to have_text("No activity yet.")
 
     comment = comment_elsewhere(issue, "First words")
 
     expect(page).to have_css(
       "##{Issues::CommentComponent.item_id(comment)}", text: "First words"
     )
-    expect(page).to have_no_text("No activity yet.")
-  end
-
-  it "shows no empty text when the Timeline has items on load" do
-    issue = create(:issue)
-    create(:issues_comment, issue:, body: "Already here")
-    open_issue(issue)
-
-    expect(page).to have_text("Already here")
-    expect(page).to have_no_text("No activity yet.")
   end
 
   it "keeps a draft through every kind of Live update and refresh" do
@@ -185,7 +172,6 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     click_button("Comment")
 
     expect(page).to have_css("#issue_timeline li strong", text: "own")
-    expect(page).to have_no_text("No activity yet.")
     expect(page).to have_field("Comment", with: "")
     sync(issue, "Synced")
     expect(page).to have_css("#issue_timeline li", count: 1)

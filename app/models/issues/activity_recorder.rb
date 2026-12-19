@@ -25,6 +25,32 @@ module Issues
       end
     end
 
+    sig do
+      params(issue: Issue, block: T.proc.returns(T::Boolean))
+        .returns(T::Boolean)
+    end
+    def create(issue, &block)
+      Issue.transaction do
+        saved = block.call
+        record_created(issue) if saved
+        saved
+      end
+    end
+
+    sig { returns(Integer) }
+    def backfill_created
+      count = 0
+      Issue
+        .where.not(id: Issues::ActivityEntry.kind_created.select(:issue_id))
+        .find_each do |issue|
+          Issues::ActivityEntry.create!(
+            issue:, kind: :created, created_at: issue.created_at
+          )
+          count += 1
+        end
+      count
+    end
+
     sig { params(link: Issues::Link).returns(T::Boolean) }
     def add_link(link)
       Issue.transaction do
@@ -43,6 +69,11 @@ module Issues
     end
 
     private
+
+    sig { params(issue: Issue).void }
+    def record_created(issue)
+      create_entry(issue:, kind: :created, created_at: issue.created_at)
+    end
 
     sig { params(issue: Issue).void }
     def record_changes(issue)

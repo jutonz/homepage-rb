@@ -32,6 +32,12 @@ FactoryBot.define do
     from_value { "Backlog" }
     to_value { "Ready" }
 
+    trait(:created) do
+      kind { :created }
+      from_value { nil }
+      to_value { nil }
+    end
+
     trait(:pr_url_changed) do
       kind { :pr_url_changed }
       from_value { nil }

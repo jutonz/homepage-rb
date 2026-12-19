@@ -26,6 +26,20 @@ RSpec.describe Issues::TimelineQuery do
     expect(result).to eq([entry, comment])
   end
 
+  it "puts the created entry before a Comment and a later entry" do
+    issue = create(:issue)
+    t = Time.zone.parse("2026-12-08 12:00")
+    comment = create(:issues_comment, issue:, created_at: t)
+    created = create(
+      :issues_activity_entry, :created, issue:, created_at: t
+    )
+    status = create(:issues_activity_entry, issue:, created_at: t + 1.second)
+
+    result = described_class.call(issue:)
+
+    expect(result).to eq([created, comment, status])
+  end
+
   it "breaks a tie inside one kind by id" do
     issue = create(:issue)
     t = Time.zone.parse("2026-12-08 12:00")

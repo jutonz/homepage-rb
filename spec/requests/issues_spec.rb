@@ -293,7 +293,29 @@ RSpec.describe IssuesController do
       expect(issue.description).to eq("**Bold**\ntext\nend")
     end
 
-    it "creates an issue in the status of a column plus, with no activity" do
+    it "shows the created entry first on the new Issue's page" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      label = create(:issues_label, user:, name: "Bug")
+      login_as(user)
+      params = {issue: {title: "Fix it", label_ids: ["", label.id]}}
+
+      post(project_issues_path(project), params:)
+      follow_redirect!
+
+      issue = Issue.last
+      entry = issue.activity_entries.sole
+      items = page.all("#issue_timeline ol > li").map { it.text.squish }
+      expect(entry).to have_attributes(
+        kind: "created", api_token_name: nil, created_at: issue.created_at
+      )
+      expect(items.size).to eq(1)
+      expect(items.first).to start_with("Created the Issue")
+      expect(items.first).not_to include("via")
+      expect(page).to have_no_text("No activity yet.")
+    end
+
+    it "creates an issue in a column plus with only a created entry" do
       user = create(:user)
       project = create(:issues_project, user:)
       other = create(:issues_project, user:)
@@ -307,7 +329,7 @@ RSpec.describe IssuesController do
       issue = Issue.last
       expect(response).to redirect_to(issue_path(issue))
       expect([issue.project, issue.status]).to eq([project, "ready"])
-      expect(Issues::ActivityEntry.where(issue:).count).to eq(0)
+      expect(entries(issue)).to eq([["created", nil, nil]])
     end
 
     it "numbers each new issue from its project counter" do
@@ -336,6 +358,7 @@ RSpec.describe IssuesController do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(Issue.count).to eq(0)
+      expect(Issues::ActivityEntry.count).to eq(0)
       expect(project.reload.last_issue_number).to eq(0)
     end
 
@@ -1854,7 +1877,7 @@ RSpec.describe IssuesController do
       expect(issue.activity_entries).to be_empty
     end
 
-    it "writes no entry when an Issue is created" do
+    it "writes only a created entry when an Issue is created" do
       user = create(:user)
       project = create(:issues_project, user:)
       login_as(user)
@@ -1866,8 +1889,9 @@ RSpec.describe IssuesController do
 
       issue = Issue.find_by!(title: "New")
       expect(response).to redirect_to(issue_path(issue))
-      expect(issue.activity_entries).to be_empty
+      expect(entries(issue)).to eq([["created", nil, nil, nil]])
       expect(issue.comments).to be_empty
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
     end
   end
 

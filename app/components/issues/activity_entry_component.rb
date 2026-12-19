@@ -70,6 +70,14 @@ module Issues
               4.47a.75.75 0 0 0 1.06 1.06l.97-.97v8.69c0
               .414.336.75.75.75h7.25a.75.75 0 0 0 .75-.75Z" />
         </svg>
+        <% when "created" %>
+        <svg viewBox="0 0 16 16" fill="currentColor"
+          class="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden="true">
+          <path
+            d="M7.25 2.75a.75.75 0 0 1 1.5 0v4.5h4.5a.75.75 0 0 1 0
+              1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1
+              0-1.5h4.5v-4.5Z" />
+        </svg>
         <% else %>
           <% raise_missing_icon %>
         <% end %>
@@ -111,6 +119,8 @@ module Issues
         pr_url_sentence
       when "parent_changed"
         parent_sentence
+      when "created"
+        "Created the Issue"
       else
         link_sentence
       end

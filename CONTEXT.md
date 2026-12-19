@@ -422,8 +422,8 @@ user can edit or delete it. A Comment cannot reply to another Comment.
 *Avoid*: "note", "reply".
 
 **Activity entry** — a record of one change to an Issue's status, Parent
-Issue, Issue links or PR URL. Nobody can edit it. It keeps the values as
-they were at the time of the change.
+Issue, Issue links or PR URL, or the Issue's creation. Nobody can edit it.
+It keeps the values as they were at the time of the change.
 
 *Avoid*: "event", "history item", "audit log".
 
