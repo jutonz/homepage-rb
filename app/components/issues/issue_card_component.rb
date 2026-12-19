@@ -13,6 +13,8 @@ module Issues
         data: {
           role: "issue",
           issue_id: @issue.id,
+          issue_identifier: @issue.identifier,
+          branch_name: @issue.branch_name,
           position_url: issue_position_path(@issue)
         },
         class: "

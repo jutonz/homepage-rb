@@ -313,6 +313,11 @@ Issue, and the user drags it between Issue statuses.
 
 *Avoid*: "tile", "row".
 
+**Focused Card** — the one Card on the Board that has keyboard focus.
+J/K/H/L move it, and Enter opens its Issue.
+
+*Avoid*: "selected card", "active card".
+
 **Live update** — a change to an Issue, or to an Issue link between
 Issues, that appears without a reload, whichever write path made the change.
 A change to an Issue appears on every open Board, on every open page

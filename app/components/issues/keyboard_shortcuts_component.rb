@@ -47,6 +47,18 @@ module Issues
       T::Hash[T.nilable(Symbol), T::Array[Shortcut]]
     )
 
+    BOARD_COPY_LABELS = T.let(
+      {
+        "⌘. or Ctrl ." => [
+          "⌘. or Ctrl .", "Copy the focused Issue's identifier"
+        ],
+        "⌘⇧. or Ctrl Shift ." => [
+          "⌘⇧. or Ctrl Shift .", "Copy the focused Issue's Branch name"
+        ]
+      }.freeze,
+      T::Hash[String, Shortcut]
+    )
+
     HELP_SHORTCUT = T.let(
       ["?", "Show keyboard shortcuts"].freeze,
       Shortcut
@@ -302,13 +314,16 @@ module Issues
         project: T.nilable(Issues::Project),
         status_menu_trigger_id: T.nilable(String),
         navigation: T.nilable(Symbol),
-        issue: T.nilable(Issue)
+        issue: T.nilable(Issue),
+        board: T::Boolean
       ).void
     end
     def initialize(
-      project:, status_menu_trigger_id: nil, navigation: nil, issue: nil
+      project:, status_menu_trigger_id: nil, navigation: nil, issue: nil,
+      board: false
     )
       @issue = issue
+      @board = board
       @project = T.let(
         (project if project&.persisted?),
         T.nilable(Issues::Project)
@@ -353,9 +368,16 @@ module Issues
       general = SHORTCUTS.reject do |(keys)|
         (keys == "C" && !@project) ||
           (keys == "S" && !@status_menu_trigger_id) ||
-          (keys.include?(".") && !@issue)
+          (keys.include?(".") && !@issue && !@board)
       end
+      general = general.map { |row| board_copy_row(row) } unless @issue
       general + @navigation_shortcuts + [HELP_SHORTCUT]
+    end
+
+    sig { params(row: Shortcut).returns(Shortcut) }
+    def board_copy_row(row)
+      keys, _label = row
+      BOARD_COPY_LABELS.fetch(keys) { row }
     end
 
     sig { returns(T::Array[Action]) }

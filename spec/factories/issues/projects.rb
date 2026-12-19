@@ -43,6 +43,21 @@ FactoryBot.define do
       end
     end
 
+    trait(:copy_board) do
+      after(:create) do |project|
+        user = project.user
+        first = create(
+          :issue, user:, project:, title: "A", status: :ready
+        )
+        create(:issue, user:, project:, title: "B", status: :ready)
+        third = create(
+          :issue, user:, project:, title: "C", status: :in_progress
+        )
+        create(:issues_link, source_issue: third, target_issue: first)
+        create(:issue, user:, project:, title: "Sub", parent: first)
+      end
+    end
+
     trait(:with_issues) do
       transient { issues_count { 2 } }
 

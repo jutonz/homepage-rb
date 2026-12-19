@@ -286,7 +286,7 @@ RSpec.describe Issues::BoardComponent, type: :component do
     card = page.find("[data-issue-id='#{issue.id}']")
     expect(card).to have_css("[data-role=blocked-indicator] svg", count: 1)
     html = card.native.to_html
-    expect(html.index("blocked-indicator")).to be < html.index("P1-1")
+    expect(html.index("blocked-indicator")).to be < html.index(">P1-1<")
     unmarked = page.find("[data-issue-id='#{plain.id}']")
     expect(unmarked).not_to have_css("[data-role=blocked-indicator], svg")
   end
