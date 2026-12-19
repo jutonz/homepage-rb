@@ -3,16 +3,22 @@ require "rails_helper"
 RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
   def open_issue(issue)
     pw.add_init_script(script: <<~JS)
-      window.refreshes = 0
-      document.addEventListener("turbo:visit", (event) => {
-        if (event.detail.action === "replace") window.refreshes += 1
-      })
+      window.loads = 0
+      document.addEventListener("turbo:load", () => { window.loads += 1 })
     JS
     login_as(issue.user)
     visit(issue_path(issue))
     wait_for_stimulus("status-menu")
     wait_for_stimulus("held-updates")
     expect(page).to have_css("turbo-cable-stream-source[connected]")
+  end
+
+  def header = "[id^=header_title_]"
+
+  def sync(issue, title)
+    issue.update!(title:)
+    Issues::Broadcaster.issue_changed(issue)
+    expect(page).to have_css(header, text: title)
   end
 
   def entry_id(entry) = ActionView::RecordIdentifier.dom_id(entry)
@@ -38,16 +44,15 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
   end
 
   def refresh_page
-    before = page.evaluate_script("window.refreshes")
+    before = page.evaluate_script("window.loads")
     page.execute_script(
       "Turbo.visit(window.location.href, {action: 'replace'})"
     )
     page.document.synchronize(10) do
-      next if page.evaluate_script("window.refreshes") > before
+      next if page.evaluate_script("window.loads") > before
 
       raise Capybara::ExpectationNotMet, "no refresh"
     end
-    sleep(1)
   end
 
   def draft
@@ -182,7 +187,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_css("#issue_timeline li strong", text: "own")
     expect(page).to have_no_text("No activity yet.")
     expect(page).to have_field("Comment", with: "")
-    sleep(1)
+    sync(issue, "Synced")
     expect(page).to have_css("#issue_timeline li", count: 1)
     expect(Issues::Comment.count).to eq(1)
 
@@ -261,7 +266,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_css("#issue_timeline li", text: "Added a Blocks link")
     entries = current.activity_entries.to_a
     Issues::Broadcaster.link_changed(current, other, entries:)
-    sleep(1)
+    sync(current, "Synced")
     expect(page).to have_css("#issue_timeline li", count: 1)
     expect(list_ids(current)).to eq([entry_id(entries.sole)])
   end
@@ -276,7 +281,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_css("#issue_timeline li", text: "Response first")
     allow(Issues::Broadcaster).to receive(:comment_added).and_call_original
     Issues::Broadcaster.comment_added(Issues::Comment.sole)
-    sleep(1)
+    sync(issue, "Synced")
 
     expect(list_ids(issue))
       .to eq([Issues::CommentComponent.item_id(Issues::Comment.sole)])
@@ -285,10 +290,11 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
 
   it "shows an own Comment once when its broadcast arrives first" do
     issue = create(:issue)
+    release = Queue.new
     allow(Issues::Broadcaster).to receive(:comment_added)
       .and_wrap_original do |original, comment|
         original.call(comment)
-        sleep(2)
+        release.pop(timeout: 10)
       end
     open_issue(issue)
 
@@ -296,6 +302,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     click_button("Comment")
     expect(page).to have_css("#issue_timeline li", text: "Broadcast first")
     expect(page).to have_field("Comment", with: "Broadcast first")
+    release << true
 
     expect(page).to have_field("Comment", with: "")
     expect(list_ids(issue))
@@ -312,7 +319,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
 
     click_button("Remove link to #{other.identifier}")
     expect(page).to have_css("#issue_timeline li", text: "Removed")
-    sleep(1)
+    sync(current, "Synced")
 
     expect(list_ids(current))
       .to eq([entry_id(current.activity_entries.sole)])
@@ -329,7 +336,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     issue.update!(title: "Meanwhile")
 
     expect(page)
-      .to have_css("[id^=header_title_]", text: "Meanwhile", wait: 90)
+      .to have_css(header, text: "Meanwhile", wait: 90)
     expect(draft).to eq(
       {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
     )
