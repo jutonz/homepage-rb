@@ -64,6 +64,7 @@ the token only when that request succeeds. The config file is
 | `gallery list` | List the id and name of your visible galleries. |
 | `gallery upload` | Upload files to one of your galleries. |
 | `issue comment add` | Add a comment to an issue. |
+| `issue comment delete` | Delete a comment. |
 | `issue comment edit` | Replace the body of a comment. |
 | `issue comment list` | List the comments of an issue. |
 | `issue create` | Create an issue in one of your projects. |
@@ -167,6 +168,24 @@ your login, so a usage error sends no request. A body that is not valid
 UTF-8 is refused. When the body is empty, the command prints
 `Body can't be blank` and exits with status 1. When no issue of yours has
 the identifier, it prints `Issue not found (HTTP 404)`.
+
+### Issue comment delete
+
+`issue comment delete IDENTIFIER COMMENT_ID` deletes one comment on one of
+your issues. `COMMENT_ID` is the number after `#` in the header that
+`issue comment list` prints. The command asks for no confirmation and
+reads no stdin. It prints nothing and exits with status 0.
+
+```sh
+$ hprb issue comment delete INFRA-12 3
+```
+
+With `--json`, it prints one line with the deleted comment, in the same
+shape as `issue comment edit`. The deletion cannot be undone. When the
+comment does not exist, or belongs to another issue, the command prints
+`Comment not found (HTTP 404)`. A second delete of the same comment prints
+the same message. When no issue of yours has the identifier, it prints
+`Issue not found (HTTP 404)`.
 
 ### Issue comment edit
 
@@ -503,8 +522,8 @@ prints one line with the `key` and `name` of each project:
 
 - `--json` prints JSON. `whoami` and `login` print
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
-  `gallery list`, `issue comment add`, `issue comment edit`,
-  `issue comment list`,
+  `gallery list`, `issue comment add`, `issue comment delete`,
+  `issue comment edit`, `issue comment list`,
   `issue create`, `issue link add`, `issue list`, `issue update`,
   `issue view`, `label create`, `label list` and `project list` print the
   shapes above.

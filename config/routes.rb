@@ -24,7 +24,11 @@ Rails.application.routes.draw do
       param: :identifier,
       constraints: {identifier: %r{[^/]+}} do
       resource :links, only: %i[show create destroy], module: :issues
-      resources :comments, only: %i[index create update], module: :issues
+      # Without the constraint, Rails reads the ".5" in "4.5" as a format.
+      resources :comments,
+        only: %i[index create update destroy],
+        module: :issues,
+        constraints: {id: %r{[^/]+}}
     end
     scope module: :plants do
       resources :inbox_images, only: :create

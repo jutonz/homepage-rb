@@ -48,6 +48,8 @@ to check your login.
 - **Edit a comment**: `hprb issue comment edit HPRB-123 42 --body-file
   <path>`. The `#42` at the start of each `comment list` header is the
   comment id. The command replaces the whole body.
+- **Delete a comment**: `hprb issue comment delete HPRB-123 42`. The
+  command asks for no confirmation and the deletion cannot be undone.
 - **Parent Issue**: give a new issue its parent with `hprb issue create
   --project HPRB --title "<title>" --parent HPRB-100`, or set it on an
   existing issue with `hprb issue update HPRB-123 --parent HPRB-100`.

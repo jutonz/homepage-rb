@@ -273,7 +273,7 @@ asks for them.
 lookup; "Tag search", which finds tags.
 
 **Recent Issues** — the user's open Issues, most recently changed
-first. A new or edited Comment does not count as a change.
+first. A new, edited or deleted Comment does not count as a change.
 
 *Avoid*: "touched", "recently viewed".
 

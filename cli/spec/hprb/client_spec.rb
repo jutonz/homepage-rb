@@ -289,6 +289,39 @@ RSpec.describe Hprb::Client do
     end
   end
 
+  describe "#delete" do
+    it "sends no body and only the token and Accept headers" do
+      Harness.with_server do |server|
+        reply = described_class.new(Harness.url_of(server), "good-token")
+          .delete("/api/issues/INFRA-1/comments/2")
+
+        expect([reply["comment"]["id"], server.requests]).to eq([
+          2,
+          [{verb: "DELETE", path: "/api/issues/INFRA-1/comments/2",
+            headers: {"authorization" => "Bearer good-token",
+                      "accept" => "application/json"},
+            body: ""}]
+        ])
+      end
+    end
+
+    it "maps a missing record to NotFound with the server message" do
+      Harness.with_server do |server|
+        client = described_class.new(Harness.url_of(server), "good-token")
+
+        error = begin
+          client.delete("/api/issues/INFRA-1/comments/9")
+        rescue Hprb::Error => raised
+          raised
+        end
+
+        expect([error.class, error.message]).to eq(
+          [Hprb::NotFound, "Comment not found (HTTP 404)"]
+        )
+      end
+    end
+  end
+
   describe "#patch" do
     def patch_message(url, token = "good-token")
       described_class.new(url, token)

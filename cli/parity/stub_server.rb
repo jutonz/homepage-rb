@@ -205,6 +205,8 @@ module Parity
         post_route(token, path, body)
       elsif verb == "PATCH"
         patch_route(token, path, body)
+      elsif verb == "DELETE"
+        delete_route(token, path)
       else
         route(token, path)
       end
@@ -351,6 +353,19 @@ module Parity
       opening.start_with?("--") &&
         body.include?("Content-Disposition: form-data; name=\"file\"; ") &&
         body.end_with?("\r\n#{opening}--\r\n")
+    end
+
+    def delete_route(token, path)
+      comment = COMMENT_PATH.match(path)
+      return route(token, path) unless token == "good-token" && comment
+      unless COMMENT_ISSUES.include?(comment[1])
+        return error_reply("404 Not Found", "Issue not found")
+      end
+      found = (comment[1] == "INFRA-1") ? COMMENTS.find { |c|
+        c["id"].to_s == comment[2]
+      } : nil
+      return error_reply("404 Not Found", "Comment not found") unless found
+      ["200 OK", "application/json", JSON.generate({"comment" => found})]
     end
 
     def patch_route(token, path, body)

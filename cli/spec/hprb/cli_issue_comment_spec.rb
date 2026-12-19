@@ -29,6 +29,22 @@ RSpec.describe Hprb::CLI, "issue comment" do
       "--body-file PATH\n"
   end
 
+  def deleted_json(id)
+    fields = if id == 2
+      ["\"Äpfel ✓\"", "10", "\"agent\""]
+    else
+      ["\"First\\nline two\"", "11", "null"]
+    end
+    "{\"comment\":{\"id\":#{id},\"body\":#{fields[0]}," \
+      "\"created_at\":\"2026-12-0#{id}T10:00:00.000Z\"," \
+      "\"updated_at\":\"2026-12-0#{id}T#{fields[1]}:00:00.000Z\"," \
+      "\"via\":#{fields[2]}}}\n"
+  end
+
+  def delete_usage
+    "hprb: usage: hprb issue comment delete IDENTIFIER COMMENT_ID\n"
+  end
+
   def add_usage
     "hprb: usage: hprb issue comment add IDENTIFIER --body-file PATH\n"
   end
@@ -413,6 +429,162 @@ RSpec.describe Hprb::CLI, "issue comment" do
     end
   end
 
+  describe "delete" do
+    it "sends an empty DELETE, prints nothing and exits 0" do
+      Harness.with_server do |server|
+        argv = ["issue", "comment", "delete", "INFRA-1", "2"]
+
+        outcome = Harness.run(argv, env: Harness.env_for(server))
+
+        expect([outcome.to_a, Harness.sent_requests(server)]).to eq(
+          [[0, "", ""], [["DELETE", "/api/issues/INFRA-1/comments/2", ""]]]
+        )
+      end
+    end
+
+    it "prints the deleted comment as JSON in each position" do
+      Harness.with_server do |server|
+        env = Harness.env_for(server)
+
+        outcomes = [
+          ["--json", "issue", "comment", "delete", "INFRA-1", "2"],
+          ["issue", "comment", "delete", "--json", "INFRA-1", "2"],
+          ["issue", "comment", "delete", "INFRA-1", "2", "--json"]
+        ].map { |argv| Harness.run(argv, env:).to_a }
+
+        expect(outcomes).to eq([[0, deleted_json(2), ""]] * 3)
+      end
+    end
+
+    it "prints a null via as JSON null" do
+      Harness.with_server do |server|
+        argv = ["issue", "comment", "delete", "INFRA-1", "1", "--json"]
+
+        outcome = Harness.run(argv, env: Harness.env_for(server))
+
+        expect(outcome.to_a).to eq([0, deleted_json(1), ""])
+      end
+    end
+
+    it "sends the identifier and the comment id as encoded segments" do
+      Harness.with_server do |server|
+        env = Harness.env_for(server)
+
+        outcomes = [
+          ["issue", "comment", "delete", "INFRA-1", "1/2"],
+          ["issue", "comment", "delete", "INFRA-1", "1?x%"],
+          ["issue", "comment", "delete", "a/b-1", "1"]
+        ].map { |argv| Harness.run(argv, env:).to_a }
+
+        paths = Harness.sent_requests(server).map { |request| request[1] }
+        expect([outcomes.map(&:first), paths]).to eq([
+          [1, 1, 1],
+          ["/api/issues/INFRA-1/comments/1%2F2",
+            "/api/issues/INFRA-1/comments/1%3Fx%25",
+            "/api/issues/a%2Fb-1/comments/1"]
+        ])
+      end
+    end
+
+    it "prints the message of an unknown comment and exits 1" do
+      Harness.with_server do |server|
+        argv = ["issue", "comment", "delete", "INFRA-1", "9"]
+
+        outcome = Harness.run(argv, env: Harness.env_for(server))
+
+        expect([outcome.to_a, server.requests.size]).to eq(
+          [[1, "", "hprb: Comment not found (HTTP 404)\n"], 1]
+        )
+      end
+    end
+
+    it "prints the message of an unknown issue and exits 1" do
+      Harness.with_server do |server|
+        argv = ["issue", "comment", "delete", "NOPE-9", "1"]
+
+        outcome = Harness.run(argv, env: Harness.env_for(server))
+
+        paths = Harness.sent_requests(server).map { |request| request[1] }
+        expect([outcome.to_a, paths]).to eq([
+          [1, "", "hprb: Issue not found (HTTP 404)\n"],
+          ["/api/issues/NOPE-9/comments/1"]
+        ])
+      end
+    end
+
+    it "exits 2 and sends nothing without an identifier or a comment id" do
+      Harness.with_server do |server|
+        env = Harness.env_for(server)
+
+        outcomes = [
+          ["issue", "comment", "delete"],
+          ["issue", "comment", "delete", "INFRA-1"],
+          ["issue", "comment", "delete", "", "1"],
+          ["issue", "comment", "delete", "INFRA-1", ""]
+        ].map { |argv| Harness.run(argv, env:).to_a }
+
+        expect(outcomes).to eq([[2, "", delete_usage]] * 4)
+        expect(server.requests).to eq([])
+      end
+    end
+
+    it "exits 2 and sends nothing for an extra argument" do
+      Harness.with_server do |server|
+        argv = ["issue", "comment", "delete", "INFRA-1", "1", "2"]
+
+        outcome = Harness.run(argv, env: Harness.env_for(server))
+
+        expect([outcome.to_a, server.requests]).to eq(
+          [[2, "", "hprb: unexpected argument: 2\n"], []]
+        )
+      end
+    end
+
+    it "deletes without reading stdin" do
+      Harness.with_server do |server|
+        stdin = StringIO.new("never read")
+        out = StringIO.new
+
+        status = Hprb::CLI
+          .new(Harness.env_for(server), stdin, out, StringIO.new)
+          .run(["issue", "comment", "delete", "INFRA-1", "1"])
+
+        expect([status, out.string, stdin.pos, server.requests.size])
+          .to eq([0, "", 0, 1])
+      end
+    end
+
+    it "asks for a login and sends nothing without a token" do
+      Harness.with_server do |server|
+        env = {"HOME" => "/nonexistent", "HPRB_URL" => Harness.url_of(server)}
+        stdin = StringIO.new("never read")
+        err = StringIO.new
+
+        status = Hprb::CLI.new(env, stdin, StringIO.new, err)
+          .run(["issue", "comment", "delete", "INFRA-1", "1"])
+
+        expect([status, err.string, stdin.pos, server.requests]).to eq(
+          [1, "hprb: not logged in; run hprb login\n", 0, []]
+        )
+      end
+    end
+
+    it "reports a reply that has the wrong shape" do
+      Harness.with_server do |server|
+        url = Harness.url_of(server)
+        argv = ["issue", "comment", "delete", "INFRA-1", "1"]
+
+        outcome = Harness.run(
+          argv, env: Harness.env_for(server, "bad-shape-token")
+        )
+
+        expect([outcome.to_a, server.requests.size]).to eq(
+          [[1, "", "hprb: unexpected response from #{url}\n"], 1]
+        )
+      end
+    end
+  end
+
   describe "list" do
     it "prints each comment's date and body, with a blank line between" do
       Harness.with_server do |server|
@@ -542,7 +714,7 @@ RSpec.describe Hprb::CLI, "issue comment" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: usage: hprb issue comment <command> [options]\n" \
-        "commands: add, edit, list\n"
+        "commands: add, delete, edit, list\n"
     ])
   end
 
@@ -552,7 +724,7 @@ RSpec.describe Hprb::CLI, "issue comment" do
     expect(outcome.to_a).to eq([
       2, "", "hprb: unknown issue comment command: frob\n" \
         "usage: hprb issue comment <command> [options]\n" \
-        "commands: add, edit, list\n"
+        "commands: add, delete, edit, list\n"
     ])
   end
 end

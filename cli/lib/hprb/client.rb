@@ -54,6 +54,13 @@ module Hprb
       interpret(perform(request, READ_TIMEOUT))
     end
 
+    def delete(path)
+      request = Net::HTTP::Delete.new(path)
+      request["Authorization"] = "Bearer #{@api_token}"
+      request["Accept"] = "application/json"
+      interpret(perform(request, READ_TIMEOUT))
+    end
+
     def post_file(path, file_path, progress)
       if File.directory?(file_path)
         raise(Error.new("cannot read #{file_path} (Errno::EISDIR)"))
