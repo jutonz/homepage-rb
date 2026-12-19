@@ -95,7 +95,9 @@ RSpec.describe "Issue Label menu", type: :system do
 
     page.send_keys("2", "1")
     expect(find_field("Filter labels").value).to eq("21")
-    expect(shown_rows).to eq([])
+    expect(page).to have_no_css(
+      "[data-label-menu-target=option]", visible: :visible
+    )
     expect(page).to have_text("No Labels match.")
     page.send_keys(:enter)
     expect(pills).to eq(%w[Bug Chore])
@@ -144,7 +146,9 @@ RSpec.describe "Issue Label menu", type: :system do
     find_field("Filter labels").fill_in(with: "DO")
     expect(shown_rows).to eq(["Docs"])
     find_field("Filter labels").fill_in(with: "zzz")
-    expect(shown_rows).to eq([])
+    expect(page).to have_no_css(
+      "[data-label-menu-target=option]", visible: :visible
+    )
     expect(page).to have_text("No Labels match.")
     expect(page).to have_no_text("No Labels yet.")
     page.send_keys(:enter)
