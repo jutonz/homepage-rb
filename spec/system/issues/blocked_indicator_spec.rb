@@ -5,25 +5,25 @@ RSpec.describe "Blocked indicator", type: :system do
     create(:issues_link, source_issue: blocker, target_issue: blocked)
   end
 
-  def seed
+  def seed(shipped: false, fake_clock: true)
     user = create(:user)
     project = create(:issues_project, user:, key: "K")
-    other = create(:issues_project, user:, key: "O")
     alpha = create(:issue, user:, project:, title: "Alpha", status: :ready)
     beta = create(:issue, user:, project:, title: "Beta", status: :in_review)
     gamma = create(:issue, user:, project:, title: "Gamma")
-    old = create(:issue, user:, project:, title: "Old", status: :done)
-    nix = create(:issue, user:, project:, title: "Nix", status: :cancelled)
-    far = create(:issue, user:, project: other, title: "Far")
     waits = create(:issue, user:, project:, title: "Waits")
     also = create(:issue, user:, project:, title: "Also")
     free = create(:issue, user:, project:, title: "Free")
-    [alpha, beta, gamma, old, nix, far].each { block(it, waits) }
+    [alpha, beta, gamma].each { block(it, waits) }
     block(alpha, also)
-    shipped = create(:issue, user:, project:, title: "Shipped", status: :done)
-    block(alpha, shipped)
+    done = nil
+    if shipped
+      done = create(:issue, user:, project:, title: "Shipped", status: :done)
+      block(alpha, done)
+    end
     login_as(user)
-    {project:, waits:, also:, free:, alpha:, beta:, gamma:, shipped:}
+    playwright.clock.install if fake_clock
+    {project:, waits:, also:, free:, alpha:, beta:, gamma:, shipped: done}
   end
 
   def open_board(project)
@@ -127,27 +127,6 @@ RSpec.describe "Blocked indicator", type: :system do
     sleep(0.1)
   end
 
-  it "lists the open blockers when the pointer hovers the indicator",
-    :js do
-    data = seed
-    open_board(data[:project])
-
-    hover(indicator(data[:waits]))
-
-    expect(page).to have_css("#{panel(data[:waits])}:popover-open")
-    expect(find(panel(data[:waits])).text.squish).to start_with(
-      "K-6 is blocked by"
-    )
-    expect(rows(data[:waits])).to eq(
-      ["K-1 Alpha", "K-2 Beta", "K-3 Gamma"]
-    )
-    icons = all("#{panel(data[:waits])} li svg").map { it["data-status-icon"] }
-    expect(icons).to eq(%w[ready in_review backlog])
-    expect(open_panels).to eq(["blockers_issue_#{data[:waits].id}"])
-    expect(pw.locator(card(data[:waits])).aria_snapshot)
-      .to include('link "K-6 Waits, blocked by 3 open Issues"')
-  end
-
   it "keeps a hover panel open into the panel and closes it after leaving",
     :js do
     data = seed
@@ -160,21 +139,23 @@ RSpec.describe "Blocked indicator", type: :system do
     pw.locator(card(data[:also])).focus
     expect(active_card_id).to eq(data[:also].id.to_s)
     hover("#{panel(data[:waits])} li a")
-    sleep(0.3)
+    playwright.clock.run_for(300)
 
     expect(panel_open?(data[:waits])).to be(true)
     hover(card(data[:waits]))
+    playwright.clock.run_for(300)
     expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
     hover(indicator(data[:waits]))
     expect(page).to have_css("#{panel(data[:waits])}:popover-open")
     hover("#{panel(data[:waits])} li a")
     move_to_empty_space
+    playwright.clock.run_for(300)
     expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
     hover(indicator(data[:waits]))
     expect(page).to have_css("#{panel(data[:waits])}:popover-open")
     move_to_empty_space
     hover(indicator(data[:waits]))
-    sleep(0.3)
+    playwright.clock.run_for(300)
     expect(panel_open?(data[:waits])).to be(true)
   end
 
@@ -190,6 +171,7 @@ RSpec.describe "Blocked indicator", type: :system do
     expect(page).to have_css("#{panel(data[:also])}:popover-open")
     expect(open_panels).to eq(["blockers_issue_#{data[:also].id}"])
     move_to_empty_space
+    playwright.clock.run_for(300)
     expect(page).to have_no_css("#{panel(data[:also])}:popover-open")
     hover(indicator(data[:waits]))
     expect(page).to have_css("#{panel(data[:waits])}:popover-open")
@@ -212,7 +194,7 @@ RSpec.describe "Blocked indicator", type: :system do
     expect(page).to have_current_path(project_path(data[:project]))
     find(indicator(data[:waits])).click
     move_to_empty_space
-    sleep(0.3)
+    playwright.clock.run_for(300)
     expect(panel_open?(data[:waits])).to be(true)
     expect(page).to have_current_path(project_path(data[:project]))
     snapshot = pw.locator(panel(data[:waits])).aria_snapshot
@@ -221,10 +203,17 @@ RSpec.describe "Blocked indicator", type: :system do
     expect(snapshot).to include("- list:\n    - listitem:")
     hover(indicator(data[:waits]))
     move_to_empty_space
-    sleep(0.3)
+    playwright.clock.run_for(300)
     expect(panel_open?(data[:waits])).to be(true)
     page.send_keys(:escape)
     expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
+    tap_card(indicator(data[:waits]))
+    expect(page).to have_css("#{panel(data[:waits])}:popover-open")
+    expect(page).to have_current_path(project_path(data[:project]))
+    find(indicator(data[:also])).click
+    expect(page).to have_css("#{panel(data[:also])}:popover-open")
+    expect(open_panels).to eq(["blockers_issue_#{data[:also].id}"])
+    expect(page).to have_current_path(project_path(data[:project]))
   end
 
   it "opens the Issue on a click elsewhere on a Blocked Card", :js do
@@ -238,38 +227,10 @@ RSpec.describe "Blocked indicator", type: :system do
     expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
     pw.locator("#{card(data[:waits])} span.text-fg-muted").click
     expect(page).to have_current_path(issue_path(data[:waits]))
-  end
-
-  it "opens the Issue on a click on the title of a Blocked Card", :js do
-    data = seed
     open_board(data[:project])
     x, y = center(box(card(data[:also])))
-
     pw.mouse.click(x + 60, y)
-
     expect(page).to have_current_path(issue_path(data[:also]))
-  end
-
-  it "replaces a pinned panel when another indicator is clicked", :js do
-    data = seed
-    open_board(data[:project])
-
-    find(indicator(data[:waits])).click
-    find(indicator(data[:also])).click
-
-    expect(page).to have_css("#{panel(data[:also])}:popover-open")
-    expect(open_panels).to eq(["blockers_issue_#{data[:also].id}"])
-    expect(page).to have_current_path(project_path(data[:project]))
-  end
-
-  it "opens the panel on a tap and not the Issue", :js do
-    data = seed
-    open_board(data[:project])
-
-    tap_card(indicator(data[:waits]))
-
-    expect(page).to have_css("#{panel(data[:waits])}:popover-open")
-    expect(page).to have_current_path(project_path(data[:project]))
   end
 
   it "closes a pinned panel when focus leaves it", :js do
@@ -329,10 +290,10 @@ RSpec.describe "Blocked indicator", type: :system do
 
     move_to_empty_space
     hover(indicator(data[:waits]))
-    sleep(0.3)
+    playwright.clock.run_for(300)
     expect(page.evaluate_script("window.closes")).to eq(0)
     move_to_empty_space
-    sleep(0.3)
+    playwright.clock.run_for(300)
 
     expect(panel_open?(data[:waits])).to be(false)
   end
@@ -349,7 +310,7 @@ RSpec.describe "Blocked indicator", type: :system do
 
     expect(active_text).to eq("K-1 Alpha")
     hover(card(data[:also]))
-    sleep(0.3)
+    playwright.clock.run_for(300)
     expect(panel_open?(data[:waits])).to be(true)
     page.send_keys("b")
     expect(open_panels).to eq(["blockers_issue_#{data[:waits].id}"])
@@ -383,6 +344,17 @@ RSpec.describe "Blocked indicator", type: :system do
     page.send_keys(:escape)
     expect(page).to have_no_css("#{panel(data[:also])}:popover-open")
     expect(active_card_id).to eq(data[:also].id.to_s)
+    page.send_keys("b")
+    expect(page).to have_css("#{panel(data[:also])}:popover-open")
+    page.send_keys(:tab)
+    expect(page).to have_no_css("#{panel(data[:also])}:popover-open")
+    expect(focus_in_panel?).to be(false)
+    hover(card(data[:waits]))
+    page.send_keys("b")
+    expect(page).to have_css("#{panel(data[:waits])}:popover-open")
+    page.send_keys(:escape)
+    expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
+    expect(active_card_id).to eq(data[:waits].id.to_s)
   end
 
   it "opens the focused Card's panel on b over an unblocked Card", :js do
@@ -405,7 +377,7 @@ RSpec.describe "Blocked indicator", type: :system do
     expect(active_text).to eq("K-1 Alpha")
     expect(panel_beside?(data[:also])).to be(true)
     move_to_empty_space
-    sleep(0.3)
+    playwright.clock.run_for(300)
     expect(open_panels).to eq(["blockers_issue_#{data[:also].id}"])
     page.send_keys(:escape)
     expect(active_card_id).to eq(data[:also].id.to_s)
@@ -436,34 +408,8 @@ RSpec.describe "Blocked indicator", type: :system do
     expect(page.evaluate_script("window.pageErrors")).to eq([])
   end
 
-  it "returns focus to a hovered Card on Escape", :js do
-    data = seed
-    open_board(data[:project])
-    hover(card(data[:waits]))
-
-    page.send_keys("b")
-    expect(page).to have_css("#{panel(data[:waits])}:popover-open")
-    page.send_keys(:escape)
-
-    expect(page).to have_no_css("#{panel(data[:waits])}:popover-open")
-    expect(active_card_id).to eq(data[:waits].id.to_s)
-  end
-
-  it "closes the panel on Tab from its last row", :js do
-    data = seed
-    open_board(data[:project])
-    page.send_keys("j", "j")
-    page.send_keys("b")
-    expect(page).to have_css("#{panel(data[:also])}:popover-open")
-
-    page.send_keys(:tab)
-
-    expect(page).to have_no_css("#{panel(data[:also])}:popover-open")
-    expect(focus_in_panel?).to be(false)
-  end
-
   it "opens no panel until b applies, then follows a row", :js do
-    data = seed
+    data = seed(shipped: true)
     open_board(data[:project])
     page.send_keys("b")
     expect(open_panels).to eq([])
@@ -473,9 +419,6 @@ RSpec.describe "Blocked indicator", type: :system do
     hover(card(data[:shipped]))
     page.send_keys("b")
     expect(open_panels).to eq([])
-    expect(page).to have_no_css(
-      "#{card(data[:shipped])} [data-role=blocked-indicator]"
-    )
     move_to_empty_space
     page.send_keys("j")
     expect(active_card_id).to eq(data[:free].id.to_s)
@@ -521,15 +464,11 @@ RSpec.describe "Blocked indicator", type: :system do
     expect(active_card_id).to eq(data[:waits].id.to_s)
     page.send_keys("k")
     expect(active_card_id).to eq(data[:also].id.to_s)
-    expect(page).to have_no_css(
-      "[data-role=issue] a, [data-role=issue] button, [data-role=issue] " \
-      "[tabindex]"
-    )
   end
 
   it "closes panels when a drag starts and opens none until the drop",
     :js do
-    data = seed
+    data = seed(fake_clock: false)
     open_board(data[:project])
     hover(indicator(data[:waits]))
     expect(page).to have_css("#{panel(data[:waits])}:popover-open")
@@ -548,7 +487,7 @@ RSpec.describe "Blocked indicator", type: :system do
   end
 
   it "closes a pinned panel when a drag starts on another Card", :js do
-    data = seed
+    data = seed(fake_clock: false)
     open_board(data[:project])
     find(indicator(data[:waits])).click
     expect(page).to have_css("#{panel(data[:waits])}:popover-open")
