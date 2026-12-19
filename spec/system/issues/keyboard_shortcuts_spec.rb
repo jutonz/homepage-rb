@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe "Issues keyboard shortcuts", type: :system do
-  def seed
+  def seed(infra_issues: 0)
     user = create(:user)
     infra = create(:issues_project, user:, name: "Infra", key: "INFRA")
     home = create(:issues_project, user:, name: "Homepage", key: "HOME")
-    create_list(:issue, 12, user:, project: infra)
+    create_list(:issue, infra_issues, user:, project: infra)
     create(:issue, user:, project: home, title: "Fix login")
     login_as(user)
     {infra:, home:}
@@ -335,7 +335,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "clears the palette on close and survives a same page result", :js do
-    projects = seed
+    projects = seed(infra_issues: 1)
     visit(project_path(projects[:infra]))
     ready("command-palette", "issue-board")
     page.send_keys([:meta, "k"])
@@ -353,7 +353,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     palette_field.send_keys(:enter)
     expect(page).to have_no_css("dialog[open]")
     page.send_keys("j")
-    expect(focused_text).to include("INFRA-12")
+    expect(focused_text).to include("INFRA-1")
   end
 
   it "opens the new Issue page of the page's project with C", :js do
@@ -385,6 +385,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   it "goes to Issues with G I and expires a lone G", :js do
     projects = seed
     home_path = project_path(projects[:home])
+    playwright.clock.install
     visit(issue_path(projects[:home].issues.first))
     ready
 
@@ -395,25 +396,26 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     ready
     record_visits
     page.send_keys("g")
-    sleep(1.2)
+    playwright.clock.fast_forward(1200)
     page.send_keys("p")
     expect(visits).to eq([])
   end
 
   it "accepts P 0.8 seconds after G", :js do
     projects = seed
+    playwright.clock.install
     visit(project_path(projects[:infra]))
     ready
 
     page.send_keys("g")
-    sleep(0.8)
+    playwright.clock.fast_forward(800)
     page.send_keys("p")
 
     expect(page).to have_current_path(projects_path)
   end
 
   it "ends a G sequence on J without moving the Board focus", :js do
-    projects = seed
+    projects = seed(infra_issues: 1)
     visit(project_path(projects[:infra]))
     ready("issue-board")
     record_visits
@@ -427,7 +429,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "ignores keys with a modifier but accepts Caps Lock letters", :js do
-    projects = seed
+    projects = seed(infra_issues: 1)
     visit(project_path(projects[:infra]))
     ready("issue-board")
     record_visits
@@ -509,22 +511,22 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "moves focus through the Board with J and K", :js do
-    projects = seed
+    projects = seed(infra_issues: 3)
     visit(project_path(projects[:infra]))
     ready("issue-board")
 
     page.send_keys("k")
-    expect(focused_text).to include("INFRA-12")
+    expect(focused_text).to include("INFRA-3")
     page.send_keys("j", "j")
-    expect(focused_text).to include("INFRA-10")
+    expect(focused_text).to include("INFRA-1")
     page.send_keys("k")
-    expect(focused_text).to include("INFRA-11")
-    page.send_keys(*(["j"] * 15))
-    expect(focused_text).to match(/INFRA-1\s+Issue/)
-    page.send_keys(*(["k"] * 15))
-    expect(focused_text).to include("INFRA-12")
+    expect(focused_text).to include("INFRA-2")
+    page.send_keys(*(["j"] * 5))
+    expect(focused_text).to include("INFRA-1")
+    page.send_keys(*(["k"] * 5))
+    expect(focused_text).to include("INFRA-3")
     page.send_keys(:enter)
-    expect(page).to have_css("h1", text: "INFRA-12")
+    expect(page).to have_css("h1", text: "INFRA-3")
   end
 
   it "does nothing for J and K on a Project with no Issues", :js do
@@ -539,7 +541,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "shows the shortcuts overlay and blocks keys behind it", :js do
-    projects = seed
+    projects = seed(infra_issues: 1)
     visit(project_path(projects[:infra]))
     ready("issue-board")
 
@@ -562,7 +564,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     click_button("Close")
     expect(page).to have_no_css("dialog[open]")
     page.send_keys("j")
-    expect(focused_text).to include("INFRA-12")
+    expect(focused_text).to include("INFRA-1")
   end
 
   it "types into text fields instead of triggering shortcuts", :js do
@@ -596,7 +598,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "types into the palette search without triggering shortcuts", :js do
-    projects = seed
+    projects = seed(infra_issues: 1)
     visit(project_path(projects[:infra]))
     ready("command-palette", "issue-board")
     page.send_keys([:meta, "k"])
@@ -669,16 +671,18 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     projects = seed
     visit(project_path(projects[:infra]))
     ready("command-palette")
+    held_searches = Queue.new
     page.driver.with_playwright_page do |playwright|
-      playwright.route("**/palette_search**", ->(route, _request) {
-        sleep(1.0)
-        route.continue
+      playwright.route(/palette_search\?query=infra$/, ->(route, _request) {
+        held_searches << route
       })
       playwright.keyboard.press("Meta+KeyK")
       playwright.keyboard.type("infra")
-      sleep(0.3)
+      late_search = held_searches.pop(timeout: 5) ||
+        raise("No search request reached the route")
       playwright.keyboard.press("Escape")
-      sleep(2)
+      late_search.continue
+      playwright.wait_for_load_state(state: "networkidle")
       playwright.keyboard.press("Meta+KeyK")
     end
 
@@ -690,7 +694,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     )
     expect(rows).to eq(0)
     page.driver.with_playwright_page do |playwright|
-      playwright.unroute("**/palette_search**")
+      playwright.unroute(/palette_search\?query=infra$/)
     end
     visit(projects_path)
   end
@@ -741,7 +745,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "opens the Open an Issue modal with O I on a Board", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
 
@@ -757,7 +761,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "lists Recent Issues and moves the active row with the keys", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.execute_script(<<~JS)
@@ -780,13 +784,13 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     open_issue_field.send_keys(:up, [:control, "k"])
     expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
     open_issue_field.send_keys(:down)
-    expect(page).to have_css("[data-active]", text: "INFRA-12")
+    expect(page).to have_css("[data-active]", text: "INFRA-8")
     open_issue_field.send_keys([:control, "j"])
-    expect(page).to have_css("[data-active]", text: "INFRA-11")
+    expect(page).to have_css("[data-active]", text: "INFRA-7")
     open_issue_field.send_keys(:down, :down, :down, :down, :down)
-    expect(page).to have_css("[data-active]", text: "INFRA-6")
+    expect(page).to have_css("[data-active]", text: "INFRA-2")
     open_issue_field.send_keys(:down, [:control, "j"])
-    expect(page).to have_css("[data-active]", text: "INFRA-6")
+    expect(page).to have_css("[data-active]", text: "INFRA-2")
     open_issue_field.send_keys(:up, :up, :up, :up, :up, :up, :up, :up)
     expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
     open_issue_field.send_keys(:enter)
@@ -794,21 +798,21 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "opens a clicked Recent Issue", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys("o", "i")
     expect(page).to have_css(recent_rows, count: 8)
 
-    find(recent_rows, text: "INFRA-12").click
+    find(recent_rows, text: "INFRA-8").click
 
     expect(page).to have_current_path(
-      issue_path(projects[:infra].issues.find_by!(number: 12))
+      issue_path(projects[:infra].issues.find_by!(number: 8))
     )
   end
 
   it "shows a changed Issue first and drops a closed one on reopen", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     infra = projects[:infra]
     visit(project_path(infra))
     ready("command-palette")
@@ -828,7 +832,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "swaps the Recent list for search and back as the user types", :js do
-    projects = seed
+    projects = seed(infra_issues: 9)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys("o", "i")
@@ -844,9 +848,9 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_no_css(recent_rows)
     open_issue_field.fill_in(with: "infra")
     expect(page).to have_css(recent_rows, count: 8)
-    expect(page).to have_css("[data-active]", text: "INFRA-12")
+    expect(page).to have_css("[data-active]", text: "INFRA-9")
     open_issue_field.send_keys(:down, :down)
-    expect(page).to have_css("[data-active]", text: "INFRA-10")
+    expect(page).to have_css("[data-active]", text: "INFRA-7")
     open_issue_field.fill_in(with: "")
 
     expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
@@ -855,7 +859,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "shows the Recent list after a key typed and deleted at once", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys("o", "i")
@@ -900,7 +904,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "drops a Recent reply that lands after the modal closes", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.execute_script(<<~JS)
@@ -1046,7 +1050,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "keeps long titles on one line with the time at the right", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     projects[:home].issues.first.update!(
       title: "<b>bold</b> #{"very long title " * 12}"
     )
@@ -1078,7 +1082,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "shows the Recent list again for a query of only spaces", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys("o", "i")
@@ -1103,7 +1107,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "opens the modal on an Issue page and the Projects index", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(issue_path(projects[:home].issues.first))
     ready("command-palette")
 
@@ -1165,7 +1169,8 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "ends an O sequence on another key and ignores that key", :js do
-    projects = seed
+    projects = seed(infra_issues: 1)
+    playwright.clock.install
     visit(project_path(projects[:infra]))
     ready("issue-board", "command-palette")
     record_visits
@@ -1179,9 +1184,9 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(dialog_open?).to be(false)
     expect(page).to have_current_path(project_path(projects[:infra]))
     expect(visits).to eq([])
-    sleep(0.5)
+    playwright.clock.fast_forward(500)
     page.send_keys("o")
-    sleep(0.7)
+    playwright.clock.fast_forward(700)
     page.send_keys("i")
     expect(page).to have_css(open_issue_dialog)
   end
@@ -1206,12 +1211,13 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
   it "expires a lone O and crosses no prefix with the other", :js do
     projects = seed
+    playwright.clock.install
     visit(project_path(projects[:infra]))
     ready("command-palette")
     record_visits
 
     page.send_keys("o")
-    sleep(1.2)
+    playwright.clock.fast_forward(1200)
     page.send_keys("i")
     page.send_keys("g", "o")
     page.send_keys("o", "g", "i")
@@ -1220,7 +1226,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(dialog_open?).to be(false)
     expect(visits).to eq([])
     page.send_keys("o")
-    sleep(0.8)
+    playwright.clock.fast_forward(800)
     page.send_keys("i")
     expect(page).to have_css(open_issue_dialog)
   end
@@ -1243,7 +1249,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "searches all Projects and moves the active result, then opens it", :js do
-    projects = seed
+    projects = seed(infra_issues: 1)
     create(:issue, user: projects[:home].user, project: projects[:home],
       title: "Fix login again")
     visit(project_path(projects[:infra]))
@@ -1370,7 +1376,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "clears the modal on Escape", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys("o", "i")
@@ -1390,19 +1396,21 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "shows nothing for a search that answers after the modal closes", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
+    held_searches = Queue.new
     page.driver.with_playwright_page do |playwright|
-      playwright.route("**/open_issue_search**", ->(route, _request) {
-        sleep(1.0)
-        route.continue
+      playwright.route(/open_issue_search\?query=login$/, ->(route, _request) {
+        held_searches << route
       })
       playwright.keyboard.type("oi")
       playwright.keyboard.type("login")
-      sleep(0.3)
+      late_search = held_searches.pop(timeout: 5) ||
+        raise("No search request reached the route")
       playwright.keyboard.press("Escape")
-      sleep(2)
+      late_search.continue
+      playwright.wait_for_load_state(state: "networkidle")
       playwright.keyboard.type("oi")
     end
 
@@ -1410,7 +1418,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_css("#{open_issue_dialog} h4", text: "Recent")
     expect(page).to have_css(recent_rows, count: 8)
     page.driver.with_playwright_page do |playwright|
-      playwright.unroute("**/open_issue_search**")
+      playwright.unroute(/open_issue_search\?query=login$/)
     end
     visit(projects_path)
   end
@@ -1501,6 +1509,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
 
   it "ignores O P with a modifier, after a delay or on another key", :js do
     seed_projects
+    playwright.clock.install
     visit(projects_path)
     ready("command-palette")
 
@@ -1512,7 +1521,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     page.send_keys("o", [:alt, "p"])
     page.send_keys("o", "x", "p")
     page.send_keys("o")
-    sleep(1.2)
+    playwright.clock.fast_forward(1200)
     page.send_keys("p")
 
     expect(dialog_open?).to be(false)
@@ -1726,7 +1735,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
   end
 
   it "opens Open an Issue from the palette by click and by Enter", :js do
-    projects = seed
+    projects = seed(infra_issues: 8)
     visit(project_path(projects[:infra]))
     ready("command-palette")
     page.send_keys([:meta, "k"])
