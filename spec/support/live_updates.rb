@@ -71,6 +71,22 @@ module LiveUpdates
     end
   end
 
+  def drop_cable(user)
+    ActionCable.server.remote_connections.where(current_user: user)
+      .disconnect(reconnect: true)
+    expect(page).to have_no_css("turbo-cable-stream-source[connected]")
+  end
+
+  # ActionCable reopens a dropped socket only from its ConnectionMonitor
+  # poll, which waits 6 to 12 seconds.
+  def reopen_cable
+    page.execute_script(<<~JS)
+      import("@hotwired/turbo-rails").then(async ({cable}) => {
+        (await cable.getConsumer()).connection.reopen()
+      })
+    JS
+  end
+
   def raise_on_broadcast
     allow(Turbo::StreamsChannel).to receive(:broadcast_action_to)
       .and_raise(RuntimeError, "cable down")
