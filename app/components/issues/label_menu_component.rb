@@ -16,14 +16,23 @@ module Issues
         type="button"
         popovertarget="<%= menu_id %>"
         aria-label="Change labels"
+        title="Change labels"
         class="
-          inline-flex size-6 cursor-pointer items-center justify-center
-          rounded-full border border-dashed border-line-strong text-fg-muted
-          hover:border-line-stronger hover:text-fg-secondary focus:outline-none
-          focus-visible:ring-2 focus-visible:ring-sky-500
-          focus-visible:ring-offset-2
+          inline-flex size-5 cursor-pointer items-center justify-center
+          rounded text-fg-subtle hover:bg-surface-strong
+          hover:text-fg-secondary focus:outline-none focus-visible:ring-2
+          focus-visible:ring-sky-500
         "
-      >+</button>
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none"
+          viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+          class="size-3.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652
+              L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0
+              1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
+        </svg>
+      </button>
       <div
         id="<%= menu_id %>"
         popover

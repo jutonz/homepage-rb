@@ -15,9 +15,6 @@ class IssueFormComponent < ApplicationComponent
         selected: selected_status
       ) %>
       <%= form.input(:pr_url, label: "Pull request URL") %>
-      <% if @labels.any? %>
-        <%= form.association(:labels, as: :check_boxes, collection: @labels) %>
-      <% end %>
       <%= form.label(:description) %>
       <%= render(
         MarkdownEditorComponent.new(
@@ -28,15 +25,9 @@ class IssueFormComponent < ApplicationComponent
     <% end %>
   ERB
 
-  sig do
-    params(
-      issue: Issue,
-      labels: T::Enumerable[Issues::Label]
-    ).void
-  end
-  def initialize(issue:, labels:)
+  sig { params(issue: Issue).void }
+  def initialize(issue:)
     @issue = issue
-    @labels = labels
   end
 
   private

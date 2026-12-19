@@ -18,8 +18,13 @@ RSpec.describe Issues::LabelMenuComponent, type: :component do
     expect(trigger[:type]).to eq("button")
     expect(trigger[:popovertarget]).to eq(menu[:id])
     expect(menu[:id]).to eq("issue_#{issue.id}_label_menu")
-    expect(trigger[:class].split)
-      .to include("rounded-full", "border-dashed", "border-line-strong")
+    expect(trigger[:title]).to eq("Change labels")
+    expect(trigger[:class].split).to include(
+      "size-5", "text-fg-subtle", "focus-visible:ring-2",
+      "focus-visible:ring-sky-500"
+    )
+    expect(trigger.text).to be_blank
+    expect(trigger).to have_css("svg.size-3\\.5[aria-hidden='true']")
     expect(menu).to have_field(
       "Filter labels", type: "text", visible: :all
     )

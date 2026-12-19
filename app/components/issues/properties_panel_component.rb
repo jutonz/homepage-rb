@@ -52,13 +52,13 @@ module Issues
           ><%= @issue.parent_id ? "Change parent" : "Add parent" %></button>
         </section>
         <section>
-          <h2 class="mb-1 text-sm font-medium text-fg-muted">Labels</h2>
-          <div class="flex flex-wrap items-center gap-2">
-            <%= render(Issues::AttachedLabelsComponent.new(labels: @labels)) %>
+          <div class="mb-1 flex items-center gap-1">
+            <h2 class="text-sm font-medium text-fg-muted">Labels</h2>
             <%= render(
               Issues::LabelMenuComponent.new(issue: @issue, attached: @labels)
             ) %>
           </div>
+          <%= render(Issues::AttachedLabelsComponent.new(labels: @labels)) %>
         </section>
         <section>
           <h2 class="mb-1 text-sm font-medium text-fg-muted">Pull request</h2>
