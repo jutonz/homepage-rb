@@ -26,7 +26,6 @@ RSpec.describe "Issue Timeline", type: :system do
     mark_body
     rest = computed_style(find("form#new_comment"), "borderTopColor")
 
-    expect(page).to have_text("No activity yet.")
     click_button("Comment")
     expect(page).to have_text("Body can't be blank")
     page.execute_script("document.forms.new_comment.dataset.stale = 'yes'")
@@ -57,7 +56,6 @@ RSpec.describe "Issue Timeline", type: :system do
 
     within("#issue_timeline") do
       expect(page).to have_css("li strong", text: "bold")
-      expect(page).not_to have_text("No activity yet.")
       expect(page).not_to have_text("edited")
       expect(page).to have_field("Comment", with: "")
     end
@@ -122,7 +120,6 @@ RSpec.describe "Issue Timeline", type: :system do
     expect(page).to have_no_css("#issue_timeline li", text: "Changed")
     expect(page).to have_css("#issue_timeline li", count: 1)
     expect(other.text).to eq(other_text)
-    expect(page).not_to have_text("No activity yet.")
     expect(body_marker).to eq("same body")
     expect(Issues::Comment.count).to eq(1)
     expect(Issues::ActivityEntry.count).to eq(0)
@@ -130,7 +127,6 @@ RSpec.describe "Issue Timeline", type: :system do
     fill_in("Comment", with: "Shortcut note")
     find("#new_comment_body").send_keys([:control, :enter])
     expect(page).to have_css("#issue_timeline li", text: "Shortcut note")
-    expect(page).not_to have_text("No activity yet.")
 
     [1, 0].each do |remaining|
       item = find("#issue_timeline li", match: :first)
@@ -140,7 +136,6 @@ RSpec.describe "Issue Timeline", type: :system do
       end
       expect(page).to have_css("#issue_timeline li", count: remaining)
     end
-    expect(page).to have_text("No activity yet.")
     expect(page).to have_css("#issue_timeline", count: 1)
     expect(page).to have_css("#timeline_issue_#{issue.id}", visible: :hidden)
     expect(page).to have_no_css(
@@ -208,19 +203,24 @@ RSpec.describe "Issue Timeline", type: :system do
 
   it "titles each time with the exact time in the browser zone", :js do
     issue = create(:issue)
-    create(
-      :issues_comment, issue:, created_at: Time.utc(2026, 12, 8, 18, 28)
-    )
+    at = Time.utc(2026, 12, 8, 18, 28)
+    create(:issues_activity_entry, :created, issue:, created_at: at)
+    create(:issues_comment, issue:, created_at: at + 1.minute)
     driven_by(:playwright_tokyo)
 
     login_as(issue.user)
     visit(issue_path(issue))
     wait_for_stimulus("local-time")
 
-    title = find("#issue_timeline time")[:title]
+    expect(page).to have_css("#issue_timeline li", count: 2)
+    created = find("#issue_timeline li", text: "Created the Issue")
+    title = created.find("time")[:title]
     expect(title).to include("Dec 9, 2026")
     expect(title).to include("3:28")
     expect(title).to include("GMT+9")
-    expect(find("#issue_timeline time").text).to end_with("ago")
+    expect(created.find("time").text).to end_with("ago")
+    comment_time = find("#issue_timeline li", text: "Comment").find("time")
+    expect(comment_time[:title]).to include("3:29")
+    expect(comment_time[:title]).to include("GMT+9")
   end
 end

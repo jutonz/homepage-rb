@@ -22,6 +22,23 @@ RSpec.describe Spinel::ReleaseNotice do
       expect(Issue.count).to eql(2)
     end
 
+    it "writes one created entry with no token name" do
+      project = create(:issues_project, key: "HPRB")
+      bystander = create(:issue, project:, user: project.user)
+      FakeSpinelRelease.latest("2026.12.06")
+
+      issue = FakeSpinelRelease.with_pin("2026.11.29\n") do |pin|
+        described_class.open(pin_path: pin)
+      end
+
+      expect(issue.activity_entries.sole).to have_attributes(
+        kind: "created", api_token_name: nil, created_at: issue.created_at
+      )
+      expect(issue.activity_entries.sole.reload.created_at)
+        .to eq(issue.reload.created_at)
+      expect(bystander.activity_entries).to be_empty
+    end
+
     it "creates a notice for a release one day later" do
       project = create(:issues_project, key: "HPRB")
       FakeSpinelRelease.latest("2026.11.30")
@@ -338,6 +355,7 @@ RSpec.describe Spinel::ReleaseNotice do
         end
       }.to raise_error(ActiveRecord::RecordInvalid)
       expect(project.issues.count).to eql(0)
+      expect(Issues::ActivityEntry.count).to eql(0)
     end
 
     it "reads the shipped pin file by default" do

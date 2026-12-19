@@ -38,7 +38,8 @@ RSpec.describe Issues::ActivityEntry do
         pr_url_changed: "pr_url_changed",
         link_added: "link_added",
         link_removed: "link_removed",
-        parent_changed: "parent_changed"
+        parent_changed: "parent_changed",
+        created: "created"
       )
       .backed_by_column_of_type(:enum)
       .with_prefix

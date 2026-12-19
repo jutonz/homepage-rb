@@ -205,6 +205,156 @@ RSpec.describe Issues::ActivityRecorder do
     end
   end
 
+  describe "#create" do
+    it "writes one created entry at the Issue's creation time" do
+      project = create(:issues_project)
+      issue = build(:issue, user: project.user, project:)
+
+      result = described_class.new.create(issue) { issue.save_with_number }
+
+      entry = issue.activity_entries.sole
+      expect(result).to be(true)
+      expect(entry).to have_attributes(
+        kind: "created",
+        from_value: nil,
+        to_value: nil,
+        api_token_name: nil,
+        created_at: issue.created_at
+      )
+      expect(entry.reload.created_at).to eq(issue.reload.created_at)
+      expect(entry.created_at.nsec % 1000).to eq(0)
+    end
+
+    it "copies the token name onto the created entry" do
+      project = create(:issues_project)
+      issue = build(:issue, user: project.user, project:)
+      token = build_stubbed(:api_token, name: "CLI")
+
+      described_class.new(token:).create(issue) { issue.save_with_number }
+
+      expect(issue.activity_entries.sole.api_token_name).to eq("CLI")
+    end
+
+    it "records no starting values for a status, a parent or a PR URL" do
+      parent = create(:issue)
+      issue = build(
+        :issue,
+        user: parent.user,
+        project: parent.project,
+        parent:,
+        status: :ready,
+        pr_url: "https://x.test/1"
+      )
+
+      described_class.new.create(issue) { issue.save_with_number }
+
+      expect(entries(issue)).to eq([["created", nil, nil]])
+    end
+
+    it "keeps the entry on the recorder's list" do
+      project = create(:issues_project)
+      issue = build(:issue, user: project.user, project:)
+      recorder = described_class.new
+
+      recorder.create(issue) { issue.save_with_number }
+
+      expect(recorder.entries).to eq(issue.activity_entries.to_a)
+    end
+
+    it "writes no Issue and no entry when the save fails" do
+      project = create(:issues_project)
+      bystander = create(:issue, user: project.user, project:)
+      issue = build(:issue, user: project.user, project:, title: "")
+
+      result = described_class.new.create(issue) { issue.save_with_number }
+
+      expect(result).to be(false)
+      expect(Issues::ActivityEntry.count).to eq(0)
+      expect(Issue.all).to eq([bystander])
+    end
+
+    it "rolls the Issue back when the entry write raises" do
+      project = create(:issues_project)
+      issue = build(:issue, user: project.user, project:)
+      allow(Issues::ActivityEntry).to receive(:create!)
+        .and_raise(ActiveRecord::RecordInvalid)
+
+      expect {
+        described_class.new.create(issue) { issue.save_with_number }
+      }.to raise_error(ActiveRecord::RecordInvalid)
+
+      expect(Issue.count).to eq(0)
+      expect(Issues::ActivityEntry.count).to eq(0)
+    end
+
+    it "deletes the created entry with the Issue" do
+      project = create(:issues_project)
+      issue = build(:issue, user: project.user, project:)
+      bystander = create(:issues_activity_entry, :created)
+      described_class.new.create(issue) { issue.save_with_number }
+
+      issue.destroy!
+
+      expect(Issues::ActivityEntry.all).to eq([bystander])
+    end
+  end
+
+  describe "#backfill_created" do
+    it "writes one created entry for each Issue that has none" do
+      stamp = Time.zone.parse("2026-01-02 03:04:05.678901")
+      bare = create(:issue, created_at: stamp)
+      busy = create(:issue)
+      create(:issues_activity_entry, issue: busy)
+      create(:issues_activity_entry, :link_added, issue: busy)
+      other = busy.activity_entries.find_by!(kind: "link_added").other_issue
+
+      count = described_class.new.backfill_created
+
+      expect(count).to eq(3)
+      expect(created_entries(other).count).to eq(1)
+      expect(created_entries(bare).sole).to have_attributes(
+        created_at: bare.reload.created_at,
+        api_token_name: nil,
+        from_value: nil,
+        to_value: nil
+      )
+      expect(created_entries(bare).sole.created_at.usec).to eq(678901)
+      expect(created_entries(busy).sole.created_at)
+        .to eq(busy.reload.created_at)
+      expect(busy.activity_entries.count).to eq(3)
+    end
+
+    it "writes nothing on a second run" do
+      issue = create(:issue)
+      recorder = described_class.new
+
+      first = recorder.backfill_created
+      second = recorder.backfill_created
+
+      expect(first).to eq(1)
+      expect(second).to eq(0)
+      expect(created_entries(issue).count).to eq(1)
+    end
+
+    it "leaves an Issue with a created entry from a create path alone" do
+      project = create(:issues_project)
+      issue = build(:issue, user: project.user, project:)
+      token = build_stubbed(:api_token, name: "CLI")
+      described_class.new(token:).create(issue) { issue.save_with_number }
+      old = create(:issue)
+
+      count = described_class.new.backfill_created
+
+      expect(count).to eq(1)
+      expect(created_entries(issue).sole.api_token_name).to eq("CLI")
+      expect(created_entries(old).count).to eq(1)
+    end
+
+    it "returns zero when there are no Issues" do
+      expect(described_class.new.backfill_created).to eq(0)
+    end
+  end
+
   describe "#add_link" do
     it "writes a Blocks entry and a Blocked by entry for a blocks link" do
       user = create(:user)
@@ -424,5 +574,9 @@ RSpec.describe Issues::ActivityRecorder do
 
       expect(recorder.entries.size).to eq(1)
     end
+  end
+
+  def created_entries(issue)
+    Issues::ActivityEntry.kind_created.where(issue:)
   end
 end

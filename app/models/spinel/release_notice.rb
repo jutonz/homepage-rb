@@ -69,7 +69,10 @@ module Spinel
         title: "Upgrade Spinel to #{latest}",
         description: description(pin:, latest:)
       )
-      raise(ActiveRecord::RecordInvalid, issue) unless issue.save_with_number
+      saved = Issues::ActivityRecorder.new.create(issue) do
+        issue.save_with_number
+      end
+      raise(ActiveRecord::RecordInvalid, issue) unless saved
 
       issue
     end

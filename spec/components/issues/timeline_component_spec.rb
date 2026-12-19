@@ -20,35 +20,34 @@ RSpec.describe Issues::TimelineComponent, type: :component do
     expect(page.native.to_html).to match(/<ol.*<form/m)
   end
 
-  it "shows No activity yet. for an empty Timeline" do
+  it "shows no empty message, for an empty Timeline or a full one" do
     issue = build_stubbed(:issue)
     allow(Issues::TimelineQuery).to receive(:call).with(issue:)
       .and_return([])
 
     render_inline(described_class.new(issue:))
 
-    expect(page).to have_text("No activity yet.")
+    expect(page).to have_no_text("No activity yet.", normalize_ws: true)
     list = page.find("ol#timeline_issue_#{issue.id}", visible: :all)
-    expect(list[:hidden]).to be_nil
-    expect(list[:class]).to include("not-has-[>li]:hidden")
     expect(list).to have_no_css("li", visible: :all)
-    empty = page.find("p", text: "No activity yet.")
-    expect(empty[:class]).to include("[&:has(+ol>li)]:hidden")
-    expect(page.native.to_html).to match(/No activity yet\..*<ol/m)
-    expect(page).to have_css("form#new_comment")
-    expect(page.native.to_html).to match(/No activity yet\..*<form/m)
+    expect(list[:class]).to include("not-has-[>li]:hidden")
+    expect(page).to have_css("section#issue_timeline > h2 + ol", visible: :all)
+    expect(page.native.to_html).to match(/<ol.*<form/m)
   end
 
-  it "shows no empty message once the Timeline holds an item" do
+  it "renders the created entry as the first item" do
     issue = build_stubbed(:issue)
+    entry = build_stubbed(:issues_activity_entry, :created, issue:)
+    comment = build_stubbed(:issues_comment, issue:, body: "Hello there")
     allow(Issues::TimelineQuery).to receive(:call).with(issue:)
-      .and_return([build_stubbed(:issues_comment, issue:)])
+      .and_return([entry, comment])
 
     render_inline(described_class.new(issue:))
 
-    expect(page).to have_css("ol > li", count: 1)
-    expect(page).to have_css("p", text: "No activity yet.", visible: :all)
-    expect(page.find("ol").native.previous_element.name).to eq("p")
+    items = page.all("ol > li").map { it.text.squish }
+    expect(items.first).to start_with("Created the Issue")
+    expect(items.last).to include("Hello there")
+    expect(page).to have_no_text("No activity yet.")
   end
 
   it "renders each item with its own component, in the given order" do

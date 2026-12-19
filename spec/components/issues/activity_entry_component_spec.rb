@@ -31,6 +31,31 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     )
   end
 
+  it "reads a creation as a sentence with an icon and a relative time" do
+    entry = build_stubbed(
+      :issues_activity_entry, :created, created_at: 2.hours.ago
+    )
+
+    render_inline(described_class.new(entry:))
+
+    expect(sentence).to start_with("Created the Issue")
+    expect(sentence).to end_with("ago")
+    expect(sentence).not_to include("via")
+    expect(page).to have_css("li > svg[aria-hidden=true]")
+    expect(page).to have_css("li time[data-controller=local-time]")
+  end
+
+  it "names the token that created the Issue" do
+    entry = build_stubbed(
+      :issues_activity_entry, :created, api_token_name: "CLI"
+    )
+
+    render_inline(described_class.new(entry:))
+
+    expect(sentence).to include("Created the Issue")
+    expect(sentence).to end_with("via CLI")
+  end
+
   it "reads a status change as a sentence" do
     entry = build_stubbed(
       :issues_activity_entry, from_value: "Ready", to_value: "In Progress"
@@ -218,7 +243,8 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
       [:link_removed],
       {link_reading: "Blocks"}
     ],
-    ["a first parent", "M14 13.25", [:parent_changed], {}]
+    ["a first parent", "M14 13.25", [:parent_changed], {}],
+    ["a creation", "M7.25 2.75", [:created], {}]
   ]
 
   icon_cases.each do |description, path, traits, attributes|

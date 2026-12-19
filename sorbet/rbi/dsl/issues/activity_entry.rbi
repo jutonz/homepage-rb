@@ -453,6 +453,12 @@ class Issues::ActivityEntry
 
   module EnumMethodsModule
     sig { void }
+    def kind_created!; end
+
+    sig { returns(T::Boolean) }
+    def kind_created?; end
+
+    sig { void }
     def kind_link_added!; end
 
     sig { returns(T::Boolean) }
@@ -595,6 +601,9 @@ class Issues::ActivityEntry
     def joins(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def kind_created(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def kind_link_added(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
@@ -626,6 +635,9 @@ class Issues::ActivityEntry
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def none(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def not_kind_created(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def not_kind_link_added(*args, &blk); end
@@ -1464,6 +1476,9 @@ class Issues::ActivityEntry
     def joins(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def kind_created(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def kind_link_added(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
@@ -1495,6 +1510,9 @@ class Issues::ActivityEntry
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def none(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def not_kind_created(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def not_kind_link_added(*args, &blk); end

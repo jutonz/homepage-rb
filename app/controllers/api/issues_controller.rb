@@ -66,8 +66,9 @@ module Api
       )
       parent = resolve_parent
       issue.parent = parent.parent
+      recorder = ::Issues::ActivityRecorder.new(token: current_api_token)
       if resolved.errors.empty? && parent.errors.empty? &&
-          issue.save_with_labels(resolved.labels)
+          recorder.create(issue) { issue.save_with_labels(resolved.labels) }
         ::Issues::Broadcaster.issue_changed(issue)
         render(json: {issue: entry(issue)}, status: :created)
       else

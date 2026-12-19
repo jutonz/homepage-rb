@@ -29,7 +29,11 @@ class IssuesController < ApplicationController
     )
     @labels = T.let(user_labels, T.nilable(ActiveRecord::Relation))
 
-    if @issue.save_with_labels(selected_labels)
+    saved = Issues::ActivityRecorder.new.create(@issue) do
+      @issue.save_with_labels(selected_labels)
+    end
+
+    if saved
       Issues::Broadcaster.issue_changed(@issue)
       redirect_to(
         issue_path(@issue),

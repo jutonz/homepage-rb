@@ -359,6 +359,7 @@ RSpec.describe Api::IssuesController do
 
       expect(statuses).to eql([422, 422, 422])
       expect(Issue.count).to eql(0)
+      expect(Issues::ActivityEntry.count).to eql(0)
       expect(live_updates(user)).to be_empty
       expect(Rails.logger).not_to have_received(:warn)
     end
@@ -384,7 +385,7 @@ RSpec.describe Api::IssuesController do
         .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
-    it "writes no Activity entry" do
+    it "writes only a created entry for a starting status" do
       user = create(:user)
       create(:issues_project, user:, key: "InFra")
 
@@ -396,8 +397,9 @@ RSpec.describe Api::IssuesController do
       )
 
       expect(response).to have_http_status(:created)
-      expect(Issue.find_by!(title: "Fix it").status).to eq("ready")
-      expect(Issues::ActivityEntry.count).to eq(0)
+      issue = Issue.find_by!(title: "Fix it")
+      expect(issue.status).to eq("ready")
+      expect(issue.activity_entries.pluck(:kind)).to eq(["created"])
     end
 
     it "creates an issue in an owned project in the show shape" do
@@ -2362,21 +2364,47 @@ RSpec.describe Api::IssuesController do
       expect(child.title).not_to eql("")
     end
 
-    it "creates an issue under a parent and writes no entry" do
+    it "creates an issue under a parent and writes only a created entry" do
       user = create(:user)
       parent, = family(user)
 
       post(
         api_issues_path,
         params: {project: "INFRA", title: "Sub", parent: parent.identifier},
-        headers: api_headers_for(user),
+        headers: api_headers_for(user, name: "CLI"),
         as: :json
       )
 
       expect(response).to have_http_status(:created)
       expect(json_response["issue"]["parent"]).to eql("INFRA-1")
       expect(Issue.find_by!(title: "Sub").parent).to eq(parent)
-      expect(Issues::ActivityEntry.count).to eql(0)
+      expect(Issues::ActivityEntry.count).to eql(1)
+      expect(Issue.find_by!(title: "Sub").activity_entries.sole)
+        .to have_attributes(kind: "created", api_token_name: "CLI")
+    end
+
+    it "writes a created entry marked with the token name" do
+      user = create(:user)
+      create(:issues_project, :infra, user:)
+      create(:issues_label, user:, name: "Bug")
+
+      post(
+        api_issues_path,
+        params: {project: "INFRA", title: "New", labels: ["Bug"]},
+        headers: api_headers_for(user, name: "CLI"),
+        as: :json
+      )
+
+      issue = Issue.find_by!(title: "New")
+      expect(response).to have_http_status(:created)
+      expect(issue.activity_entries.sole).to have_attributes(
+        kind: "created",
+        from_value: nil,
+        to_value: nil,
+        api_token_name: "CLI",
+        created_at: issue.created_at
+      )
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
     end
 
     it "creates an issue with no parent for an empty, null or no value" do

@@ -303,9 +303,10 @@ RSpec.describe Issues::CommentsController do
       expect(live_updates(user)).to be_empty
     end
 
-    it "shows No activity yet. when the last Comment goes" do
+    it "leaves the created entry when the last Comment goes" do
       user = create(:user)
       issue = create(:issue, user:)
+      create(:issues_activity_entry, :created, issue:)
       comment = create(:issues_comment, issue:)
       login_as(user)
 
@@ -317,7 +318,9 @@ RSpec.describe Issues::CommentsController do
       expect(response.body).to include(
         '<turbo-stream action="replace" target="issue_timeline">'
       )
-      expect(stream_page).to have_text("No activity yet.")
+      expect(stream_page).to have_css("#issue_timeline li", count: 1)
+      expect(stream_page).to have_text("Created the Issue")
+      expect(stream_page).to have_no_text("No activity yet.")
       expect(Issues::Comment.count).to eq(0)
     end
 
