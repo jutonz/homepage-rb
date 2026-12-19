@@ -18,6 +18,21 @@ RSpec.describe SettingsController do
       )
     end
 
+    it "renders an empty Flash stack outside main" do
+      user = create(:user)
+      login_as(user)
+
+      get(settings_path)
+
+      expect(page).to have_css(
+        "body > [data-role=flash-stack] [role=status]:empty"
+      )
+      expect(page).to have_css(
+        "body > [data-role=flash-stack] [role=alert]:empty"
+      )
+      expect(page).to have_no_css("main [data-role=flash-stack]")
+    end
+
     it "links the Home breadcrumb to the home page" do
       user = create(:user)
       login_as(user)

@@ -270,17 +270,6 @@ module Issues
           </div>
         </dialog>
 
-        <template data-keyboard-shortcuts-target="noticeToast">
-          <%= render(FlashComponent.new(message: "", type: :notice)) %>
-        </template>
-        <template data-keyboard-shortcuts-target="alertToast">
-          <%= render(FlashComponent.new(message: "", type: :alert)) %>
-        </template>
-        <div class="fixed bottom-20 left-4 right-4 md:left-10 md:right-10">
-          <div role="status" data-keyboard-shortcuts-target="status"></div>
-          <div role="alert" data-keyboard-shortcuts-target="alert"></div>
-        </div>
-
         <dialog
           data-keyboard-shortcuts-target="help"
           aria-label="Keyboard shortcuts"

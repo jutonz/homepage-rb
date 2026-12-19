@@ -5,7 +5,8 @@ import { shortcutBlocked, plainKey } from "util/keyboard"
 const PANEL = "[data-card-panel-target~=panel]"
 
 export default class extends BaseController {
-  static targets = ["column", "failure"]
+  static targets = ["column"]
+  static values = { failureMessage: String }
 
   initialize() {
     this.queue = []
@@ -143,6 +144,10 @@ export default class extends BaseController {
       from.insertBefore(item, from.children[oldIndex] ?? null)
     }
     entries[entries.length - 1].item.focus()
-    document.body.append(this.failureTarget.content.cloneNode(true))
+    this.dispatch("show", {
+      target: window,
+      prefix: "flash",
+      detail: { type: "alert", text: this.failureMessageValue },
+    })
   }
 }

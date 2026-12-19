@@ -403,19 +403,16 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(page).to have_css("a[data-role=issue]", count: 1)
   end
 
-  it "carries a hidden failure flash for the client" do
+  it "carries the failure message for the client" do
     component = described_class.new(
       project: build_stubbed(:issues_project), issues: []
     )
 
     render_inline(component)
 
-    flashes = Nokogiri::HTML5.fragment(rendered_content).css(
-      "template[data-issue-board-target=failure] div.fixed " \
-      "[data-role=flash]"
-    )
-    expect(flashes.map { [it.text, it["data-flash-type"]] }).to eq(
-      [["Could not move the Issue.", "alert"]]
+    root = page.find("[data-controller~=issue-board]")
+    expect(root["data-issue-board-failure-message-value"]).to eq(
+      "Could not move the Issue."
     )
   end
 

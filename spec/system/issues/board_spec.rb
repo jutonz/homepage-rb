@@ -123,6 +123,15 @@ RSpec.describe "Issue Board", type: :system do
     "Could not move the Issue."
   end
 
+  def body_child_count = page.evaluate_script("document.body.children.length")
+
+  def failure_flashes
+    page.all(
+      "[data-role=flash-stack] [role=alert] [data-flash-type=alert]",
+      text: flash_text
+    )
+  end
+
   it "reorders a card within its column and keeps it after a reload",
     :js do
     data = seed
@@ -336,9 +345,13 @@ RSpec.describe "Issue Board", type: :system do
       ->(route, _request) { route.fulfill(status: 422, body: "") }
     )
 
+    children = body_child_count
+
     drag_to_top_of("R", "B")
 
     expect(page).to have_css("[data-role=flash]", text: flash_text)
+    expect(failure_flashes.size).to eq(1)
+    expect(body_child_count).to eq(children)
     expect(titles("backlog")).to eq(%w[A B C])
     expect(titles("ready")).to eq(%w[R])
     expect(focused_title).to eq("B")
@@ -516,10 +529,13 @@ RSpec.describe "Issue Board", type: :system do
     project = data[:project]
     open_board(project)
     pw.route("**/issues/*/position", ->(route, _request) { route.abort })
+    children = body_child_count
 
     drag_to_top_of("R", "B")
 
     expect(page).to have_css("[data-role=flash]", text: flash_text)
+    expect(failure_flashes.size).to eq(1)
+    expect(body_child_count).to eq(children)
     expect(titles("backlog")).to eq(%w[A B C])
     expect(titles("ready")).to eq(%w[R])
     expect(order(project)).to eq(%w[R A B C])
@@ -728,6 +744,50 @@ RSpec.describe "Issue Board", type: :system do
       })()
     JS
     expect(flash).to eq({"gap" => 80, "onTop" => true, "scrolled" => true})
+  end
+
+  it "stacks the failure Flash of each refused move", :js do
+    open_board(seed[:project])
+    pw.route(
+      "**/issues/*/position",
+      ->(route, _request) { route.fulfill(status: 422, body: "") }
+    )
+    playwright.clock.install
+
+    drag_to_top_of("A", "C")
+    expect(failure_flashes.size).to eq(1)
+    drag_to_top_of("B", "C")
+
+    expect(page).to have_css("[data-role=flash]", count: 2)
+    expect(failure_flashes.size).to eq(2)
+    boxes = flash_geometry
+    expect(boxes.map { it["onTop"] }).to eq([true, true])
+    expect(boxes[1]["top"] - boxes[0]["bottom"]).to eq(12)
+  end
+
+  it "stacks a refused-move Flash below a server Flash", :js do
+    data = seed
+    playwright.clock.install
+    visit(edit_project_path(data[:project]))
+    click_button("Update Project")
+    expect(page).to have_css(
+      "[data-role=flash]", text: "Project was successfully updated."
+    )
+    wait_for_stimulus("issue-board")
+    pw.route(
+      "**/issues/*/position",
+      ->(route, _request) { route.fulfill(status: 422, body: "") }
+    )
+
+    drag_to_top_of("A", "C")
+
+    expect(page).to have_css("[data-role=flash]", count: 2)
+    boxes = flash_geometry
+    expect(boxes.map { it["text"] }).to eq(
+      ["Project was successfully updated.", flash_text]
+    )
+    expect(boxes.map { it["onTop"] }).to eq([true, true])
+    expect(boxes[1]["top"] - boxes[0]["bottom"]).to eq(12)
   end
 
   it "names each column heading with its bare status label", :js do

@@ -168,6 +168,22 @@ RSpec.describe Issues::ProjectsController do
       expect(response).to redirect_to(new_session_path)
     end
 
+    it "renders an empty Flash stack outside main in the issues layout" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(page).to have_css(
+        "body > [data-role=flash-stack] [role=status]:empty"
+      )
+      expect(page).to have_css(
+        "body > [data-role=flash-stack] [role=alert]:empty"
+      )
+      expect(page).to have_no_css("main [data-role=flash-stack]")
+    end
+
     it "shows my project with its key, edit, and delete" do
       user = create(:user)
       project = create(:issues_project, user:, name: "Infra", key: "INF")

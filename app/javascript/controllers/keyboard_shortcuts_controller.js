@@ -6,8 +6,7 @@ const SEQUENCE_TIMEOUT_MS = 1000
 
 export default class extends BaseController {
   static targets = [
-    "palette", "openIssue", "openProject", "help", "status", "alert",
-    "noticeToast", "alertToast"
+    "palette", "openIssue", "openProject", "help"
   ]
   static values = {
     newIssueUrl: String,
@@ -111,18 +110,16 @@ export default class extends BaseController {
   async copy(text) {
     try {
       await navigator.clipboard.writeText(text)
-      this.toast(this.statusTarget, this.noticeToastTarget, `Copied ${text}`)
+      this.flash("notice", `Copied ${text}`)
     } catch {
-      this.toast(this.alertTarget, this.alertToastTarget, "Copy failed")
+      this.flash("alert", "Copy failed")
     }
   }
 
-  toast(region, template, text) {
-    this.statusTarget.replaceChildren()
-    this.alertTarget.replaceChildren()
-    const flash = template.content.firstElementChild.cloneNode(true)
-    flash.textContent = text
-    region.append(flash)
+  flash(type, text) {
+    this.dispatch("show", {
+      target: window, prefix: "flash", detail: { type, text }
+    })
   }
 
   endSequence() {

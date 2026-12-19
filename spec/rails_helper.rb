@@ -60,6 +60,7 @@ RSpec.configure do |config|
   config.include PlaywrightHelpers, type: :system
   config.include ThemeHelpers, type: :system
   config.include FocusHelpers, type: :system
+  config.include FlashHelpers, type: :system
   config.include PaletteHelpers, type: :system
   config.include FetchHelpers, type: :system
   config.include ActiveSupport::Testing::TimeHelpers
