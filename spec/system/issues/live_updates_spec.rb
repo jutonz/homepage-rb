@@ -237,16 +237,15 @@ RSpec.describe "Issue Board live updates", :js, :real_cable, type: :system do
     open_board(project)
     expect(refreshes).to eq(0)
 
-    ActionCable.server.remote_connections.where(current_user: user)
-      .disconnect(reconnect: true)
-    expect(page).to have_no_css("turbo-cable-stream-source[connected]")
+    drop_cable(user)
     issues["B"].update!(status: :ready)
+    reopen_cable
     expect_refreshes(1)
     expect_titles(:ready, ["R1", "B", "R2"])
     expect_visit_completed
 
-    ActionCable.server.remote_connections.where(current_user: user)
-      .disconnect(reconnect: true)
+    drop_cable(user)
+    reopen_cable
     expect_refreshes(2)
   end
 

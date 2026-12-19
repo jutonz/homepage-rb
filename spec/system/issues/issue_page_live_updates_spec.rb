@@ -298,10 +298,9 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     open_issue(issue)
     expect(refreshes).to eq(0)
 
-    ActionCable.server.remote_connections.where(current_user: issue.user)
-      .disconnect(reconnect: true)
-    expect(page).to have_no_css("turbo-cable-stream-source[connected]")
+    drop_cable(issue.user)
     issue.update!(title: "Meanwhile")
+    reopen_cable
 
     expect_refreshes(1)
     expect(page).to have_css(header, text: "Meanwhile")

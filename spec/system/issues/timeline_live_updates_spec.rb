@@ -330,13 +330,11 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     open_issue(issue)
     type_draft
 
-    ActionCable.server.remote_connections.where(current_user: issue.user)
-      .disconnect(reconnect: true)
-    expect(page).to have_no_css("turbo-cable-stream-source[connected]")
+    drop_cable(issue.user)
     issue.update!(title: "Meanwhile")
+    reopen_cable
 
-    expect(page)
-      .to have_css(header, text: "Meanwhile", wait: 90)
+    expect(page).to have_css(header, text: "Meanwhile")
     expect(draft).to eq(
       {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
     )
