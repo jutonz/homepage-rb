@@ -24,8 +24,10 @@ UPDATE_USAGE = "usage: hprb issue update IDENTIFIER " \
 CREATE_USAGE = "usage: hprb issue create --project KEY --title TITLE " \
   "[--status KEY]\n  [--description TEXT | --description-file PATH]\n" \
   "  [--label NAME]... [--parent IDENTIFIER]\n"
-ISSUE_COMMANDS = "commands: comment add, comment edit, comment list, " \
-  "create, link add,\n  list, update, view\n"
+ISSUE_COMMANDS = "commands: comment add, comment delete, comment edit, " \
+  "comment list,\n  create, link add, list, update, view\n"
+COMMENT_DELETE_USAGE =
+  "usage: hprb issue comment delete IDENTIFIER COMMENT_ID\n"
 COMMENT_EDIT_USAGE = "usage: hprb issue comment edit IDENTIFIER " \
   "COMMENT_ID --body-file PATH\n"
 COMMENT_ADD_USAGE =
@@ -966,6 +968,35 @@ def cases(urls)
     {name: "issue comment add bad shape", args: ["issue", "comment", "add",
       "INFRA-1", "--body-file", "-"], stdin: "x",
      config: saved.call(h, "bad-shape-token"), status: 1},
+    {name: "issue comment delete", args: ["issue", "comment", "delete",
+      "INFRA-1", "2"], config: g, status: 0, stdout: ""},
+    {name: "issue comment delete json", args: ["issue", "comment", "delete",
+      "INFRA-1", "2", "--json"], config: g, status: 0},
+    {name: "issue comment delete json first", args: ["--json", "issue",
+      "comment", "delete", "INFRA-1", "1"], config: g, status: 0},
+    {name: "issue comment delete encoded id", args: ["issue", "comment",
+      "delete", "INFRA-1", "1/2"], config: g, status: 1,
+     stderr: "hprb: Comment not found (HTTP 404)\n"},
+    {name: "issue comment delete unknown comment", args: ["issue", "comment",
+      "delete", "INFRA-1", "9"], config: g, status: 1,
+     stderr: "hprb: Comment not found (HTTP 404)\n"},
+    {name: "issue comment delete unknown issue", args: ["issue", "comment",
+      "delete", "NOPE-9", "1"], config: g, status: 1,
+     stderr: "hprb: Issue not found (HTTP 404)\n"},
+    {name: "issue comment delete no comment id", args: ["issue", "comment",
+      "delete", "INFRA-1"], config: g, status: 2,
+     stderr: "hprb: #{COMMENT_DELETE_USAGE}"},
+    {name: "issue comment delete no arguments", args: ["issue", "comment",
+      "delete"], config: g, status: 2,
+     stderr: "hprb: #{COMMENT_DELETE_USAGE}"},
+    {name: "issue comment delete extra argument", args: ["issue", "comment",
+      "delete", "INFRA-1", "1", "2"], config: g, status: 2,
+     stderr: "hprb: unexpected argument: 2\n"},
+    {name: "issue comment delete no config", args: ["issue", "comment",
+      "delete", "INFRA-1", "1"], status: 1},
+    {name: "issue comment delete bad shape", args: ["issue", "comment",
+      "delete", "INFRA-1", "1"], config: saved.call(h, "bad-shape-token"),
+     status: 1},
     {name: "issue comment edit file", args: ["issue", "comment", "edit",
       "INFRA-1", "2", "--body-file", "c.md"],
      files: {"c.md" => "# Head\r\n\nÄpfel ✓ \"q\" \\\n"},
@@ -1042,12 +1073,12 @@ def cases(urls)
     {name: "issue comment no subcommand", args: ["issue", "comment"],
      status: 2,
      stderr: "hprb: usage: hprb issue comment <command> [options]\n" \
-             "commands: add, edit, list\n"},
+             "commands: add, delete, edit, list\n"},
     {name: "issue comment unknown subcommand", args: ["issue", "comment",
       "frob"], status: 2,
      stderr: "hprb: unknown issue comment command: frob\n" \
              "usage: hprb issue comment <command> [options]\n" \
-             "commands: add, edit, list\n"},
+             "commands: add, delete, edit, list\n"},
     {name: "issue link add blocks", args: ["issue", "link", "add", "INFRA-1",
       "blocks", "INFRA-2"], config: g, status: 0,
      stdout: "INFRA-1 blocks INFRA-2\n"},

@@ -571,4 +571,285 @@ RSpec.describe Api::Issues::CommentsController do
       expect(comment.reload.body).to eq("Old")
     end
   end
+
+  describe "destroy" do
+    def delete_comment(issue, id, headers:)
+      delete(
+        "/api/issues/#{issue.identifier}/comments/#{id}",
+        headers:
+      )
+    end
+
+    it "deletes the Comment and answers its entry" do
+      user = create(:user)
+      past = 1.day.ago.change(nsec: 123_456_789).round(6)
+      issue = create(:issue, user:, updated_at: past)
+      comment = create(
+        :issues_comment, issue:, api_token_name: "claude", body: "Doomed"
+      )
+      sibling = create(:issues_comment, issue:, body: "Sibling")
+      bystander = create(:issues_comment, body: "Bystander")
+      entries = issue.activity_entries.count
+      expected = shape(comment)
+
+      delete_comment(issue, comment.id, headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to eql({"comment" => expected})
+      expect(json_response["comment"]["via"]).to eql("claude")
+      expect(Issues::Comment.exists?(comment.id)).to be(false)
+      expect(sibling.reload.body).to eq("Sibling")
+      expect(bystander.reload.body).to eq("Bystander")
+      expect(issue.reload.updated_at).to eq(past)
+      expect(issue.activity_entries.count).to eq(entries)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "sends no live update broadcast" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      allow(Issues::Broadcaster).to receive(:comment_added)
+
+      delete_comment(issue, comment.id, headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(Issues::Comment.exists?(comment.id)).to be(false)
+      expect(Issues::Broadcaster).not_to have_received(:comment_added)
+    end
+
+    it "gives a null via for a Comment made in the web app" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, api_token_name: nil)
+
+      delete_comment(issue, comment.id, headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["comment"]["via"]).to be_nil
+      expect(Issues::Comment.exists?(comment.id)).to be(false)
+    end
+
+    it "deletes a Comment under a session cookie" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      login_as(user)
+
+      delete("/api/issues/#{issue.identifier}/comments/#{comment.id}")
+
+      expect(response).to have_http_status(:ok)
+      expect(Issues::Comment.exists?(comment.id)).to be(false)
+    end
+
+    it "deletes a Comment on a done Issue" do
+      user = create(:user)
+      issue = create(:issue, user:, status: :done)
+      comment = create(:issues_comment, issue:)
+
+      delete_comment(issue, comment.id, headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(Issues::Comment.exists?(comment.id)).to be(false)
+    end
+
+    it "deletes a Comment on a cancelled Issue" do
+      user = create(:user)
+      issue = create(:issue, user:, status: :cancelled)
+      comment = create(:issues_comment, issue:)
+
+      delete_comment(issue, comment.id, headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(Issues::Comment.exists?(comment.id)).to be(false)
+    end
+
+    it "drops the Comment from the index and the Timeline" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      t = Time.zone.parse("2026-12-08 12:00")
+      first = create(:issues_comment, issue:, body: "Keep one", created_at: t)
+      doomed = create(
+        :issues_comment, issue:, body: "Doomed body", created_at: t + 1.minute
+      )
+      last = create(
+        :issues_comment, issue:, body: "Keep two", created_at: t + 2.minutes
+      )
+      headers = api_headers_for(user)
+
+      delete_comment(issue, doomed.id, headers:)
+      get("/api/issues/#{issue.identifier}/comments", headers:)
+      listed = json_response["comments"].map { it["id"] }
+      login_as(user)
+      get("/issues/#{issue.id}")
+
+      expect(listed).to eq([first.id, last.id])
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Keep one", "Keep two")
+      expect(response.body).not_to include("Doomed body")
+    end
+
+    it "answers 404 for a repeat delete" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      headers = api_headers_for(user)
+
+      delete_comment(issue, comment.id, headers:)
+      first = response.status
+      delete_comment(issue, comment.id, headers:)
+
+      expect(first).to eq(200)
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+    end
+
+    it "answers 404 for an unknown Comment id and deletes nothing" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      headers = api_headers_for(user)
+
+      replies = [comment.id + 1, "99999999999999999999"].map do |id|
+        delete_comment(issue, id, headers:)
+        [response.status, json_response]
+      end
+
+      expect(replies).to eq([[404, {"error" => "Comment not found"}]] * 2)
+      expect(Issues::Comment.exists?(comment.id)).to be(true)
+    end
+
+    it "answers 404 for a malformed Comment id and deletes nothing" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      id = comment.id
+      headers = api_headers_for(user)
+      ids = [
+        "0", "-1", "abc", "#{id}abc", "#{id}.5", "#{id}.json", "0#{id}",
+        "#{id}%2F9"
+      ]
+
+      replies = ids.map do |bad|
+        delete_comment(issue, bad, headers:)
+        [response.status, json_response]
+      end
+
+      expect(replies).to eq([[404, {"error" => "Comment not found"}]] * 8)
+      expect(Issues::Comment.exists?(id)).to be(true)
+    end
+
+    it "answers 404 for a Comment of another Issue and keeps both" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      sibling = create(:issue, :sibling_of, sibling: issue)
+      mine = create(:issues_comment, issue:)
+      theirs = create(:issues_comment, issue: sibling)
+
+      delete_comment(issue, theirs.id, headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+      expect(Issues::Comment.where(id: [mine.id, theirs.id]).count).to eq(2)
+    end
+
+    it "answers 404 Comment not found for another user's Comment" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      other = create(:issues_comment)
+
+      delete_comment(issue, other.id, headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Comment not found"})
+      expect(Issues::Comment.exists?(other.id)).to be(true)
+    end
+
+    it "answers 404 Issue not found for a bad identifier" do
+      user = create(:user)
+      other = create(:issues_comment)
+      headers = api_headers_for(user)
+
+      delete("/api/issues/NOPE-9/comments/1", headers:)
+      unknown = [response.status, json_response]
+      delete_comment(other.issue, other.id, headers:)
+      foreign = [response.status, json_response]
+      delete("/api/issues/NOPE-9/comments/999999", headers:)
+      both = [response.status, json_response]
+
+      expect([unknown, foreign, both])
+        .to eq([[404, {"error" => "Issue not found"}]] * 3)
+      expect(Issues::Comment.exists?(other.id)).to be(true)
+    end
+
+    it "answers 401 with no credential and keeps the Comment" do
+      comment = create(:issues_comment)
+
+      delete(
+        "/api/issues/#{comment.issue.identifier}/comments/#{comment.id}"
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(Issues::Comment.exists?(comment.id)).to be(true)
+    end
+
+    it "answers 401 for a token that does not exist" do
+      comment = create(:issues_comment)
+
+      delete(
+        "/api/issues/#{comment.issue.identifier}/comments/#{comment.id}",
+        headers: {"Authorization" => "Bearer nope"}
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(Issues::Comment.exists?(comment.id)).to be(true)
+    end
+
+    it "follows destroy? and not update?" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      allow_any_instance_of(Issues::CommentPolicy)
+        .to receive_messages(destroy?: false, update?: true)
+
+      delete_comment(issue, comment.id, headers: api_headers_for(user))
+
+      expect(response).not_to have_http_status(:ok)
+      expect(Issues::Comment.exists?(comment.id)).to be(true)
+    end
+  end
+
+  describe "route constraint" do
+    it "answers 404 when a dotted Comment id edits" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+      headers = api_headers_for(user)
+
+      replies = [".5", ".json"].map do |suffix|
+        patch(
+          "/api/issues/#{issue.identifier}/comments/#{comment.id}#{suffix}",
+          params: {comment: {body: "New"}}, headers:
+        )
+        [response.status, json_response]
+      end
+
+      expect(replies).to eq([[404, {"error" => "Comment not found"}]] * 2)
+      expect(comment.reload.body).to eq("Old")
+    end
+
+    it "still answers the index with a .json suffix" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+
+      get(
+        "/api/issues/#{issue.identifier}/comments.json",
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["comments"].map { it["id"] }).to eq([comment.id])
+    end
+  end
 end

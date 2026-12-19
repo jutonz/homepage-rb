@@ -58,6 +58,14 @@ module Api
         end
       end
 
+      sig { void }
+      def destroy
+        comment = authorize(find_comment, :destroy?)
+        comment.destroy!
+
+        render(json: {comment: entry(comment)})
+      end
+
       private
 
       sig { returns(::Issues::Comment) }
