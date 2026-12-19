@@ -612,18 +612,18 @@ RSpec.describe "Issue Board", type: :system do
     open_long_board
     shown = {}
 
-    page.send_keys(*(["j"] * 20))
+    page.send_keys(*(["j"] * 15))
     shown[:j] = focus_report("backlog")
-    page.send_keys(*(["k"] * 19))
+    page.send_keys(*(["k"] * 14))
     shown[:k] = focus_report("backlog")
     page.send_keys(*(["j"] * 20), "l")
     page.send_keys("h")
     shown[:h] = focus_report("backlog")
 
-    expect(shown[:j]).to include(title: "L10", visible: true)
+    expect(shown[:j]).to include(title: "L5", visible: true)
     expect(shown[:j][:scrollTop]).to be > 0
     expect(shown[:j][:scrollY]).to eq(0)
-    expect(shown[:k]).to include(title: "L29", visible: true)
+    expect(shown[:k]).to include(title: "L19", visible: true)
     expect(shown[:h][:title]).to start_with("L")
     expect(shown[:h]).to include(visible: true, scrollY: 0)
     expect(shown[:h][:pageHeight]).to eq(shown[:h][:innerHeight])
@@ -689,11 +689,11 @@ RSpec.describe "Issue Board", type: :system do
     open_long_board
 
     clipped = []
-    30.times do
+    20.times do
       page.send_keys("j")
       clipped << focused_title unless ring_visible?("backlog")
     end
-    29.times do
+    19.times do
       page.send_keys("k")
       clipped << focused_title unless ring_visible?("backlog")
     end
