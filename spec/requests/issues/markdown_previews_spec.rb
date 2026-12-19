@@ -16,6 +16,7 @@ RSpec.describe Issues::MarkdownPreviewsController do
 
     expect(response).to have_http_status(:ok)
     expect(page).to have_css(".prose.prose-gray h1", text: "Hi")
+    expect(page).to have_no_css(".border, .bg-surface")
     expect(response.body).not_to include("<html")
   end
 

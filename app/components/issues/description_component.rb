@@ -3,9 +3,9 @@
 module Issues
   class DescriptionComponent < ApplicationComponent
     erb_template <<~ERB
-      <div id="<%= self.class.target_id(@issue) %>">
+      <%= tag.div(id: self.class.target_id(@issue), class: card_class) do %>
         <%= render(MarkdownComponent.new(markdown: @issue.description)) %>
-      </div>
+      <% end %>
     ERB
 
     sig { params(issue: Issue).returns(String) }
@@ -16,6 +16,15 @@ module Issues
     sig { params(issue: Issue).void }
     def initialize(issue:)
       @issue = T.let(issue, Issue)
+    end
+
+    private
+
+    CARD_CLASS = "rounded-lg border border-line bg-surface p-4"
+
+    sig { returns(T.nilable(String)) }
+    def card_class
+      CARD_CLASS if @issue.description.present?
     end
   end
 end
