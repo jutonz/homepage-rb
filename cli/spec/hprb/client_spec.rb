@@ -361,7 +361,7 @@ RSpec.describe Hprb::Client do
     end
 
     it "maps a read timeout" do
-      stub_const("Hprb::Client::READ_TIMEOUT", 0.2)
+      stub_const("Hprb::Client::READ_TIMEOUT", 0.05)
       silent = ->(_socket) { sleep(5) }
       Harness.with_raw_server(silent) do |port|
         url = "http://127.0.0.1:#{port}"
@@ -410,7 +410,7 @@ RSpec.describe Hprb::Client do
     it "maps an open timeout" do
       skip("this host does not black-hole #{Harness::BLACK_HOLE}") unless
         Harness.black_hole?
-      stub_const("Hprb::Client::OPEN_TIMEOUT", 0.2)
+      stub_const("Hprb::Client::OPEN_TIMEOUT", 0.05)
       url = "http://#{Harness::BLACK_HOLE}:81"
 
       message = Harness.allowing_host(Harness::BLACK_HOLE) do
@@ -711,7 +711,7 @@ RSpec.describe Hprb::Client do
     end
 
     it "raises Interrupted for a read timeout on an upload" do
-      stub_const("Hprb::Client::UPLOAD_READ_TIMEOUT", 0.2)
+      stub_const("Hprb::Client::UPLOAD_READ_TIMEOUT", 0.05)
       Harness.with_file("a.bin", "x") do |path|
         Harness.with_raw_server(Harness.stalled_reply) do |port|
           url = "http://127.0.0.1:#{port}"
@@ -726,7 +726,7 @@ RSpec.describe Hprb::Client do
     end
 
     it "raises the same Interrupted for a read timeout on a get" do
-      stub_const("Hprb::Client::READ_TIMEOUT", 0.2)
+      stub_const("Hprb::Client::READ_TIMEOUT", 0.05)
       Harness.with_raw_server(Harness.stalled_reply) do |port|
         url = "http://127.0.0.1:#{port}"
 
@@ -739,10 +739,10 @@ RSpec.describe Hprb::Client do
     end
 
     it "waits for the reply longer than the other requests do" do
-      stub_const("Hprb::Client::READ_TIMEOUT", 0.2)
+      stub_const("Hprb::Client::READ_TIMEOUT", 0.05)
       stub_const("Hprb::Client::UPLOAD_READ_TIMEOUT", 3)
       Harness.with_file("a.bin", "x") do |path|
-        Harness.with_raw_server(Harness.slow_reply(0.6)) do |port|
+        Harness.with_raw_server(Harness.slow_reply(0.15)) do |port|
           reply = upload("http://127.0.0.1:#{port}", path)
 
           expect(reply).to eq({"id" => 5})
@@ -751,7 +751,7 @@ RSpec.describe Hprb::Client do
     end
 
     it "raises Interrupted when the server stops taking bytes" do
-      stub_const("Hprb::Client::WRITE_TIMEOUT", 0.2)
+      stub_const("Hprb::Client::WRITE_TIMEOUT", 0.05)
       Harness.with_file("big.bin", "x" * 16_777_216) do |path|
         stalled = ->(_socket) { sleep(5) }
         Harness.with_raw_server(stalled, rcvbuf: 4096) do |port|
