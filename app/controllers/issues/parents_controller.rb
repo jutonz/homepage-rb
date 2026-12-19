@@ -27,11 +27,10 @@ module Issues
 
     sig { params(issue: Issue).void }
     def save_parent(issue)
-      saved = Issues::ActivityRecorder.new.save(issue) do
-        issue.save_with_number
-      end
+      recorder = Issues::ActivityRecorder.new
+      saved = recorder.save(issue) { issue.save_with_number }
       if saved
-        Issues::Broadcaster.issue_changed(issue)
+        Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
         redirect_to(issue_path(issue), status: :see_other)
       else
         refuse(issue, issue.errors.full_messages.to_sentence)

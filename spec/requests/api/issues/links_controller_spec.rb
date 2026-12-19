@@ -490,6 +490,8 @@ RSpec.describe Api::Issues::LinksController do
   describe "live updates" do
     def kinds(user) = live_updates(user).map { it["action"] }
 
+    def token_name = "CLI"
+
     it "updates the open Boards when a Blocks link is added" do
       user = create(:user)
       project = create(:issues_project, user:)
@@ -500,12 +502,25 @@ RSpec.describe Api::Issues::LinksController do
       post(
         "/api/issues/#{a.identifier}/links",
         params: {type: "blocks", issue: b.identifier},
-        headers: api_headers_for(user)
+        headers: api_headers_for(user, name: token_name)
       )
 
       expect(response).to have_http_status(:created)
       expect(kinds(user)).to eq(
-        %w[place_card place_card update_blockers]
+        %w[place_card place_card update_blockers append append]
+      )
+      appends = timeline_appends(user)
+      expect(appends.map { it["target"] }).to eq(
+        [
+          Issues::TimelineComponent.list_id(a),
+          Issues::TimelineComponent.list_id(b)
+        ]
+      )
+      expect(appends.map { it.card.find("li").text.squish }).to match(
+        [
+          /\AAdded a Blocks link to #{b.identifier} .* via #{token_name}\z/,
+          /\AAdded a Blocked by link to #{a.identifier} .* via #{token_name}\z/
+        ]
       )
     end
 
@@ -521,7 +536,13 @@ RSpec.describe Api::Issues::LinksController do
       )
 
       expect(response).to have_http_status(:no_content)
-      expect(kinds(user)).to eq(%w[place_card place_card])
+      expect(kinds(user)).to eq(%w[place_card place_card append append])
+      expect(timeline_appends(user).map { it["target"] }).to eq(
+        [
+          Issues::TimelineComponent.list_id(a),
+          Issues::TimelineComponent.list_id(b)
+        ]
+      )
     end
 
     it "sends nothing when the link to remove does not exist" do
@@ -564,12 +585,32 @@ RSpec.describe Api::Issues::LinksController do
 
       cancelled = live_updates(user).map { it["target"] }.grep(/cancelled/)
       expect(cancelled.size).to eq(1)
+      expect(timeline_appends(user).size).to eq(3)
     end
 
     it "answers 201 and keeps the link when the broadcast raises" do
       user = create(:user)
       a, b = create_pair(:issue, user:)
       raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "blocks", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(Issues::Link.sole.target_issue).to eq(b)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{a.id} broadcast failed: cable down")
+    end
+
+    it "answers 201 and keeps the link when an append fails" do
+      user = create(:user)
+      a, b = create_pair(:issue, user:)
+      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to)
+        .and_raise(RuntimeError, "cable down")
       allow(Rails.logger).to receive(:warn)
 
       post(

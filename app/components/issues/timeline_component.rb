@@ -7,13 +7,12 @@ module Issues
     erb_template <<~ERB
       <section id="<%= ID %>" class="mt-6">
         <h2 class="text-lg font-semibold">Timeline</h2>
-        <% if @items.empty? %>
-          <p class="mt-2 text-sm text-fg-muted">No activity yet.</p>
-        <% end %>
+        <p class="mt-2 text-sm text-fg-muted [&:has(+ol>li)]:hidden">
+          No activity yet.
+        </p>
         <ol
           id="<%= self.class.list_id(@issue) %>"
-          class="mt-2"
-          <%= "hidden" if @items.empty? %>
+          class="mt-2 not-has-[>li]:hidden"
         >
           <% @items.each do |item| %>
             <% if item.is_a?(Issues::Comment) %>

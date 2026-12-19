@@ -303,7 +303,8 @@ statuses.
 Issues, that appears without a reload, whichever write path made the change.
 A change to an Issue appears on every open Board and on every open page of
 that Issue. A change to an Issue link, and the Cancel it causes, appears
-on every open Board only.
+on every open Board. A new Comment, and each Activity entry a change
+records, appears at the end of the Timeline on every open page of its Issue.
 
 *Avoid*: "push", "sync" (the `hprb` CLI's offline sync in HPRB-248 is a
 different thing), "real-time".
@@ -422,6 +423,11 @@ they were at the time of the change.
 oldest first.
 
 *Avoid*: "feed", "history".
+
+**Comment draft** — text that the user has typed in the comment form of an
+Issue page and has not posted. No Live update and no page refresh changes it.
+
+*Avoid*: "unsent comment", "pending comment".
 
 **PR URL** — the address of the pull request that does an Issue's work.
 

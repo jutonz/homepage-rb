@@ -47,10 +47,17 @@ RSpec.describe Issues::ParentsController do
 
       updates = live_updates(parent.user)
       expect(updates.map { it["action"] })
-        .to eq(%w[place_card replace replace update])
-      expect(updates.last["target"])
+        .to eq(%w[place_card replace replace update append])
+      expect(panel_update(parent.user)["target"])
         .to eq(Issues::PropertiesPanelComponent.container_id(child))
-      expect(updates.last.card).to have_text(parent.title)
+      expect(panel_update(parent.user).card).to have_text(parent.title)
+      append = timeline_appends(parent.user).sole
+      expect(append["target"])
+        .to eq(Issues::TimelineComponent.list_id(child))
+      expect(append.card).to have_css(
+        "li#activity_entry_#{child.activity_entries.sole.id}",
+        text: parent.identifier
+      )
     end
 
     it "sends a panel that shows the new parent and not the old one" do
@@ -111,6 +118,13 @@ RSpec.describe Issues::ParentsController do
       expect(entries(child)).to eq(
         [["parent_changed", parent.identifier, fresh.identifier]]
       )
+      append = timeline_appends(parent.user).sole
+      expect(append["target"])
+        .to eq(Issues::TimelineComponent.list_id(child))
+      expect(append.card).to have_css(
+        "li#activity_entry_#{child.activity_entries.sole.id}",
+        text: fresh.identifier
+      )
     end
 
     it "changes nothing and writes no entry for the current parent" do
@@ -122,6 +136,7 @@ RSpec.describe Issues::ParentsController do
       expect(response).to redirect_to(issue_path(child))
       expect(child.reload.parent).to eq(parent)
       expect(Issues::ActivityEntry.count).to eq(0)
+      expect(live_update_actions(child.user)).to eq(LiveUpdates::ALL_ACTIONS)
     end
 
     it "refuses a parent in another project with an alert" do
@@ -223,11 +238,14 @@ RSpec.describe Issues::ParentsController do
 
       updates = live_updates(parent.user)
       expect(updates.map { it["action"] })
-        .to eq(%w[place_card replace replace update])
-      expect(updates.last["target"])
+        .to eq(%w[place_card replace replace update append])
+      expect(panel_update(parent.user)["target"])
         .to eq(Issues::PropertiesPanelComponent.container_id(child))
-      expect(updates.last.card).to have_no_text(parent.title)
-      expect(updates.last.card).to have_button("Add parent")
+      expect(panel_update(parent.user).card).to have_no_text(parent.title)
+      expect(panel_update(parent.user).card).to have_button("Add parent")
+      expect(timeline_appends(parent.user).sole.card).to have_css(
+        "li#activity_entry_#{child.activity_entries.sole.id}"
+      )
     end
 
     it "writes no entry when the issue has no parent" do

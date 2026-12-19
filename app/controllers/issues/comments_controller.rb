@@ -14,6 +14,7 @@ module Issues
       )
 
       if comment.save
+        Issues::Broadcaster.comment_added(comment)
         respond_with_timeline(issue)
       else
         respond_with_errors(issue, comment)

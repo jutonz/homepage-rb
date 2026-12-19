@@ -9,16 +9,19 @@ module Issues
     def create
       issue = authorize(find_issue, :update?)
       @issue = T.let(issue, T.nilable(Issue))
+      recorder = Issues::ActivityRecorder.new
       form = Issues::LinkForm.new(
         issue:,
         type: link_params[:type],
         other_issue: IssuePolicy.scope_for(current_user)
           .find_by(id: link_params[:issue_id]),
-        recorder: Issues::ActivityRecorder.new
+        recorder:
       )
 
       if form.save
-        Issues::Broadcaster.link_changed(issue, T.must(form.other_issue))
+        Issues::Broadcaster.link_changed(
+          issue, T.must(form.other_issue), entries: recorder.entries
+        )
         respond_with_links(issue)
       else
         flash.now[:alert] = form.errors.full_messages.to_sentence
@@ -39,9 +42,12 @@ module Issues
           .touching(issue)
           .find(params[:id])
       )
-      Issues::ActivityRecorder.new.remove_link(link)
+      recorder = Issues::ActivityRecorder.new
+      recorder.remove_link(link)
       Issues::Broadcaster.link_changed(
-        T.must(link.source_issue), T.must(link.target_issue)
+        T.must(link.source_issue),
+        T.must(link.target_issue),
+        entries: recorder.entries
       )
 
       respond_with_links(issue)

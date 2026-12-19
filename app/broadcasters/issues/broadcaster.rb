@@ -2,8 +2,10 @@
 
 module Issues
   class Broadcaster
-    sig { params(issue: Issue).void }
-    def self.issue_changed(issue)
+    sig do
+      params(issue: Issue, entries: T::Array[Issues::ActivityEntry]).void
+    end
+    def self.issue_changed(issue, entries: [])
       # The row lock makes concurrent saves to one Issue send their messages
       # one after the other. Without it the messages interleave, and the page
       # can end on the older values.
@@ -11,9 +13,49 @@ module Issues
         Issue.transaction do
           Issue.lock.find(issue.id)
           new([issue.id]).broadcast_issue
+          entries.each do # mutineer:disable-line collection_method -- map sends
+            append_to_timeline(it)
+          end
         end
       end
     end
+
+    sig { params(comment: Issues::Comment).void }
+    def self.comment_added(comment)
+      issue = T.must(comment.issue)
+      warn_on_failure(issue) do
+        Issue.transaction do
+          Issue.lock.find(issue.id)
+          append_to_timeline(comment)
+        end
+      end
+    end
+
+    sig do
+      params(item: T.any(Issues::Comment, Issues::ActivityEntry)).void
+    end
+    def self.append_to_timeline(item)
+      issue = T.must(item.issue)
+      Turbo::StreamsChannel.broadcast_append_to(
+        T.must(issue.user).issues_stream_name,
+        target: Issues::TimelineComponent.list_id(issue),
+        renderable: timeline_item(item),
+        layout: false
+      )
+    end
+    private_class_method :append_to_timeline
+
+    sig do
+      params(item: T.any(Issues::Comment, Issues::ActivityEntry))
+        .returns(ApplicationComponent)
+    end
+    def self.timeline_item(item)
+      case item
+      when Issues::Comment then Issues::CommentComponent.new(comment: item)
+      else Issues::ActivityEntryComponent.new(entry: item)
+      end
+    end
+    private_class_method :timeline_item
 
     sig { params(issue: Issue, block: T.proc.void).void }
     def self.issue_deleted(issue, &block)
@@ -60,9 +102,18 @@ module Issues
     end
     private_class_method :warn_on_failure
 
-    sig { params(issue: Issue, other_issue: Issue).void }
-    def self.link_changed(issue, other_issue)
+    sig do
+      params(
+        issue: Issue,
+        other_issue: Issue,
+        entries: T::Array[Issues::ActivityEntry]
+      ).void
+    end
+    def self.link_changed(issue, other_issue, entries: [])
       new([issue.id, other_issue.id]).broadcast_link
+      entries.each do # mutineer:disable-line collection_method -- map sends
+        append_to_timeline(it)
+      end
     rescue => e
       Rails.logger.warn("Issue #{issue.id} broadcast failed: #{e.message}")
     end

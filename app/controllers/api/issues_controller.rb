@@ -47,9 +47,10 @@ module Api
       resolved = resolve_labels(params[:labels])
       parent = resolve_parent
       issue.parent = parent.parent if parent.change
-      saved = parent.errors.empty? && save_update(issue, resolved)
+      recorder = ::Issues::ActivityRecorder.new(token: current_api_token)
+      saved = parent.errors.empty? && save_update(issue, resolved, recorder)
       if saved
-        ::Issues::Broadcaster.issue_changed(issue)
+        ::Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
         render(json: {issue: entry(issue)})
       else
         render_refusal(issue, (resolved&.errors || []) + parent.errors)
@@ -79,11 +80,11 @@ module Api
     sig do
       params(
         issue: Issue,
-        resolved: T.nilable(::Issues::LabelNamesQuery::Result)
+        resolved: T.nilable(::Issues::LabelNamesQuery::Result),
+        recorder: ::Issues::ActivityRecorder
       ).returns(T::Boolean)
     end
-    def save_update(issue, resolved)
-      recorder = ::Issues::ActivityRecorder.new(token: current_api_token)
+    def save_update(issue, resolved, recorder)
       recorder.save(issue) do
         if resolved.nil?
           issue.save_with_number

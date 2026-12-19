@@ -156,7 +156,8 @@ RSpec.describe Issues::PositionsController do
       expect(a.status).to eq("backlog")
       expect(c.status).to eq("backlog")
       expect(order(project)).to eq([a, b, c])
-      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
+      expect(live_update_actions(user))
+        .to eq(LiveUpdates::ALL_ACTIONS + %w[append])
       update = card_update(user)
       expect(update["target"])
         .to eq(Issues::BoardComponent.column_id(project, "done"))
@@ -446,6 +447,12 @@ RSpec.describe Issues::PositionsController do
         [["status_changed", "Backlog", "In Progress"]]
       )
       expect(b.activity_entries).to be_empty
+      append = timeline_appends(user).sole
+      expect(append["target"]).to eq(Issues::TimelineComponent.list_id(a))
+      expect(append.card).to have_css(
+        "li#activity_entry_#{a.activity_entries.sole.id}",
+        text: "In Progress"
+      )
     end
 
     it "writes a status entry for a drop on an empty column" do
@@ -467,6 +474,7 @@ RSpec.describe Issues::PositionsController do
 
       expect(response).to have_http_status(:no_content)
       expect(a.activity_entries).to be_empty
+      expect(live_update_actions(user)).to eq(LiveUpdates::ALL_ACTIONS)
     end
 
     it "writes nothing for a drag that keeps the same status" do

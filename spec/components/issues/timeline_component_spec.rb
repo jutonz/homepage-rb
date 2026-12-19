@@ -15,6 +15,7 @@ RSpec.describe Issues::TimelineComponent, type: :component do
     expect(list[:id]).to eq("timeline_issue_#{issue.id}")
     expect(list[:id]).to eq(described_class.list_id(issue))
     expect(list[:hidden]).to be_nil
+    expect(list[:class]).to include("not-has-[>li]:hidden")
     expect(page).to have_css("section#issue_timeline form#new_comment")
     expect(page.native.to_html).to match(/<ol.*<form/m)
   end
@@ -27,10 +28,13 @@ RSpec.describe Issues::TimelineComponent, type: :component do
     render_inline(described_class.new(issue:))
 
     expect(page).to have_text("No activity yet.")
-    expect(page).not_to have_css("ol")
     list = page.find("ol#timeline_issue_#{issue.id}", visible: :all)
-    expect(list[:hidden]).not_to be_nil
+    expect(list[:hidden]).to be_nil
+    expect(list[:class]).to include("not-has-[>li]:hidden")
     expect(list).to have_no_css("li", visible: :all)
+    empty = page.find("p", text: "No activity yet.")
+    expect(empty[:class]).to include("[&:has(+ol>li)]:hidden")
+    expect(page.native.to_html).to match(/No activity yet\..*<ol/m)
     expect(page).to have_css("form#new_comment")
     expect(page.native.to_html).to match(/No activity yet\..*<form/m)
   end
@@ -42,7 +46,9 @@ RSpec.describe Issues::TimelineComponent, type: :component do
 
     render_inline(described_class.new(issue:))
 
-    expect(page).not_to have_text("No activity yet.")
+    expect(page).to have_css("ol > li", count: 1)
+    expect(page).to have_css("p", text: "No activity yet.", visible: :all)
+    expect(page.find("ol").native.previous_element.name).to eq("p")
   end
 
   it "renders each item with its own component, in the given order" do

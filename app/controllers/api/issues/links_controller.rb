@@ -28,7 +28,11 @@ module Api
         form = link_form(issue)
 
         if form.save
-          ::Issues::Broadcaster.link_changed(issue, T.must(form.other_issue))
+          ::Issues::Broadcaster.link_changed(
+            issue,
+            T.must(form.other_issue),
+            entries: activity_recorder.entries
+          )
           render(
             json: {link: LinkEntry.call(
               type: T.must(form.type), other_issue: T.must(form.other_issue)
@@ -55,7 +59,9 @@ module Api
 
         activity_recorder.remove_link(link)
         ::Issues::Broadcaster.link_changed(
-          T.must(link.source_issue), T.must(link.target_issue)
+          T.must(link.source_issue),
+          T.must(link.target_issue),
+          entries: activity_recorder.entries
         )
         head(:no_content) # mutineer:disable-line return_nil -- implicit 204
       end
@@ -95,7 +101,10 @@ module Api
 
       sig { returns(::Issues::ActivityRecorder) }
       def activity_recorder
-        ::Issues::ActivityRecorder.new(token: current_api_token)
+        @activity_recorder ||= T.let(
+          ::Issues::ActivityRecorder.new(token: current_api_token),
+          T.nilable(::Issues::ActivityRecorder)
+        )
       end
 
       sig { params(form: ::Issues::LinkForm).void }

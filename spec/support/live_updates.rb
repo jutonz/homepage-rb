@@ -25,7 +25,7 @@ module LiveUpdates
 
   def page_updates(user)
     live_updates(user).reject do
-      %w[place_card update_blockers].include?(it["action"])
+      %w[place_card update_blockers append].include?(it["action"])
     end
   end
 
@@ -33,7 +33,13 @@ module LiveUpdates
 
   def description_update(user) = page_updates(user).second
 
-  def panel_update(user) = page_updates(user).last
+  def panel_update(user)
+    page_updates(user).select { it["action"] == "update" }.last
+  end
+
+  def timeline_appends(user)
+    live_updates(user).select { it["action"] == "append" }
+  end
 
   def live_update_actions(user)
     live_updates(user).map { it["action"] }

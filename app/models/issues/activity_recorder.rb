@@ -5,6 +5,12 @@ module Issues
     sig { params(token: T.nilable(Api::Token)).void }
     def initialize(token: nil)
       @token = token
+      @entries = T.let([], T::Array[Issues::ActivityEntry])
+    end
+
+    sig { returns(T::Array[Issues::ActivityEntry]) }
+    def entries
+      @entries.dup
     end
 
     sig do
@@ -107,7 +113,7 @@ module Issues
 
     sig { params(attributes: T.untyped).void }
     def create_entry(**attributes)
-      Issues::ActivityEntry.create!(
+      @entries << Issues::ActivityEntry.create!(
         api_token_name: @token&.name, **attributes
       )
     end

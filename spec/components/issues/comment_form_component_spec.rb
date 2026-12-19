@@ -10,6 +10,7 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
     form = page.find("form#new_comment")
     expect(form[:action]).to eq(issue_comments_path(issue))
     expect(form[:"data-controller"]).to eq("submit-shortcut")
+    expect(form[:"data-comment-draft"]).to eq("true")
     expect(page).to have_css(
       "textarea#new_comment_body[name='comment[body]'][rows='1']"
     )
@@ -95,6 +96,7 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
 
     form = page.find("form")
     expect(form[:class]).to eq("simple_form")
+    expect(form[:"data-comment-draft"]).to be_nil
     expect(page.find("textarea")[:placeholder]).to be_nil
     save = page.find("input[type=submit][value=Save]")
     expect(save[:class]).to eq("button button--small")

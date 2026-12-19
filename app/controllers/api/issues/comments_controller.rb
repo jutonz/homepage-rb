@@ -34,6 +34,7 @@ module Api
         )
 
         if comment.save
+          ::Issues::Broadcaster.comment_added(comment)
           render(json: {comment: entry(comment)}, status: :created)
         else
           render(

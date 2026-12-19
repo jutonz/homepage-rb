@@ -97,6 +97,30 @@ RSpec.describe Api::Issues::CommentsController do
       expect(comment.body).to eq("Hello\nthere")
       expect(comment.issue).to eq(issue)
       expect(issue.activity_entries).to be_empty
+      append = timeline_appends(user).sole
+      expect(append["target"]).to eq(Issues::TimelineComponent.list_id(issue))
+      expect(append.card).to have_css(
+        "li##{Issues::CommentComponent.item_id(comment)}", text: "via CLI"
+      )
+      expect(live_updates(user).size).to eq(1)
+    end
+
+    it "keeps the Comment and the 201 when the append fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      post(
+        "/api/issues/#{issue.identifier}/comments",
+        params: {comment: {body: "Hi"}},
+        headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to eql({"comment" => shape(Issues::Comment.sole)})
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "stores a body of 25,000 characters unchanged" do
@@ -140,6 +164,7 @@ RSpec.describe Api::Issues::CommentsController do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response).to eql({"errors" => ["Body can't be blank"]})
       expect(Issues::Comment.count).to eq(0)
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 422 for an over-long body and saves nothing" do
@@ -220,6 +245,7 @@ RSpec.describe Api::Issues::CommentsController do
       expect(sibling.reload.body).to eq("Sibling")
       expect(issue.reload.updated_at).to eq(past)
       expect(issue.activity_entries.count).to eq(entries)
+      expect(live_updates(user)).to be_empty
     end
 
     it "keeps a null via under a session cookie" do
