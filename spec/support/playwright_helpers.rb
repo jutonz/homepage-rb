@@ -43,5 +43,16 @@ module PlaywrightHelpers
 
   def turbo_clicks = page.evaluate_script("window.turboClicks")
 
+  def menu_open?(controller)
+    page.evaluate_script(
+      "!!document.querySelector('[data-controller=#{controller}]:popover-open')"
+    )
+  end
+
+  def hold(key, downs: 5)
+    downs.times { pw.keyboard.down(key) }
+    pw.keyboard.up(key)
+  end
+
   def modifier_key = RUBY_PLATFORM.include?("darwin") ? "Meta" : "Control"
 end

@@ -461,6 +461,72 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(rows.map { it.text(:all) }).not_to include("C")
   end
 
+  it "lists the L row after S and names the Label menu trigger" do
+    project = build_stubbed(:issues_project)
+    component = described_class.new(
+      project:, status_menu_trigger_id: "issue_1_status_trigger",
+      label_menu_trigger_id: "issue_1_label_trigger", navigation: :issue
+    )
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
+    expect(root["data-keyboard-shortcuts-label-menu-trigger-id-value"])
+      .to eq("issue_1_label_trigger")
+    expect(rows.map { it.text(:all) }).to eq(
+      [
+        "⌘K or Ctrl K", "C", "S", "L", "G then I", "G then P", "O then I",
+        "O then P", "Ctrl N or Ctrl J", "Ctrl P or Ctrl K", "?"
+      ]
+    )
+    expect(labels.map { it.text(:all) }[2..3])
+      .to eq(["Change status", "Change labels"])
+  end
+
+  it "keeps the L row without a Status menu trigger id" do
+    project = build_stubbed(:issues_project)
+    component = described_class.new(
+      project:, label_menu_trigger_id: "issue_1_label_trigger"
+    )
+
+    render_inline(component)
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    expect(rows.map { it.text(:all) }).to include("L")
+    expect(rows.map { it.text(:all) }).not_to include("S")
+  end
+
+  it "leaves the L row out and the trigger empty without a trigger id" do
+    project = build_stubbed(:issues_project)
+
+    render_inline(described_class.new(project:, navigation: :board))
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
+    expect(labels.map { it.text(:all) }).to include("Create an Issue")
+    expect(labels.map { it.text(:all) }).not_to include("Change labels")
+    expect(root["data-keyboard-shortcuts-label-menu-trigger-id-value"])
+      .to eq("")
+  end
+
+  it "lists no navigation rows for the issue navigation" do
+    project = build_stubbed(:issues_project)
+
+    render_inline(described_class.new(project:, navigation: :issue))
+
+    dialog = page.find("dialog[aria-label='Keyboard shortcuts']", visible: :all)
+    rows = dialog.all("[data-role=shortcut-list] dt", visible: :all)
+    expect(rows.map { it.text(:all) }).to eq(
+      [
+        "⌘K or Ctrl K", "C", "G then I", "G then P", "O then I", "O then P",
+        "Ctrl N or Ctrl J", "Ctrl P or Ctrl K", "?"
+      ]
+    )
+  end
+
   it "lists the Project rows for the Projects index" do
     component = described_class.new(project: nil, navigation: :projects)
 

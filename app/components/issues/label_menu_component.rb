@@ -14,6 +14,7 @@ module Issues
     erb_template <<~ERB
       <button
         type="button"
+        id="<%= self.class.trigger_id(@issue) %>"
         popovertarget="<%= menu_id %>"
         aria-label="Change labels"
         title="Change labels"
@@ -119,6 +120,11 @@ module Issues
         Issues::Label.where(user_id: issue.user_id).in_name_order.to_a,
         T::Array[Issues::Label]
       )
+    end
+
+    sig { params(issue: Issue).returns(String) }
+    def self.trigger_id(issue)
+      "#{ActionView::RecordIdentifier.dom_id(issue)}_label_trigger"
     end
 
     private

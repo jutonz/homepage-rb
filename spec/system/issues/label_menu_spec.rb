@@ -13,12 +13,6 @@ RSpec.describe "Issue Label menu", type: :system do
     expect(page).to have_field("Filter labels", focused: true)
   end
 
-  def menu_open?
-    page.evaluate_script(
-      "!!document.querySelector('[data-controller=label-menu]:popover-open')"
-    )
-  end
-
   def pills
     page.all("#issue_labels li").map { it.text.squish }
   end
@@ -56,11 +50,11 @@ RSpec.describe "Issue Label menu", type: :system do
     expect(page).to have_css("#issue_labels li", count: 1)
     expect(pills).to eq(["Docs"])
     expect(page).to have_no_css("#issue_labels", text: "None")
-    expect(menu_open?).to be(true)
+    expect(menu_open?("label-menu")).to be(true)
     find("label", text: "Bug").click
     expect(page).to have_css("#issue_labels li", count: 2)
     expect(pills).to eq(%w[Bug Docs])
-    expect(menu_open?).to be(true)
+    expect(menu_open?("label-menu")).to be(true)
     expect(checked?("Bug")).to be(true)
     expect(Issues::ActivityEntry.count).to eq(0)
 
@@ -69,7 +63,7 @@ RSpec.describe "Issue Label menu", type: :system do
     expect(pills).to eq(["Bug"])
     find("label", text: "Bug").click
     expect(page).to have_css("#issue_labels", text: "None")
-    expect(menu_open?).to be(true)
+    expect(menu_open?("label-menu")).to be(true)
     expect(issue.reload.labels).to be_empty
     expect(Issues::Label.where(user: issue.user).count).to eq(2)
 
@@ -116,7 +110,7 @@ RSpec.describe "Issue Label menu", type: :system do
     page.send_keys(:space)
     expect(page).to have_css("#issue_labels li", count: 1)
     expect(pills).to eq(["Chore"])
-    expect(menu_open?).to be(true)
+    expect(menu_open?("label-menu")).to be(true)
     expect(active_value).to eq(Issues::Label.find_by!(name: "Bug").id.to_s)
     expect(checked?("Bug")).to be(false)
 
@@ -124,11 +118,11 @@ RSpec.describe "Issue Label menu", type: :system do
     page.send_keys(:enter)
     expect(page).to have_css("#issue_labels li", count: 2)
     expect(pills).to eq(%w[Chore Docs])
-    expect(menu_open?).to be(true)
+    expect(menu_open?("label-menu")).to be(true)
     expect(issue.reload.labels.map(&:name).sort).to eq(%w[Chore Docs])
 
     page.send_keys(:escape)
-    expect(menu_open?).to be(false)
+    expect(menu_open?("label-menu")).to be(false)
     expect(page).to have_button("Change labels", focused: true)
     open_menu
     expect(find_field("Filter labels").value).to eq("")

@@ -252,6 +252,16 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     expect_open("label-menu", false)
     expect(page).to have_css(aside, text: "#55")
     expect(page).to have_no_css("#issue_labels li", text: "Docs")
+
+    wait_for_stimulus("keyboard-shortcuts")
+    page.send_keys("l")
+    expect(page).to have_field("Filter labels", focused: true)
+    change(issue, pr_url: "https://github.com/a/b/pull/56")
+    sync(issue, "T8")
+    expect_open("label-menu", true)
+    expect(page).to have_no_css(aside, text: "#56")
+    page.send_keys(:escape)
+    expect(page).to have_css(aside, text: "#56")
   end
 
   it "keeps an update held while a second menu opens from Status" do

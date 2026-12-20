@@ -18,12 +18,6 @@ RSpec.describe "Issue Status menu", type: :system do
     expect(page).to have_field("Filter statuses", focused: true)
   end
 
-  def menu_open?
-    page.evaluate_script(
-      "!!document.querySelector('[data-controller=status-menu]:popover-open')"
-    )
-  end
-
   def labels
     page.all("[data-status-menu-target=option]", visible: :visible)
       .map { it["data-label"] }
@@ -102,7 +96,7 @@ RSpec.describe "Issue Status menu", type: :system do
     expect(page).to have_css("aside", text: "Done")
     expect(page).to have_css("#issue_timeline", text: "Done")
     expect(page).to have_no_field("Filter statuses")
-    expect(menu_open?).to be(false)
+    expect(menu_open?("status-menu")).to be(false)
     expect(page.evaluate_script("window.scrollY")).to eq(top)
     expect(page.evaluate_script("document.body.contains(window.oldPill)"))
       .to be(true)
@@ -119,7 +113,7 @@ RSpec.describe "Issue Status menu", type: :system do
 
     page.send_keys("zzz", :enter)
     expect(find_field("Filter statuses").value).to eq("zzz")
-    expect(menu_open?).to be(true)
+    expect(menu_open?("status-menu")).to be(true)
     ["x1", "0", "7"].each do |text|
       find_field("Filter statuses").fill_in(with: "")
       page.send_keys(text)
@@ -129,7 +123,7 @@ RSpec.describe "Issue Status menu", type: :system do
     [:control, :alt, :meta].each do |modifier|
       find_field("Filter statuses").send_keys([modifier, "2"])
     end
-    expect(menu_open?).to be(true)
+    expect(menu_open?("status-menu")).to be(true)
     expect(entry_count).to eq(0)
     find_field("Filter statuses").fill_in(with: "rev")
     page.send_keys(:enter)
@@ -189,11 +183,11 @@ RSpec.describe "Issue Status menu", type: :system do
     issue = create(:issue)
     open_page(issue)
     page.send_keys([:shift, "s"])
-    expect(menu_open?).to be(false)
+    expect(menu_open?("status-menu")).to be(false)
     find_field("Comment").click
     page.send_keys("s")
     expect(find_field("Comment").value).to eq("s")
-    expect(menu_open?).to be(false)
+    expect(menu_open?("status-menu")).to be(false)
     page.execute_script(
       "document.querySelector('[aria-label=\"Change status\"]').focus()"
     )
@@ -211,7 +205,7 @@ RSpec.describe "Issue Status menu", type: :system do
     expect(labels).to eq(["In Progress"])
     find_field("Filter statuses").fill_in(with: "zzz")
     expect(labels).to eq([])
-    expect(menu_open?).to be(true)
+    expect(menu_open?("status-menu")).to be(true)
     find_field("Filter statuses").fill_in(with: "rev")
     close_with_escape
     expect(page).to have_button("Change status", focused: true)
@@ -224,7 +218,7 @@ RSpec.describe "Issue Status menu", type: :system do
     expect_menu_under_pill
     page.send_keys("s")
     expect(find_field("Filter statuses").value).to eq("s")
-    expect(menu_open?).to be(true)
+    expect(menu_open?("status-menu")).to be(true)
     close_with_escape
     expect(page).to have_button("Change status", focused: true)
     open_with_s
@@ -244,7 +238,7 @@ RSpec.describe "Issue Status menu", type: :system do
     page.find("section", text: "Sub-issues")
       .find("span", text: "Backlog", match: :first).click
 
-    expect(menu_open?).to be(false)
+    expect(menu_open?("status-menu")).to be(false)
     expect(page).to have_no_field("Filter statuses")
     expect(entry_count).to eq(0)
   end

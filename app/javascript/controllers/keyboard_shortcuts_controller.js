@@ -15,6 +15,7 @@ export default class extends BaseController {
     issuesUrl: String,
     projectsUrl: String,
     statusMenuTriggerId: String,
+    labelMenuTriggerId: String,
     issueIdentifier: String,
     branchName: String
   }
@@ -61,14 +62,24 @@ export default class extends BaseController {
       key === "s" && !event.shiftKey && this.statusMenuTriggerIdValue
     ) {
       event.preventDefault()
-      const trigger = document.getElementById(this.statusMenuTriggerIdValue)
-      trigger?.focus()
-      trigger?.click()
+      this.openMenu(this.statusMenuTriggerIdValue)
+    } else if (
+      key === "l" && !event.shiftKey && !event.repeat &&
+      this.labelMenuTriggerIdValue
+    ) {
+      event.preventDefault()
+      this.openMenu(this.labelMenuTriggerIdValue)
     } else if ((key === "g" || key === "o") && !event.shiftKey) {
       event.preventDefault()
       this.prefix = key
       this.timer = setTimeout(() => this.endSequence(), SEQUENCE_TIMEOUT_MS)
     }
+  }
+
+  openMenu(triggerId) {
+    const trigger = document.getElementById(triggerId)
+    trigger?.focus()
+    trigger?.click()
   }
 
   openIssue() {
