@@ -11,16 +11,6 @@ RSpec.describe "Issue copy chords", :js, type: :system do
     issue
   end
 
-  def grant_clipboard
-    playwright.context.grant_permissions(
-      ["clipboard-read", "clipboard-write"]
-    )
-  end
-
-  def clipboard
-    playwright.evaluate("() => navigator.clipboard.readText()")
-  end
-
   def overwrite_clipboard(text)
     playwright.evaluate(
       "(text) => navigator.clipboard.writeText(text)", arg: text

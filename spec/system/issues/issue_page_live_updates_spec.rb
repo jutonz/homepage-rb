@@ -60,12 +60,6 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     end
   end
 
-  def grant_clipboard
-    playwright.context.grant_permissions(
-      ["clipboard-read", "clipboard-write"]
-    )
-  end
-
   it "shows each change of its own Issue and ignores other Issues" do
     user = create(:user)
     project = create(:issues_project, user:)

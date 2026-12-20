@@ -16,12 +16,6 @@ RSpec.describe "Issue properties panel", type: :system do
     page.find("aside [aria-live=polite]", visible: :all).text(:all)
   end
 
-  def grant_clipboard
-    playwright.context.grant_permissions(
-      ["clipboard-read", "clipboard-write"]
-    )
-  end
-
   def reject_clipboard_writes
     page.execute_script(<<~JS)
       navigator.clipboard.writeText = () =>
