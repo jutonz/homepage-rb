@@ -9,14 +9,19 @@ module Issues
         <% GROUPS.each do |type, label| %>
           <% rows = @results.select { it.type == type } %>
           <% next if rows.empty? %>
-          <h3 class="mt-3 text-sm font-semibold text-fg-muted"><%= label %></h3>
-          <ul>
-            <% rows.each do |result| %>
-              <%= render(
-                Issues::LinkRowComponent.new(issue: @issue, result:)
-              ) %>
-            <% end %>
-          </ul>
+          <div class="border-b border-line last:border-b-0 px-4 py-2">
+            <h3 class="text-xs font-medium text-fg-muted"><%= label %></h3>
+            <ul class="divide-y divide-line">
+              <% rows.each do |result| %>
+                <%= render(
+                  Issues::LinkRowComponent.new(issue: @issue, result:)
+                ) %>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+        <% if @results.empty? %>
+          <p class="px-4 py-2 text-fg-muted">No links</p>
         <% end %>
       </div>
     ERB

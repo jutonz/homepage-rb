@@ -46,7 +46,7 @@ RSpec.describe Issues::LinksController do
       expect(response.body).not_to include("successfully")
       expect(stream_page).to have_css("h3", text: "Blocks")
       expect(stream_page.all("li").map { it.text.squish }).to eq(
-        ["#{b.identifier} #{b.title} Backlog Remove"]
+        ["#{b.identifier} #{b.title} Backlog ×"]
       )
       expect(Issues::Link.sole.source_issue).to eq(a)
     end
@@ -76,10 +76,10 @@ RSpec.describe Issues::LinksController do
       from_b = [headings, rows]
 
       expect(from_a).to eq(
-        [["Blocks"], ["#{b.identifier} #{b.title} Backlog Remove"]]
+        [["Blocks"], ["#{b.identifier} #{b.title} Backlog ×"]]
       )
       expect(from_b).to eq(
-        [["Blocked by"], ["#{a.identifier} #{a.title} Backlog Remove"]]
+        [["Blocked by"], ["#{a.identifier} #{a.title} Backlog ×"]]
       )
     end
 
@@ -125,10 +125,10 @@ RSpec.describe Issues::LinksController do
       from_b = [headings, rows]
 
       expect(from_a).to eq(
-        [["Duplicate of"], ["#{b.identifier} #{b.title} Backlog Remove"]]
+        [["Duplicate of"], ["#{b.identifier} #{b.title} Backlog ×"]]
       )
       expect(from_b).to eq(
-        [["Duplicated by"], ["#{a.identifier} #{a.title} Cancelled Remove"]]
+        [["Duplicated by"], ["#{a.identifier} #{a.title} Cancelled ×"]]
       )
       expect(Issues::Link.sole).to have_attributes(
         source_issue: a, target_issue: b, link_type: "duplicate"
@@ -189,7 +189,7 @@ RSpec.describe Issues::LinksController do
         "aside[aria-label='Properties panel'] [data-role=branch-name]",
         text: a.branch_name
       )
-      expect(rows).to eq(["#{b.identifier} #{b.title} Backlog Remove"])
+      expect(rows).to eq(["#{b.identifier} #{b.title} Backlog ×"])
       expect(Issues::Link.count).to eq(1)
     end
 

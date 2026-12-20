@@ -189,11 +189,9 @@ RSpec.describe "Issue Timeline", type: :system do
     current = create(:issue, user:, project:, title: "Current")
     other = create(:issue, user:, project:, title: "Searchable")
     sign_in_and_open(current)
-    wait_for_stimulus("auto-submit-form")
     mark_body
 
-    fill_in("Find an Issue to link", with: "sea")
-    click_button("#{other.identifier} Searchable")
+    link_through_palette("sea", "Searchable")
 
     within("#issue_timeline") do
       expect(page).to have_text("Added a Blocks link to #{other.identifier}")

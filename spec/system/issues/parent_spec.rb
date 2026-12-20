@@ -7,10 +7,6 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_css("[data-command-palette-target=chip]")
   end
 
-  def palette_field
-    find_field("Search Issues and Projects")
-  end
-
   def parent_rows
     "[data-command-palette-target=parentResults] [data-role=palette-result]"
   end
@@ -21,10 +17,6 @@ RSpec.describe "Issue parent", type: :system do
 
   def chip_text
     find("[data-command-palette-target=chip]").text
-  end
-
-  def action_labels
-    page.all("[data-palette-action]").map { it["data-palette-action"] }
   end
 
   it "sets, changes and removes a parent from the palette", :js do
@@ -53,7 +45,7 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_css(
       "[data-palette-action][data-active]", text: "Create Issue"
     )
-    expect(action_labels.size).to eq(7)
+    expect(action_labels.size).to eq(8)
     find("[data-palette-action]", text: "Add parent").click
     palette_field.fill_in(with: "first")
     expect(page).to have_css(parent_rows, count: 1)
@@ -71,7 +63,7 @@ RSpec.describe "Issue parent", type: :system do
 
     reopen_palette_after_refresh
     expect(page).to have_no_css("[data-command-palette-target=chip]")
-    expect(action_labels.last).to eq("Change parent")
+    expect(action_labels.last(2)).to eq(["Change parent", "Add link"])
     expect(action_labels).not_to include("Add parent")
     find("[data-palette-action]", text: "Change parent").click
     expect(chip_text).to eq("Change parent")

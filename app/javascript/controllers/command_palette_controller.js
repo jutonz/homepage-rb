@@ -3,6 +3,7 @@ import { isTest } from "util/rails_env"
 
 const SEARCH_PAUSE_MS = 200
 const TEST_SEARCH_PAUSE_MS = 50
+const MODE_COMMANDS = { "--add-parent": "parent", "--add-link": "link" }
 const CTRL_NAVIGATION_KEYS = { j: "ArrowDown", k: "ArrowUp" }
 
 function navigationKey(event) {
@@ -12,17 +13,21 @@ function navigationKey(event) {
 }
 
 export default class extends BaseController {
-  static targets = ["query", "results", "chip", "parentResults", "parentHint"]
-  static values = { url: String, parentUrl: String }
+  static targets = [
+    "query", "results", "chip", "parentResults", "parentHint",
+    "linkChip", "linkResults", "linkHint", "linkType"
+  ]
+  static values = { url: String, parentUrl: String, linkUrl: String }
 
   connect() {
     this.filterActions()
   }
 
   command(event) {
-    if (event.command !== "--add-parent") return
+    const mode = MODE_COMMANDS[event.command]
+    if (!mode) return
     if (!this.element.open) this.element.showModal()
-    this.enterParentMode()
+    this.enterMode(mode)
   }
 
   // Turbo's morph removes the open attribute but leaves a modal dialog in
@@ -31,22 +36,48 @@ export default class extends BaseController {
     if (this.element.open) this.element.close()
   }
 
-  enterParentMode() {
+  enterMode(mode) {
+    const { chip, pane, hint } = this.modeElements(mode)
     this.clearSearch()
     this.resultsTarget.hidden = true
-    this.chipTarget.hidden = false
-    this.parentResultsTarget.hidden = false
-    this.parentHintTarget.hidden = false
+    chip.hidden = false
+    pane.hidden = false
+    hint.hidden = false
+    if (mode === "link") this.linkTypeTarget.value = "blocks"
     this.queryTarget.focus()
     this.activate(null)
   }
 
-  leaveParentMode() {
+  leaveMode() {
+    for (const mode of ["parent", "link"]) {
+      const { chip, pane } = this.modeElements(mode)
+      if (chip) chip.hidden = true
+      if (pane) pane.hidden = true
+    }
+  }
+
+  exitMode() {
     this.clearSearch()
+    this.leaveMode()
     this.resultsTarget.hidden = false
-    if (this.hasChipTarget) this.chipTarget.hidden = true
-    if (this.hasParentResultsTarget) this.parentResultsTarget.hidden = true
     this.filterActions()
+  }
+
+  modeElements(mode) {
+    if (mode === "link") {
+      return {
+        chip: this.hasLinkChipTarget && this.linkChipTarget,
+        pane: this.hasLinkResultsTarget && this.linkResultsTarget,
+        hint: this.hasLinkHintTarget && this.linkHintTarget,
+        url: this.linkUrlValue
+      }
+    }
+    return {
+      chip: this.hasChipTarget && this.chipTarget,
+      pane: this.hasParentResultsTarget && this.parentResultsTarget,
+      hint: this.hasParentHintTarget && this.parentHintTarget,
+      url: this.parentUrlValue
+    }
   }
 
   search() {
@@ -55,9 +86,9 @@ export default class extends BaseController {
     // renders one that has, so dropStaleRender skips it.
     this.frame.removeAttribute("src")
     this.frame.innerHTML = ""
-    if (this.parentMode) {
+    if (this.mode) {
       const blank = this.queryTarget.value.trim() === ""
-      this.parentHintTarget.hidden = !blank
+      this.modeElements(this.mode).hint.hidden = !blank
       if (blank) return
     } else {
       this.filterActions()
@@ -66,10 +97,18 @@ export default class extends BaseController {
     this.pending = setTimeout(() => this.load(), pause)
   }
 
+  changeLinkType() {
+    this.queryTarget.focus()
+    this.search()
+  }
+
   load() {
-    const base = this.parentMode ? this.parentUrlValue : this.urlValue
+    const base = this.mode ? this.modeElements(this.mode).url : this.urlValue
     const url = new URL(base, window.location.origin)
     url.searchParams.set("query", this.queryTarget.value)
+    if (this.mode === "link") {
+      url.searchParams.set("type", this.linkTypeTarget.value)
+    }
     this.frame.src = url.toString()
   }
 
@@ -100,10 +139,10 @@ export default class extends BaseController {
       event.preventDefault()
       this.activate(results[Math.max(index - 1, 0)])
     } else if (
-      key === "Backspace" && this.parentMode && this.queryTarget.value === ""
+      key === "Backspace" && this.mode && this.queryTarget.value === ""
     ) {
       event.preventDefault()
-      this.leaveParentMode()
+      this.exitMode()
     } else if (key === "Enter") {
       event.preventDefault()
       const target = this.active
@@ -124,7 +163,7 @@ export default class extends BaseController {
   }
 
   reset() {
-    if (this.parentMode) this.leaveParentMode()
+    if (this.mode) this.exitMode()
     this.clearSearch()
     this.filterActions()
   }
@@ -142,12 +181,14 @@ export default class extends BaseController {
     return this.element.querySelector("[data-active]")
   }
 
-  get parentMode() {
-    return this.hasChipTarget && !this.chipTarget.hidden
+  get mode() {
+    if (this.hasChipTarget && !this.chipTarget.hidden) return "parent"
+    if (this.hasLinkChipTarget && !this.linkChipTarget.hidden) return "link"
+    return null
   }
 
   get resultScope() {
-    return this.parentMode ? this.parentResultsTarget : this.element
+    return this.mode ? this.modeElements(this.mode).pane : this.element
   }
 
   get visibleResults() {

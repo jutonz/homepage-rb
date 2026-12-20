@@ -16,10 +16,6 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     controllers.each { wait_for_stimulus(it) }
   end
 
-  def palette_field
-    find_field("Search Issues and Projects")
-  end
-
   def open_issue_field
     find_field("Search Issues", exact: true)
   end
@@ -1686,5 +1682,9 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_css(open_issue_dialog)
     expect(page).to have_no_css("dialog[open][aria-label='Command palette']")
     expect(page).to have_css(recent_rows, count: 8)
+    page.send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
+    open_palette
+    expect(page).to have_css("[data-palette-action]", text: "Create Project")
   end
 end

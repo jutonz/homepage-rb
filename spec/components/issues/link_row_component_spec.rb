@@ -61,7 +61,7 @@ RSpec.describe Issues::LinkRowComponent, type: :component do
     expect(page).to have_css("li a span.text-fg-muted", text: other.identifier)
   end
 
-  it "renders a Remove button that deletes the link" do
+  it "renders a × button that deletes the link after a confirm" do
     result = build_stubbed(:issues_link_result)
     issue = result.link.source_issue
     link = result.link
@@ -72,20 +72,54 @@ RSpec.describe Issues::LinkRowComponent, type: :component do
     form = page.find("li form")
     button = form.find("button")
     expect(form[:action]).to eq(issue_link_path(issue, link))
+    expect(form[:"data-turbo-confirm"]).to eq(
+      "Remove the link to #{other.identifier}?"
+    )
     expect(page).to have_css(
       "form input[name='_method'][value='delete']", visible: :all
     )
-    expect(button.text).to eq("Remove")
+    expect(button.text).to eq("×")
     expect(button[:"aria-label"]).to eq("Remove link to #{other.identifier}")
+    expect(button[:title]).to eq("Remove link")
+    expect(button[:class].split).to include(
+      "shrink-0", "text-fg-subtle", "hover:text-fg"
+    )
   end
 
-  it "removes at once, with no confirmation" do
-    result = build_stubbed(:issues_link_result)
-    issue = result.link.source_issue
+  it "names the Remove button for the other Issue on the target side" do
+    link = build_stubbed(:issues_link)
+    result = build_stubbed(
+      :issues_link_result, link:, other_issue: link.source_issue
+    )
 
-    render_inline(described_class.new(issue:, result:))
+    render_inline(
+      described_class.new(issue: link.target_issue, result:)
+    )
 
-    expect(page).not_to have_css("[data-turbo-confirm]")
+    expect(page).to have_button(
+      "Remove link to #{link.source_issue.identifier}"
+    )
+    expect(page.find("li form")[:"data-turbo-confirm"]).to eq(
+      "Remove the link to #{link.source_issue.identifier}?"
+    )
+  end
+
+  it "keeps the pill and the × at the right of a wrapping title" do
+    other = build_stubbed(:issue, title: "A <b>long</b> title")
+    result = build_stubbed(:issues_link_result, other_issue: other)
+
+    render_inline(
+      described_class.new(issue: result.link.source_issue, result:)
+    )
+
+    expect(page.find("li a")[:class].split).to include(
+      "min-w-0", "break-words", "hover:underline"
+    )
+    expect(page.find("li a").text.squish).to include("A <b>long</b> title")
+    expect(page).not_to have_css("li a b")
+    expect(page.find("li > span")[:class].split).to include(
+      "ml-auto", "shrink-0", "whitespace-nowrap"
+    )
   end
 
   it "shows the Issue status of the other Issue as a pill" do

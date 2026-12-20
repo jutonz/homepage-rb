@@ -27,7 +27,58 @@ RSpec.describe Issues::LinkSearchesController do
 
     expect(response).to be_successful
     expect(response.body).not_to include("<html")
-    expect(results).to eq(["#{other.identifier} Login other"])
+    expect(results.size).to eq(1)
+    expect(results.first).to start_with("#{other.identifier} Login other")
+  end
+
+  it "renders palette results with a status pill, closed ones included" do
+    user = create(:user)
+    current = create(:issue, user:, title: "Current")
+    done = create(:issue, user:, title: "Shipped", status: :done)
+    cancelled = create(:issue, user:, title: "Shipped too", status: :cancelled)
+    login_as(user)
+
+    get(issue_link_search_path(current, query: "shipped", type: "blocks"))
+
+    expect(results).to contain_exactly(
+      "#{done.identifier} Shipped Done",
+      "#{cancelled.identifier} Shipped too Cancelled"
+    )
+  end
+
+  it "leaves out Issues linked by the chosen type, keeps other types" do
+    user = create(:user)
+    current = create(:issue, user:, title: "Current")
+    blocked = create(:issue, user:, title: "Match blocked")
+    create(:issues_link, source_issue: current, target_issue: blocked)
+    login_as(user)
+
+    get(issue_link_search_path(current, query: "match", type: "blocks"))
+    as_blocks = results
+    get(issue_link_search_path(current, query: "match", type: "related"))
+    as_related = results
+
+    expect(as_blocks).to eq([])
+    expect(as_related.size).to eq(1)
+  end
+
+  it "lists matches for a missing or unknown type and posts it unchanged" do
+    user = create(:user)
+    current = create(:issue, user:, title: "Current")
+    other = create(:issue, user:, title: "Match other")
+    create(:issues_link, source_issue: current, target_issue: other)
+    login_as(user)
+
+    get(issue_link_search_path(current, query: "match"))
+    missing = page.all("input[name='link[type]']", visible: :all)
+      .map { it[:value] }
+    get(issue_link_search_path(current, query: "match", type: "bogus"))
+    bogus = page.all("input[name='link[type]']", visible: :all)
+      .map { it[:value] }
+
+    expect(missing).to eq([""])
+    expect(bogus).to eq(["bogus"])
+    expect(results.size).to eq(1)
   end
 
   it "puts an exact identifier match first" do

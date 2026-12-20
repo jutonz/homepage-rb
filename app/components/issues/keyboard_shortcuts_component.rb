@@ -88,6 +88,7 @@ module Issues
           data-controller="command-palette"
           data-command-palette-url-value="<%= helpers.palette_search_path %>"
           data-command-palette-parent-url-value="<%= parent_search_url %>"
+          data-command-palette-link-url-value="<%= link_search_url %>"
           data-action="
             close->command-palette#reset
             turbo:before-cache@document->command-palette#reset
@@ -115,6 +116,29 @@ module Issues
                   px-2 py-0.5 text-sm
                 "
               ><%= parent_action_label %></span>
+              <label
+                hidden
+                data-command-palette-target="linkChip"
+                class="
+                  ml-3 inline-flex shrink-0 items-center rounded-sm
+                  bg-sky-100 dark:bg-sky-950 text-sm
+                "
+              >
+                <span class="pl-2">Link:</span>
+                <select
+                  aria-label="Link type"
+                  data-command-palette-target="linkType"
+                  data-action="change->command-palette#changeLinkType"
+                  class="
+                    border-0 bg-transparent py-0.5 pl-1 pr-7 text-sm
+                    font-medium
+                  "
+                >
+                  <% Issues::Link::READINGS.each do |type, label| %>
+                    <option value="<%= type %>"><%= label %></option>
+                  <% end %>
+                </select>
+              </label>
             <% end %>
             <input
               type="text"
@@ -179,6 +203,17 @@ module Issues
                     data-active:bg-sky-100 dark:data-active:bg-sky-950
                   "
                 ><span><%= parent_action_label %></span></button>
+                <button
+                  type="button"
+                  commandfor="<%= PALETTE_ID %>"
+                  command="--add-link"
+                  data-role="palette-result"
+                  data-palette-action="Add link"
+                  class="
+                    flex w-full justify-between px-3 py-2 rounded-sm
+                    data-active:bg-sky-100 dark:data-active:bg-sky-950
+                  "
+                ><span>Add link</span></button>
               <% end %>
             </div>
             <%# target="_top" makes a result link leave the frame %>
@@ -199,6 +234,20 @@ module Issues
               >Type to search Issues</p>
               <%= helpers.turbo_frame_tag(
                 Issues::ParentSearchResultsComponent::FRAME_ID,
+                target: "_top"
+              ) %>
+            </div>
+            <div
+              hidden
+              data-command-palette-target="linkResults"
+              class="max-h-96 overflow-y-auto p-1"
+            >
+              <p
+                data-command-palette-target="linkHint"
+                class="px-3 py-2 text-fg-muted"
+              >Type to search Issues</p>
+              <%= helpers.turbo_frame_tag(
+                Issues::LinkSearchResultsComponent::FRAME_ID,
                 target: "_top"
               ) %>
             </div>
@@ -350,6 +399,11 @@ module Issues
     sig { returns(T.nilable(String)) }
     def parent_search_url
       helpers.issue_parent_search_path(@issue) if @issue
+    end
+
+    sig { returns(T.nilable(String)) }
+    def link_search_url
+      helpers.issue_link_search_path(@issue) if @issue
     end
 
     sig { returns(String) }

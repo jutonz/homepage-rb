@@ -244,10 +244,8 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     current = create(:issue, user:, project:, title: "Current")
     other = create(:issue, user:, project:, title: "Searchable")
     open_issue(current)
-    wait_for_stimulus("auto-submit-form")
 
-    fill_in("Find an Issue to link", with: "sea")
-    click_button("#{other.identifier} Searchable")
+    link_through_palette("sea", "Searchable")
 
     expect(page).to have_css("#issue_timeline li", text: "Added a Blocks link")
     entries = current.activity_entries.to_a
@@ -303,7 +301,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     create(:issues_link, source_issue: current, target_issue: other)
     open_issue(current)
 
-    click_button("Remove link to #{other.identifier}")
+    accept_confirm { click_button("Remove link to #{other.identifier}") }
     expect(page).to have_css("#issue_timeline li", text: "Removed")
     sync(current, "Synced")
 

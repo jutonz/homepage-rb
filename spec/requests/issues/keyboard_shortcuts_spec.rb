@@ -98,7 +98,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     expect(counts).to eq([[1, 1]] * paths.size)
   end
 
-  it "offers the parent action on the Issue page only" do
+  it "offers the parent and link actions on the Issue page only" do
     user = create(:user)
     issue = create(:issue, user:)
     project = issue.project
@@ -121,9 +121,9 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
         .map { it["data-palette-action"] }
     end
 
-    expect(on_issue.last).to eq("Add parent")
+    expect(on_issue.last(2)).to eq(["Add parent", "Add link"])
     others_actions.each do |actions|
-      expect(actions).not_to include("Add parent", "Change parent")
+      expect(actions).not_to include("Add parent", "Change parent", "Add link")
       expect(actions).to include("Go to Projects")
     end
   end
@@ -138,7 +138,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
 
     actions = page.all("[data-palette-action]", visible: :all)
       .map { it["data-palette-action"] }
-    expect(actions.last).to eq("Change parent")
+    expect(actions.last(2)).to eq(["Change parent", "Add link"])
     expect(actions).not_to include("Add parent")
   end
 
