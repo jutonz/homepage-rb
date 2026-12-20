@@ -8,6 +8,7 @@ require "socket"
 require "tmpdir"
 require_relative "certs"
 require_relative "host"
+require_relative "../lib/hprb/help"
 require_relative "stub_server"
 
 ROOT = File.expand_path("..", __dir__)
@@ -16,27 +17,23 @@ RUBY = ["ruby", File.join(ROOT, "exe", "hprb.rb")]
 CONFIG = ".config/hprb/config.json"
 XDG_CONFIG = "xdg/hprb/config.json"
 PTY_DEADLINE = 10
-UPDATE_USAGE = "usage: hprb issue update IDENTIFIER " \
-  "[--title TITLE] [--status KEY] [--pr-url URL]\n" \
-  "  [--description TEXT | --description-file PATH]\n" \
-  "  [--add-label NAME]... [--remove-label NAME]... " \
-  "[--parent IDENTIFIER]\n"
-CREATE_USAGE = "usage: hprb issue create --project KEY --title TITLE " \
-  "[--status KEY]\n  [--description TEXT | --description-file PATH]\n" \
-  "  [--label NAME]... [--parent IDENTIFIER]\n"
-ISSUE_COMMANDS = "commands: comment add, comment delete, comment edit, " \
-  "comment list,\n  create, link add, list, update, view\n"
-COMMENT_DELETE_USAGE =
-  "usage: hprb issue comment delete IDENTIFIER COMMENT_ID\n"
-COMMENT_EDIT_USAGE = "usage: hprb issue comment edit IDENTIFIER " \
-  "COMMENT_ID --body-file PATH\n"
-COMMENT_ADD_USAGE =
-  "usage: hprb issue comment add IDENTIFIER --body-file PATH\n"
+def help_text(path)
+  "#{Hprb::Help.text(path)}\n"
+end
+
+def usage_text(path)
+  "#{Hprb::Help.usage(path)}\n"
+end
+
+UPDATE_USAGE = usage_text("issue update")
+CREATE_USAGE = usage_text("issue create")
+COMMENT_DELETE_USAGE = usage_text("issue comment delete")
+COMMENT_EDIT_USAGE = usage_text("issue comment edit")
+COMMENT_ADD_USAGE = usage_text("issue comment add")
 CREATED_URL_LINE = "URL: #{Parity::StubServer::CREATED_URL}\n"
 UPDATED_URL_LINE = "URL: #{Parity::StubServer::ISSUE["url"]}\n"
 BARE_URL_LINE = "URL: #{Parity::StubServer::BARE_ISSUE["url"]}\n"
-LINK_ADD_USAGE = "usage: hprb issue link add IDENTIFIER " \
-  "blocks|blocked_by|related|duplicate_of|duplicated_by OTHER\n"
+LINK_ADD_USAGE = usage_text("issue link add")
 
 def closed_port
   server = TCPServer.new("127.0.0.1", 0)
@@ -215,9 +212,10 @@ def cases(urls)
     {name: "version", args: ["--version"], status: 0},
     {name: "version json", args: ["--json", "--version"], status: 0},
     {name: "version wins", args: ["--version", "login"], status: 0},
-    {name: "no command", args: [], status: 2},
-    {name: "help", args: ["--help"], status: 0},
-    {name: "help short", args: ["-h"], status: 0},
+    {name: "no command", args: [], status: 2,
+     stderr: "hprb: #{help_text("")}"},
+    {name: "help", args: ["--help"], status: 0, stdout: help_text("")},
+    {name: "help short", args: ["-h"], status: 0, stdout: help_text("")},
     {name: "missing url value", args: ["login", "--url"], status: 2},
     {name: "extra argument", args: ["login", "extra"], stdin: good,
      status: 2},
@@ -395,8 +393,7 @@ def cases(urls)
     {name: "gallery list refused", args: ["gallery", "list"],
      config: saved.call(dead, "good-token"), status: 1},
     {name: "gallery no subcommand", args: ["gallery"], status: 2,
-     stderr: "hprb: usage: hprb gallery <command> [options]\n" \
-             "commands: list, upload\n"},
+     stderr: "hprb: #{help_text("gallery")}"},
     {name: "gallery unknown subcommand", args: ["gallery", "frob"],
      status: 2, stderr: "hprb: unknown gallery command: frob\n"},
     {name: "gallery flag first", args: ["gallery", "--json", "list"],
@@ -512,15 +509,15 @@ def cases(urls)
      stderr: "hprb: not logged in; run hprb login\n"},
     {name: "gallery upload no gallery", args: ["gallery", "upload", "a.jpg"],
      config: saved.call(h, "good-token"), status: 2, stdout: "",
-     stderr: "hprb: usage: hprb gallery upload --gallery ID FILE...\n"},
+     stderr: "hprb: #{usage_text("gallery upload")}"},
     {name: "gallery upload empty gallery", args: ["gallery", "upload",
       "--gallery", "", "a.jpg"], config: saved.call(h, "good-token"),
      status: 2, stdout: "",
-     stderr: "hprb: usage: hprb gallery upload --gallery ID FILE...\n"},
+     stderr: "hprb: #{usage_text("gallery upload")}"},
     {name: "gallery upload no files", args: ["gallery", "upload",
       "--json", "--gallery", "7"], config: saved.call(h, "good-token"),
      status: 2, stdout: "",
-     stderr: "hprb: usage: hprb gallery upload --gallery ID FILE...\n"},
+     stderr: "hprb: #{usage_text("gallery upload")}"},
     {name: "gallery upload gallery without value", args: ["gallery",
       "upload", "--gallery"], status: 2, stdout: "",
      stderr: "hprb: missing argument: --gallery\n"},
@@ -613,10 +610,10 @@ def cases(urls)
      stderr: "hprb: unexpected response from #{h}\n"},
     {name: "issue view no identifier", args: ["issue", "view"], status: 2,
      config: saved.call(h, "good-token"),
-     stderr: "hprb: usage: hprb issue view IDENTIFIER\n"},
+     stderr: "hprb: #{usage_text("issue view")}"},
     {name: "issue view empty identifier", args: ["issue", "view", ""],
      status: 2, config: saved.call(h, "good-token"),
-     stderr: "hprb: usage: hprb issue view IDENTIFIER\n"},
+     stderr: "hprb: #{usage_text("issue view")}"},
     {name: "issue view extra argument",
      args: ["issue", "view", "INFRA-1", "INFRA-2"], status: 2,
      config: saved.call(h, "good-token"),
@@ -706,12 +703,9 @@ def cases(urls)
     {name: "issue list unknown flag", args: ["issue", "list", "--nope"],
      status: 2, stderr: "hprb: invalid option: --nope\n"},
     {name: "issue no subcommand", args: ["issue"], status: 2,
-     stderr: "hprb: usage: hprb issue <command> [options]\n" +
-       ISSUE_COMMANDS},
+     stderr: "hprb: #{help_text("issue")}"},
     {name: "issue unknown subcommand", args: ["issue", "frob"], status: 2,
-     stderr: "hprb: unknown issue command: frob\n" \
-             "usage: hprb issue <command> [options]\n" +
-       ISSUE_COMMANDS},
+     stderr: "hprb: unknown issue command: frob\n#{help_text("issue")}"},
     {name: "issue update all", args: ["issue", "update", "INFRA-1",
       "--description", "a\r\nÄ", "--pr-url", "https://e.com/1", "--status",
       "in_progress", "--title", "tïtle ✓", "--json"],
@@ -1075,7 +1069,7 @@ def cases(urls)
      stderr: "hprb: Issue not found (HTTP 404)\n"},
     {name: "issue comment list no identifier", args: ["issue", "comment",
       "list"], config: g, status: 2,
-     stderr: "hprb: usage: hprb issue comment list IDENTIFIER\n"},
+     stderr: "hprb: #{usage_text("issue comment list")}"},
     {name: "issue comment list extra argument", args: ["issue", "comment",
       "list", "INFRA-1", "INFRA-2"], config: g, status: 2,
      stderr: "hprb: unexpected argument: INFRA-2\n"},
@@ -1086,13 +1080,11 @@ def cases(urls)
      status: 1},
     {name: "issue comment no subcommand", args: ["issue", "comment"],
      status: 2,
-     stderr: "hprb: usage: hprb issue comment <command> [options]\n" \
-             "commands: add, delete, edit, list\n"},
+     stderr: "hprb: #{help_text("issue comment")}"},
     {name: "issue comment unknown subcommand", args: ["issue", "comment",
       "frob"], status: 2,
      stderr: "hprb: unknown issue comment command: frob\n" \
-             "usage: hprb issue comment <command> [options]\n" \
-             "commands: add, delete, edit, list\n"},
+             "#{help_text("issue comment")}"},
     {name: "issue link add blocks", args: ["issue", "link", "add", "INFRA-1",
       "blocks", "INFRA-2"], config: g, status: 0,
      stdout: "INFRA-1 blocks INFRA-2\n"},
@@ -1138,24 +1130,23 @@ def cases(urls)
       "INFRA-1", "blocks", "INFRA-2"],
      config: saved.call(h, "bad-shape-token"), status: 1},
     {name: "issue link no subcommand", args: ["issue", "link"], status: 2,
-     stderr: "hprb: usage: hprb issue link <command> [options]\n" \
-             "commands: add\n"},
+     stderr: "hprb: #{help_text("issue link")}"},
     {name: "issue link unknown subcommand", args: ["issue", "link", "frob"],
      status: 2,
      stderr: "hprb: unknown issue link command: frob\n" \
-             "usage: hprb issue link <command> [options]\ncommands: add\n"},
+             "#{help_text("issue link")}"},
     {name: "issue relation stays unknown", args: ["issue", "relation",
       "list"], status: 2,
      stderr: "hprb: unknown issue command: relation\n" \
-             "usage: hprb issue <command> [options]\n#{ISSUE_COMMANDS}"},
+             "#{help_text("issue")}"},
     {name: "issue start stays unknown", args: ["issue", "start", "INFRA-1"],
      status: 2,
      stderr: "hprb: unknown issue command: start\n" \
-             "usage: hprb issue <command> [options]\n#{ISSUE_COMMANDS}"},
+             "#{help_text("issue")}"},
     {name: "issue url stays unknown", args: ["issue", "url", "INFRA-1"],
      status: 2,
      stderr: "hprb: unknown issue command: url\n" \
-             "usage: hprb issue <command> [options]\n#{ISSUE_COMMANDS}"},
+             "#{help_text("issue")}"},
     {name: "label list", args: ["label", "list"], config: g, status: 0,
      stdout: "A\nB, C\n"},
     {name: "label list json", args: ["label", "list", "--json"], config: g,
@@ -1182,7 +1173,7 @@ def cases(urls)
     {name: "label create exists", args: ["label", "create", "a"],
      config: g, status: 1, stderr: "hprb: Name has already been taken\n"},
     {name: "label create no name", args: ["label", "create"], config: g,
-     status: 2, stderr: "hprb: usage: hprb label create NAME\n"},
+     status: 2, stderr: "hprb: #{usage_text("label create")}"},
     {name: "label create extra argument", args: ["label", "create", "One",
       "Two"], config: g, status: 2,
      stderr: "hprb: unexpected argument: Two\n"},
@@ -1191,12 +1182,10 @@ def cases(urls)
     {name: "label create bad shape", args: ["label", "create", "New"],
      config: saved.call(h, "bad-shape-token"), status: 1},
     {name: "label no subcommand", args: ["label"], status: 2,
-     stderr: "hprb: usage: hprb label <command> [options]\n" \
-             "commands: create, list\n"},
+     stderr: "hprb: #{help_text("label")}"},
     {name: "label unknown subcommand", args: ["label", "frob"], status: 2,
      stderr: "hprb: unknown label command: frob\n" \
-             "usage: hprb label <command> [options]\n" \
-             "commands: create, list\n"},
+             "#{help_text("label")}"},
     {name: "project list", args: ["project", "list"],
      config: saved.call(h, "good-token"), status: 0},
     {name: "project list json", args: ["project", "list", "--json"],
@@ -1216,13 +1205,33 @@ def cases(urls)
      args: ["project", "list", "extra"], status: 2,
      stderr: "hprb: unexpected argument: extra\n"},
     {name: "project no subcommand", args: ["project"], status: 2,
-     stderr: "hprb: usage: hprb project <command> [options]\n" \
-             "commands: list\n"},
+     stderr: "hprb: #{help_text("project")}"},
     {name: "project unknown subcommand", args: ["project", "frob"],
      status: 2, stderr: "hprb: unknown project command: frob\n"}
-  ] + bad_url_cases(g)).reject do |kase|
+  ] + help_cases + bad_url_cases(g)).reject do |kase|
     Process.euid.zero? && kase[:config_mode] == 0o000
   end
+end
+
+def help_cases
+  groups = ["gallery", "issue", "issue comment", "issue link", "label",
+    "project"]
+  paths = Hprb::Help::COMMANDS.map(&:path)
+  (groups + paths).map { |path|
+    {name: "help #{path}", args: path.split + ["--help"], status: 0,
+     stdout: help_text(path)}
+  } + [
+    {name: "help login reads no stdin", args: ["login", "--help"],
+     stdin: "good-token\n", status: 0, stdout: help_text("login")},
+    {name: "help short flag", args: ["issue", "list", "-h"], status: 0,
+     stdout: help_text("issue list")},
+    {name: "help abbreviation", args: ["login", "--hel"], status: 0,
+     stdout: help_text("login")},
+    {name: "help bundled short flag", args: ["login", "-hx"], status: 0,
+     stdout: help_text("login")},
+    {name: "help after an unknown word", args: ["issue", "frob", "--help"],
+     status: 0, stdout: help_text("issue")}
+  ]
 end
 
 def bad_url_cases(config)

@@ -57,24 +57,24 @@ the token only when that request succeeds. The config file is
 
 ## Commands
 
-| Command  | What it does                                   |
-| -------- | ---------------------------------------------- |
-| `login`  | Check an API token and save it with the URL.   |
-| `whoami` | Show the URL and the email of the token owner. |
-| `gallery list` | List the id and name of your visible galleries. |
-| `gallery upload` | Upload files to one of your galleries. |
-| `issue comment add` | Add a comment to an issue. |
-| `issue comment delete` | Delete a comment. |
-| `issue comment edit` | Replace the body of a comment. |
-| `issue comment list` | List the comments of an issue. |
-| `issue create` | Create an issue in one of your projects. |
-| `issue link add` | Link an issue to another issue. |
-| `issue list` | List your open issues, newest first. |
-| `issue update` | Change the title, status, PR URL, description, labels or parent of an issue. |
-| `issue view` | Show one issue by its identifier. |
-| `label create` | Create a label. |
-| `label list` | List the names of your labels. |
-| `project list` | List the key and name of your projects. |
+| Command                | What it does                                    |
+| ---------------------- | ----------------------------------------------- |
+| `login`                | Check an API token and save it with the URL.    |
+| `whoami`               | Show the URL and the email of the token owner.  |
+| `gallery list`         | List the id and name of your visible galleries. |
+| `gallery upload`       | Upload files to one of your galleries.          |
+| `issue list`           | List your issues, newest first.                 |
+| `issue view`           | Show one issue by its identifier.               |
+| `issue create`         | Create an issue in one of your projects.        |
+| `issue update`         | Update an issue.                                |
+| `issue comment list`   | List the comments of an issue.                  |
+| `issue comment add`    | Add a comment to an issue.                      |
+| `issue comment edit`   | Replace the body of a comment.                  |
+| `issue comment delete` | Delete a comment.                               |
+| `issue link add`       | Link an issue to another issue.                 |
+| `label list`           | List the names of your labels.                  |
+| `label create`         | Create a label.                                 |
+| `project list`         | List the key and name of your projects.         |
 
 ```sh
 $ hprb whoami
@@ -531,7 +531,8 @@ prints one line with the `key` and `name` of each project:
   shapes above.
   You can also give it after the command.
 - `--version` prints the version.
-- `-h` and `--help` print the usage text.
+- `-h` and `--help` print the top-level help. After a group or a
+  command, they print the help of that group or command.
 
 ## Import from Linear
 
@@ -668,6 +669,9 @@ suite on Linux. It builds and checks the release binary on macOS only when
 a release is due.
 
 ## Release
+
+An hprb change bumps only the patch version, for example 0.13.0 to
+0.13.1.
 
 A release needs only the new version in `lib/hprb/version.rb` and in the
 version specs, merged to `main`.

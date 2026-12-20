@@ -187,8 +187,7 @@ RSpec.describe Hprb::CLI, "gallery" do
     outcome = Harness.run(["gallery"])
 
     expect(outcome.to_a).to eq([
-      2, "", "hprb: usage: hprb gallery <command> [options]\n" \
-        "commands: list, upload\n"
+      2, "", "hprb: #{Hprb::Help.text("gallery")}\n"
     ])
   end
 

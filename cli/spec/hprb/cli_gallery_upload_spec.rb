@@ -330,7 +330,7 @@ RSpec.describe Hprb::CLI, "gallery upload" do
   end
 
   it "prints a usage error and nothing on stdout, with no request" do
-    usage = "hprb: usage: hprb gallery upload --gallery ID FILE...\n"
+    usage = "hprb: #{Hprb::Help.usage("gallery upload")}\n"
     Harness.with_server do |server|
       outcomes = [
         ["gallery", "upload"],

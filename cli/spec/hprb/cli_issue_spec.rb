@@ -146,7 +146,7 @@ RSpec.describe Hprb::CLI, "issue" do
       empty = Harness.run(["issue", "view", ""], env:)
       flag = Harness.run(["issue", "view", "--json"], env:)
 
-      usage = [2, "", "hprb: usage: hprb issue view IDENTIFIER\n"]
+      usage = [2, "", "hprb: #{Hprb::Help.usage("issue view")}\n"]
       expect([none.to_a, empty.to_a, flag.to_a]).to eq([usage] * 3)
       expect(server.requests).to eq([])
     end
@@ -235,9 +235,7 @@ RSpec.describe Hprb::CLI, "issue" do
     outcome = Harness.run(["issue"])
 
     expect(outcome.to_a).to eq([
-      2, "", "hprb: usage: hprb issue <command> [options]\n" \
-        "commands: comment add, comment delete, comment edit, comment list,\n" \
-        "  create, link add, list, update, view\n"
+      2, "", "hprb: #{Hprb::Help.text("issue")}\n"
     ])
   end
 
@@ -246,20 +244,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: unknown issue command: frob\n" \
-        "usage: hprb issue <command> [options]\n" \
-        "commands: comment add, comment delete, comment edit, comment list,\n" \
-        "  create, link add, list, update, view\n"
-    ])
-  end
-
-  it "prints the issue usage and exits 2 for --help" do
-    outcome = Harness.run(["issue", "--help"])
-
-    expect(outcome.to_a).to eq([
-      2, "", "hprb: unknown issue command: --help\n" \
-        "usage: hprb issue <command> [options]\n" \
-        "commands: comment add, comment delete, comment edit, comment list,\n" \
-        "  create, link add, list, update, view\n"
+        "#{Hprb::Help.text("issue")}\n"
     ])
   end
 
@@ -300,10 +285,7 @@ RSpec.describe Hprb::CLI, "issue" do
     end
 
     def usage
-      "hprb: usage: hprb issue create --project KEY --title " \
-        "TITLE [--status KEY]\n  [--description TEXT | " \
-        "--description-file PATH]\n" \
-        "  [--label NAME]... [--parent IDENTIFIER]\n"
+      "hprb: #{Hprb::Help.usage("issue create")}\n"
     end
 
     it "posts a JSON body and prints only the identifier" do
@@ -684,11 +666,7 @@ RSpec.describe Hprb::CLI, "issue" do
     end
 
     def usage
-      "usage: hprb issue update IDENTIFIER [--title TITLE] " \
-        "[--status KEY] [--pr-url URL]\n" \
-        "  [--description TEXT | --description-file PATH]\n" \
-        "  [--add-label NAME]... [--remove-label NAME]... " \
-        "[--parent IDENTIFIER]\n"
+      "#{Hprb::Help.usage("issue update")}\n"
     end
 
     def json_issue(**changes)
@@ -1285,13 +1263,10 @@ RSpec.describe Hprb::CLI, "issue" do
     end
 
     it "lists the label flag in the help text" do
-      help = lambda do
-        Harness.run(["issue", "list", "--help"])
-      rescue Harness::ExitCalled
-        nil
-      end
+      outcome = Harness.run(["issue", "list", "--help"])
 
-      expect(&help).to output(/^\s+--label NAME$/).to_stdout
+      expect(outcome.stdout)
+        .to match(/^  --label NAME +Show only the issues with this label/)
     end
 
     it "reports a rejected token, with or without flags" do

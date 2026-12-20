@@ -2,8 +2,7 @@ require_relative "../support/harness"
 
 RSpec.describe Hprb::CLI, "issue link" do
   def usage
-    "hprb: usage: hprb issue link add IDENTIFIER " \
-      "blocks|blocked_by|related|duplicate_of|duplicated_by OTHER\n"
+    "hprb: #{Hprb::Help.usage("issue link add")}\n"
   end
 
   it "adds a blocks link and prints the sentence" do
@@ -229,8 +228,7 @@ RSpec.describe Hprb::CLI, "issue link" do
     outcome = Harness.run(["issue", "link"])
 
     expect(outcome.to_a).to eq([
-      2, "", "hprb: usage: hprb issue link <command> [options]\n" \
-        "commands: add\n"
+      2, "", "hprb: #{Hprb::Help.text("issue link")}\n"
     ])
   end
 
@@ -239,7 +237,7 @@ RSpec.describe Hprb::CLI, "issue link" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: unknown issue link command: frob\n" \
-        "usage: hprb issue link <command> [options]\ncommands: add\n"
+        "#{Hprb::Help.text("issue link")}\n"
     ])
   end
 end
