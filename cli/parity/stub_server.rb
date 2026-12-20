@@ -72,40 +72,73 @@ module Parity
       link("blocks", "HP-100", "ready", "Second blocks"),
       link("parent", "X-1", "backlog", "Unknown type")
     ]
+    def self.sub_issue(identifier, status, title)
+      {"identifier" => identifier, "title" => title, "status" => status}
+    end
+    SUB_ISSUES = [
+      sub_issue("INFRA-14", "done", "Say \"hi\" \\ now\nthen go"),
+      sub_issue("INFRA-15", "in_progress", "Äpfel ✓"),
+      sub_issue("INFRA-100", "cancelled", "Dropped")
+    ]
+    SHOWN = {"sub_issues" => [], "links" => []}
     ISSUES = {
-      "/api/issues/INFRA-1" => ISSUE.merge("links" => LINKS),
-      "/api/issues/INFRA-2" => BARE_ISSUE.merge("links" => []),
+      "/api/issues/INFRA-1" => ISSUE.merge(
+        "sub_issues" => SUB_ISSUES, "links" => LINKS
+      ),
+      "/api/issues/INFRA-2" => BARE_ISSUE.merge(SHOWN),
       "/api/issues/INFRA-3" => BARE_ISSUE.merge(
-        "identifier" => "INFRA-3", "links" => LINKS.first(1)
+        "identifier" => "INFRA-3", "sub_issues" => [], "links" => LINKS.first(1)
       ),
       "/api/issues/INFRA-4" => ISSUE.merge(
-        "identifier" => "INFRA-4", "pr_url" => nil, "links" => LINKS.last(1),
-        "url" => "https://app.example.test/issues/104"
+        "identifier" => "INFRA-4", "pr_url" => nil, "sub_issues" => [],
+        "links" => LINKS.last(1), "url" => "https://app.example.test/issues/104"
       ),
-      "/api/issues/In-fra%20x-3" => SPACED_ISSUE.merge("links" => []),
-      "/api/issues/a%2Fb-1" => SLASHED_ISSUE.merge("links" => []),
+      "/api/issues/INFRA-5" => BARE_ISSUE.merge(
+        "identifier" => "INFRA-5", "sub_issues" => SUB_ISSUES.first(1),
+        "links" => []
+      ),
+      "/api/issues/In-fra%20x-3" => SPACED_ISSUE.merge(SHOWN),
+      "/api/issues/a%2Fb-1" => SLASHED_ISSUE.merge(SHOWN),
       "/api/issues/BAD-1" => ISSUE,
-      "/api/issues/BAD-2" => ISSUE.merge("links" => {}),
-      "/api/issues/BAD-3" => ISSUE.merge("links" => [1]),
-      "/api/issues/BAD-4" => ISSUE.merge("links" => [
+      "/api/issues/BAD-2" => ISSUE.merge("sub_issues" => [], "links" => {}),
+      "/api/issues/BAD-3" => ISSUE.merge("sub_issues" => [], "links" => [1]),
+      "/api/issues/BAD-4" => ISSUE.merge("sub_issues" => [], "links" => [
         link("blocks", "A-1", "x", "t").merge("type" => 5)
       ]),
-      "/api/issues/BAD-5" => ISSUE.merge("links" => [
+      "/api/issues/BAD-5" => ISSUE.merge("sub_issues" => [], "links" => [
         {"type" => "blocks", "issue" => {
           "identifier" => "A-1", "title" => nil, "status" => "x"
         }}
       ]),
-      "/api/issues/BAD-6" => ISSUE.merge("links" => [
+      "/api/issues/BAD-6" => ISSUE.merge("sub_issues" => [], "links" => [
         {"type" => "blocks", "issue" => []}
       ]),
-      "/api/issues/BAD-7" => ISSUE.except("parent").merge("links" => []),
-      "/api/issues/BAD-8" => ISSUE.merge("labels" => "A", "links" => []),
-      "/api/issues/BAD-9" => ISSUE.merge("labels" => ["A", 1], "links" => [])
+      "/api/issues/BAD-7" => ISSUE.except("parent").merge(SHOWN),
+      "/api/issues/BAD-8" => ISSUE.merge(SHOWN).merge("labels" => "A"),
+      "/api/issues/BAD-9" => ISSUE.merge(SHOWN).merge("labels" => ["A", 1]),
+      "/api/issues/SUB-1" => ISSUE.merge("links" => []),
+      "/api/issues/SUB-2" => ISSUE.merge("sub_issues" => nil, "links" => []),
+      "/api/issues/SUB-3" => ISSUE.merge("sub_issues" => {}, "links" => []),
+      "/api/issues/SUB-4" => ISSUE.merge("sub_issues" => "x", "links" => []),
+      "/api/issues/SUB-5" => ISSUE.merge("sub_issues" => [1], "links" => []),
+      "/api/issues/SUB-6" => ISSUE.merge("sub_issues" => [[]], "links" => []),
+      "/api/issues/SUB-7" => ISSUE.merge(
+        "sub_issues" => [SUB_ISSUES.first.except("identifier")], "links" => []
+      ),
+      "/api/issues/SUB-8" => ISSUE.merge(
+        "sub_issues" => [SUB_ISSUES.first.merge("title" => nil)], "links" => []
+      ),
+      "/api/issues/SUB-9" => ISSUE.merge(
+        "sub_issues" => [SUB_ISSUES.first.merge("status" => 5)], "links" => []
+      ),
+      "/api/issues/SUB-10" => ISSUE.merge(
+        "sub_issues" => [SUB_ISSUES.first, 1], "links" => []
+      )
     }
     BAD_URLS.each do |kind, url|
       ISSUES["/api/issues/URL-#{kind}-1"] =
         with_url(ISSUE.merge("identifier" => "URL-#{kind}-1"), url)
-          .merge("links" => [])
+          .merge(SHOWN)
     end
     LIST_ISSUES = [
       ISSUE.merge(
@@ -388,7 +421,7 @@ module Parity
         return ["422 Unprocessable Content", "application/json",
           JSON.generate({"errors" => errors})]
       end
-      updated = issue.except("links").merge(
+      updated = issue.except("sub_issues", "links").merge(
         fields.slice(
           "title", "status", "pr_url", "description", "parent", "labels"
         )
@@ -502,10 +535,14 @@ module Parity
         json_ok(JSON.generate({
           "issue" => ISSUE.merge(
             "id" => 9, "labels" => [],
-            "links" => [extra_link]
+            "sub_issues" => [extra_sub_issue], "links" => [extra_link]
           ), "page" => 1
         }))
       end
+    end
+
+    def extra_sub_issue
+      SUB_ISSUES.first.merge("id" => 5, "number" => 14)
     end
 
     def extra_link

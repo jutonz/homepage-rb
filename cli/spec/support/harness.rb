@@ -29,6 +29,10 @@ module Harness
     Parity::StubServer.link(type, identifier, status, title)
   end
 
+  def self.sub_issue(identifier, status: "backlog", title: "t")
+    {"identifier" => identifier, "title" => title, "status" => status}
+  end
+
   def self.created(project)
     "#{project}-42\nURL: #{Parity::StubServer::CREATED_URL}\n"
   end

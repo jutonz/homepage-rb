@@ -25,8 +25,9 @@ RSpec.describe Hprb::IssueView do
     described_class.from_response({"issue" => entry}, "http://x")
   end
 
-  def build_shown(links, **overrides)
-    entry = issue(**overrides).merge("links" => links)
+  def build_shown(links, sub_issues = [], **overrides)
+    entry = issue(**overrides)
+      .merge("sub_issues" => sub_issues, "links" => links)
     described_class.from_show_response({"issue" => entry}, "http://x")
   end
 
@@ -136,7 +137,7 @@ RSpec.describe Hprb::IssueView do
       "{\"issue\":{\"identifier\":\"A-1\",\"title\":\"t\"," \
         "\"status\":\"backlog\",\"project_key\":\"A\",\"pr_url\":null," \
         "\"description\":\"\",\"parent\":null,\"labels\":[]," \
-        "\"url\":\"#{url}\",\"links\":[" \
+        "\"url\":\"#{url}\",\"sub_issues\":[],\"links\":[" \
         "{\"type\":\"related\",\"issue\":{\"identifier\":\"B-2\"," \
         "\"title\":\"t\",\"status\":\"backlog\"}}," \
         "{\"type\":\"blocks\",\"issue\":{\"identifier\":\"C-3\"," \
@@ -148,14 +149,15 @@ RSpec.describe Hprb::IssueView do
     view = build_shown([])
 
     expect(view.to_json).to end_with(
-      "\"labels\":[],\"url\":\"#{url}\",\"links\":[]}}"
+      "\"labels\":[],\"url\":\"#{url}\",\"sub_issues\":[],\"links\":[]}}"
     )
     expect(view.lines).to eq(["A-1  t", url_line, "Status: backlog"])
   end
 
   it "leaves links out of the JSON of a created or updated issue" do
     entry = issue("pr_url" => "u").merge(
-      "links" => [Harness.link("blocks", "B-2")]
+      "links" => [Harness.link("blocks", "B-2")],
+      "sub_issues" => [Harness.sub_issue("B-3")]
     )
 
     view = build(entry)
@@ -169,10 +171,12 @@ RSpec.describe Hprb::IssueView do
     )
   end
 
-  it "ignores bad links of a created or updated issue" do
+  it "ignores bad links and sub-issues of a created or updated issue" do
     bad = [nil, 5, {}, [1], [{"type" => 5}]]
 
-    views = bad.map { |links| build(issue.merge("links" => links)) }
+    views = bad.map do |value|
+      build(issue.merge("links" => value, "sub_issues" => value))
+    end
 
     expect(views.map(&:to_json).uniq).to eq([build(issue).to_json])
     expect(views.map(&:lines).uniq).to eq(
@@ -188,15 +192,6 @@ RSpec.describe Hprb::IssueView do
     expect(view.lines).to eq([
       "A-1  t", url_line, "Status: backlog", "PR: u", "",
       "Blocks:", "  B-2  done  Two", "", "# a", "- b"
-    ])
-  end
-
-  it "ends the lines with the links when the description is empty" do
-    view = build_shown([Harness.link("related", "B-2", title: "Two")])
-
-    expect(view.lines).to eq([
-      "A-1  t", url_line, "Status: backlog", "", "Related:",
-      "  B-2  backlog  Two"
     ])
   end
 
@@ -269,18 +264,91 @@ RSpec.describe Hprb::IssueView do
   end
 
   it "rejects a shown issue with a bad issue or bad links" do
+    shown = issue.merge("sub_issues" => [])
     bad = [
-      {"issue" => issue}, {"issue" => issue.merge("links" => nil)},
-      {"issue" => issue.merge("links" => {})},
-      {"issue" => issue.merge("links" => [1])},
-      {"issue" => issue("title" => 1).merge("links" => [])},
-      {"issue" => issue.except("url").merge("links" => [])},
-      {"issue" => issue("url" => "/issues/1").merge("links" => [])},
-      {"issue" => issue.except("title").merge("links" => [])}
+      {"issue" => issue}, {"issue" => shown},
+      {"issue" => shown.merge("links" => nil)},
+      {"issue" => shown.merge("links" => {})},
+      {"issue" => shown.merge("links" => [1])},
+      {"issue" => shown.merge("title" => 1, "links" => [])},
+      {"issue" => shown.except("url").merge("links" => [])},
+      {"issue" => shown.merge("url" => "/issues/1", "links" => [])},
+      {"issue" => shown.except("title").merge("links" => [])}
     ]
 
     messages = bad.map do |body|
       described_class.from_show_response(body, "http://x")
+    rescue Hprb::Error => error
+      [error.message, error.status]
+    end
+
+    expect(messages).to eq(
+      [["unexpected response from http://x", 1]] * bad.size
+    )
+  end
+
+  it "puts the sub-issues directly before the links in the JSON" do
+    sub = Harness.sub_issue("B-3", status: "done", title: "q\"\\\n")
+    sub["id"] = 4
+
+    view = build_shown([Harness.link("blocks", "C-4")], [sub])
+
+    expect(view.to_json).to end_with(
+      "\"url\":\"#{url}\",\"sub_issues\":[{\"identifier\":\"B-3\"," \
+        "\"title\":\"q\\\"\\\\\\n\",\"status\":\"done\"}]," \
+        "\"links\":[{\"type\":\"blocks\",\"issue\":" \
+        "{\"identifier\":\"C-4\",\"title\":\"t\"," \
+        "\"status\":\"backlog\"}}]}}"
+    )
+  end
+
+  it "prints the sub-issues after the labels and before the links" do
+    view = build_shown(
+      [Harness.link("blocks", "C-4")],
+      [Harness.sub_issue("B-3", status: "done", title: "Three")],
+      "parent" => "A-9", "labels" => ["x"], "description" => "d"
+    )
+
+    expect(view.lines).to eq([
+      "A-1  t", url_line, "Status: backlog", "Parent: A-9", "Labels: x", "",
+      "Sub-issues (1 of 1 closed):", "  B-3  done  Three",
+      "Blocks:", "  C-4  backlog  t", "", "d"
+    ])
+  end
+
+  it "prints the sub-issues, then the description, without links" do
+    sub_issues = [Harness.sub_issue("B-3", title: "Three")]
+    described = build_shown([], sub_issues, "description" => "d")
+    bare = build_shown([], sub_issues)
+
+    expect(described.lines).to eq([
+      "A-1  t", url_line, "Status: backlog", "",
+      "Sub-issues (0 of 1 closed):", "  B-3  backlog  Three", "", "d"
+    ])
+    expect(bare.lines).to eq([
+      "A-1  t", url_line, "Status: backlog", "",
+      "Sub-issues (0 of 1 closed):", "  B-3  backlog  Three"
+    ])
+  end
+
+  it "prints no sub-issues block for an issue without sub-issues" do
+    linked = build_shown([Harness.link("blocks", "C-4")])
+    alone = build_shown([])
+
+    expect(linked.lines).to eq([
+      "A-1  t", url_line, "Status: backlog", "", "Blocks:",
+      "  C-4  backlog  t"
+    ])
+    expect(alone.lines).to eq(["A-1  t", url_line, "Status: backlog"])
+  end
+
+  it "rejects a shown issue with a bad sub_issues value" do
+    good = Harness.sub_issue("B-3")
+    bad = [nil, {}, "x", [1], [[]], [good, 1], [good.merge("title" => nil)]]
+
+    messages = bad.map do |value|
+      entry = issue.merge("sub_issues" => value, "links" => [])
+      described_class.from_show_response({"issue" => entry}, "http://x")
     rescue Hprb::Error => error
       [error.message, error.status]
     end

@@ -161,7 +161,7 @@ module Hprb
         usage: ["usage: hprb issue view IDENTIFIER"],
         summary: "Show one issue by its identifier.",
         options: [
-          ["--json", "Print the issue and its links as JSON."],
+          ["--json", "Print the issue, its Sub-issues and its links as JSON."],
           HELP_OPTION
         ],
         examples: ["hprb issue view INFRA-12"],
@@ -177,6 +177,13 @@ module Hprb
               "parent": "INFRA-9",
               "labels": ["Backup", "Security"],
               "url": "https://app.jutonz.com/issues/12",
+              "sub_issues": [
+                {
+                  "identifier": "INFRA-15",
+                  "title": "Rotate the staging keys",
+                  "status": "done"
+                }
+              ],
               "links": [
                 {
                   "type": "blocks",

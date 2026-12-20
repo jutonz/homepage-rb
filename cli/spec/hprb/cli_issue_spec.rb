@@ -30,7 +30,22 @@ RSpec.describe Hprb::CLI, "issue" do
     "\"title\":\"Unknown type\",\"status\":\"backlog\"}}"
   end
 
-  def json_line(links_json, labels_json = "[\"A\",\"B, C\"]")
+  def first_sub_issue_json
+    "{\"identifier\":\"INFRA-14\",\"title\":" \
+    "\"Say \\\"hi\\\" \\\\ now\\nthen go\",\"status\":\"done\"}"
+  end
+
+  def sub_issues_json
+    "#{first_sub_issue_json}," \
+    "{\"identifier\":\"INFRA-15\",\"title\":\"Äpfel ✓\"," \
+    "\"status\":\"in_progress\"}," \
+    "{\"identifier\":\"INFRA-100\",\"title\":\"Dropped\"," \
+    "\"status\":\"cancelled\"}"
+  end
+
+  def json_line(
+    links_json, labels_json = "[\"A\",\"B, C\"]", subs_json = sub_issues_json
+  )
     "{\"issue\":{\"identifier\":\"INFRA-1\"," \
     "\"title\":\"Fix Äpfel ✓\",\"status\":\"in_progress\"," \
     "\"project_key\":\"INFRA\"," \
@@ -38,14 +53,14 @@ RSpec.describe Hprb::CLI, "issue" do
     "\"description\":\"One\\nTwo\\n\\n- Three\"," \
     "\"parent\":\"INFRA-9\",\"labels\":#{labels_json}," \
     "\"url\":\"https://app.example.test/issues/101\"," \
-    "\"links\":[#{links_json}]}}\n"
+    "\"sub_issues\":[#{subs_json}],\"links\":[#{links_json}]}}\n"
   end
 
   def full_json_line
     json_line("#{first_link_json},#{other_links_json}")
   end
 
-  it "prints the heading, status, PR, links and description" do
+  it "prints the heading, status, PR, sub-issues, links and description" do
     Harness.with_server do |server|
       outcome = Harness.run(["issue", "view", "INFRA-1"], env: env_for(server))
 
@@ -55,6 +70,10 @@ RSpec.describe Hprb::CLI, "issue" do
           "Status: in_progress\n" \
           "PR: https://github.com/o/r/pull/1\n" \
           "Parent: INFRA-9\nLabels: A, B, C\n\n" \
+          "Sub-issues (2 of 3 closed):\n" \
+          "  INFRA-14   done         Say \"hi\" \\ now\nthen go\n" \
+          "  INFRA-15   in_progress  Äpfel ✓\n" \
+          "  INFRA-100  cancelled    Dropped\n" \
           "Blocks:\n" \
           "  INFRA-13  backlog      Deploy Äpfel ✓\n" \
           "  HP-100    ready        Second blocks\n" \
@@ -109,7 +128,32 @@ RSpec.describe Hprb::CLI, "issue" do
       outcome = Harness.run(["issue", "view", "INFRA-1", "--json"], env:)
 
       expect(outcome.to_a).to eq(
-        [0, json_line(first_link_json, "[]"), ""]
+        [0, json_line(first_link_json, "[]", first_sub_issue_json), ""]
+      )
+    end
+  end
+
+  it "prints the sub-issues, then the description, without links" do
+    Harness.with_server do |server|
+      outcome = Harness.run(["issue", "view", "INFRA-5"], env: env_for(server))
+
+      expect(outcome.to_a).to eq([
+        0, "INFRA-5  Bare\nURL: http://localhost:3000/issues/102\n" \
+          "Status: backlog\n\nSub-issues (1 of 1 closed):\n" \
+          "  INFRA-14  done  Say \"hi\" \\ now\nthen go\n", ""
+      ])
+    end
+  end
+
+  it "prints an empty sub_issues array in the JSON" do
+    Harness.with_server do |server|
+      outcome = Harness.run(
+        ["issue", "view", "INFRA-2", "--json"], env: env_for(server)
+      )
+
+      expect(outcome.stdout).to end_with(
+        "\"url\":\"http://localhost:3000/issues/102\"," \
+          "\"sub_issues\":[],\"links\":[]}}\n"
       )
     end
   end
@@ -186,6 +230,23 @@ RSpec.describe Hprb::CLI, "issue" do
       expect([outcome.to_a, server.requests.size]).to eq(
         [[1, "", "hprb: unexpected response from #{url}\n"], 1]
       )
+    end
+  end
+
+  it "rejects a bad sub_issues shape and prints nothing else" do
+    Harness.with_server do |server|
+      url = Harness.url_of(server)
+      env = env_for(server)
+      identifiers = (1..10).map { |number| "SUB-#{number}" }
+
+      outcomes = identifiers.map do |identifier|
+        Harness.run(["issue", "view", identifier], env:).to_a
+      end
+
+      expect(outcomes).to eq(
+        [[1, "", "hprb: unexpected response from #{url}\n"]] * 10
+      )
+      expect(server.requests.size).to eq(10)
     end
   end
 
