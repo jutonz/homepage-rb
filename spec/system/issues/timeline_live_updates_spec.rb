@@ -90,6 +90,19 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     find("#{item(comment)} time[data-controller~='local-time']")[:title]
   end
 
+  def delete_elsewhere(comment)
+    comment.destroy!
+    Issues::Broadcaster.comment_deleted(comment)
+  end
+
+  def delete_in_this_tab(comment)
+    find(item(comment)).hover
+    within(item(comment)) { click_button("Comment actions") }
+    accept_confirm("Delete this comment?") do
+      within(item(comment)) { click_button("Delete comment") }
+    end
+  end
+
   def refresh_page
     before = page.evaluate_script("window.loads")
     page.execute_script(
@@ -154,9 +167,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
 
     comment = comment_elsewhere(issue, "First words")
 
-    expect(page).to have_css(
-      "##{Issues::CommentComponent.item_id(comment)}", text: "First words"
-    )
+    expect(page).to have_css(item(comment), text: "First words")
   end
 
   it "keeps a draft through every kind of Live update and refresh" do
@@ -252,20 +263,19 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     other = create(:issue, user:, project:, title: "The other one")
     open_issue(issue)
     comment = comment_elsewhere(issue, "<b>raw</b> **md**")
-    item_id = Issues::CommentComponent.item_id(comment)
-    expect(page).to have_css("##{item_id} strong", text: "md")
-    expect(page).to have_no_css("##{item_id} b")
-    source_html = find("##{item_id}")["innerHTML"]
+    expect(page).to have_css("#{item(comment)} strong", text: "md")
+    expect(page).to have_no_css("#{item(comment)} b")
+    source_html = find(item(comment))["innerHTML"]
 
-    find("##{item_id}").hover
-    within("##{item_id}") { click_button("Comment actions") }
-    within("##{item_id}") { click_link("Edit comment") }
-    expect(page).to have_css("##{item_id} textarea")
-    within("##{item_id}") { click_link("Cancel") }
-    expect(page).to have_no_css("##{item_id} textarea")
+    find(item(comment)).hover
+    within(item(comment)) { click_button("Comment actions") }
+    within(item(comment)) { click_link("Edit comment") }
+    expect(page).to have_css("#{item(comment)} textarea")
+    within(item(comment)) { click_link("Cancel") }
+    expect(page).to have_no_css("#{item(comment)} textarea")
 
     visit(issue_path(issue))
-    expect(find("##{item_id}")["innerHTML"]).to eq(source_html)
+    expect(find(item(comment))["innerHTML"]).to eq(source_html)
 
     open_issue(issue)
     link = create(:issues_link, source_issue: issue, target_issue: other)
@@ -277,12 +287,12 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_current_path(issue_path(other))
 
     visit(issue_path(issue))
-    find("##{item_id}").hover
-    within("##{item_id}") { click_button("Comment actions") }
+    find(item(comment)).hover
+    within(item(comment)) { click_button("Comment actions") }
     accept_confirm("Delete this comment?") do
-      within("##{item_id}") { click_button("Delete comment") }
+      within(item(comment)) { click_button("Delete comment") }
     end
-    expect(page).to have_no_css("##{item_id}")
+    expect(page).to have_no_css(item(comment))
   end
 
   it "shows an own link change once" do
@@ -354,6 +364,101 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
 
     expect(list_ids(current))
       .to eq([entry_id(current.activity_entries.sole)])
+  end
+
+  it "removes a deleted Comment live and keeps the rest as loaded" do
+    issue = create(:issue)
+    created = create(:issues_activity_entry, :created, issue:)
+    before = create(:issues_comment, issue:, body: "Before edit")
+    edited = create(:issues_comment, issue:, body: "Being edited")
+    open_issue(issue)
+    after = comment_elsewhere(issue, "After edit")
+    expect(page).to have_css(item(after))
+    open_edit(edited)
+    edit_field = "#{item(edited)} textarea"
+    find(edit_field).send_keys(" unsaved")
+    type_draft
+
+    delete_elsewhere(before)
+
+    expect(page).to have_no_css(item(before))
+    expect(find(edit_field).value).to eq("Being edited unsaved")
+    expect(draft).to eq(
+      {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
+    )
+
+    delete_elsewhere(after)
+
+    expect(page).to have_no_css(item(after))
+    expect(find(edit_field).value).to eq("Being edited unsaved")
+    expect(draft).to eq(
+      {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
+    )
+    expect(list_ids(issue))
+      .to eq([entry_id(created), Issues::CommentComponent.item_id(edited)])
+
+    delete_elsewhere(edited)
+
+    expect(page).to have_no_css(item(edited))
+    expect(page).to have_no_css(edit_field)
+    expect(list_ids(issue)).to eq([entry_id(created)])
+    expect(draft["value"]).to eq("hello world")
+    missed = create(:issues_comment, issue:, body: "Never appended")
+
+    delete_elsewhere(missed)
+    proof = comment_elsewhere(issue, "Proof of life")
+
+    expect(page).to have_css(item(proof), text: "Proof of life")
+    live = list_ids(issue)
+    refresh_page
+    expect(list_ids(issue)).to eq(live)
+  end
+
+  it "keeps a deleted Comment off the Timeline when its edit arrives late" do
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:, body: "Original body")
+    stale = Issues::Comment.find(comment.id)
+    open_issue(issue)
+
+    delete_elsewhere(comment)
+    expect(page).to have_no_css(item(comment))
+    edit_elsewhere(stale, "Late edit body")
+    proof = comment_elsewhere(issue, "Proof of life")
+
+    expect(page).to have_css(item(proof), text: "Proof of life")
+    expect(page).to have_no_css(item(comment))
+    expect(page).to have_no_text("Late edit body")
+  end
+
+  it "hides the Timeline list when its last item is removed live" do
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:)
+    open_issue(issue)
+    list = "##{Issues::TimelineComponent.list_id(issue)}"
+    expect(page).to have_css(list)
+
+    delete_elsewhere(comment)
+
+    expect(page).to have_no_css(list)
+    expect(page).to have_css(list, visible: :all)
+  end
+
+  it "shows a Comment deleted in this tab as gone, in either order" do
+    issue = create(:issue)
+    first = create(:issues_comment, issue:, body: "First goes")
+    second = create(:issues_comment, issue:, body: "Second goes")
+    third = create(:issues_comment, issue:, body: "Third goes")
+    open_issue(issue)
+
+    delete_in_this_tab(first)
+    expect(page).to have_no_css(item(first))
+    Issues::Broadcaster.comment_deleted(first)
+    delete_elsewhere(second)
+    expect(page).to have_no_css(item(second))
+    delete_in_this_tab(third)
+
+    expect(page).to have_no_css(item(third))
+    expect(list_ids(issue)).to be_empty
   end
 
   it "keeps a draft through the refresh after a reconnect" do

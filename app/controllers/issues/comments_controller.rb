@@ -63,6 +63,7 @@ module Issues
     def destroy
       comment = authorize(find_comment, :destroy?)
       comment.destroy!
+      Issues::Broadcaster.comment_deleted(comment)
 
       respond_to do |format|
         format.turbo_stream do

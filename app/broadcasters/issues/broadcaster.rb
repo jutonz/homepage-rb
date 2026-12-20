@@ -81,6 +81,8 @@ module Issues
       warn_on_failure(issue) do
         Issue.transaction do
           Issue.lock.find(issue.id)
+          next unless Issues::Comment.exists?(comment.id)
+
           append_to_timeline(comment)
         end
       end
@@ -100,6 +102,20 @@ module Issues
             attributes: {method: :morph},
             renderable: Issues::CommentComponent.new(comment:),
             layout: false
+          )
+        end
+      end
+    end
+
+    sig { params(comment: Issues::Comment).void }
+    def self.comment_deleted(comment)
+      issue = T.must(comment.issue)
+      warn_on_failure(issue) do
+        Issue.transaction do
+          Issue.lock.find(issue.id)
+          Turbo::StreamsChannel.broadcast_remove_to(
+            T.must(issue.user).issues_stream_name,
+            target: Issues::CommentComponent.item_id(comment)
           )
         end
       end

@@ -63,6 +63,7 @@ module Api
       def destroy
         comment = authorize(find_comment, :destroy?)
         comment.destroy!
+        ::Issues::Broadcaster.comment_deleted(comment)
 
         render(json: {comment: entry(comment)})
       end
