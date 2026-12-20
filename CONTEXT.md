@@ -236,6 +236,14 @@ Flashes. Flashes stack in it, so none covers another.
 
 *Avoid*: "flash container" and "toast region".
 
+**Keyboard shortcut** — a key or key combination that acts on an Issues
+page without the mouse. An action shortcut, such as `C` or `⌘.`, acts
+once for each press, however long the user holds the key. A movement
+shortcut, such as `J` on the Board, moves focus again for as long as the
+user holds the key.
+
+*Avoid*: "hotkey", "keybinding".
+
 ## Issues
 
 **Issue** — a unit of work a user tracks in this app: a title, an

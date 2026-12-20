@@ -118,7 +118,7 @@ RSpec.describe "Issue Label menu shortcut", type: :system do
     expect(page).to have_no_field("Filter labels")
   end
 
-  it "acts once for a held l from the body and for a held l outside", :js do
+  it "opens once for a held l and types nothing", :js do
     user = create(:user)
     create(:issues_label, user:, name: "Bug")
     issue = create(:issue, user:)
@@ -127,7 +127,7 @@ RSpec.describe "Issue Label menu shortcut", type: :system do
     hold("l")
 
     expect(menu_open?("label-menu")).to be(true)
-    expect(find_field("Filter labels", focused: true).value).to eq("llll")
+    expect(find_field("Filter labels", focused: true).value).to eq("")
     page.send_keys(:escape)
     expect(page).to have_no_field("Filter labels")
     click_button("Change labels")

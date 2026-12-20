@@ -49,9 +49,11 @@ module PlaywrightHelpers
     )
   end
 
-  def hold(key, downs: 5)
+  def hold(*modifiers, key, downs: 5)
+    modifiers.each { pw.keyboard.down(it) }
     downs.times { pw.keyboard.down(key) }
     pw.keyboard.up(key)
+    modifiers.reverse_each { pw.keyboard.up(it) }
   end
 
   def modifier_key = RUBY_PLATFORM.include?("darwin") ? "Meta" : "Control"

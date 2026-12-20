@@ -6,6 +6,10 @@ import {
 
 const SEQUENCE_TIMEOUT_MS = 1000
 
+// Turbo replaces the body on a visit, so a held key outlives the controller
+// instance that saw its first press.
+let firedCode = null
+
 export default class extends BaseController {
   static targets = [
     "palette", "openIssue", "openProject", "help"
@@ -21,6 +25,16 @@ export default class extends BaseController {
   }
 
   handle(event) {
+    if (event.repeat) {
+      if (event.code === firedCode) event.preventDefault()
+      return
+    }
+    firedCode = null
+    this.runShortcut(event)
+    if (event.defaultPrevented) firedCode = event.code
+  }
+
+  runShortcut(event) {
     if (shortcutBlocked(event)) return
 
     if (this.isPaletteChord(event)) {
@@ -64,8 +78,7 @@ export default class extends BaseController {
       event.preventDefault()
       this.openMenu(this.statusMenuTriggerIdValue)
     } else if (
-      key === "l" && !event.shiftKey && !event.repeat &&
-      this.labelMenuTriggerIdValue
+      key === "l" && !event.shiftKey && this.labelMenuTriggerIdValue
     ) {
       event.preventDefault()
       this.openMenu(this.labelMenuTriggerIdValue)
