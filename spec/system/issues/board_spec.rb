@@ -132,13 +132,15 @@ RSpec.describe "Issue Board", type: :system do
     )
   end
 
-  it "reorders a card within its column and keeps it after a reload",
-    :js do
+  it "reorders a card within its column without leaving the Board", :js do
     data = seed
     open_board(data[:project])
+    click_on_release
 
     drag_to_top_of("A", "C")
 
+    expect(turbo_clicks).to eq(0)
+    expect(release_clicks).to eq(1)
     expect(titles("backlog")).to eq(%w[C A B])
     expect(page).to have_current_path(project_path(data[:project]))
     expected = %w[R C A B]
@@ -157,6 +159,9 @@ RSpec.describe "Issue Board", type: :system do
     drag_to_top_of("R", "B")
 
     expect(titles("ready")).to eq(%w[B R])
+    expect(settled("B") { focused_title }).to eq("B")
+    page.send_keys("j")
+    expect(focused_title).to eq("R")
     expect(settled("ready") { issue("B").status }).to eq("ready")
     expect(order(project)).to eq(%w[B R A C])
     drag_to_bottom_of("R", "A")
@@ -171,18 +176,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(data[:bystander].reload.status).to eq("backlog")
     open_board(project)
     expect(titles("ready")).to eq(%w[B C R A])
-  end
-
-  it "focuses the dropped card and shows the new status on its page", :js do
-    data = seed
-    open_board(data[:project])
-
-    drag_to_top_of("R", "B")
-
-    expect(settled("B") { focused_title }).to eq("B")
-    page.send_keys("j")
-    expect(focused_title).to eq("R")
-    expect(settled("ready") { issue("B").status }).to eq("ready")
     visit(issue_path(issue("B")))
     expect(page).to have_content("Ready")
   end
@@ -256,21 +249,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(page).to have_current_path(issue_path(issue("A")))
   end
 
-  it "stays on the Board after a reorder within one status", :js do
-    data = seed
-    open_board(data[:project])
-    click_on_release
-
-    drag_to_top_of("A", "C")
-
-    expect(turbo_clicks).to eq(0)
-    expect(page).to have_current_path(project_path(data[:project]))
-    expect(release_clicks).to eq(1)
-    expect(titles("backlog")).to eq(%w[C A B])
-    expected = %w[R C A B]
-    expect(settled(expected) { order(data[:project]) }).to eq(expected)
-  end
-
   it "stays on the Board after a drag that ends where it began", :js do
     data = seed
     open_board(data[:project])
@@ -286,7 +264,7 @@ RSpec.describe "Issue Board", type: :system do
     expect(bodies).to eq([])
   end
 
-  it "stays on the Board and saves after a touch drag", :js do
+  it "saves a touch drag and opens the Issue on a later tap", :js do
     data = seed
     open_board(data[:project])
     target = box(card("R"))
@@ -298,15 +276,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(turbo_clicks).to eq(0)
     expect(page).to have_current_path(project_path(data[:project]))
     expect(titles("ready")).to eq(%w[B R])
-  end
-
-  it "opens the Issue on a tap after a touch drag", :js do
-    data = seed
-    open_board(data[:project])
-    target = box(card("R"))
-    touch_drag("B", target["x"] + 20, target["y"] + 5)
-    expect(settled("ready") { issue("B").status }).to eq("ready")
-
     tap_card(card("A"))
 
     expect(page).to have_current_path(issue_path(issue("A")))
@@ -400,10 +369,13 @@ RSpec.describe "Issue Board", type: :system do
     data = seed
     project = data[:project]
     open_board(project)
+    calls = 0
+    release = Queue.new
     pw.route(
       "**/issues/*/position",
       ->(route, _request) {
-        sleep(0.3)
+        calls += 1
+        release.pop(timeout: 5) if calls == 1
         route.continue
       }
     )
@@ -414,6 +386,7 @@ RSpec.describe "Issue Board", type: :system do
     expect(settled(%w[B R]) { titles("ready") }).to eq(%w[B R])
     drag_to_top_of("A", "C")
     expect(settled(%w[C A]) { titles("in_progress") }).to eq(%w[C A])
+    release << true
 
     expect(settled("in_progress") { issue("C").status }).to eq("in_progress")
     expect(statuses("A", "B", "C")).to eq(
@@ -591,8 +564,8 @@ RSpec.describe "Issue Board", type: :system do
       .merge(title: focused_title, visible: focused_visible?(status))
   end
 
-  def open_long_board
-    project = create(:issues_project, :long_board, key: "B")
+  def open_long_board(backlog_count: 20)
+    project = create(:issues_project, :long_board, key: "B", backlog_count:)
     login_as(project.user)
     open_board(project)
   end
@@ -616,7 +589,7 @@ RSpec.describe "Issue Board", type: :system do
   end
 
   it "keeps a minimum column height and scrolls the page", :js do
-    open_long_board
+    open_long_board(backlog_count: 0)
 
     pw.set_viewport_size(width: 1400, height: 400)
 
@@ -650,14 +623,7 @@ RSpec.describe "Issue Board", type: :system do
     scroll_list("backlog", 100_000)
     area = box("section[aria-label='Backlog']")
 
-    x, y = center(box(card("S")))
-    pw.mouse.move(x, y)
-    pw.mouse.down
-    pw.mouse.move(x + 5, y + 5, steps: 5)
-    pw.mouse.move(area["x"] + 20, area["y"] + area["height"] - 3, steps: 20)
-    pw.mouse.move(area["x"] + 20, area["y"] + area["height"] - 2, steps: 2)
-    sleep(0.3)
-    pw.mouse.up
+    drag("S", area["x"] + 20, area["y"] + area["height"] - 3)
 
     expect(settled("S") { titles("backlog").last }).to eq("S")
     expect(settled("backlog") { issue("S").status }).to eq("backlog")
@@ -676,6 +642,7 @@ RSpec.describe "Issue Board", type: :system do
       pw.mouse.move(area["x"] + 20, edge + 1, steps: 2)
       pw.mouse.move(area["x"] + 20, edge, steps: 2)
       sleep(0.1)
+      break if metrics("backlog")[:scrollTop] > 0
     end
 
     scrolled = settled(true) { metrics("backlog")[:scrollTop] > 0 }
