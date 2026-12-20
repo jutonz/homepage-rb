@@ -102,8 +102,7 @@ RSpec.describe Hprb::CLI, "project" do
     outcome = Harness.run(["project"])
 
     expect(outcome.to_a).to eq([
-      2, "", "hprb: usage: hprb project <command> [options]\n" \
-        "commands: list\n"
+      2, "", "hprb: #{Hprb::Help.text("project")}\n"
     ])
   end
 

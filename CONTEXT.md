@@ -86,6 +86,18 @@ and requests.
 
 *Avoid*: "smoke tests", "e2e tests".
 
+**Top-level help** — what `hprb --help` prints: one line per command
+group, with the group's verbs.
+
+**Group help** — what `hprb <group> --help` prints: the top-level help
+lines of one command group, such as `issue comment`.
+
+*Avoid*: "group" alone, which elsewhere names the Issues of a Project
+or a Label.
+
+**Command help** — what `hprb <command> --help` prints: the usage,
+summary, options, examples and JSON sample of one command.
+
 ## Databases
 
 **Primary database** — the database holding every model this codebase

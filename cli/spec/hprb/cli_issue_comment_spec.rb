@@ -25,8 +25,7 @@ RSpec.describe Hprb::CLI, "issue comment" do
   end
 
   def edit_usage
-    "hprb: usage: hprb issue comment edit IDENTIFIER COMMENT_ID " \
-      "--body-file PATH\n"
+    "hprb: #{Hprb::Help.usage("issue comment edit")}\n"
   end
 
   def deleted_json(id)
@@ -42,11 +41,11 @@ RSpec.describe Hprb::CLI, "issue comment" do
   end
 
   def delete_usage
-    "hprb: usage: hprb issue comment delete IDENTIFIER COMMENT_ID\n"
+    "hprb: #{Hprb::Help.usage("issue comment delete")}\n"
   end
 
   def add_usage
-    "hprb: usage: hprb issue comment add IDENTIFIER --body-file PATH\n"
+    "hprb: #{Hprb::Help.usage("issue comment add")}\n"
   end
 
   describe "add" do
@@ -662,7 +661,7 @@ RSpec.describe Hprb::CLI, "issue comment" do
           ["issue", "comment", "list"], ["issue", "comment", "list", ""]
         ].map { |argv| Harness.run(argv, env:).to_a }
 
-        usage = "hprb: usage: hprb issue comment list IDENTIFIER\n"
+        usage = "hprb: #{Hprb::Help.usage("issue comment list")}\n"
         expect(outcomes).to eq([[2, "", usage]] * 2)
         expect(server.requests).to eq([])
       end
@@ -713,8 +712,7 @@ RSpec.describe Hprb::CLI, "issue comment" do
     outcome = Harness.run(["issue", "comment"])
 
     expect(outcome.to_a).to eq([
-      2, "", "hprb: usage: hprb issue comment <command> [options]\n" \
-        "commands: add, delete, edit, list\n"
+      2, "", "hprb: #{Hprb::Help.text("issue comment")}\n"
     ])
   end
 
@@ -723,8 +721,7 @@ RSpec.describe Hprb::CLI, "issue comment" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: unknown issue comment command: frob\n" \
-        "usage: hprb issue comment <command> [options]\n" \
-        "commands: add, delete, edit, list\n"
+        "#{Hprb::Help.text("issue comment")}\n"
     ])
   end
 end

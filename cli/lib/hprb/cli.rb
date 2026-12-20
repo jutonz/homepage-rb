@@ -2,6 +2,7 @@ require "io/console"
 require "json"
 require "optparse"
 require_relative "error"
+require_relative "help"
 require_relative "version"
 require_relative "settings"
 require_relative "config_file"
@@ -19,50 +20,11 @@ require_relative "upload_progress"
 
 module Hprb
   class CLI
-    USAGE = "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami, gallery list, gallery upload,\n" \
-      "  issue comment add, issue comment delete, issue comment edit,\n" \
-      "  issue comment list, issue create, issue link add, issue list,\n" \
-      "  issue update, issue view, label create, label list, project list"
-    GALLERY_USAGE = "usage: hprb gallery <command> [options]\n" \
-      "commands: list, upload"
-    GALLERY_UPLOAD_USAGE = "usage: hprb gallery upload --gallery ID FILE..."
-    ISSUE_USAGE = "usage: hprb issue <command> [options]\n" \
-      "commands: comment add, comment delete, comment edit, comment list,\n" \
-      "  create, link add, list, update, view"
-    ISSUE_CREATE_USAGE = "usage: hprb issue create --project KEY " \
-      "--title TITLE [--status KEY]\n" \
-      "  [--description TEXT | --description-file PATH]\n" \
-      "  [--label NAME]... [--parent IDENTIFIER]"
-    ISSUE_UPDATE_USAGE = "usage: hprb issue update IDENTIFIER " \
-      "[--title TITLE] [--status KEY] [--pr-url URL]\n" \
-      "  [--description TEXT | --description-file PATH]\n" \
-      "  [--add-label NAME]... [--remove-label NAME]... " \
-      "[--parent IDENTIFIER]"
-    ISSUE_COMMENT_USAGE = "usage: hprb issue comment <command> [options]\n" \
-      "commands: add, delete, edit, list"
-    ISSUE_COMMENT_ADD_USAGE =
-      "usage: hprb issue comment add IDENTIFIER --body-file PATH"
-    ISSUE_COMMENT_DELETE_USAGE =
-      "usage: hprb issue comment delete IDENTIFIER COMMENT_ID"
-    ISSUE_COMMENT_EDIT_USAGE = "usage: hprb issue comment edit IDENTIFIER " \
-      "COMMENT_ID --body-file PATH"
-    ISSUE_COMMENT_LIST_USAGE = "usage: hprb issue comment list IDENTIFIER"
-    ISSUE_LINK_USAGE = "usage: hprb issue link <command> [options]\n" \
-      "commands: add"
-    ISSUE_LINK_ADD_USAGE = "usage: hprb issue link add IDENTIFIER " \
-      "blocks|blocked_by|related|duplicate_of|duplicated_by OTHER"
     LINK_PHRASES = {
       "blocks" => "blocks", "blocked_by" => "is blocked by",
       "related" => "is related to", "duplicate_of" => "is a duplicate of",
       "duplicated_by" => "is duplicated by"
     }
-    LABEL_USAGE = "usage: hprb label <command> [options]\n" \
-      "commands: create, list"
-    LABEL_CREATE_USAGE = "usage: hprb label create NAME"
-    ISSUE_VIEW_USAGE = "usage: hprb issue view IDENTIFIER"
-    PROJECT_USAGE = "usage: hprb project <command> [options]\n" \
-      "commands: list"
 
     def initialize(env, stdin, stdout, stderr)
       @env = env
@@ -76,6 +38,8 @@ module Hprb
       args = argv.dup
       command = parse_global(args)
       return 0 if command == "--version" || command == "--help"
+      path = Help.requested([command] + args)
+      return print_help(path) unless path.nil?
       TrustStore.prepare(@env)
       dispatch(command, args)
       0
@@ -92,6 +56,11 @@ module Hprb
 
     private
 
+    def print_help(path)
+      @stdout.puts(Help.text(path))
+      0
+    end
+
     def parse_global(args)
       version = false
       help = false
@@ -101,7 +70,7 @@ module Hprb
       parser.on("-h", "--help") { help = true }
       parser.order!(args)
       if help
-        @stdout.puts(USAGE)
+        @stdout.puts(Help.text(""))
         return "--help"
       end
       if version
@@ -109,7 +78,7 @@ module Hprb
         return "--version"
       end
       command = args.shift
-      raise(UsageError.new(USAGE)) if command.nil?
+      raise(UsageError.new(Help.text(""))) if command.nil?
       command
     end
 
@@ -165,7 +134,7 @@ module Hprb
       case subcommand
       when "list" then gallery_list(args)
       when "upload" then gallery_upload(args)
-      when nil then raise(UsageError.new(GALLERY_USAGE))
+      when nil then raise(UsageError.new(Help.text("gallery")))
       else raise(UsageError.new("unknown gallery command: #{subcommand}"))
       end
     end
@@ -188,7 +157,7 @@ module Hprb
       parser.on("--gallery ID") { |value| gallery = value }
       parser.parse!(args)
       if gallery.to_s.empty? || args.empty?
-        raise(UsageError.new(GALLERY_UPLOAD_USAGE))
+        raise(UsageError.new(Help.usage("gallery upload")))
       end
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       path = "/api/galleries/#{URI.encode_uri_component(gallery)}/images"
@@ -239,10 +208,10 @@ module Hprb
       when "list" then issue_list(args)
       when "update" then issue_update(args)
       when "view" then issue_view(args)
-      when nil then raise(UsageError.new(ISSUE_USAGE))
+      when nil then raise(UsageError.new(Help.text("issue")))
       else
         raise(UsageError.new(
-          "unknown issue command: #{subcommand}\n#{ISSUE_USAGE}"
+          "unknown issue command: #{subcommand}\n#{Help.text("issue")}"
         ))
       end
     end
@@ -302,7 +271,7 @@ module Hprb
         ))
       end
       if project.to_s.empty? || title.to_s.empty?
-        raise(UsageError.new(ISSUE_CREATE_USAGE))
+        raise(UsageError.new(Help.usage("issue create")))
       end
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       payload = {"project" => project, "title" => title}
@@ -338,7 +307,7 @@ module Hprb
       parser.on("--parent IDENTIFIER") { |value| parent = value }
       parser.parse!(args)
       identifier = args.shift.to_s
-      raise(UsageError.new(ISSUE_UPDATE_USAGE)) if identifier.empty?
+      raise(UsageError.new(Help.usage("issue update"))) if identifier.empty?
       reject_extra(args)
       if !text.nil? && !file.nil?
         raise(UsageError.new(
@@ -354,7 +323,9 @@ module Hprb
       end
       fields = [title, status, pr_url, text, file, parent]
       if fields.all? { |value| value.nil? } && change.empty?
-        raise(UsageError.new("nothing to update\n#{ISSUE_UPDATE_USAGE}"))
+        raise(UsageError.new(
+          "nothing to update\n#{Help.usage("issue update")}"
+        ))
       end
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       payload = {}
@@ -390,11 +361,11 @@ module Hprb
       when "delete" then issue_comment_delete(args)
       when "edit" then issue_comment_edit(args)
       when "list" then issue_comment_list(args)
-      when nil then raise(UsageError.new(ISSUE_COMMENT_USAGE))
+      when nil then raise(UsageError.new(Help.text("issue comment")))
       else
         raise(UsageError.new(
           "unknown issue comment command: #{subcommand}\n" \
-          "#{ISSUE_COMMENT_USAGE}"
+          "#{Help.text("issue comment")}"
         ))
       end
     end
@@ -407,7 +378,7 @@ module Hprb
       parser.parse!(args)
       identifier = args.shift.to_s
       if identifier.empty? || file.nil?
-        raise(UsageError.new(ISSUE_COMMENT_ADD_USAGE))
+        raise(UsageError.new(Help.usage("issue comment add")))
       end
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
@@ -424,7 +395,7 @@ module Hprb
       identifier = args.shift.to_s
       comment_id = args.shift.to_s
       if identifier.empty? || comment_id.empty?
-        raise(UsageError.new(ISSUE_COMMENT_DELETE_USAGE))
+        raise(UsageError.new(Help.usage("issue comment delete")))
       end
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
@@ -444,7 +415,7 @@ module Hprb
       identifier = args.shift.to_s
       comment_id = args.shift.to_s
       if identifier.empty? || comment_id.empty? || file.nil?
-        raise(UsageError.new(ISSUE_COMMENT_EDIT_USAGE))
+        raise(UsageError.new(Help.usage("issue comment edit")))
       end
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
@@ -461,7 +432,9 @@ module Hprb
       parser.on("--json") { @json = true }
       parser.parse!(args)
       identifier = args.shift.to_s
-      raise(UsageError.new(ISSUE_COMMENT_LIST_USAGE)) if identifier.empty?
+      if identifier.empty?
+        raise(UsageError.new(Help.usage("issue comment list")))
+      end
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       body = client.get(comments_path(identifier))
@@ -476,10 +449,11 @@ module Hprb
       subcommand = args.shift
       case subcommand
       when "add" then issue_link_add(args)
-      when nil then raise(UsageError.new(ISSUE_LINK_USAGE))
+      when nil then raise(UsageError.new(Help.text("issue link")))
       else
         raise(UsageError.new(
-          "unknown issue link command: #{subcommand}\n#{ISSUE_LINK_USAGE}"
+          "unknown issue link command: #{subcommand}\n" \
+          "#{Help.text("issue link")}"
         ))
       end
     end
@@ -492,7 +466,7 @@ module Hprb
       type = args.shift.to_s
       other = args.shift.to_s
       if identifier.empty? || other.empty? || !LINK_PHRASES.key?(type)
-        raise(UsageError.new(ISSUE_LINK_ADD_USAGE))
+        raise(UsageError.new(Help.usage("issue link add")))
       end
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
@@ -513,10 +487,10 @@ module Hprb
       case subcommand
       when "create" then label_create(args)
       when "list" then label_list(args)
-      when nil then raise(UsageError.new(LABEL_USAGE))
+      when nil then raise(UsageError.new(Help.text("label")))
       else
         raise(UsageError.new(
-          "unknown label command: #{subcommand}\n#{LABEL_USAGE}"
+          "unknown label command: #{subcommand}\n#{Help.text("label")}"
         ))
       end
     end
@@ -536,7 +510,7 @@ module Hprb
       parser.on("--json") { @json = true }
       parser.parse!(args)
       name = args.shift.to_s
-      raise(UsageError.new(LABEL_CREATE_USAGE)) if name.empty?
+      raise(UsageError.new(Help.usage("label create"))) if name.empty?
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       body = client.post(
@@ -584,7 +558,7 @@ module Hprb
       parser.on("--json") { @json = true }
       parser.parse!(args)
       identifier = args.shift.to_s
-      raise(UsageError.new(ISSUE_VIEW_USAGE)) if identifier.empty?
+      raise(UsageError.new(Help.usage("issue view"))) if identifier.empty?
       reject_extra(args)
       client = logged_in_client(Settings.resolve(@env, config_file.read))
       path = "/api/issues/#{URI.encode_uri_component(identifier)}"
@@ -596,7 +570,7 @@ module Hprb
       subcommand = args.shift
       case subcommand
       when "list" then project_list(args)
-      when nil then raise(UsageError.new(PROJECT_USAGE))
+      when nil then raise(UsageError.new(Help.text("project")))
       else raise(UsageError.new("unknown project command: #{subcommand}"))
       end
     end

@@ -131,7 +131,7 @@ RSpec.describe Hprb::CLI, "label" do
         outcomes = [["label", "create"], ["label", "create", ""]]
           .map { |argv| Harness.run(argv, env:).to_a }
 
-        usage = "hprb: usage: hprb label create NAME\n"
+        usage = "hprb: #{Hprb::Help.usage("label create")}\n"
         expect(outcomes).to eq([[2, "", usage]] * 2)
         expect(server.requests).to eq([])
       end
@@ -193,8 +193,7 @@ RSpec.describe Hprb::CLI, "label" do
     outcome = Harness.run(["label"])
 
     expect(outcome.to_a).to eq([
-      2, "", "hprb: usage: hprb label <command> [options]\n" \
-        "commands: create, list\n"
+      2, "", "hprb: #{Hprb::Help.text("label")}\n"
     ])
   end
 
@@ -203,7 +202,7 @@ RSpec.describe Hprb::CLI, "label" do
 
     expect(outcome.to_a).to eq([
       2, "", "hprb: unknown label command: frob\n" \
-        "usage: hprb label <command> [options]\ncommands: create, list\n"
+        "#{Hprb::Help.text("label")}\n"
     ])
   end
 end

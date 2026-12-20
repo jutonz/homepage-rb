@@ -2,23 +2,19 @@ require_relative "../support/harness"
 
 RSpec.describe Hprb::CLI, "usage" do
   def help_text
-    "usage: hprb [--json] [--version] <command> [options]\n" \
-      "commands: login, whoami, gallery list, gallery upload,\n" \
-      "  issue comment add, issue comment delete, issue comment edit,\n" \
-      "  issue comment list, issue create, issue link add, issue list,\n" \
-      "  issue update, issue view, label create, label list, project list\n"
+    "#{Hprb::Help.text("")}\n"
   end
 
   it "prints the version as JSON with --json" do
     outcome = Harness.run(["--json", "--version"])
 
-    expect(outcome.to_a).to eq([0, "{\"version\":\"0.13.0\"}\n", ""])
+    expect(outcome.to_a).to eq([0, "{\"version\":\"0.13.1\"}\n", ""])
   end
 
   it "lets --version win over a command after it" do
     outcome = Harness.run(["--version", "login"], stdin: "")
 
-    expect(outcome.to_a).to eq([0, "hprb 0.13.0\n", ""])
+    expect(outcome.to_a).to eq([0, "hprb 0.13.1\n", ""])
   end
 
   it "prints the usage text to stdout for --help and -h" do
