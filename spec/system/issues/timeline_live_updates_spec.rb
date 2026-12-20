@@ -43,6 +43,53 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     comment
   end
 
+  def item(comment) = "##{Issues::CommentComponent.item_id(comment)}"
+
+  def comment_at(issue, time, body:)
+    create(
+      :issues_comment, issue:, body:, created_at: time, updated_at: time
+    )
+  end
+
+  def edit_elsewhere(comment, body)
+    comment.update!(body:)
+    Issues::Broadcaster.comment_edited(comment)
+  end
+
+  def open_edit(comment)
+    find(item(comment)).hover
+    within(item(comment)) { click_button("Comment actions") }
+    within(item(comment)) { click_link("Edit comment") }
+    expect(page).to have_css("#{item(comment)} textarea")
+  end
+
+  def edit_field(comment)
+    page.evaluate_script(<<~JS)
+      (() => {
+        const field = document.getElementById("comment_#{comment.id}_body")
+        return {
+          value: field.value,
+          focused: document.activeElement === field,
+          start: field.selectionStart,
+          kept: field.dataset.kept === "yes"
+        }
+      })()
+    JS
+  end
+
+  def mark_edit_field(comment, cursor: 2)
+    find("#comment_#{comment.id}_body").send_keys(" unsaved")
+    page.execute_script(<<~JS)
+      const field = document.getElementById("comment_#{comment.id}_body")
+      field.dataset.kept = "yes"
+      field.setSelectionRange(#{cursor}, #{cursor})
+    JS
+  end
+
+  def tooltip(comment)
+    find("#{item(comment)} time[data-controller~='local-time']")[:title]
+  end
+
   def refresh_page
     before = page.evaluate_script("window.loads")
     page.execute_script(
@@ -353,5 +400,219 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_css(
       "#new_comment_body_preview_tab[aria-selected=true]"
     )
+  end
+
+  it "morphs an edited Comment in place, once, like a fresh load" do
+    driven_by(:playwright_tokyo)
+    issue = create(:issue)
+    first = comment_at(issue, 4.minutes.ago, body: "First")
+    entry = create(
+      :issues_activity_entry, :created, issue:, created_at: 3.minutes.ago
+    )
+    middle = comment_at(issue, 2.minutes.ago, body: "Middle")
+    last = create(
+      :issues_comment,
+      issue:, body: "Last", created_at: 1.minute.ago,
+      updated_at: 30.seconds.ago
+    )
+    open_issue(issue)
+    order = list_ids(issue)
+    expect(order).to eq(
+      [
+        Issues::CommentComponent.item_id(first), entry_id(entry),
+        Issues::CommentComponent.item_id(middle),
+        Issues::CommentComponent.item_id(last)
+      ]
+    )
+    type_draft
+    zone_title = tooltip(first)
+
+    edit_elsewhere(first, "<b>raw</b> **md**")
+    expect(page).to have_css("#{item(first)} strong", text: "md")
+    edit_elsewhere(middle, "Middle two")
+    expect(page).to have_css(item(middle), text: "Middle two")
+    edit_elsewhere(last, "Last two")
+    expect(page).to have_css(item(last), text: "Last two")
+    edit_elsewhere(last, "Last three")
+    expect(page).to have_css(item(last), text: "Last three")
+
+    expect(page).to have_no_css("#{item(first)} b")
+    expect(page).to have_css(item(first), text: "edited", count: 1)
+    expect(page).to have_css("#issue_timeline li", count: 4)
+    expect(list_ids(issue)).to eq(order)
+    expect(tooltip(first)).to eq(zone_title)
+    expect(zone_title).to include("GMT+9")
+    expect(draft).to eq(
+      {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
+    )
+    live = [first, middle, last].map { find(item(it))["innerHTML"] }
+    visit(issue_path(issue))
+    fresh = [first, middle, last].map { find(item(it))["innerHTML"] }
+    expect(live).to eq(fresh)
+  end
+
+  it "morphs a live-appended Comment and one whose frame was navigated" do
+    issue = create(:issue)
+    open_issue(issue)
+    appended = comment_elsewhere(issue, "Appended")
+    expect(page).to have_css(item(appended), text: "Appended")
+    open_edit(appended)
+    within(item(appended)) { click_link("Cancel") }
+    expect(page).to have_no_css("#{item(appended)} textarea")
+    find("#new_comment_body").click
+
+    edit_elsewhere(appended, "Appended **two**")
+
+    expect(page).to have_css("#{item(appended)} strong", text: "two")
+    expect(page).to have_css(item(appended), text: "edited", count: 1)
+    expect(draft).to eq(
+      {"value" => "", "focused" => true, "start" => 0, "end" => 0}
+    )
+    find("#new_comment_body").send_keys("hello")
+    click_button("Preview")
+    expect(page).to have_css("#new_comment_body_preview", visible: :visible)
+    edit_elsewhere(appended, "Appended **three**")
+    expect(page).to have_css("#{item(appended)} strong", text: "three")
+    expect(page).to have_css("#new_comment_body_preview", visible: :visible)
+    expect(page).to have_css("#new_comment_body_write", visible: :hidden)
+    expect(page).to have_css(
+      "#new_comment_body_preview_tab[aria-selected=true]"
+    )
+    expect(page.evaluate_script("window.loads")).to eq(1)
+    open_edit(appended)
+    expect(find("#comment_#{appended.id}_body").value)
+      .to eq("Appended **three**")
+  end
+
+  it "keeps an open Edit form, then Cancel and Save follow the rules" do
+    issue = create(:issue)
+    mine = create(:issues_comment, issue:, body: "Mine one")
+    other = create(:issues_comment, issue:, body: "Other one")
+    open_issue(issue)
+    open_edit(mine)
+    mark_edit_field(mine)
+
+    edit_elsewhere(other, "Other **two**")
+    expect(page).to have_css("#{item(other)} strong", text: "two")
+    edit_elsewhere(mine, "Mine **remote**")
+    edit_elsewhere(other, "Other **three**")
+    expect(page).to have_css("#{item(other)} strong", text: "three")
+
+    expect(edit_field(mine)).to eq(
+      {
+        "value" => "Mine one unsaved", "focused" => true, "start" => 2,
+        "kept" => true
+      }
+    )
+    expect(page).to have_no_css("#{item(mine)} strong", text: "remote")
+    refresh_page
+    expect(edit_field(mine)["value"]).to eq("Mine one unsaved")
+    expect(edit_field(mine)["kept"]).to be(true)
+
+    within(item(mine)) { click_link("Cancel") }
+    expect(page).to have_css("#{item(mine)} strong", text: "remote")
+    expect(page).to have_css(item(mine), text: "edited", count: 1)
+
+    open_edit(mine)
+    find("#comment_#{mine.id}_body").fill_in(with: "Mine saved")
+    edit_elsewhere(mine, "Mine sneaky")
+    within(item(mine)) { click_button("Save") }
+    expect(page).to have_css(item(mine), text: "Mine saved", count: 1)
+    expect(page).to have_no_css("#{item(mine)} textarea")
+    expect(mine.reload.body).to eq("Mine saved")
+    expect(page).to have_css("#issue_timeline li", count: 2)
+  end
+
+  it "shows an own web edit once when its broadcast arrives first" do
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:, body: "Before")
+    release = Queue.new
+    allow(Issues::Broadcaster).to receive(:comment_edited)
+      .and_wrap_original do |original, edited|
+        original.call(edited)
+        release.pop(timeout: 10)
+      end
+    open_issue(issue)
+    open_edit(comment)
+
+    find("#comment_#{comment.id}_body").fill_in(with: "After")
+    within(item(comment)) { click_button("Save") }
+    expect(page).to have_css("#{item(comment)} textarea")
+    release << true
+
+    expect(page).to have_css(item(comment), text: "After", count: 1)
+    expect(page).to have_no_css("#{item(comment)} textarea")
+    expect(page).to have_css(item(comment), text: "edited")
+    expect(page).to have_css("#issue_timeline li", count: 1)
+  end
+
+  it "shows an own web edit once when its response arrives first" do
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:, body: "Before")
+    allow(Issues::Broadcaster).to receive(:comment_edited)
+    open_issue(issue)
+    open_edit(comment)
+
+    find("#comment_#{comment.id}_body").fill_in(with: "After **bold**")
+    within(item(comment)) { click_button("Save") }
+    expect(page).to have_css("#{item(comment)} strong", text: "bold")
+    expect(page).to have_no_css("#{item(comment)} textarea")
+    allow(Issues::Broadcaster).to receive(:comment_edited).and_call_original
+    edit_elsewhere(comment, "After **bold** two")
+
+    expect(page).to have_css(item(comment), text: "bold two")
+    expect(page).to have_css(item(comment), text: "edited", count: 1)
+    expect(page).to have_css("#issue_timeline li", count: 1)
+  end
+
+  it "keeps the actions menu open through an edit of its Comment" do
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:, body: "Menu")
+    open_issue(issue)
+    find(item(comment)).hover
+    within(item(comment)) { click_button("Comment actions") }
+    expect(page).to have_css("#{item(comment)} :popover-open", visible: :all)
+
+    edit_elsewhere(comment, "Menu **two**")
+
+    expect(page).to have_css("#{item(comment)} strong", text: "two")
+    expect(page).to have_css("#{item(comment)} :popover-open", visible: :all)
+  end
+
+  it "ignores a Comment the page lacks, then shows it after a refresh" do
+    issue = create(:issue)
+    kept = create(:issues_comment, issue:, body: "Kept")
+    other = create(
+      :issues_comment,
+      issue: create(:issue, user: issue.user), body: "Elsewhere one"
+    )
+    open_issue(issue)
+    hidden = comment_at(issue, 1.minute.ago, body: "Hidden one")
+
+    edit_elsewhere(hidden, "Hidden two")
+    edit_elsewhere(other, "Elsewhere two")
+    edit_elsewhere(kept, "Kept **three**")
+
+    expect(page).to have_css("#{item(kept)} strong", text: "three")
+    expect(page).to have_no_text("Hidden")
+    expect(page).to have_no_text("Elsewhere")
+    expect(page).to have_no_css(item(other))
+    expect(page).to have_css("#issue_timeline li", count: 1)
+    expect(page.evaluate_script("window.loads")).to eq(1)
+    refresh_page
+    expect(page).to have_css(item(hidden), text: "Hidden two")
+  end
+
+  it "keeps the local time tooltip through a page refresh" do
+    driven_by(:playwright_tokyo)
+    issue = create(:issue)
+    comment = create(:issues_comment, issue:, body: "Timed")
+    open_issue(issue)
+    zone_title = tooltip(comment)
+
+    refresh_page
+
+    expect(tooltip(comment)).to eq(zone_title)
+    expect(zone_title).to include("GMT+9")
   end
 end

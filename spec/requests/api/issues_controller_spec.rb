@@ -900,7 +900,7 @@ RSpec.describe Api::IssuesController do
         .to eql(LiveUpdates::ALL_ACTIONS + %w[update_card replace])
       expect(link_rows_updates(user, bystander).sole.card)
         .to have_css("li a", text: "New")
-      expect(header_update(user).card).to have_text("New")
+      expect(header_update(user, issue).card).to have_text("New")
       blocked = updated_card(user, bystander)
       expect(blocked["action"]).to eql("update_card")
       expect(blocked.card).to have_text("New")
@@ -924,7 +924,7 @@ RSpec.describe Api::IssuesController do
 
       panel = panel_update(user).card
       expect(response).to have_http_status(:ok)
-      expect(description_update(user).card)
+      expect(description_update(user, issue).card)
         .to have_css("strong", text: "New")
       expect(panel).to have_panel_status("Done")
       expect(panel).to have_text("Mom")

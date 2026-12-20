@@ -37,7 +37,8 @@ module Issues
         html: {
           data: {
             controller: "submit-shortcut",
-            comment_draft: (true unless @comment.persisted?)
+            comment_draft: (true unless @comment.persisted?),
+            comment_edit: (true if @comment.persisted?)
           },
           class: @comment.persisted? ? nil : CARD_CLASS
         }

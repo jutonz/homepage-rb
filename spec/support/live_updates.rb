@@ -29,9 +29,26 @@ module LiveUpdates
     end
   end
 
-  def header_update(user) = page_updates(user).first
+  def header_update(user, issue)
+    replace_update(user, Issues::HeaderTitleComponent.target_id(issue))
+  end
 
-  def description_update(user) = page_updates(user).second
+  def description_update(user, issue)
+    replace_update(user, Issues::DescriptionComponent.target_id(issue))
+  end
+
+  def comment_updates(user, comment)
+    target = Issues::CommentComponent.item_id(comment)
+    live_updates(user).select do
+      it["action"] == "replace" && it["target"] == target
+    end
+  end
+
+  def replace_update(user, target)
+    live_updates(user).find do
+      it["action"] == "replace" && it["target"] == target
+    end
+  end
 
   def panel_update(user)
     live_updates(user).select do

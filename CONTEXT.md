@@ -361,6 +361,8 @@ page of each Issue it has an Issue link with. A change to an Issue link,
 and the Cancel it causes, appears on every open Board and on every open
 page of both Issues. A new Comment, and each Activity entry a change
 records, appears at the end of the Timeline on every open page of its Issue.
+An edited Comment appears in place, with its Edited mark, on every open page
+of its Issue.
 
 *Avoid*: "push", "sync" (the `hprb` CLI's offline sync in HPRB-248 is a
 different thing), "real-time".
@@ -490,6 +492,11 @@ oldest first.
 Issue page and has not posted. No Live update and no page refresh changes it.
 
 *Avoid*: "unsent comment", "pending comment".
+
+**Edited mark** — the label on a Comment that someone changed after posting
+it.
+
+*Avoid*: "edited flag", "edited badge".
 
 **PR URL** — the address of the pull request that does an Issue's work.
 

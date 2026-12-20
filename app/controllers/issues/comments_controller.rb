@@ -44,6 +44,7 @@ module Issues
       comment = authorize(find_comment, :update?)
 
       if comment.update(comment_params)
+        Issues::Broadcaster.comment_edited(comment)
         redirect_to(
           issue_comment_path(comment.issue, comment),
           status: :see_other

@@ -1090,8 +1090,8 @@ RSpec.describe IssuesController do
       expect(update.card).to have_css(
         "##{Issues::IssueCardComponent.target_id(issue)}", text: "After"
       )
-      expect(header_update(user).card).to have_text("After")
-      expect(description_update(user).card)
+      expect(header_update(user, issue).card).to have_text("After")
+      expect(description_update(user, issue).card)
         .to have_css("strong", text: "New")
     end
 
