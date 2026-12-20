@@ -204,7 +204,7 @@ RSpec.describe "Issue Status menu", type: :system do
     find_field("Filter statuses").fill_in(with: "PROG")
     expect(labels).to eq(["In Progress"])
     find_field("Filter statuses").fill_in(with: "zzz")
-    expect(labels).to eq([])
+    expect(page).to have_no_css("[data-status-menu-target=option]")
     expect(menu_open?("status-menu")).to be(true)
     find_field("Filter statuses").fill_in(with: "rev")
     close_with_escape
