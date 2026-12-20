@@ -248,7 +248,7 @@ RSpec.describe Api::Issues::LinksController do
     it "refuses an unknown, foreign or missing other issue" do
       user = create(:user)
       project = create(
-        :issues_project, :web, :with_issues, user:, issues_count: 2
+        :issues_project, :web, :with_issues, user:, issues_count: 1
       )
       a, _ = project.issues.order(:number)
       foreign = create(:issue)
@@ -271,7 +271,7 @@ RSpec.describe Api::Issues::LinksController do
     it "refuses a link from an issue to itself" do
       user = create(:user)
       project = create(
-        :issues_project, :web, :with_issues, user:, issues_count: 2
+        :issues_project, :web, :with_issues, user:, issues_count: 1
       )
       a, = project.issues.order(:number)
       params = {type: "blocks", issue: a.identifier.downcase}

@@ -112,7 +112,7 @@ RSpec.describe Issues::PositionsController do
     end
 
     it "keeps the saved status and answers 204 when a drop broadcast raises" do
-      user, _project, (a, _b, _c) = seed(issues_count: 3)
+      user, _project, (a, *) = seed(issues_count: 1)
       login_as(user)
       raise_on_broadcast
       allow(Rails.logger).to receive(:warn)
