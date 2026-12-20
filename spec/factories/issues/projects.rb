@@ -33,13 +33,21 @@ FactoryBot.define do
       transient { backlog_count { 20 } }
 
       after(:create) do |project, evaluator|
-        user = project.user
-        evaluator.backlog_count.times do |index|
-          create(
-            :issue, user:, project:, status: :backlog, title: "L#{index}"
-          )
+        rows = Array.new(evaluator.backlog_count) do
+          {title: "L#{it}", status: "backlog"}
         end
-        create(:issue, user:, project:, title: "S", status: :ready)
+        rows << {title: "S", status: "ready"}
+        Issue.insert_all!(
+          rows.each_with_index.map do |row, index|
+            row.merge(
+              user_id: project.user_id,
+              project_id: project.id,
+              number: index + 1,
+              position: -index
+            )
+          end
+        )
+        project.update_columns(last_issue_number: rows.size)
       end
     end
 
