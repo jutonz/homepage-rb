@@ -88,7 +88,8 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_content("Removed the parent #{second.identifier}")
   end
 
-  it "moves the active result with arrows and stops at the ends", :js do
+  it "moves the active result with arrows and Ctrl N and P " \
+    "and stops at the ends", :js do
     user = create(:user)
     project = create(:issues_project, :web, user:)
     current = create(:issue, user:, project:, title: "Current")
@@ -112,23 +113,9 @@ RSpec.describe "Issue parent", type: :system do
     palette_field.send_keys(:up)
     expect(page).to have_css(active, text: "Cand two")
     expect(page).to have_css("[data-active]", count: 1)
-  end
 
-  it "moves the active result with Ctrl N and P and stops at the ends",
-    :js do
-    user = create(:user)
-    project = create(:issues_project, :web, user:)
-    current = create(:issue, user:, project:, title: "Current")
-    create(:issue, user:, project:, title: "Cand one")
-    create(:issue, user:, project:, title: "Cand two")
-    create(:issue, user:, project:, title: "Cand three")
-    login_as(user)
-    visit(issue_path(current))
-    open_parent_mode
     palette_field.fill_in(with: "cand")
-    active = "#{parent_rows}[data-active]"
     expect(page).to have_css(active, text: "Cand three")
-
     page.send_keys([:control, "p"])
     expect(page).to have_css(active, text: "Cand three")
     page.send_keys([:control, "n"], [:control, "n"])
@@ -140,8 +127,8 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_css("[data-active]", count: 1)
   end
 
-  it "opens the mode from the panel, backs out, and resets on Escape",
-    :js do
+  it "opens the mode from the panel, backs out, resets on Escape, " \
+    "and keeps the active action outside the mode", :js do
     user = create(:user)
     current = create(:issue, user:)
     login_as(user)
@@ -181,26 +168,17 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_field("Search Issues and Projects", with: "")
     expect(page).to have_no_css("[data-command-palette-target=chip]")
     expect(page).to have_css("[data-palette-action]", text: "Add parent")
-    find("[data-palette-action]", text: "Add parent").click
-    expect(page).to have_text("Type to search Issues")
-  end
 
-  it "leaves the active action alone on Backspace outside the picker",
-    :js do
-    user = create(:user)
-    current = create(:issue, user:)
-    login_as(user)
-    visit(issue_path(current))
-    open_palette
     second = "[data-palette-action='#{action_labels.second}'][data-active]"
     palette_field.send_keys(:down)
     expect(page).to have_css(second)
-
     palette_field.send_keys(:backspace)
-
     expect(page).to have_css(second)
     expect(page).to have_css("[data-active]", count: 1)
     expect(page).to have_no_css("[data-command-palette-target=chip]")
+
+    find("[data-palette-action]", text: "Add parent").click
+    expect(page).to have_text("Type to search Issues")
   end
 
   it "drops a reply that arrives after clearing the input or Escape", :js do
