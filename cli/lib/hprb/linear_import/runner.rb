@@ -29,7 +29,14 @@ module Hprb
             end
           end
           [*readers.map(&:value), waiter.value]
+        ensure
+          terminate(waiter)
         end
+      end
+
+      def terminate(waiter)
+        Process.kill("TERM", waiter.pid) if waiter.alive?
+      rescue Errno::ESRCH
       end
     end
   end
