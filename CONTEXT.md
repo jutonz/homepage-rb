@@ -306,8 +306,9 @@ asks for them.
 *Avoid*: "filter" alone; "palette search", which names the Cmd+K
 lookup; "Tag search", which finds tags.
 
-**Recent Issues** — the user's open Issues, most recently changed
-first. A new, edited or deleted Comment does not count as a change.
+**Recent Issues** — the user's Issues, open and closed, most recently
+changed first. A new, edited or deleted Comment does not count as a
+change.
 
 *Avoid*: "touched", "recently viewed".
 
@@ -326,8 +327,9 @@ link, in which a pick sets the Parent Issue or makes an Issue link.
 *Avoid*: "picker", "popup", "selector modal".
 
 **Open an Issue** — the dialog that `O` then `I` opens. It narrows the
-user's Issues to the ones that match the typed text, and takes the user to
-the chosen Issue.
+user's open and closed Issues to the ones that match the typed text, and
+takes the user to the chosen Issue. It is not an Issue list, so it does
+not hide closed Issues.
 
 *Avoid*: "issue picker", "issue search" (Issue search is the Issue list
 filter).

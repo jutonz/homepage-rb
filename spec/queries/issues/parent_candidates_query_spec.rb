@@ -1,22 +1,22 @@
 require "rails_helper"
 
 RSpec.describe Issues::ParentCandidatesQuery, ".call" do
-  it "keeps open Issues of the project, never the issue or its descendants" do
+  it "keeps Issues of the project, never the issue or its descendants" do
     user = create(:user)
     project = create(:issues_project, user:)
     issue = create(:issue, user:, project:)
     child = create(:issue, user:, project:, parent: issue)
-    create(:issue, user:, project:, parent: child)
+    create(:issue, user:, project:, parent: child, status: :done)
     open = create(:issue, user:, project:, status: :in_progress)
-    create(:issue, user:, project:, status: :done)
-    create(:issue, user:, project:, status: :cancelled)
-    create(:issue, user:)
-    theirs = create(:issue)
+    done = create(:issue, user:, project:, status: :done)
+    gone = create(:issue, user:, project:, status: :cancelled)
+    create(:issue, user:, status: :done)
+    theirs = create(:issue, status: :done)
     scope = Issue.where(user:)
 
     result = described_class.call(issues: scope, issue:)
 
-    expect(result).to contain_exactly(open)
+    expect(result).to contain_exactly(open, done, gone)
     expect(result).not_to include(theirs)
   end
 
