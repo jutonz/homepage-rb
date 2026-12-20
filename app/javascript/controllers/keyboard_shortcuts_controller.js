@@ -1,6 +1,8 @@
 import { BaseController } from "controllers/application"
 import { Turbo } from "@hotwired/turbo-rails"
-import { shortcutBlocked, plainKey } from "util/keyboard"
+import {
+  shortcutBlocked, plainKey, inCtrlNavigationMenu
+} from "util/keyboard"
 
 const SEQUENCE_TIMEOUT_MS = 1000
 
@@ -95,8 +97,10 @@ export default class extends BaseController {
   }
 
   isPaletteChord(event) {
-    return (event.metaKey || event.ctrlKey) && !event.altKey &&
-      !event.shiftKey && event.key.toLowerCase() === "k"
+    if (event.altKey || event.shiftKey) return false
+    if (event.key.toLowerCase() !== "k") return false
+    if (event.metaKey) return true
+    return event.ctrlKey && !inCtrlNavigationMenu(event)
   }
 
   copyChordValue(event) {

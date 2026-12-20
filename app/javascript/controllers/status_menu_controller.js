@@ -1,4 +1,5 @@
 import { BaseController } from "controllers/application"
+import { ctrlArrowKey } from "util/keyboard"
 
 export default class extends BaseController {
   static targets = ["filter", "option"]
@@ -23,14 +24,16 @@ export default class extends BaseController {
     const visible = this.optionTargets.filter((option) => !option.hidden)
     const index = visible.indexOf(document.activeElement)
 
-    if (event.metaKey || event.ctrlKey || event.altKey) return
+    const alias = ctrlArrowKey(event)
+    if (!alias && (event.metaKey || event.ctrlKey || event.altKey)) return
+    const key = alias ?? event.key
 
     if (/^[1-6]$/.test(event.key) && this.filterTarget.value === "") {
       this.optionTargets[Number(event.key) - 1].click()
-    } else if (event.key === "ArrowDown") {
+    } else if (key === "ArrowDown") {
       event.preventDefault()
       visible[(index + 1) % visible.length]?.focus()
-    } else if (event.key === "ArrowUp") {
+    } else if (key === "ArrowUp") {
       event.preventDefault()
       const previous = index === -1 ? visible.length - 1 : index - 1
       visible[(previous + visible.length) % visible.length]?.focus()

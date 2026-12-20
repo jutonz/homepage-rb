@@ -33,6 +33,7 @@ RSpec.describe Galleries::TagSearches::ResultActions::GalleryComponent,
       )
     )
     expect(page).to have_css("a.button[data-turbo-frame='_top']", text: "Add")
+    expect(page).to have_css("a[data-tag-search-result-action]", text: "Add")
   end
 
   it "does not render when the tag is already selected" do

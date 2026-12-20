@@ -119,6 +119,7 @@ RSpec.describe Issues::SubIssuesPanelComponent, type: :component do
         keydown->card-panel#navigate focusout->card-panel#leave
       ]
     )
+    expect(panel["data-ctrl-navigation"]).to eq("")
   end
 
   it "renders nothing without Sub-issues" do

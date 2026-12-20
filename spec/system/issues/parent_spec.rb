@@ -114,6 +114,32 @@ RSpec.describe "Issue parent", type: :system do
     expect(page).to have_css("[data-active]", count: 1)
   end
 
+  it "moves the active result with Ctrl N and P and stops at the ends",
+    :js do
+    user = create(:user)
+    project = create(:issues_project, :web, user:)
+    current = create(:issue, user:, project:, title: "Current")
+    create(:issue, user:, project:, title: "Cand one")
+    create(:issue, user:, project:, title: "Cand two")
+    create(:issue, user:, project:, title: "Cand three")
+    login_as(user)
+    visit(issue_path(current))
+    open_parent_mode
+    palette_field.fill_in(with: "cand")
+    active = "#{parent_rows}[data-active]"
+    expect(page).to have_css(active, text: "Cand three")
+
+    page.send_keys([:control, "p"])
+    expect(page).to have_css(active, text: "Cand three")
+    page.send_keys([:control, "n"], [:control, "n"])
+    expect(page).to have_css(active, text: "Cand one")
+    page.send_keys([:control, "n"])
+    expect(page).to have_css(active, text: "Cand one")
+    page.send_keys([:control, "p"])
+    expect(page).to have_css(active, text: "Cand two")
+    expect(page).to have_css("[data-active]", count: 1)
+  end
+
   it "opens the mode from the panel, backs out, and resets on Escape",
     :js do
     user = create(:user)

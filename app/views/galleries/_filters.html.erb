@@ -26,8 +26,9 @@
     <% end %>
   </div>
 
-  <%= turbo_frame_tag("gallery-tag-search") do %>
-    <%= simple_form_for(
+  <div data-controller="tag-search" data-tag-search-keep-query-value="true">
+    <%= turbo_frame_tag("gallery-tag-search") do %>
+      <%= simple_form_for(
       @tag_search,
       url: url_for,
       method: :get,
@@ -39,23 +40,23 @@
         class: "w-full",
       }
     ) do |form| %>
-      <% params.fetch(:tag_ids, []).each do |tag_id| %>
-        <input name="tag_ids[]" value="<%= tag_id %>" type="hidden">
-      <% end %>
-
-      <% if params[:page].present? %>
-        <input name="page" value="<%= params[:page] %>" type="hidden">
-      <% end %>
-
-      <% if @select_mode %>
-        <input name="select" value="true" type="hidden">
-        <% @selected_ids.each do |id| %>
-          <input name="selected_ids[]" value="<%= id %>" type="hidden">
+        <% params.fetch(:tag_ids, []).each do |tag_id| %>
+          <input name="tag_ids[]" value="<%= tag_id %>" type="hidden">
         <% end %>
-      <% end %>
 
-      <div class="flex gap-3">
-        <%= form.input(
+        <% if params[:page].present? %>
+          <input name="page" value="<%= params[:page] %>" type="hidden">
+        <% end %>
+
+        <% if @select_mode %>
+          <input name="select" value="true" type="hidden">
+          <% @selected_ids.each do |id| %>
+            <input name="selected_ids[]" value="<%= id %>" type="hidden">
+          <% end %>
+        <% end %>
+
+        <div class="flex gap-3">
+          <%= form.input(
           :query,
           label: false,
           wrapper_html: {class: "grow"},
@@ -65,20 +66,24 @@
             aria: {label: "Tag search query"},
             data: {
               controller: "tag-search-filter-focus",
-              action: "input->auto-submit-form#submit",
+              action: [
+                "input->auto-submit-form#submit",
+                "keydown->tag-search#navigate"
+              ].join(" "),
               turbo_permanent: true
             },
             class: "w-full"
           }
         ) %>
 
-        <%= form.button(:submit, "Search") %>
-      </div>
-    <% end %>
+          <%= form.button(:submit, "Search") %>
+        </div>
+      <% end %>
 
-    <%= render(Galleries::TagSearches::ResultsComponent.new(
+      <%= render(Galleries::TagSearches::ResultsComponent.new(
       tag_search: @tag_search,
       mode: :gallery,
     )) %>
-  <% end %>
+    <% end %>
+  </div>
 </div>

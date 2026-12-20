@@ -14,5 +14,6 @@ RSpec.describe Galleries::TagSearches::ResultActions::ImageComponent,
 
     expect(page).to have_selector("form[action='#{add_tag_path}']")
     expect(page).to have_button("Add tag", exact: true)
+    expect(page).to have_css("button[data-tag-search-result-action]")
   end
 end

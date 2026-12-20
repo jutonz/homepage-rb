@@ -8,6 +8,11 @@ module Galleries
 
         abstract!
 
+        ACTION_DATA = T.let(
+          {tag_search_result_action: ""}.freeze,
+          T::Hash[Symbol, String]
+        )
+
         sig do
           params(
             tag_search: Galleries::TagSearch,

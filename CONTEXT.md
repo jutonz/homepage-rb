@@ -305,6 +305,13 @@ link, in which a pick sets the Parent Issue or makes an Issue link.
 
 *Avoid*: "picker", "popup", "selector modal".
 
+**Open an Issue** — the dialog that `O` then `I` opens. It narrows the
+user's Issues to the ones that match the typed text, and takes the user to
+the chosen Issue.
+
+*Avoid*: "issue picker", "issue search" (Issue search is the Issue list
+filter).
+
 **Open a Project** — the dialog that `O` then `P` opens. It lists the
 user's Projects in Project key order, narrows them to the ones whose
 key or name holds the typed text, and takes the user to the chosen

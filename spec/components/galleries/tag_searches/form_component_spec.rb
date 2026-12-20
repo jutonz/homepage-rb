@@ -16,6 +16,20 @@ RSpec.describe Galleries::TagSearches::FormComponent, type: :component do
     expect(page).to have_button("Search")
   end
 
+  it "sends the query field's keys to the tag-search controller" do
+    tag_search = build_stubbed(:galleries_tag_search)
+    search_path = gallery_tag_search_path(tag_search.gallery)
+    component = described_class.new(tag_search:, search_path:)
+
+    render_inline(component)
+
+    field = page.find_field("Tag search query")
+    expect(field["data-action"].split).to eq(
+      %w[input->auto-submit-form#submit keydown->tag-search#navigate]
+    )
+    expect(field["data-tag-search-target"]).to eq("query")
+  end
+
   it "submits to a gallery path when the caller supplies one" do
     tag_search = build_stubbed(:galleries_tag_search)
     search_path = gallery_tag_search_path(tag_search.gallery)

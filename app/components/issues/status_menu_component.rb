@@ -34,6 +34,7 @@ module Issues
         id="<%= menu_id %>"
         popover
         data-controller="status-menu"
+        data-ctrl-navigation
         data-action="
           beforetoggle->status-menu#reset
           keydown->status-menu#navigate

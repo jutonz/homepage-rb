@@ -15,6 +15,7 @@ RSpec.describe Galleries::TagSearches::ResultActions::AutoAddComponent,
     render_inline(component)
 
     expect(page).to have_button("Add", exact: true)
+    expect(page).to have_css("button[data-tag-search-result-action]")
     expect(page).to have_css(
       "form[action='#{add_tag_path}'][data-turbo-frame='_top']"
     )

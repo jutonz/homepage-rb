@@ -69,6 +69,7 @@ RSpec.describe Issues::BlockersPanelComponent, type: :component do
         keydown->card-panel#navigate focusout->card-panel#leave
       ]
     )
+    expect(panel["data-ctrl-navigation"]).to eq("")
     expect(panel[:class].split).to include(
       "m-0", "w-72", "max-w-[calc(100vw-1rem)]", "max-h-72", "overflow-y-auto",
       "[position-area:bottom_span-right]",

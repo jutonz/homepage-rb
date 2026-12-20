@@ -21,7 +21,9 @@ module Issues
         ["G then I", "Go to Issues"],
         ["G then P", "Go to Projects"],
         ["O then I", "Open an Issue"],
-        ["O then P", "Open a Project"]
+        ["O then P", "Open a Project"],
+        ["Ctrl N or Ctrl J", "Move down in a menu"],
+        ["Ctrl P or Ctrl K", "Move up in a menu"]
       ].freeze,
       T::Array[Shortcut]
     )

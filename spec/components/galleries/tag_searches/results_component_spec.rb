@@ -17,6 +17,36 @@ RSpec.describe Galleries::TagSearches::ResultsComponent, type: :component do
     end
   end
 
+  it "makes each result row a highlightable target with the tint" do
+    tag_search = create(:galleries_tag_search, :with_image, query: "Hello")
+    gallery = tag_search.gallery
+    create(:galleries_tag, gallery:, name: "Hello World")
+    create(:galleries_tag, gallery:, name: "Hello There")
+    component = described_class.new(tag_search:)
+
+    render_inline(component)
+
+    rows = page.all("[data-role=tag-search-result]")
+    expect(rows.size).to eq(2)
+    expect(rows.map { it["data-tag-search-target"] }).to eq(%w[result result])
+    expect(rows.first[:class].split).to include(
+      "data-active:bg-sky-100", "dark:data-active:bg-sky-950"
+    )
+  end
+
+  it "never makes the Create tag button a result row" do
+    tag_search = create(:galleries_tag_search, :with_image, query: "Hello")
+    component = described_class.new(tag_search:)
+
+    render_inline(component)
+
+    expect(page).to have_button("Create tag 'Hello'")
+    expect(page).to have_no_css("[data-tag-search-target=result]")
+    expect(page).to have_no_css(
+      "[data-tag-search-target=result] input[type=submit]"
+    )
+  end
+
   it "in image mode, renders a button that tags the image" do
     tag_search = create(:galleries_tag_search, :with_image, query: "Hello")
     gallery = tag_search.gallery

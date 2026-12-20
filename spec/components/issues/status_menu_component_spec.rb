@@ -125,6 +125,7 @@ RSpec.describe Issues::StatusMenuComponent, type: :component do
         submit->status-menu#close
       ]
     )
+    expect(menu["data-ctrl-navigation"]).to eq("")
     expect(menu[:class].split).to include(
       "w-60", "max-w-[calc(100vw-2rem)]",
       "[position-area:bottom_span-right]",

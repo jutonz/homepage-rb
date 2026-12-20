@@ -37,6 +37,7 @@ module Issues
         id="<%= menu_id %>"
         popover
         data-controller="label-menu"
+        data-ctrl-navigation
         data-action="
           beforetoggle->label-menu#reset
           keydown->label-menu#navigate

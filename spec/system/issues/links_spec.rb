@@ -140,6 +140,10 @@ RSpec.describe "Issue links", :real_cable, type: :system do
     expect_active(second)
     palette_field.send_keys([:control, "k"])
     expect_active(first)
+    palette_field.send_keys([:control, "n"])
+    expect_active(second)
+    palette_field.send_keys([:control, "p"])
+    expect_active(first)
     palette_field.send_keys(:backspace)
     expect(page).to have_field("Search Issues and Projects", with: "can")
     expect(chip).to be_visible
