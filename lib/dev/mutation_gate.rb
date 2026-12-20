@@ -35,6 +35,30 @@ class MutationGate
     const :success, T::Boolean
   end
 
+  class Changes < T::Struct
+    extend T::Sig
+
+    const :files, T::Array[String]
+    const :merge_base, String
+
+    sig { params(root: String, base: String).returns(Changes) }
+    def self.from_git(root:, base:)
+      merge_base = T.must(git(root, "merge-base", base, "HEAD").first)
+      files = git(root, "diff", "--name-only", "--diff-filter=d", merge_base) +
+        git(root, "ls-files", "--others", "--exclude-standard")
+      new(files: files.uniq, merge_base:)
+    end
+
+    sig { params(root: String, args: String).returns(T::Array[String]) }
+    def self.git(root, *args)
+      out, err, status = T.unsafe(Open3).capture3("git", *args, chdir: root)
+      raise("git #{args.join(" ")} failed: #{err}") unless status.success?
+
+      out.lines(chomp: true)
+    end
+    private_class_method :git
+  end
+
   class Mutant < T::Struct
     extend T::Sig
 
@@ -154,7 +178,8 @@ class MutationGate
     ).returns(T::Array[T.any(Run, Skip)])
   end
   def self.plan(root:, base:, report_dir:, specs: [], passthrough: [])
-    new(root:, base:).plan(report_dir:, specs:, passthrough:)
+    changes = Changes.from_git(root:, base:)
+    new(root:, base:, changes:).plan(report_dir:, specs:, passthrough:)
   end
 
   sig { params(json: String, prefix: String).returns(Verdict) }
@@ -171,10 +196,11 @@ class MutationGate
     )
   end
 
-  sig { params(root: String, base: String).void }
-  def initialize(root:, base:)
+  sig { params(root: String, base: String, changes: Changes).void }
+  def initialize(root:, base:, changes:)
     @root = root
     @base = base
+    @changes = changes
   end
 
   sig do
@@ -356,28 +382,11 @@ class MutationGate
 
   sig { returns(T::Array[String]) }
   def changed_files
-    @changed_files ||= T.let(
-      (
-        git("diff", "--name-only", "--diff-filter=d", merge_base) +
-        git("ls-files", "--others", "--exclude-standard")
-      ).uniq,
-      T.nilable(T::Array[String])
-    )
+    @changes.files
   end
 
   sig { returns(String) }
   def merge_base
-    @merge_base ||= T.let(
-      T.must(git("merge-base", @base, "HEAD").first),
-      T.nilable(String)
-    )
-  end
-
-  sig { params(args: String).returns(T::Array[String]) }
-  def git(*args)
-    out, err, status = T.unsafe(Open3).capture3("git", *args, chdir: @root)
-    raise("git #{args.join(" ")} failed: #{err}") unless status.success?
-
-    out.lines(chomp: true)
+    @changes.merge_base
   end
 end
