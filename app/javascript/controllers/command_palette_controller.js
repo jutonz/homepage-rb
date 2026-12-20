@@ -1,16 +1,10 @@
 import { BaseController } from "controllers/application"
 import { isTest } from "util/rails_env"
+import { ctrlArrowKey } from "util/keyboard"
 
 const SEARCH_PAUSE_MS = 200
 const TEST_SEARCH_PAUSE_MS = 50
 const MODE_COMMANDS = { "--add-parent": "parent", "--add-link": "link" }
-const CTRL_NAVIGATION_KEYS = { j: "ArrowDown", k: "ArrowUp" }
-
-function navigationKey(event) {
-  const ctrlOnly = event.ctrlKey && !event.metaKey && !event.altKey &&
-    !event.shiftKey
-  return (ctrlOnly && CTRL_NAVIGATION_KEYS[event.key]) || event.key
-}
 
 export default class extends BaseController {
   static targets = [
@@ -131,7 +125,7 @@ export default class extends BaseController {
   navigate(event) {
     const results = this.visibleResults
     const index = results.indexOf(this.active)
-    const key = navigationKey(event)
+    const key = ctrlArrowKey(event) ?? event.key
     if (key === "ArrowDown") {
       event.preventDefault()
       this.activate(results[Math.min(index + 1, results.length - 1)])

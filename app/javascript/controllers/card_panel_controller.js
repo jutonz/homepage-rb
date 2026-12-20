@@ -1,5 +1,5 @@
 import { BaseController } from "controllers/application"
-import { shortcutBlocked, plainKey } from "util/keyboard"
+import { shortcutBlocked, plainKey, ctrlArrowKey } from "util/keyboard"
 
 const GRACE_MS = 200
 const CARD = "[data-role=issue]"
@@ -86,7 +86,9 @@ export default class extends BaseController {
 
     if (event.shiftKey) return
 
-    const step = { j: 1, k: -1 }[plainKey(event)]
+    const key = { ArrowDown: "j", ArrowUp: "k" }[ctrlArrowKey(event)] ??
+      plainKey(event)
+    const step = { j: 1, k: -1 }[key]
     if (!step) return
 
     event.preventDefault()

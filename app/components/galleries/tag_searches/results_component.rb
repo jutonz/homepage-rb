@@ -36,7 +36,14 @@ module Galleries
 
           <% Array(@tag_search.results).each do |tag| %>
             <%= turbo_frame_tag("tag-search-result-\#{tag.id}") do %>
-              <div class="flex gap-4 my-2" data-role="tag-search-result">
+              <div
+                class="
+                  flex gap-4 my-2 px-2 py-1 rounded
+                  data-active:bg-sky-100 dark:data-active:bg-sky-950
+                "
+                data-role="tag-search-result"
+                data-tag-search-target="result"
+              >
                 <%= render(Galleries::TagPillComponent.new(tag:)) %>
                 <%= render(search_result_action(tag:)) %>
               </div>

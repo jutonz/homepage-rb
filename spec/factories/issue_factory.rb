@@ -84,6 +84,28 @@ FactoryBot.define do
       end
     end
 
+    trait(:with_blockers) do
+      after(:create) do |issue|
+        %w[Alpha Beta Gamma].each do |title|
+          blocker = create(
+            :issue, user: issue.user, project: issue.project, title:
+          )
+          create(:issues_link, source_issue: blocker, target_issue: issue)
+        end
+      end
+    end
+
+    trait(:with_sub_issues) do
+      after(:create) do |issue|
+        %w[First Second Third].each do |title|
+          create(
+            :issue, user: issue.user, project: issue.project,
+            parent: issue, title:
+          )
+        end
+      end
+    end
+
     trait(:with_unattached_labels) do
       after(:create) do |issue|
         %w[Bug Chore Docs].each do |name|

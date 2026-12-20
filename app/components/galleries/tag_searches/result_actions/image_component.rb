@@ -9,7 +9,8 @@ module Galleries
           helpers.button_to(
             "Add tag",
             gallery_image_tags_path(gallery, tag_search.image, tag_id: tag.id),
-            class: "button"
+            class: "button",
+            data: ACTION_DATA
           )
         end
       end

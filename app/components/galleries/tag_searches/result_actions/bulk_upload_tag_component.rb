@@ -11,7 +11,8 @@ module Galleries
             gallery_bulk_upload_tags_path(
               gallery, tag_id: tag.id
             ),
-            class: "button"
+            class: "button",
+            data: ACTION_DATA
           )
         end
       end

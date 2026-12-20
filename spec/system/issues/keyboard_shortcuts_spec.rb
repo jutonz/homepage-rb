@@ -60,53 +60,6 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     page.evaluate_script("document.activeElement.tagName")
   end
 
-  def record_keydowns
-    page.execute_script(<<~JS)
-      window.__keydowns = []
-      window.__errors = []
-      window.addEventListener("keydown", (event) => {
-        const modifiers = ["ctrl", "meta", "alt", "shift"]
-          .filter((name) => event[`${name}Key`]).join("+")
-        window.__keydowns.push([event.key, modifiers, event.defaultPrevented])
-      })
-      const consoleError = console.error
-      console.error = (...args) => {
-        window.__errors.push(args.map(String).join(" "))
-        consoleError(...args)
-      }
-    JS
-  end
-
-  def keydowns_for(*keys)
-    page.evaluate_script("window.__keydowns").select { keys.include?(it[0]) }
-  end
-
-  def page_errors
-    page.evaluate_script("window.__errors")
-  end
-
-  def press_ignored_combos(key)
-    page.send_keys([:meta, key], [:alt, key])
-    page.send_keys([:control, :meta, key], [:control, :alt, key])
-    page.execute_script(<<~JS)
-      document.activeElement.dispatchEvent(new KeyboardEvent("keydown",
-        {key: "#{key}", ctrlKey: true, shiftKey: true, bubbles: true}))
-      document.activeElement.dispatchEvent(new KeyboardEvent("keydown",
-        {key: "#{key.upcase}", ctrlKey: true, bubbles: true}))
-    JS
-  end
-
-  def expect_ignored_keydowns(key)
-    expect(keydowns_for(key)).to eq(
-      [
-        [key, "meta", false], [key, "alt", false],
-        [key, "ctrl+meta", false], [key, "ctrl+alt", false],
-        [key, "ctrl+shift", false]
-      ]
-    )
-    expect(keydowns_for(key.upcase)).to eq([[key.upcase, "ctrl", false]])
-  end
-
   it "opens the palette with Cmd K and focuses the field", :js do
     projects = seed
     visit(project_path(projects[:infra]))
@@ -267,6 +220,37 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     palette_field.send_keys([:control, "j"], :enter)
     expect(page).to have_css("h1", text: "HOME-1 Fix login")
     expect(page).to have_no_css("dialog[open]")
+  end
+
+  it "handles Ctrl N and P in the palette", :js do
+    projects = seed
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    page.send_keys([:meta, "k"])
+    record_keydowns
+    labels = page.all("[data-palette-action]", visible: :visible)
+      .map { it["data-palette-action"] }
+    expect(page).to have_css("[data-active]", text: labels[0])
+
+    press_ignored_combos("n")
+
+    expect(page).to have_css("[data-active]", text: labels[0])
+    expect_ignored_keydowns("n")
+    page.send_keys([:control, "n"])
+    expect(page).to have_css("[data-active]", text: labels[1])
+    expect(keydowns_for("n").last).to eq(["n", "ctrl", true])
+    press_ignored_combos("p")
+    expect(page).to have_css("[data-active]", text: labels[1])
+    expect_ignored_keydowns("p")
+    page.send_keys([:control, "p"])
+    expect(page).to have_css("[data-active]", text: labels[0])
+    expect(keydowns_for("p").last).to eq(["p", "ctrl", true])
+    page.send_keys([:control, "p"])
+    expect(page).to have_css("[data-active]", text: labels[0])
+    page.send_keys(*Array.new(labels.size) { [:control, "n"] })
+    expect(page).to have_css("[data-active]", text: labels.last)
+    expect(page).to have_css("dialog[open]")
+    expect(page_errors).to eq([])
   end
 
   it "keeps a moved highlight when the results frame loads", :js do
@@ -1309,6 +1293,48 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     )
   end
 
+  it "handles Ctrl N and P in Open an Issue", :js do
+    projects = seed
+    %w[again more].each do |suffix|
+      create(:issue, user: projects[:home].user, project: projects[:home],
+        title: "Fix login #{suffix}")
+    end
+    visit(project_path(projects[:infra]))
+    ready("command-palette")
+    record_keydowns
+    page.send_keys("o", "i")
+    open_issue_field.fill_in(with: "fix log")
+    expect(page).to have_css("[data-active]", text: "HOME-3 Fix login more")
+
+    press_ignored_combos("n")
+
+    expect(page).to have_css("[data-active]", text: "HOME-3 Fix login more")
+    expect_ignored_keydowns("n")
+    page.send_keys([:control, "n"])
+    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
+    expect(keydowns_for("n").last).to eq(["n", "ctrl", true])
+    page.send_keys([:control, "n"])
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    page.send_keys([:control, "n"])
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    press_ignored_combos("p")
+    expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
+    expect_ignored_keydowns("p")
+    page.send_keys([:control, "p"])
+    expect(page).to have_css("[data-active]", text: "HOME-2 Fix login again")
+    expect(keydowns_for("p").last).to eq(["p", "ctrl", true])
+    page.send_keys([:control, "p"])
+    expect(page).to have_css("[data-active]", text: "HOME-3 Fix login more")
+    page.send_keys([:control, "p"])
+    expect(page).to have_css("[data-active]", text: "HOME-3 Fix login more")
+    expect(open_issue_field.value).to eq("fix log")
+    expect(page).to have_css(open_issue_dialog)
+    expect(page).to have_current_path(project_path(projects[:infra]))
+    expect(page_errors).to eq([])
+    page.send_keys([:control, "n"], :enter)
+    expect(page).to have_css("h1", text: "HOME-2 Fix login again")
+  end
+
   it "ignores Enter with no results and opens a clicked result", :js do
     projects = seed
     visit(project_path(projects[:infra]))
@@ -1529,6 +1555,32 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_current_path(
       project_path(user.issues_projects.find_by!(key: "M0"))
     )
+  end
+
+  it "handles Ctrl N and P in Open a Project", :js do
+    seed_projects
+    visit(projects_path)
+    ready("command-palette")
+    record_keydowns
+    page.send_keys("o", "p")
+    open_project_field.fill_in(with: "m")
+    expect(page).to have_css(project_rows, count: 8)
+    expect(page).to have_css("#{project_rows}[data-active]", text: "GAMMA")
+
+    page.send_keys([:control, "n"])
+
+    expect(page).to have_css("[data-active]", text: "M0")
+    expect(keydowns_for("n").last).to eq(["n", "ctrl", true])
+    page.send_keys([:control, "p"])
+    expect(page).to have_css("[data-active]", text: "GAMMA")
+    expect(keydowns_for("p").last).to eq(["p", "ctrl", true])
+    page.send_keys(*Array.new(20) { [:control, "n"] })
+    expect(page).to have_css("[data-active]", text: "M6")
+    page.send_keys([:control, "n"])
+    expect(page).to have_css("[data-active]", text: "M6")
+    page.send_keys([:control, "p"])
+    expect(page).to have_css("[data-active]", text: "M5")
+    expect(page).to have_current_path(projects_path)
   end
 
   it "opens a clicked Project and clears the field on Escape", :js do

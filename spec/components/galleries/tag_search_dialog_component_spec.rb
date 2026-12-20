@@ -19,6 +19,21 @@ RSpec.describe Galleries::TagSearchDialogComponent,
     expect(page).to have_css("h3", text: "Search tags")
   end
 
+  it "sends the query field's keys to the tag-search controller" do
+    gallery = build_stubbed(:gallery)
+    tag_search = build_stubbed(:galleries_tag_search, gallery:)
+    component = described_class.new(
+      gallery:, tag_search:, mode: "bulk_add_tag", turbo_frame: "frame"
+    )
+
+    render_inline(component)
+
+    field = page.find_field("Search tags to add", visible: :all)
+    expect(field["data-action"].split).to eq(
+      %w[input->auto-submit-form#submit keydown->tag-search#navigate]
+    )
+  end
+
   it "renders a custom title" do
     gallery = build_stubbed(:gallery)
     tag_search = Galleries::TagSearch.new(gallery:)

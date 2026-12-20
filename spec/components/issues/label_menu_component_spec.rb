@@ -32,6 +32,14 @@ RSpec.describe Issues::LabelMenuComponent, type: :component do
       .to eq("Change labels…")
   end
 
+  it "marks the menu as one that moves with the Ctrl keys" do
+    issue = create(:issue)
+
+    render_inline(described_class.new(issue:, attached: []))
+
+    expect(menu["data-ctrl-navigation"]).to eq("")
+  end
+
   it "lists only the owner's Labels in name order, checked when attached" do
     issue = create(:issue)
     docs = create(:issues_label, user: issue.user, name: "docs")

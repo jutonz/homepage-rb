@@ -16,7 +16,8 @@ module Galleries
                 "tag-search#clearQuery"
               ].join(" "),
               tag_id: tag.id,
-              tag_name: tag.display_name
+              tag_name: tag.display_name,
+              **ACTION_DATA
             }
           ) do
             "Select"

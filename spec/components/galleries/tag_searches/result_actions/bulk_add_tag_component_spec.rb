@@ -10,6 +10,7 @@ RSpec.describe Galleries::TagSearches::ResultActions::BulkAddTagComponent,
     render_inline(component)
 
     expect(page).to have_button("Select")
+    expect(page).to have_css("button[data-tag-search-result-action]")
     expect(page).to have_selector(
       "button[data-action=" \
       "'gallery-bulk-tag#selectTag tag-search#clearQuery']" \

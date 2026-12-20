@@ -374,14 +374,16 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(rows.map { it.text(:all) }).to eq(
       [
         "⌘K or Ctrl K", "C", "G then I", "G then P", "O then I", "O then P",
-        "J", "K", "H", "L", "Enter", "B", "U", "?"
+        "Ctrl N or Ctrl J", "Ctrl P or Ctrl K", "J", "K", "H", "L", "Enter",
+        "B", "U", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).to eq(
       [
         "Open the command palette", "Create an Issue", "Go to Issues",
         "Go to Projects", "Open an Issue", "Open a Project",
-        "Focus the next Issue", "Focus the previous Issue",
+        "Move down in a menu", "Move up in a menu", "Focus the next Issue",
+        "Focus the previous Issue",
         "Focus the Issue in the previous column",
         "Focus the Issue in the next column", "Open the focused Issue",
         "Show the Issues that block this Issue",
@@ -401,11 +403,12 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     labels = dialog.all("[data-role=shortcut-list] dd", visible: :all)
     expect(rows.map { it.text(:all) }).to eq(
       [
-        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "O then P", "?"
+        "⌘K or Ctrl K", "G then I", "G then P", "O then I", "O then P",
+        "Ctrl N or Ctrl J", "Ctrl P or Ctrl K", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).not_to include("Create an Issue")
-    expect(labels.size).to eq(6)
+    expect(labels.size).to eq(8)
   end
 
   it "lists the S row after C and names the trigger when given one" do
@@ -425,7 +428,8 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(rows.map { it.text(:all) }).to eq(
       [
         "⌘K or Ctrl K", "C", "S", "G then I", "G then P", "O then I",
-        "O then P", "J", "K", "H", "L", "Enter", "B", "U", "?"
+        "O then P", "Ctrl N or Ctrl J", "Ctrl P or Ctrl K", "J", "K", "H",
+        "L", "Enter", "B", "U", "?"
       ]
     )
     expect(labels.map { it.text(:all) }[2]).to eq("Change status")
@@ -468,13 +472,14 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(rows.map { it.text(:all) }).to eq(
       [
         "⌘K or Ctrl K", "G then I", "G then P", "O then I", "O then P",
-        "J", "K", "Enter", "?"
+        "Ctrl N or Ctrl J", "Ctrl P or Ctrl K", "J", "K", "Enter", "?"
       ]
     )
     expect(labels.map { it.text(:all) }).to eq(
       [
         "Open the command palette", "Go to Issues", "Go to Projects",
-        "Open an Issue", "Open a Project", "Focus the next Project",
+        "Open an Issue", "Open a Project", "Move down in a menu",
+        "Move up in a menu", "Focus the next Project",
         "Focus the previous Project", "Open the focused Project",
         "Show keyboard shortcuts"
       ]

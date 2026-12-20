@@ -10,6 +10,7 @@ module Issues
         aria-labelledby="<%= panel_id %>_heading"
         data-role="blockers-panel"
         data-card-panel-target="panel"
+        data-ctrl-navigation
         data-card-panel-issue-id="<%= @issue.id %>"
         data-action="
           mouseenter->card-panel#keep

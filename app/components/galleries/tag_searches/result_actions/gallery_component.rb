@@ -22,7 +22,8 @@ module Galleries
             class: "button",
             data: {
               role: "tag-search-result-add",
-              turbo_frame: "_top"
+              turbo_frame: "_top",
+              **ACTION_DATA
             }
           )
         end

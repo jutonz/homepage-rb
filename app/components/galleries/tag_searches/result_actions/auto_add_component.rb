@@ -14,6 +14,7 @@ module Galleries
               auto_add_tag: {auto_add_tag_id: tag.id}
             ),
             class: "button",
+            data: ACTION_DATA,
             form: {data: {turbo_frame: "_top"}}
           )
         end
