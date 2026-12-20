@@ -43,7 +43,8 @@ module Api
       links = ::Issues::LinksQuery.call(issue:).map do
         Issues::LinkEntry.call(type: it.type, other_issue: it.other_issue)
       end
-      render(json: {issue: entry(issue).merge(links:)})
+      sub_issues = sub_issue_entries(issue)
+      render(json: {issue: entry(issue).merge(sub_issues:, links:)})
     end
 
     sig { void }
@@ -117,6 +118,13 @@ module Api
         issues: IssuePolicy.scope_for(current_user),
         value: params[:parent]
       )
+    end
+
+    sig { params(issue: Issue).returns(T::Array[T::Hash[Symbol, String]]) }
+    def sub_issue_entries(issue)
+      issue.sub_issues.includes(:project).order(:number).map do
+        {identifier: it.identifier, title: it.title, status: it.status}
+      end
     end
 
     sig { returns(Issue) }

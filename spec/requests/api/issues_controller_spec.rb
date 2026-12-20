@@ -29,12 +29,114 @@ RSpec.describe Api::IssuesController do
         "description" => "Hello **world**\n- one",
         "labels" => %w[Apple zed],
         "url" => "http://www.example.com/issues/#{issue.id}",
+        "sub_issues" => [],
         "links" => []
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
-        url links
+        url sub_issues links
       ])
+    end
+
+    it "lists the direct sub-issues in number order" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      parent = create(:issue, user:, project:)
+      open = create(
+        :issue, user:, project:, parent:, title: "Open", status: :in_progress
+      )
+      done = create(
+        :issue, user:, project:, parent:, title: "Done", status: :done
+      )
+      cancelled = create(
+        :issue, user:, project:, parent:, title: "Gone", status: :cancelled
+      )
+      create(:issue, user:, project:, title: "Bystander")
+      open.update_columns(number: 90)
+      done.update_columns(number: 80)
+
+      get("/api/issues/#{parent.identifier}", headers: api_headers_for(user))
+
+      expect(json_response["issue"]["sub_issues"]).to eql([
+        {"identifier" => cancelled.identifier, "title" => "Gone",
+         "status" => "cancelled"},
+        {"identifier" => "INFRA-80", "title" => "Done", "status" => "done"},
+        {"identifier" => "INFRA-90", "title" => "Open",
+         "status" => "in_progress"}
+      ])
+      expect(json_response["issue"].keys.last(2)).to eql(
+        %w[sub_issues links]
+      )
+    end
+
+    it "lists only direct sub-issues at each level of a family" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      top = create(:issue, user:, project:)
+      middle = create(:issue, user:, project:, parent: top)
+      leaf = create(:issue, user:, project:, parent: middle)
+      headers = api_headers_for(user)
+
+      get("/api/issues/#{top.identifier}", headers:)
+      from_top = json_response["issue"]
+      get("/api/issues/#{middle.identifier}", headers:)
+      from_middle = json_response["issue"]
+      get("/api/issues/#{leaf.identifier}", headers:)
+      from_leaf = json_response["issue"]
+
+      expect(from_top["sub_issues"].map { it["identifier"] })
+        .to eql([middle.identifier])
+      expect(from_middle["parent"]).to eql(top.identifier)
+      expect(from_middle["sub_issues"].map { it["identifier"] })
+        .to eql([leaf.identifier])
+      expect(from_leaf["parent"]).to eql(middle.identifier)
+      expect(from_leaf["sub_issues"]).to eql([])
+    end
+
+    it "runs the same number of queries for one sub-issue or many" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      create(:issue, user:, project:, parent:)
+      headers = api_headers_for(user)
+      path = "/api/issues/#{parent.identifier}"
+      get(path, headers:)
+      few = sql_during { get(path, headers:) }.size
+      3.times { create(:issue, user:, project:, parent:) }
+
+      many = sql_during { get(path, headers:) }.size
+
+      expect(json_response["issue"]["sub_issues"].size).to eql(4)
+      expect(many).to eql(few)
+    end
+
+    it "leaves sub_issues out of the update response" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      create(:issue, user:, project:, parent:)
+      headers = api_headers_for(user)
+      patch(
+        "/api/issues/#{parent.identifier}",
+        params: {title: "Renamed"}, headers:, as: :json
+      )
+
+      expect(json_response["issue"].keys).to eql(%w[
+        identifier title status project_key parent pr_url description labels
+        url
+      ])
+    end
+
+    it "leaves sub_issues out of the index response" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      create(:issue, user:, project:, parent:)
+      headers = api_headers_for(user)
+      get("/api/issues", headers:)
+
+      expect(json_response["issues"].map { it.key?("sub_issues") })
+        .to eql([false, false])
     end
 
     it "lists the issue links in the order of the links endpoint" do

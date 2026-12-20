@@ -530,6 +530,10 @@ def cases(urls)
              "Status: in_progress\n" \
              "PR: https://github.com/o/r/pull/1\n" \
              "Parent: INFRA-9\nLabels: A, B, C\n\n" \
+             "Sub-issues (2 of 3 closed):\n" \
+             "  INFRA-14   done         Say \"hi\" \\ now\nthen go\n" \
+             "  INFRA-15   in_progress  Äpfel ✓\n" \
+             "  INFRA-100  cancelled    Dropped\n" \
              "Blocks:\n  INFRA-13  backlog      Deploy Äpfel ✓\n" \
              "  HP-100    ready        Second blocks\n" \
              "Blocked by:\n  INFRA-9   done         Audit\n" \
@@ -608,6 +612,21 @@ def cases(urls)
      args: ["issue", "view", "BAD-6"],
      config: saved.call(h, "good-token"), status: 1,
      stderr: "hprb: unexpected response from #{h}\n"},
+    {name: "issue view sub-issues no links",
+     args: ["issue", "view", "INFRA-5"],
+     config: saved.call(h, "good-token"), status: 0,
+     stdout: "INFRA-5  Bare\n#{BARE_URL_LINE}Status: backlog\n\n" \
+             "Sub-issues (1 of 1 closed):\n" \
+             "  INFRA-14  done  Say \"hi\" \\ now\nthen go\n"},
+    {name: "issue view sub-issues no links json",
+     args: ["issue", "view", "INFRA-5", "--json"],
+     config: saved.call(h, "good-token"), status: 0},
+    *(1..10).map do |number|
+      {name: "issue view bad sub-issues #{number}",
+       args: ["issue", "view", "SUB-#{number}"],
+       config: saved.call(h, "good-token"), status: 1,
+       stderr: "hprb: unexpected response from #{h}\n"}
+    end,
     {name: "issue view no identifier", args: ["issue", "view"], status: 2,
      config: saved.call(h, "good-token"),
      stderr: "hprb: #{usage_text("issue view")}"},

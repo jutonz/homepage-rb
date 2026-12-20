@@ -6,14 +6,16 @@ module Hprb
     ]
 
     def self.from_response(body, origin)
-      new(copy_issue(body, origin), IssueLinks.new([]))
+      new(copy_issue(body, origin), SubIssues.new([]), IssueLinks.new([]))
     end
 
     def self.from_show_response(body, origin)
       issue = copy_issue(body, origin)
+      sub_issues = SubIssues.from_entries(body["issue"]["sub_issues"], origin)
       links = IssueLinks.from_entries(body["issue"]["links"], origin)
+      issue["sub_issues"] = sub_issues.entries
       issue["links"] = links.entries
-      new(issue, links)
+      new(issue, sub_issues, links)
     end
 
     def self.copy_issue(body, origin)
@@ -53,8 +55,9 @@ module Hprb
         labels.is_a?(Array) && labels.all? { |name| name.is_a?(String) }
     end
 
-    def initialize(issue, links)
+    def initialize(issue, sub_issues, links)
       @issue = issue
+      @sub_issues = sub_issues
       @links = links
     end
 
@@ -80,10 +83,10 @@ module Hprb
       out << "Status: #{@issue["status"]}"
       out << "PR: #{@issue["pr_url"]}" unless @issue["pr_url"].nil?
       family_lines.each { |line| out << line }
-      link_lines = @links.lines
-      unless link_lines.empty?
+      section = @sub_issues.lines + @links.lines
+      unless section.empty?
         out << ""
-        link_lines.each { |line| out << line }
+        section.each { |line| out << line }
       end
       text = @issue["description"]
       unless text.empty?

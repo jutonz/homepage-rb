@@ -306,6 +306,21 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
           "\"parent\":\"INFRA-9\",\"labels\":[\"A\",\"B, C\",\"D\"]," \
           "\"url\":\"https://app.example.test/issues/101\"}}\n"
         )
+        expect(outcome.stdout).not_to include("sub_issues")
+      end
+    end
+
+    it "refuses a show response without sub_issues for --add-label" do
+      Harness.with_server do |server|
+        argv = ["issue", "update", "SUB-1", "--add-label", "D"]
+
+        outcome = Harness.run(argv, env: Harness.env_for(server))
+
+        expect([outcome.to_a, sent(server)]).to eq([
+          [1, "", "hprb: unexpected response from " \
+            "#{Harness.url_of(server)}\n"],
+          [["GET", "/api/issues/SUB-1"]]
+        ])
       end
     end
 

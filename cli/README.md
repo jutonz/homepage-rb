@@ -280,7 +280,7 @@ the whole output as an identifier must take the first line, or use
 `--json`.
 
 With `--json`, it prints one line with the new issue, in the same shape
-as `issue view --json`, without `links`:
+as `issue view --json`, without `sub_issues` and `links`:
 
 ```json
 {"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":"","parent":null,"labels":[],"url":"https://app.jutonz.com/issues/13"}}
@@ -356,8 +356,8 @@ command prints the error from the server
 and exits with status 1. When no issue matches, it prints `No issues.`.
 The text has no web address. With `--json`, it prints one line with the
 same fields for each issue as `issue view --json`, except `parent`,
-`labels` and `links`. Each issue has a `url`, the web address of the
-issue, after `description`:
+`labels`, `sub_issues` and `links`. Each issue has a `url`, the web
+address of the issue, after `description`:
 
 ```json
 {"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","url":"https://app.jutonz.com/issues/12"}]}
@@ -410,10 +410,10 @@ The command checks these rules before it reads your login, so a usage
 error needs no login and sends no request.
 
 With `--json`, it prints one line with the changed issue, in the same
-shape as `issue view --json`. When the server refuses the change, the
-command prints each message on its own line and exits with status 1.
-When no issue of yours has the identifier, it prints
-`Issue not found (HTTP 404)`.
+shape as `issue view --json`, without `sub_issues` and `links`. When the
+server refuses the change, the command prints each message on its own
+line and exits with status 1. When no issue of yours has the identifier,
+it prints `Issue not found (HTTP 404)`.
 
 ```sh
 $ hprb issue update INFRA-12 --title ""
@@ -426,8 +426,8 @@ hprb: Title can't be blank
 project key, a hyphen, and the issue number, such as `INFRA-12`. You can
 write the key in any letter case. The command prints the identifier and
 the title, the web address, the status, the PR URL when the issue has
-one, the parent issue and the labels when it has them, the issue links,
-and then the description as Markdown.
+one, the parent issue and the labels when it has them, the Sub-issues,
+the issue links, and then the description as Markdown.
 
 ```sh
 $ hprb issue view infra-12
@@ -438,6 +438,9 @@ PR: https://github.com/jutonz/homepage-rb/pull/1
 Parent: INFRA-9
 Labels: Backup, Security
 
+Sub-issues (1 of 2 closed):
+  INFRA-15  done         Rotate the staging keys
+  INFRA-16  in_progress  Rotate the vault keys
 Blocks:
   INFRA-14  backlog      Restart the backup job
 Blocked by:
@@ -451,6 +454,14 @@ Duplicated by:
 
 Rotate the keys, then check the restore job.
 ```
+
+The Sub-issues block lists the direct Sub-issues of the issue, in the
+order of their numbers. Its heading counts the Sub-issues that are Done
+or Cancelled, as in `Sub-issues (1 of 2 closed):`. Each row has the
+identifier, the status and the title of one Sub-issue. The columns line
+up within the block, not with the link rows. The block comes after the
+`Parent:` and `Labels:` lines and before the links, in the same section.
+When the issue has no Sub-issues, the command leaves out the whole block.
 
 The links come in groups with the labels `Blocks:`, `Blocked by:`,
 `Related:`, `Duplicate of:` and `Duplicated by:`, in that order. A
@@ -470,12 +481,14 @@ that a move or a key change made stale also finds nothing. With
 `--json`, it prints one line with the identifier, title, status, project
 key, PR URL, the description as Markdown, `parent` (an identifier or
 `null`), `labels` (an array of names), `url` (the web address of the issue),
-and `links`. The `links` value
+`sub_issues` and `links`. The `sub_issues` value is an array in the order
+that the server sends. Each entry has the identifier, title and status of
+one Sub-issue. The `links` value
 is an array in the order that the server sends. Each entry has the link
 `type` and the identifier, title and status of the other issue:
 
 ```json
-{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","parent":"INFRA-9","labels":["Backup","Security"],"url":"https://app.jutonz.com/issues/12","links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
+{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","parent":"INFRA-9","labels":["Backup","Security"],"url":"https://app.jutonz.com/issues/12","sub_issues":[{"identifier":"INFRA-15","title":"Rotate the staging keys","status":"done"},{"identifier":"INFRA-16","title":"Rotate the vault keys","status":"in_progress"}],"links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
 ```
 
 ### Label list
