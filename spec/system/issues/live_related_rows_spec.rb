@@ -75,7 +75,7 @@ RSpec.describe "Live Sub-issue and link rows",
     end
   end
 
-  it "keeps the link rows in step and keeps a search in progress" do
+  it "keeps the link rows and the No links line in step" do
     user = create(:user)
     project = create(:issues_project, user:)
     viewed = create(:issue, user:, project:)
@@ -83,9 +83,7 @@ RSpec.describe "Live Sub-issue and link rows",
     found = create(:issue, user:, project:, title: "Findable")
     deleted = create(:issue, user:, project:, title: "Doomed")
     open_issue(viewed)
-    wait_for_stimulus("auto-submit-form")
-    fill_in("Find an Issue to link", with: "Find")
-    expect(page).to have_button("#{found.identifier} Findable")
+    expect(page).to have_css("#{link_rows(viewed)} p", text: "No links")
 
     create(:issues_link, :related, source_issue: other,
       target_issue: viewed)
@@ -93,17 +91,15 @@ RSpec.describe "Live Sub-issue and link rows",
 
     expect(page).to have_css("#{link_rows(viewed)} h3", text: "Related")
     expect(page).to have_css("#{link_rows(viewed)} li", text: "Other one")
-    expect(page).to have_field("Find an Issue to link", with: "Find")
-    expect(page).to have_button("#{found.identifier} Findable")
+    expect(page).to have_no_css("#{link_rows(viewed)} p")
 
     change(other, title: "<i>&Renamed", status: :in_review)
 
     expect(page).to have_css("#{link_rows(viewed)} li", text: "<i>&Renamed")
     expect(page).to have_css("#{link_rows(viewed)} li", text: "In Review")
     expect(page).to have_no_css("#{link_rows(viewed)} i")
-    expect(page).to have_field("Find an Issue to link", with: "Find")
 
-    click_button("#{found.identifier} Findable")
+    link_through_palette("Find", "Findable")
 
     expect(page).to have_css("#{link_rows(viewed)} li", text: "Findable")
     change(found, title: "Findable again")
@@ -115,7 +111,7 @@ RSpec.describe "Live Sub-issue and link rows",
       expect(page).to have_css("#{link_rows(viewed)} li", count: 2)
     end
 
-    click_button("Remove link to #{other.identifier}")
+    accept_confirm { click_button("Remove link to #{other.identifier}") }
 
     expect(page).to have_no_css("#{link_rows(viewed)} li", text: "Renamed")
     expect(page).to have_css("#{link_rows(viewed)} li", count: 1)
@@ -132,5 +128,10 @@ RSpec.describe "Live Sub-issue and link rows",
 
     expect(page).to have_no_css("#{link_rows(viewed)} li", text: "Doomed")
     expect(page).to have_css("#{link_rows(viewed)} li", count: 1)
+    Issues::Link.touching(viewed).destroy_all
+    Issues::Broadcaster.link_changed(found, viewed)
+
+    expect(page).to have_css("#{link_rows(viewed)} p", text: "No links")
+    expect(page).to have_no_css("#{link_rows(viewed)} li")
   end
 end

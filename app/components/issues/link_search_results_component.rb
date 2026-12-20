@@ -10,10 +10,19 @@ module Issues
           <%= helpers.button_to(
             helpers.issue_links_path(@issue),
             params: {link: {type: @type, issue_id: other.id}},
-            class: "block w-full px-3 py-2 text-left"
+            data: {role: "palette-result"},
+            class: "
+              flex w-full items-center gap-2 px-3 py-2 text-left rounded-sm
+              data-active:bg-sky-100 dark:data-active:bg-sky-950
+            "
           ) do %>
-            <span class="text-fg-muted"><%= other.identifier %></span>
-            <%= other.title %>
+            <span class="min-w-0 break-words">
+              <span class="text-fg-muted"><%= other.identifier %></span>
+              <%= other.title %>
+            </span>
+            <span class="ml-auto shrink-0 whitespace-nowrap">
+              <%= render(IssueStatusPillComponent.new(issue: other)) %>
+            </span>
           <% end %>
         <% end %>
         <% if empty_result? %>

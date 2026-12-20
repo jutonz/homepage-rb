@@ -297,10 +297,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
       editable.id = "editable"
       document.body.append(editable)
     JS
-    targets = [
-      "textarea", "[aria-label='Find an Issue to link']",
-      "[aria-label='Link type']", "#editable"
-    ]
+    targets = ["textarea", "#editable"]
 
     targets.each do |selector|
       page.execute_script(
@@ -314,7 +311,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
       {key: ".", code: "Period", metaKey: true, isComposing: true}
     )
 
-    expect(prevented.size).to be >= 9
+    expect(prevented.size).to be >= 5
     expect(prevented).to all(be(false))
     expect_no_toast
     expect(clipboard).to eq("old")

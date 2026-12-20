@@ -3,42 +3,27 @@
 module Issues
   class LinksComponent < ApplicationComponent
     ID = "issue_links"
-    GROUPS = Issues::Link::READINGS
 
     erb_template <<~ERB
-      <section id="<%= ID %>" class="mt-6">
-        <h2 class="text-lg font-semibold">Links</h2>
-        <%= render(Issues::LinkRowsComponent.new(issue: @issue)) %>
-        <form
-          action="<%= helpers.issue_link_search_path(@issue) %>"
-          method="get"
-          data-turbo-frame="<%= Issues::LinkSearchResultsComponent::FRAME_ID %>"
-          data-controller="auto-submit-form"
-          class="mt-3 flex gap-2"
+      <section
+        id="<%= ID %>"
+        class="mt-6 rounded-lg border border-line bg-surface"
+      >
+        <div
+          class="
+            flex flex-wrap items-center justify-between gap-x-4 gap-y-2
+            border-b border-line px-4 py-2
+          "
         >
-          <select
-            name="type"
-            aria-label="Link type"
-            data-action="change->auto-submit-form#submit"
-          >
-            <% GROUPS.each do |type, label| %>
-              <option value="<%= type %>"><%= label %></option>
-            <% end %>
-          </select>
-          <input
-            type="search"
-            name="query"
-            autocomplete="off"
-            aria-label="Find an Issue to link"
-            data-auto-submit-form-target="query"
-            data-action="input->auto-submit-form#submit"
-            class="grow min-w-0"
-          >
-        </form>
-        <%= helpers.turbo_frame_tag(
-          Issues::LinkSearchResultsComponent::FRAME_ID,
-          target: "_top"
-        ) %>
+          <h2 class="text-lg font-semibold">Links</h2>
+          <button
+            type="button"
+            commandfor="<%= Issues::KeyboardShortcutsComponent::PALETTE_ID %>"
+            command="--add-link"
+            class="button button--small"
+          >Add link</button>
+        </div>
+        <%= render(Issues::LinkRowsComponent.new(issue: @issue)) %>
       </section>
     ERB
 

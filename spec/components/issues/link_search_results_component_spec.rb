@@ -17,7 +17,8 @@ RSpec.describe Issues::LinkSearchResultsComponent, type: :component do
     forms = page.all("form")
     buttons = page.all("button").map { it.text.squish }
     expect(buttons).to eq([
-      "#{first.identifier} Disk full", "#{second.identifier} Cert expired"
+      "#{first.identifier} Disk full #{Issue.statuses.fetch(first.status)}",
+      "#{second.identifier} Cert expired #{Issue.statuses.fetch(second.status)}"
     ])
     expect(forms.map { it[:action] }).to eq([issue_links_path(current)] * 2)
     expect(forms.map { it[:method] }).to eq(%w[post post])
@@ -28,6 +29,20 @@ RSpec.describe Issues::LinkSearchResultsComponent, type: :component do
       it[:value]
     }).to eq([first.id.to_s, second.id.to_s])
     expect(page).not_to have_content("No Issues match")
+  end
+
+  it "renders each result as a palette result with a status pill" do
+    done = build_stubbed(:issue, title: "Shipped", status: :done)
+    render_with(issues: [done])
+
+    button = page.find("button")
+    expect(button[:"data-role"]).to eq("palette-result")
+    expect(button[:class].split).to include(
+      "data-active:bg-sky-100", "dark:data-active:bg-sky-950"
+    )
+    expect(button).to have_css("span.text-fg-muted", text: done.identifier)
+    expect(button).to have_text("Done")
+    expect(button).to have_no_text("Set as parent")
   end
 
   it "shows the empty message when a query matches nothing" do

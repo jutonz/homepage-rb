@@ -12,15 +12,18 @@ module Issues
         :show?
       )
       query = params[:query].to_s
+      type = params[:type].to_s
       search = Issues::PaletteSearch.new(
-        issues: IssuePolicy.scope_for(current_user).where.not(id: issue.id),
+        issues: Issues::LinkCandidatesQuery.call(
+          issues: IssuePolicy.scope_for(current_user), issue:, type:
+        ),
         projects: Issues::Project.none,
         query:
       )
 
       render(
         Issues::LinkSearchResultsComponent.new(
-          issue:, issues: search.issues, type: params[:type].to_s, query:
+          issue:, issues: search.issues, type:, query:
         ),
         layout: false
       )

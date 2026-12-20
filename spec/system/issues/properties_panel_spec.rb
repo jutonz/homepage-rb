@@ -179,7 +179,7 @@ RSpec.describe "Issue properties panel", type: :system do
 
     expect(page).to have_css("aside [data-role=branch-name] code")
     expect(page).to have_css("#issue_links li", text: other.identifier)
-    expect(page).to have_field("Find an Issue to link")
+    expect(page).to have_button("Add link")
     expect(scrolls_sideways?).to be(false)
   end
 end

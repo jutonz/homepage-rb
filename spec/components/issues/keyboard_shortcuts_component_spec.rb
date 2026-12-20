@@ -126,19 +126,27 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
-  it "lists the Add parent action last for an Issue with no parent" do
+  it "lists Add parent then Add link last for an Issue with no parent" do
     issue = build_stubbed(:issue)
 
     render_inline(described_class.new(project: issue.project, issue:))
 
     actions = action_links
-    expect(actions.size).to eq(7)
-    expect(actions.last.text.squish).to eq("Add parent")
-    expect(actions.last["data-palette-action"]).to eq("Add parent")
-    expect(actions.last["data-role"]).to eq("palette-result")
-    expect(actions.last[:type]).to eq("button")
-    expect(actions.last[:commandfor]).to eq(described_class::PALETTE_ID)
-    expect(actions.last[:command]).to eq("--add-parent")
+    parent = actions[-2]
+    expect(actions.size).to eq(8)
+    expect(parent.text.squish).to eq("Add parent")
+    expect(parent["data-palette-action"]).to eq("Add parent")
+    expect(parent["data-role"]).to eq("palette-result")
+    expect(parent[:type]).to eq("button")
+    expect(parent[:commandfor]).to eq(described_class::PALETTE_ID)
+    expect(parent[:command]).to eq("--add-parent")
+    link = actions.last
+    expect(link.text.squish).to eq("Add link")
+    expect(link["data-palette-action"]).to eq("Add link")
+    expect(link["data-role"]).to eq("palette-result")
+    expect(link[:type]).to eq("button")
+    expect(link[:commandfor]).to eq(described_class::PALETTE_ID)
+    expect(link[:command]).to eq("--add-link")
     expect(page).to have_css(
       "dialog##{described_class::PALETTE_ID}[aria-label='Command palette']",
       visible: :all
@@ -153,7 +161,7 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     render_inline(described_class.new(project: issue.project, issue:))
 
     labels = action_links.map { it["data-palette-action"] }
-    expect(labels.last).to eq("Change parent")
+    expect(labels.last(2)).to eq(["Change parent", "Add link"])
     expect(labels).not_to include("Add parent")
     expect(page.find("[data-command-palette-target=chip]", visible: :all)
       .text(:all)).to eq("Change parent")
@@ -192,6 +200,43 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     )
   end
 
+  it "renders a hidden Link type chip, hint and link frame for an Issue" do
+    issue = build_stubbed(:issue)
+
+    render_inline(described_class.new(project: issue.project, issue:))
+
+    dialog = page.find("dialog##{described_class::PALETTE_ID}", visible: :all)
+    chip = dialog.find("[data-command-palette-target=linkChip]", visible: :all)
+    select = chip.find("select[aria-label='Link type']", visible: :all)
+    options = select.all("option", visible: :all)
+    expect(chip[:hidden]).not_to be_nil
+    expect(chip.text(:all).squish).to start_with("Link: Blocks")
+    expect(select["data-command-palette-target"]).to eq("linkType")
+    expect(select["data-action"]).to eq(
+      "change->command-palette#changeLinkType"
+    )
+    expect(options.map { [it.text(:all), it[:value]] }).to eq([
+      %w[Blocks blocks], ["Blocked by", "blocked_by"], %w[Related related],
+      ["Duplicate of", "duplicate_of"], ["Duplicated by", "duplicated_by"]
+    ])
+    expect(dialog["data-command-palette-link-url-value"]).to eq(
+      issue_link_search_path(issue)
+    )
+    link_results = dialog.find(
+      "[data-command-palette-target=linkResults]", visible: :all
+    )
+    expect(link_results[:hidden]).not_to be_nil
+    expect(link_results).to have_css(
+      "[data-command-palette-target=linkHint]",
+      text: "Type to search Issues", visible: :all
+    )
+    expect(link_results).to have_css(
+      "turbo-frame##{Issues::LinkSearchResultsComponent::FRAME_ID}" \
+        "[target='_top']",
+      visible: :all
+    )
+  end
+
   it "renders no chip, parent frame or parent URL without an Issue" do
     component = described_class.new(project: nil)
 
@@ -208,6 +253,16 @@ RSpec.describe Issues::KeyboardShortcutsComponent, type: :component do
     expect(page).not_to have_css(
       "turbo-frame##{Issues::ParentSearchResultsComponent::FRAME_ID}",
       visible: :all
+    )
+    expect(dialog["data-command-palette-link-url-value"]).to be_blank
+    expect(dialog).not_to have_css(
+      "[data-command-palette-target=linkChip]", visible: :all
+    )
+    expect(dialog).not_to have_css(
+      "[data-command-palette-target=linkResults]", visible: :all
+    )
+    expect(action_links.map { it["data-palette-action"] }).not_to include(
+      "Add link"
     )
     expect(action_links.size).to eq(5)
   end

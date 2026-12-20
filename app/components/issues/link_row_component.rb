@@ -5,28 +5,39 @@ module Issues
     erb_template <<~ERB
       <li
         id="<%= self.class.target_id(issue: @issue, link: @result.link) %>"
-        class="flex items-center gap-2 py-1"
+        class="flex items-center gap-2 py-1.5"
       >
         <%= link_to(
           helpers.issue_path(@result.other_issue),
-          class: "min-w-0 break-words"
+          class: "min-w-0 break-words hover:underline"
         ) do %>
           <span class="text-fg-muted">
             <%= @result.other_issue.identifier %>
           </span>
           <%= @result.other_issue.title %>
         <% end %>
-        <span class="shrink-0 whitespace-nowrap">
+        <span class="ml-auto shrink-0 whitespace-nowrap">
           <%= render(
             IssueStatusPillComponent.new(issue: @result.other_issue)
           ) %>
         </span>
         <%= helpers.button_to(
-          "Remove",
+          "×",
           helpers.issue_link_path(@issue, @result.link),
           method: :delete,
-          class: "button button--small button--secondary",
-          aria: {label: "Remove link to \#{@result.other_issue.identifier}"}
+          class: "
+            shrink-0 rounded-sm px-1.5 text-lg leading-none text-fg-subtle
+            hover:bg-surface-strong hover:text-fg
+            focus-visible:ring-2 focus-visible:ring-sky-500
+          ",
+          title: "Remove link",
+          aria: {label: "Remove link to \#{@result.other_issue.identifier}"},
+          form: {
+            data: {
+              turbo_confirm:
+                "Remove the link to \#{@result.other_issue.identifier}?"
+            }
+          }
         ) %>
       </li>
     ERB
