@@ -17,12 +17,18 @@ module Api
       render(json: {error: error.message}, status: :unprocessable_entity)
     end
 
+    rescue_from(::Issues::ListQuery::InvalidLabels) do |error|
+      render(json: {error: error.message}, status: :unprocessable_content)
+    end
+
     sig { void }
     def index
       authorize(Issue)
       issues = ::Issues::ListQuery.call(
         issues: IssuePolicy.scope_for(current_user),
         projects: ::Issues::ProjectPolicy.scope_for(current_user),
+        labels: ::Issues::LabelPolicy.scope_for(current_user),
+        label_names: params[:labels],
         project_key: string_param(:project),
         status: string_param(:status),
         all: params[:all] == "true",

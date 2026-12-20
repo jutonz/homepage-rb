@@ -1106,15 +1106,18 @@ RSpec.describe Hprb::CLI, "issue" do
       end
     end
 
-    it "prints No issues. when a search matches nothing" do
+    it "prints No issues. when a search or a label matches nothing" do
       Harness.with_server do |server|
         env = env_for(server, "empty-list-token")
 
-        outcome = Harness.run(["issue", "list", "--search", "x"], env:)
+        outcomes = [["--search", "x"], ["--label", "X"]].map do |args|
+          Harness.run(["issue", "list", *args], env:).to_a
+        end
 
-        expect([outcome.to_a, paths(server)]).to eq(
-          [[0, "No issues.\n", ""], ["/api/issues?search=x"]]
-        )
+        expect([outcomes, paths(server)]).to eq([
+          [[0, "No issues.\n", ""]] * 2,
+          ["/api/issues?search=x", "/api/issues?labels%5B%5D=X"]
+        ])
       end
     end
 
@@ -1180,12 +1183,18 @@ RSpec.describe Hprb::CLI, "issue" do
           ["issue", "list", "--search", "café & 50%"],
           ["issue", "list", "--search", ""],
           ["issue", "list", "--search", "x", "--all", "--project", "INFRA"],
-          ["issue", "list", "--search", "x", "--status", "done", "--json"]
+          ["issue", "list", "--search", "x", "--status", "done", "--json"],
+          ["issue", "list", "--label", "X"],
+          ["issue", "list", "--label", "Y", "--label", "X"],
+          ["issue", "list", "--label", "a, b", "--label", "  bUg "],
+          ["issue", "list", "--label", ""],
+          ["issue", "list", "--label", "x", "--search", "y", "--all",
+            "--project", "INFRA"]
         ]
 
         statuses = argvs.map { |argv| Harness.run(argv, env:).status }
 
-        expect(statuses).to eq([0] * 9)
+        expect(statuses).to eq([0] * 14)
         expect(paths(server)).to eq([
           "/api/issues?project=INFRA",
           "/api/issues?status=done",
@@ -1195,7 +1204,12 @@ RSpec.describe Hprb::CLI, "issue" do
           "/api/issues?search=caf%C3%A9+%26+50%25",
           "/api/issues?search=",
           "/api/issues?project=INFRA&all=true&search=x",
-          "/api/issues?status=done&search=x"
+          "/api/issues?status=done&search=x",
+          "/api/issues?labels%5B%5D=X",
+          "/api/issues?labels%5B%5D=Y&labels%5B%5D=X",
+          "/api/issues?labels%5B%5D=a%2C+b&labels%5B%5D=++bUg+",
+          "/api/issues?labels%5B%5D=",
+          "/api/issues?project=INFRA&all=true&search=y&labels%5B%5D=x"
         ])
       end
     end
@@ -1206,7 +1220,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
         outcomes = [
           ["--all", "--status", "done"], ["extra"], ["--status"],
-          ["--project"], ["--nope"], ["--search"]
+          ["--project"], ["--nope"], ["--search"], ["--label"]
         ].map { |args| Harness.run(["issue", "list", *args], env:).to_a }
 
         expect(outcomes).to eq([
@@ -1215,7 +1229,8 @@ RSpec.describe Hprb::CLI, "issue" do
           [2, "", "hprb: missing argument: --status\n"],
           [2, "", "hprb: missing argument: --project\n"],
           [2, "", "hprb: invalid option: --nope\n"],
-          [2, "", "hprb: missing argument: --search\n"]
+          [2, "", "hprb: missing argument: --search\n"],
+          [2, "", "hprb: missing argument: --label\n"]
         ])
         expect(server.requests).to eq([])
       end
@@ -1236,6 +1251,47 @@ RSpec.describe Hprb::CLI, "issue" do
         ])
         expect(server.requests.size).to eq(2)
       end
+    end
+
+    it "reports the server's message for a bad label name" do
+      Harness.with_server do |server|
+        env = env_for(server)
+
+        outcome = Harness.run(["issue", "list", "--label", "nope"], env:)
+
+        expect(outcome.to_a).to eq([
+          1, "", "hprb: Unknown Label: nope (HTTP 422)\n"
+        ])
+        expect(server.requests.size).to eq(1)
+      end
+    end
+
+    it "lists the same lines for a label as for no filter" do
+      Harness.with_server do |server|
+        env = env_for(server)
+
+        plain = Harness.run(["issue", "list"], env:)
+        labelled = Harness.run(["issue", "list", "--label", "X"], env:)
+        plain_json = Harness.run(["--json", "issue", "list"], env:)
+        labelled_json = Harness.run(
+          ["--json", "issue", "list", "--label", "X"], env:
+        )
+
+        expect(labelled.to_a).to eq(plain.to_a)
+        expect(labelled_json.to_a).to eq(plain_json.to_a)
+        expect(plain.stdout).to include("INFRA-12")
+        expect(labelled_json.stdout).not_to include("\"labels\"")
+      end
+    end
+
+    it "lists the label flag in the help text" do
+      help = lambda do
+        Harness.run(["issue", "list", "--help"])
+      rescue Harness::ExitCalled
+        nil
+      end
+
+      expect(&help).to output(/^\s+--label NAME$/).to_stdout
     end
 
     it "reports a rejected token, with or without flags" do

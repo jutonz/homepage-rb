@@ -1630,7 +1630,7 @@ RSpec.describe Api::IssuesController do
       json_response["issues"].map { it["identifier"] }
     end
 
-    def query_count(headers, params: {})
+    def query_count(headers, params: {}, matching: nil)
       statements = []
       ignored = %w[SCHEMA TRANSACTION]
       counter = lambda do |_name, _start, _finish, _id, payload|
@@ -1639,7 +1639,7 @@ RSpec.describe Api::IssuesController do
       ActiveSupport::Notifications.subscribed(
         counter, "sql.active_record"
       ) { get("/api/issues", params:, headers:) }
-      statements.size
+      statements.count { matching.nil? || it.include?(matching) }
     end
 
     it "lists issues newest first, newer id first on a tie" do
@@ -2017,6 +2017,112 @@ RSpec.describe Api::IssuesController do
       searched = query_count(headers, params: {search: "hit"})
 
       expect(searched).to eql(plain)
+    end
+
+    it "lists issues that carry every label in labels[], in the usual shape" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      x, y, z = %w[X Y Z].map { create(:issues_label, user:, name: it) }
+      create(:issue, user:, attached_labels: [x])
+      both = create(:issue, user:, attached_labels: [x, y, z])
+      create(:issue, user:)
+
+      plain, filtered = ["", "?labels[]=x&labels[]=Y"].map do |query|
+        get("/api/issues#{query}", headers:)
+        json_response
+      end
+
+      entry = filtered["issues"].first
+      expect(filtered["issues"].map { it["identifier"] }).to eql(
+        [both.identifier]
+      )
+      expect(entry["labels"]).to eql(%w[X Y Z])
+      expect(entry.keys).to eql(plain["issues"].first.keys)
+      expect(filtered.keys).to eql(["issues"])
+    end
+
+    it "treats an empty labels[] array as no label filter" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      label = create(:issues_label, user:, name: "X")
+      with = create(:issue, user:, attached_labels: [label])
+      without = create(:issue, user:)
+      done = create(:issue, user:, status: :done)
+
+      listed, everything = ["?labels[]", "?labels[]&all=true"].map do |query|
+        get("/api/issues#{query}", headers:)
+        identifiers
+      end
+
+      expect(listed).to eql([without, with].map(&:identifier))
+      expect(everything).to eql([done, without, with].map(&:identifier))
+    end
+
+    it "answers 422 for an unknown, blank or malformed labels parameter" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      create(:issues_label, user:, name: "bug")
+      create(:issues_label, name: "theirs")
+      create(:issue, user:)
+      malformed = "Labels must be an array of names"
+      paths = {
+        "labels[]=nope" => "Unknown Label: nope",
+        "labels[]=bug&labels[]=nope" => "Unknown Label: nope",
+        "labels[]=nope&labels[]=nah" =>
+          "Unknown Label: nope; Unknown Label: nah",
+        "labels[]=nope&labels[]=bug&labels[]=nah" =>
+          "Unknown Label: nope; Unknown Label: nah",
+        "labels[]=nope&labels[]=nope" => "Unknown Label: nope",
+        "labels[]=nope&labels[]=NOPE" => "Unknown Label: nope",
+        "labels[]=theirs" => "Unknown Label: theirs",
+        "labels[]=" => malformed,
+        "labels[]=%20%20" => malformed,
+        "labels[]=bug&labels[]=" => malformed,
+        "labels[]=nope&labels[]=" => malformed,
+        "labels=bug" => malformed,
+        "labels=a&labels=b" => malformed,
+        "labels=" => malformed,
+        "labels[x]=a" => malformed,
+        "labels[][a]=b" => malformed
+      }
+
+      results = paths.keys.map do |query|
+        get("/api/issues?#{query}", headers:)
+        [response.status, json_response]
+      end
+
+      expect(results).to eql(
+        paths.values.map { [422, {"error" => it}] }
+      )
+    end
+
+    it "reports an unknown project or status before a bad label" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      create(:issue, user:, project_key: "INFRA")
+
+      project, status = %w[project=NOPE status=bogus].map do |filter|
+        get("/api/issues?#{filter}&labels[]=nope", headers:)
+        [response.status, json_response["error"]]
+      end
+
+      expect(project).to eql([404, "Project not found"])
+      expect(status.first).to eql(422)
+      expect(status.last).to start_with("Unknown status \"bogus\"")
+    end
+
+    it "looks up label names only when labels is given" do
+      user = create(:user)
+      headers = api_headers_for(user)
+      label = create(:issues_label, user:, name: "X")
+      create(:issue, user:, attached_labels: [label])
+
+      without = query_count(headers, matching: "lower(name)")
+      with = query_count(
+        headers, params: {labels: %w[X]}, matching: "lower(name)"
+      )
+
+      expect([without, with]).to eql([0, 1])
     end
 
     it "rejects a missing or unknown token" do

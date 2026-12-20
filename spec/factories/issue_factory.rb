@@ -35,6 +35,7 @@ FactoryBot.define do
   factory :issue do
     transient do
       project_key { nil }
+      attached_labels { [] }
     end
 
     user
@@ -46,6 +47,12 @@ FactoryBot.define do
 
     to_create do |issue|
       issue.save_with_number || raise(ActiveRecord::RecordInvalid, issue)
+    end
+
+    after(:create) do |issue, evaluator|
+      evaluator.attached_labels.each do |label|
+        create(:issues_issue_label, issue:, label:)
+      end
     end
 
     trait(:sibling_of) do
