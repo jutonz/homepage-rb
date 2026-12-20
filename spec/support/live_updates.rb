@@ -79,8 +79,45 @@ module LiveUpdates
     live_updates(user).select { it["action"] == "append" }
   end
 
+  def timeline_removals(user)
+    live_updates(user).select { it["action"] == "remove" }
+  end
+
   def live_update_actions(user)
     live_updates(user).map { it["action"] }
+  end
+
+  class Statements
+    def initialize(statements) = @statements = statements
+
+    def lock = index(/FROM "issues".*FOR UPDATE/)
+
+    def release = index(/\ARELEASE SAVEPOINT/)
+
+    def broadcast = index("BROADCAST")
+
+    def query(pattern) = index(pattern)
+
+    private
+
+    def index(marker)
+      @statements.index do
+        marker.is_a?(Regexp) ? it.match?(marker) : it == marker
+      end
+    end
+  end
+
+  def capture_statements(broadcast_method)
+    statements = []
+    subscriber = ActiveSupport::Notifications
+      .subscribe("sql.active_record") { statements << it.payload[:sql] }
+    allow(Turbo::StreamsChannel).to receive(broadcast_method) do
+      statements << "BROADCAST"
+    end
+    yield
+    Statements.new(statements)
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber)
   end
 
   def have_panel_status(text)

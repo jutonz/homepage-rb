@@ -353,8 +353,9 @@ J/K/H/L move it, and Enter opens its Issue.
 
 *Avoid*: "selected card", "active card".
 
-**Live update** — a change to an Issue, or to an Issue link between
-Issues, that appears without a reload, whichever write path made the change.
+**Live update** — a change to an Issue, to an Issue link between
+Issues, or to the Timeline of an Issue, that appears without a reload,
+whichever write path made the change.
 A change to an Issue appears on every open Board, on every open page
 of that Issue, on every open page of its Parent Issue, and on every open
 page of each Issue it has an Issue link with. A change to an Issue link,
@@ -363,6 +364,7 @@ page of both Issues. A new Comment, and each Activity entry a change
 records, appears at the end of the Timeline on every open page of its Issue.
 An edited Comment appears in place, with its Edited mark, on every open page
 of its Issue.
+A deleted Comment leaves the Timeline on every open page of its Issue.
 
 *Avoid*: "push", "sync" (the `hprb` CLI's offline sync in HPRB-248 is a
 different thing), "real-time".

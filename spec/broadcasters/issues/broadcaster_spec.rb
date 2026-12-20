@@ -1113,21 +1113,25 @@ RSpec.describe Issues::Broadcaster do
 
     it "appends inside the Issue row lock" do
       comment = create(:issues_comment)
-      statements = []
-      subscriber = ActiveSupport::Notifications
-        .subscribe("sql.active_record") { statements << it.payload[:sql] }
-      allow(Turbo::StreamsChannel).to receive(:broadcast_append_to) do
-        statements << "APPEND"
+
+      statements = capture_statements(:broadcast_append_to) do
+        described_class.comment_added(comment)
       end
 
-      described_class.comment_added(comment)
+      expect(statements.lock).to be < statements.broadcast
+      expect(statements.broadcast).to be < statements.release
+    end
 
-      ActiveSupport::Notifications.unsubscribe(subscriber)
-      lock = statements.index { it.match?(/FROM "issues".*FOR UPDATE/) }
-      release = statements.index { it.start_with?("RELEASE SAVEPOINT") }
-      append = statements.index("APPEND")
-      expect(lock).to be < append
-      expect(append).to be < release
+    it "checks that the Comment exists while it holds the Issue row lock" do
+      comment = create(:issues_comment)
+
+      statements = capture_statements(:broadcast_append_to) do
+        described_class.comment_added(comment)
+      end
+
+      check = statements.query(/SELECT 1 .*FROM "issues_comments"/)
+      expect(statements.lock).to be < check
+      expect(check).to be < statements.release
     end
 
     it "logs a warning that names the Issue and does not raise" do
@@ -1139,6 +1143,79 @@ RSpec.describe Issues::Broadcaster do
 
       expect(Rails.logger).to have_received(:warn)
         .with("Issue #{comment.issue.id} broadcast failed: cable down")
+    end
+
+    it "sends no append for a Comment deleted before it takes the lock" do
+      comment = create(:issues_comment)
+      comment.destroy!
+
+      described_class.comment_added(comment)
+
+      expect(live_updates(comment.issue.user)).to be_empty
+    end
+
+    it "sends the removal after the append of the same Comment" do
+      comment = create(:issues_comment)
+      described_class.comment_added(comment)
+      comment.destroy!
+
+      described_class.comment_deleted(comment)
+
+      expect(live_update_actions(comment.issue.user))
+        .to eq(%w[append remove])
+    end
+  end
+
+  describe ".comment_deleted" do
+    it "removes the Timeline item of the Comment, and nothing else" do
+      comment = create(:issues_comment)
+      other = create(:user)
+      comment.destroy!
+
+      described_class.comment_deleted(comment)
+
+      removal = timeline_removals(comment.issue.user).sole
+      expect(removal["target"])
+        .to eq(Issues::CommentComponent.item_id(comment))
+      expect(live_updates(comment.issue.user).size).to eq(1)
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "removes inside the Issue row lock" do
+      comment = create(:issues_comment)
+      comment.destroy!
+
+      statements = capture_statements(:broadcast_remove_to) do
+        described_class.comment_deleted(comment)
+      end
+
+      expect(statements.lock).to be < statements.broadcast
+      expect(statements.broadcast).to be < statements.release
+    end
+
+    it "logs a warning that names the Issue and does not raise" do
+      comment = create(:issues_comment)
+      comment.destroy!
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.comment_deleted(comment) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{comment.issue.id} broadcast failed: cable down")
+    end
+
+    it "logs a warning when taking the Issue row lock fails" do
+      comment = create(:issues_comment)
+      comment.destroy!
+      allow(Issue).to receive(:lock).and_raise(RuntimeError, "lock down")
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.comment_deleted(comment) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{comment.issue.id} broadcast failed: lock down")
+      expect(live_updates(comment.issue.user)).to be_empty
     end
   end
 

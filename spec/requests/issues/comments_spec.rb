@@ -399,7 +399,48 @@ RSpec.describe Issues::CommentsController do
       expect(stream_page).to have_css("#issue_timeline li", count: 1)
       expect(Issues::Comment.all).to eq([bystander])
       expect(issue.activity_entries).to be_empty
-      expect(live_updates(user)).to be_empty
+      expect(live_update_actions(user)).to eq(["remove"])
+      expect(timeline_removals(user).sole["target"])
+        .to eq(Issues::CommentComponent.item_id(comment))
+    end
+
+    it "leaves the Issue's updated_at and another user's stream alone" do
+      user = create(:user)
+      other = create(:user)
+      past = 1.day.ago.change(nsec: 123_456_789).round(6)
+      issue = create(:issue, user:, updated_at: past)
+      comment = create(:issues_comment, issue:)
+      login_as(user)
+
+      delete(
+        issue_comment_path(issue, comment), headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(issue.reload.updated_at).to eq(past)
+      expect(issue.activity_entries).to be_empty
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "deletes and answers as before when the live update fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      delete(
+        issue_comment_path(issue, comment), headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(
+        '<turbo-stream action="replace" target="issue_timeline">'
+      )
+      expect(Issues::Comment.exists?(comment.id)).to be(false)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "leaves the created entry when the last Comment goes" do
@@ -433,16 +474,33 @@ RSpec.describe Issues::CommentsController do
       expect(response).to redirect_to(issue_path(comment.issue))
       expect(response).to have_http_status(:see_other)
       expect(Issues::Comment.count).to eq(0)
+      expect(timeline_removals(comment.issue.user).size).to eq(1)
     end
 
-    it "answers 404 for another user's Comment and keeps it" do
-      login_as(create(:user))
+    it "answers 404 for another user's Comment and sends nothing" do
+      user = create(:user)
+      login_as(user)
       comment = create(:issues_comment)
 
       delete(issue_comment_path(comment.issue, comment))
 
       expect(response).to have_http_status(:not_found)
       expect(Issues::Comment.count).to eq(1)
+      expect(live_updates(user)).to be_empty
+      expect(live_updates(comment.issue.user)).to be_empty
+    end
+
+    it "answers 404 for a missing Comment and sends nothing" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:)
+      login_as(user)
+
+      delete(issue_comment_path(issue, comment.id + 1))
+
+      expect(response).to have_http_status(:not_found)
+      expect(Issues::Comment.exists?(comment.id)).to be(true)
+      expect(live_updates(user)).to be_empty
     end
   end
 end

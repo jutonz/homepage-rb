@@ -646,20 +646,26 @@ RSpec.describe Api::Issues::CommentsController do
       expect(bystander.reload.body).to eq("Bystander")
       expect(issue.reload.updated_at).to eq(past)
       expect(issue.activity_entries.count).to eq(entries)
-      expect(live_updates(user)).to be_empty
+      expect(live_update_actions(user)).to eq(["remove"])
+      expect(timeline_removals(user).sole["target"])
+        .to eq(Issues::CommentComponent.item_id(comment))
+      expect(live_updates(bystander.issue.user)).to be_empty
     end
 
-    it "sends no live update broadcast" do
+    it "deletes and answers as before when the live update fails" do
       user = create(:user)
       issue = create(:issue, user:)
       comment = create(:issues_comment, issue:)
-      allow(Issues::Broadcaster).to receive(:comment_added)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
 
       delete_comment(issue, comment.id, headers: api_headers_for(user))
 
       expect(response).to have_http_status(:ok)
+      expect(json_response["comment"]["id"]).to eq(comment.id)
       expect(Issues::Comment.exists?(comment.id)).to be(false)
-      expect(Issues::Broadcaster).not_to have_received(:comment_added)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "gives a null via for a Comment made in the web app" do
@@ -761,6 +767,7 @@ RSpec.describe Api::Issues::CommentsController do
 
       expect(replies).to eq([[404, {"error" => "Comment not found"}]] * 2)
       expect(Issues::Comment.exists?(comment.id)).to be(true)
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 404 for a malformed Comment id and deletes nothing" do
@@ -781,6 +788,7 @@ RSpec.describe Api::Issues::CommentsController do
 
       expect(replies).to eq([[404, {"error" => "Comment not found"}]] * 8)
       expect(Issues::Comment.exists?(id)).to be(true)
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 404 for a Comment of another Issue and keeps both" do
@@ -795,6 +803,7 @@ RSpec.describe Api::Issues::CommentsController do
       expect(response).to have_http_status(:not_found)
       expect(json_response).to eql({"error" => "Comment not found"})
       expect(Issues::Comment.where(id: [mine.id, theirs.id]).count).to eq(2)
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 404 Comment not found for another user's Comment" do
@@ -807,6 +816,8 @@ RSpec.describe Api::Issues::CommentsController do
       expect(response).to have_http_status(:not_found)
       expect(json_response).to eql({"error" => "Comment not found"})
       expect(Issues::Comment.exists?(other.id)).to be(true)
+      expect(live_updates(user)).to be_empty
+      expect(live_updates(other.issue.user)).to be_empty
     end
 
     it "answers 404 Issue not found for a bad identifier" do
@@ -824,6 +835,8 @@ RSpec.describe Api::Issues::CommentsController do
       expect([unknown, foreign, both])
         .to eq([[404, {"error" => "Issue not found"}]] * 3)
       expect(Issues::Comment.exists?(other.id)).to be(true)
+      expect(live_updates(user)).to be_empty
+      expect(live_updates(other.issue.user)).to be_empty
     end
 
     it "answers 401 with no credential and keeps the Comment" do
