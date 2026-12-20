@@ -59,24 +59,38 @@ RSpec.describe Issues::OpenIssueSearchQuery do
     expect(nine).not_to include(oldest)
   end
 
-  it "leaves out closed and foreign Issues however new" do
+  it "lists closed Issues by last change and leaves out foreign Issues" do
     user = create(:user)
     open = create(:issue, user:, updated_at: 1.day.ago)
-    create(:issue, user:, status: :done, updated_at: 1.minute.ago)
-    create(:issue, user:, status: :cancelled, updated_at: 1.minute.ago)
-    create(:issue, updated_at: 1.minute.ago)
+    done = create(:issue, user:, status: :done, updated_at: 1.minute.ago)
+    gone = create(
+      :issue, user:, status: :cancelled, updated_at: 2.days.ago
+    )
+    create(:issue, status: :done, updated_at: 1.second.ago)
 
-    expect(call(user, "")).to eq([open])
+    expect(call(user, "")).to eq([done, open, gone])
   end
 
-  it "moves an Issue to the top after an edit, not after a Comment" do
+  it "lists at most 8 Recent Issues, open and closed together" do
     user = create(:user)
-    old = create(:issue, user:, updated_at: 3.days.ago)
+    create_list(:issue, 5, user:, updated_at: 1.day.ago)
+    create_list(:issue, 5, user:, status: :done, updated_at: 2.days.ago)
+
+    expect(call(user, "").size).to eq(8)
+  end
+
+  it "moves an Issue to the top after an edit, not after a Comment change" do
+    user = create(:user)
+    old = create(:issue, user:, status: :done, updated_at: 3.days.ago)
     mid = create(:issue, user:, updated_at: 2.days.ago)
     newer = create(:issue, user:, updated_at: 1.day.ago)
-    create(:issues_comment, issue: old)
+    comment = create(:issues_comment, issue: old)
     create(:issues_activity_entry, issue: old)
     before = call(user, "")
+    comment.update!(body: "Edited")
+    after_comment_edit = call(user, "")
+    comment.destroy!
+    after_comment_delete = call(user, "")
 
     old.update!(title: "Edited")
     after_title = call(user, "")
@@ -85,7 +99,8 @@ RSpec.describe Issues::OpenIssueSearchQuery do
     newer.update!(status: :ready)
     after_status = call(user, "")
 
-    expect(before).to eq([newer, mid, old])
+    expect([before, after_comment_edit, after_comment_delete])
+      .to eq([[newer, mid, old]] * 3)
     expect(after_title).to eq([old, newer, mid])
     expect(after_description).to eq([mid, old, newer])
     expect(after_status).to eq([newer, mid, old])
@@ -104,21 +119,59 @@ RSpec.describe Issues::OpenIssueSearchQuery do
     expect(call(user, "infra-#{by_title.number}")).to include(by_title)
   end
 
-  it "searches every Project and hides closed and foreign Issues" do
+  it "finds a closed Issue by text only in its description" do
     user = create(:user)
-    infra = create(:issues_project, user:, key: "INFRA")
-    home = create(:issues_project, user:, key: "HOME")
-    open_infra = create(:issue, user:, project: infra, title: "Match one")
-    open_home = create(:issue, user:, project: home, title: "Match two")
-    create(:issue, user:, project: home, title: "Match done", status: :done)
-    create(
-      :issue, user:, project: home, title: "Match gone", status: :cancelled
+    done = create(
+      :issue, user:, status: :done, title: "x", description: "Rare phrase"
     )
-    create(:issue, title: "Match foreign")
+    create(:issue, user:, title: "other", description: "nothing")
 
-    results = call(user, "match")
+    expect(call(user, "rare PHRASE")).to eq([done])
+  end
 
-    expect(results).to match_array([open_infra, open_home])
+  it "puts a closed Issue first for its exact identifier, any case" do
+    user = create(:user)
+    project = create(:issues_project, user:, key: "SKL")
+    done = create(
+      :issue, user:, project:, status: :done, created_at: 3.days.ago
+    )
+    gone = create(
+      :issue, user:, project:, status: :cancelled, created_at: 4.days.ago
+    )
+    newer_open = create(
+      :issue, user:, project:, created_at: 1.day.ago,
+      title: "see SKL-#{done.number} and SKL-#{gone.number}"
+    )
+
+    by_done = call(user, "skl-#{done.number}")
+    by_gone = call(user, "SKL-#{gone.number}")
+
+    expect(by_done).to eq([done, newer_open])
+    expect(by_gone).to eq([gone, newer_open])
+  end
+
+  it "orders open and closed matches by creation, not status" do
+    user = create(:user)
+    old_open = create(:issue, user:, title: "Tie a", created_at: 3.days.ago)
+    done = create(
+      :issue, user:, title: "Tie b", status: :done, created_at: 2.days.ago
+    )
+    new_open = create(:issue, user:, title: "Tie c", created_at: 1.day.ago)
+    gone = create(
+      :issue, user:, title: "Tie d", status: :cancelled,
+      created_at: 1.hour.ago
+    )
+
+    expect(call(user, "tie")).to eq([gone, new_open, done, old_open])
+  end
+
+  it "never finds a foreign closed Issue, even by its identifier" do
+    user = create(:user)
+    foreign = create(:issue, status: :done, title: "Match foreign")
+    mine = create(:issue, user:, title: "Match mine")
+
+    expect(call(user, foreign.identifier)).to eq([])
+    expect(call(user, "match")).to eq([mine])
   end
 
   it "puts the exact identifier first, then the newest Issues" do
@@ -154,10 +207,11 @@ RSpec.describe Issues::OpenIssueSearchQuery do
     expect(results).to eq([second, first])
   end
 
-  it "returns at most 8 Issues" do
+  it "returns at most 8 Issues, open and closed together" do
     user = create(:user)
     project = create(:issues_project, user:)
-    create_list(:issue, 9, user:, project:, title: "Lots")
+    create_list(:issue, 5, user:, project:, title: "Lots")
+    create_list(:issue, 4, user:, project:, title: "Lots", status: :done)
 
     expect(call(user, "lots").size).to eq(8)
   end

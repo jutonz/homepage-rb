@@ -30,19 +30,19 @@ module Issues
 
     sig { returns(ActiveRecord::Relation) }
     def call
-      open_issues = ListQuery.call(
+      matches = ListQuery.call(
         issues: @issues,
         projects: @projects,
         labels: Label.none,
         label_names: nil,
         project_key: nil,
         status: nil,
-        all: false,
+        all: true,
         search: @text
       ).unscope(:preload).preload(:project).limit(LIMIT)
-      return open_issues.reorder(updated_at: :desc, id: :desc) if @text.empty?
+      return matches.reorder(updated_at: :desc, id: :desc) if @text.empty?
 
-      open_issues.reorder(exact_identifier_first, created_at: :desc, id: :desc)
+      matches.reorder(exact_identifier_first, created_at: :desc, id: :desc)
     end
 
     private

@@ -780,7 +780,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     )
   end
 
-  it "shows a changed Issue first and drops a closed one on reopen", :js do
+  it "shows a changed Issue first, closed ones included, on reopen", :js do
     projects = seed(infra_issues: 8)
     infra = projects[:infra]
     visit(project_path(infra))
@@ -791,13 +791,13 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_no_css("dialog[open]")
     expect(page).to have_no_css("#open_issue_results a", visible: :all)
 
-    infra.issues.find_by!(number: 3).update!(title: "Edited title")
-    projects[:home].issues.first.update!(status: :done)
+    infra.issues.find_by!(number: 5).update!(status: :done)
     page.send_keys("o", "i")
 
-    expect(page).to have_css("[data-active]", text: "INFRA-3 Edited title")
-    expect(page).to have_no_css(recent_rows, text: "HOME-1")
+    expect(page).to have_css("[data-active]", text: "INFRA-5")
     expect(page).to have_css(recent_rows, count: 8)
+    expect(all(recent_rows)[1].text).to include("HOME-1 Fix login")
+    expect(page).to have_no_css(recent_rows, text: "INFRA-1 ")
   end
 
   it "swaps the Recent list for search and back as the user types", :js do
@@ -849,11 +849,9 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     expect(page).to have_css("[data-active]", text: "HOME-1 Fix login")
   end
 
-  it "shows nothing when the user has no open Issues", :js do
+  it "shows nothing when the user has no Issues", :js do
     user = create(:user)
     project = create(:issues_project, user:)
-    create(:issue, user:, project:, status: :done)
-    create(:issue, user:, project:, status: :cancelled)
     login_as(user)
     visit(project_path(project))
     ready("command-palette")

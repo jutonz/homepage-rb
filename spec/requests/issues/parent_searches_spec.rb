@@ -41,16 +41,58 @@ RSpec.describe Issues::ParentSearchesController do
     expect(results).to eq(["#{other.identifier} Other"])
   end
 
-  it "never offers closed, foreign, other-project or descendant issues" do
+  it "offers a Done Issue of the Project by title" do
+    user = create(:user)
+    project = create(:issues_project, :web, user:)
+    current = create(:issue, user:, project:, title: "Current")
+    done = create(:issue, user:, project:, status: :done, title: "Match done")
+    login_as(user)
+
+    get(issue_parent_search_path(current, query: "match"))
+
+    expect(results).to eq(["#{done.identifier} Match done"])
+  end
+
+  it "offers a Cancelled Issue of the Project by identifier" do
+    user = create(:user)
+    project = create(:issues_project, :web, user:)
+    current = create(:issue, user:, project:, title: "Current")
+    gone = create(:issue, user:, project:, status: :cancelled, title: "Gone")
+    login_as(user)
+
+    get(issue_parent_search_path(current, query: gone.identifier))
+
+    expect(results).to eq(["#{gone.identifier} Gone"])
+  end
+
+  it "never offers the Issue itself when it is closed" do
+    user = create(:user)
+    project = create(:issues_project, :web, user:)
+    current = create(
+      :issue, user:, project:, title: "Match current", status: :done
+    )
+    open = create(:issue, user:, project:, title: "Match open")
+    login_as(user)
+
+    get(issue_parent_search_path(current, query: "match"))
+
+    expect(results).to eq(["#{open.identifier} Match open"])
+  end
+
+  it "never offers foreign, other-project or descendant issues" do
     user = create(:user)
     project = create(:issues_project, :web, user:)
     current = create(:issue, user:, project:, title: "Match current")
-    child = create(:issue, user:, project:, parent: current, title: "Match c")
-    create(:issue, user:, project:, parent: child, title: "Match grandchild")
-    create(:issue, user:, project:, status: :done, title: "Match done")
-    create(:issue, user:, project:, status: :cancelled, title: "Match gone")
-    create(:issue, user:, title: "Match elsewhere")
-    create(:issue, title: "Match theirs")
+    child = create(
+      :issue, user:, project:, parent: current, title: "Match c",
+      status: :done
+    )
+    create(
+      :issue, user:, project:, parent: child, title: "Match grandchild",
+      status: :cancelled
+    )
+    create(:issue, user:, status: :done, title: "Match elsewhere")
+    create(:issue, status: :done, title: "Match theirs")
     open = create(:issue, user:, project:, title: "Match open")
     login_as(user)
 

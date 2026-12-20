@@ -40,6 +40,28 @@ RSpec.describe Issues::ParentsController do
       expect(bystander.reload.parent_id).to be_nil
     end
 
+    it "sets a Done Issue as parent and keeps its status" do
+      done, child = family
+      done.update!(status: :done)
+
+      patch(issue_parent_path(child), params: {parent_id: done.id})
+
+      expect(flash).to be_empty
+      expect(child.reload.parent).to eq(done)
+      expect(done.reload.status).to eq("done")
+    end
+
+    it "sets a Cancelled Issue as parent and keeps its status" do
+      parent, child = family
+      gone = create(:issue, :sibling_of, sibling: parent, status: :cancelled)
+
+      patch(issue_parent_path(child), params: {parent_id: gone.id})
+
+      expect(flash).to be_empty
+      expect(child.reload.parent).to eq(gone)
+      expect(gone.reload.status).to eq("cancelled")
+    end
+
     it "sends a Live update for the Issue page after a set" do
       parent, child = family
 
