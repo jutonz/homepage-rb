@@ -242,7 +242,87 @@ RSpec.describe Issues::CommentsController do
       expect(response).to have_http_status(:see_other)
       expect(comment.reload.body).to eq("New")
       expect(comment.issue.activity_entries).to be_empty
+    end
+
+    it "morphs the edited Comment on the owner's stream only" do
+      user = create(:user)
+      other = create(:user)
+      past = 1.day.ago.change(nsec: 0)
+      issue = create(:issue, user:, updated_at: past)
+      comment = create(
+        :issues_comment,
+        issue:, body: "Old", created_at: past, updated_at: past
+      )
+      login_as(user)
+
+      patch(
+        issue_comment_path(issue, comment),
+        params: {comment: {body: "New **body**"}}
+      )
+
+      update = live_updates(user).sole
+      expect(update["action"]).to eq("replace")
+      expect(update["method"]).to eq("morph")
+      expect(update["target"]).to eq(Issues::CommentComponent.item_id(comment))
+      expect(update.card).to have_css("strong", text: "body")
+      expect(update.card).to have_text("edited")
+      expect(live_updates(other)).to be_empty
+      expect(issue.reload.updated_at).to eq(past)
+    end
+
+    it "sends no live update for an identical body" do
+      user = create(:user)
+      comment = create(
+        :issues_comment, issue: create(:issue, user:), body: "Same"
+      )
+      login_as(user)
+
+      patch(
+        issue_comment_path(comment.issue, comment),
+        params: {comment: {body: "Same"}}
+      )
+
+      expect(response).to have_http_status(:see_other)
       expect(live_updates(user)).to be_empty
+    end
+
+    it "sends no live update for a body that differs only by newlines" do
+      user = create(:user)
+      comment = create(
+        :issues_comment, issue: create(:issue, user:), body: "a\nb"
+      )
+      login_as(user)
+
+      patch(
+        issue_comment_path(comment.issue, comment),
+        params: {comment: {body: "a\r\nb"}}
+      )
+
+      expect(response).to have_http_status(:see_other)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "saves and redirects when the live update fails" do
+      user = create(:user)
+      comment = create(
+        :issues_comment, issue: create(:issue, user:), body: "Old"
+      )
+      login_as(user)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch(
+        issue_comment_path(comment.issue, comment),
+        params: {comment: {body: "New"}}
+      )
+
+      expect(response).to redirect_to(
+        issue_comment_path(comment.issue, comment)
+      )
+      expect(response).to have_http_status(:see_other)
+      expect(comment.reload.body).to eq("New")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{comment.issue.id} broadcast failed: cable down")
     end
 
     it "refuses a blank body with the form and keeps the old body" do
@@ -263,6 +343,25 @@ RSpec.describe Issues::CommentsController do
       expect(page).to have_text("Body can't be blank")
       expect(page).to have_css("form")
       expect(comment.reload.body).to eq("Old")
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "refuses a body over 25,000 characters and sends nothing" do
+      user = create(:user)
+      comment = create(
+        :issues_comment, issue: create(:issue, user:), body: "Old"
+      )
+      login_as(user)
+
+      patch(
+        issue_comment_path(comment.issue, comment),
+        params: {comment: {body: "a" * 25_001}},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(comment.reload.body).to eq("Old")
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 404 for another user's Comment and changes nothing" do

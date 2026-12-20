@@ -1142,6 +1142,83 @@ RSpec.describe Issues::Broadcaster do
     end
   end
 
+  describe ".comment_edited" do
+    it "morphs the Comment item in place with its new body and mark" do
+      comment = create(
+        :issues_comment,
+        body: "Old",
+        created_at: 1.hour.ago,
+        updated_at: 1.hour.ago
+      )
+      comment.update!(body: "New **body**")
+
+      described_class.comment_edited(comment)
+
+      update = comment_updates(comment.issue.user, comment).sole
+      expect(update["action"]).to eq("replace")
+      expect(update["method"]).to eq("morph")
+      expect(update.card).to have_css(
+        "li##{Issues::CommentComponent.item_id(comment)} strong",
+        text: "body"
+      )
+      expect(update.card).to have_text("edited")
+      expect(live_updates(comment.issue.user).size).to eq(1)
+    end
+
+    it "sends nothing to another user" do
+      comment = create(:issues_comment, body: "Old")
+      other = create(:user)
+      comment.update!(body: "New")
+
+      described_class.comment_edited(comment)
+
+      expect(comment_updates(comment.issue.user, comment).size).to eq(1)
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "sends nothing when the save changed no column" do
+      comment = create(:issues_comment, body: "a\nb")
+      comment.update!(body: "a\r\nb")
+
+      described_class.comment_edited(comment)
+
+      expect(comment.saved_changes).to be_empty
+      expect(live_updates(comment.issue.user)).to be_empty
+    end
+
+    it "replaces inside the Issue row lock" do
+      comment = create(:issues_comment, body: "Old")
+      comment.update!(body: "New")
+      statements = []
+      subscriber = ActiveSupport::Notifications
+        .subscribe("sql.active_record") { statements << it.payload[:sql] }
+      allow(Turbo::StreamsChannel).to receive(:broadcast_replace_to) do
+        statements << "REPLACE"
+      end
+
+      described_class.comment_edited(comment)
+
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      lock = statements.index { it.match?(/FROM "issues".*FOR UPDATE/) }
+      release = statements.index { it.start_with?("RELEASE SAVEPOINT") }
+      replace = statements.index("REPLACE")
+      expect(lock).to be < replace
+      expect(replace).to be < release
+    end
+
+    it "logs a warning that names the Issue and does not raise" do
+      comment = create(:issues_comment, body: "Old")
+      comment.update!(body: "New")
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      expect { described_class.comment_edited(comment) }.not_to raise_error
+
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{comment.issue.id} broadcast failed: cable down")
+    end
+  end
+
   describe ".issue_deleted" do
     def delete_with_broadcast(issue)
       described_class.issue_deleted(issue) { issue.destroy! }

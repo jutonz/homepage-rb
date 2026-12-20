@@ -11,6 +11,7 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
     expect(form[:action]).to eq(issue_comments_path(issue))
     expect(form[:"data-controller"]).to eq("submit-shortcut")
     expect(form[:"data-comment-draft"]).to eq("true")
+    expect(form[:"data-comment-edit"]).to be_nil
     expect(page).to have_css(
       "textarea#new_comment_body[name='comment[body]'][rows='1']"
     )
@@ -40,6 +41,8 @@ RSpec.describe Issues::CommentFormComponent, type: :component do
 
     dom_id = ActionView::RecordIdentifier.dom_id(comment)
     expect(page).to have_css("turbo-frame##{dom_id} form")
+    expect(page.find("form")[:"data-comment-edit"]).to eq("true")
+    expect(page).to have_no_css("form[data-comment-draft]")
     expect(page).to have_css(
       "form[action='#{issue_comment_path(comment.issue, comment)}']"
     )

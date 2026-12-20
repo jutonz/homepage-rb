@@ -229,6 +229,7 @@ RSpec.describe Api::Issues::CommentsController do
         issue:, created_at: past, updated_at: past, api_token_name: "claude"
       )
       sibling = create(:issues_comment, issue:, body: "Sibling")
+      other = create(:user)
       entries = issue.activity_entries.count
 
       patch_comment(
@@ -245,7 +246,14 @@ RSpec.describe Api::Issues::CommentsController do
       expect(sibling.reload.body).to eq("Sibling")
       expect(issue.reload.updated_at).to eq(past)
       expect(issue.activity_entries.count).to eq(entries)
-      expect(live_updates(user)).to be_empty
+      update = live_updates(user).sole
+      expect(update["action"]).to eq("replace")
+      expect(update["method"]).to eq("morph")
+      expect(update["target"]).to eq(Issues::CommentComponent.item_id(comment))
+      expect(update.card).to have_css("li", text: "Äpfel ✓")
+      expect(update.card).to have_text("edited")
+      expect(update.card).to have_text("via claude")
+      expect(live_updates(other)).to be_empty
     end
 
     it "keeps a null via under a session cookie" do
@@ -262,6 +270,7 @@ RSpec.describe Api::Issues::CommentsController do
       expect(response).to have_http_status(:ok)
       expect(json_response["comment"]["via"]).to be_nil
       expect(comment.reload.body).to eq("New")
+      expect(comment_updates(user, comment).sole.card).to have_text("New")
     end
 
     it "keeps a null via when a token edits" do
@@ -305,6 +314,7 @@ RSpec.describe Api::Issues::CommentsController do
         {"errors" => ["Body is too long (maximum is 25000 characters)"]}
       )
       expect(comment.reload.body).to eq("Old")
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 422 for an empty body and keeps the old body" do
@@ -319,6 +329,7 @@ RSpec.describe Api::Issues::CommentsController do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response).to eql({"errors" => ["Body can't be blank"]})
       expect(comment.reload.body).to eq("Old")
+      expect(live_updates(user)).to be_empty
     end
 
     it "answers 422 for a whitespace body and keeps the old body" do
@@ -348,6 +359,39 @@ RSpec.describe Api::Issues::CommentsController do
       expect(response).to have_http_status(:ok)
       expect(json_response).to eql({"comment" => shape(comment)})
       expect(comment.edited?).to be(false)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "sends no live update for a body that differs only by newlines" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "a\nb")
+
+      patch_comment(
+        issue, comment.id, body: "a\r\nb", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(comment.reload.edited?).to be(false)
+      expect(live_updates(user)).to be_empty
+    end
+
+    it "answers 200 and saves when the live update fails" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      comment = create(:issues_comment, issue:, body: "Old")
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      patch_comment(
+        issue, comment.id, body: "New", headers: api_headers_for(user)
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["comment"]["body"]).to eq("New")
+      expect(comment.reload.body).to eq("New")
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
     end
 
     it "edits a Comment on a done Issue" do

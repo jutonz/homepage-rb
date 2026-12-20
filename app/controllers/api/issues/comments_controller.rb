@@ -49,6 +49,7 @@ module Api
         comment = authorize(find_comment, :update?)
 
         if comment.update(body: params.expect(comment: [:body])[:body])
+          ::Issues::Broadcaster.comment_edited(comment)
           render(json: {comment: entry(comment)})
         else
           render(

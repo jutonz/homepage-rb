@@ -86,6 +86,25 @@ module Issues
       end
     end
 
+    sig { params(comment: Issues::Comment).void }
+    def self.comment_edited(comment)
+      return unless comment.saved_changes?
+
+      issue = T.must(comment.issue)
+      warn_on_failure(issue) do
+        Issue.transaction do
+          Issue.lock.find(issue.id)
+          Turbo::StreamsChannel.broadcast_replace_to(
+            T.must(issue.user).issues_stream_name,
+            target: Issues::CommentComponent.item_id(comment),
+            attributes: {method: :morph},
+            renderable: Issues::CommentComponent.new(comment:),
+            layout: false
+          )
+        end
+      end
+    end
+
     sig do
       params(item: T.any(Issues::Comment, Issues::ActivityEntry)).void
     end
