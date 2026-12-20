@@ -435,6 +435,9 @@ module Parity
           "Unknown status \"bogus\"; use one of #{STATUS_LIST}"
         )
       end
+      if query.include?("labels%5B%5D=nope")
+        return error_reply("422 Unprocessable Entity", "Unknown Label: nope")
+      end
       bad = /project=URL-([a-z-]+)/.match(query)
       if bad
         broken = StubServer.with_url(LIST_ISSUES.last, BAD_URLS.fetch(bad[1]))

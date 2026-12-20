@@ -33,6 +33,8 @@ module Issues
       open_issues = ListQuery.call(
         issues: @issues,
         projects: @projects,
+        labels: Label.none,
+        label_names: nil,
         project_key: nil,
         status: nil,
         all: false,

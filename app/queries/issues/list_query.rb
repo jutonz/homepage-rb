@@ -16,33 +16,57 @@ module Issues
       end
     end
 
-    sig do
-      params(
-        issues: ActiveRecord::Relation,
-        projects: ActiveRecord::Relation,
-        project_key: T.nilable(String),
-        status: T.nilable(String),
-        all: T::Boolean,
-        search: T.nilable(String)
-      ).returns(ActiveRecord::Relation)
-    end
-    def self.call(issues:, projects:, project_key:, status:, all:, search:)
-      new(issues:, projects:, project_key:, status:, all:, search:).call
+    class InvalidLabels < StandardError
+      extend T::Sig
+
+      sig { params(errors: T::Array[String]).void }
+      def initialize(errors)
+        super(errors.join("; "))
+      end
     end
 
     sig do
       params(
         issues: ActiveRecord::Relation,
         projects: ActiveRecord::Relation,
+        labels: ActiveRecord::Relation,
+        label_names: T.untyped,
+        project_key: T.nilable(String),
+        status: T.nilable(String),
+        all: T::Boolean,
+        search: T.nilable(String)
+      ).returns(ActiveRecord::Relation)
+    end
+    def self.call(
+      issues:, projects:, labels:, label_names:, project_key:, status:,
+      all:, search:
+    )
+      new(
+        issues:, projects:, labels:, label_names:, project_key:, status:,
+        all:, search:
+      ).call
+    end
+
+    sig do
+      params(
+        issues: ActiveRecord::Relation,
+        projects: ActiveRecord::Relation,
+        labels: ActiveRecord::Relation,
+        label_names: T.untyped,
         project_key: T.nilable(String),
         status: T.nilable(String),
         all: T::Boolean,
         search: T.nilable(String)
       ).void
     end
-    def initialize(issues:, projects:, project_key:, status:, all:, search:)
+    def initialize(
+      issues:, projects:, labels:, label_names:, project_key:, status:,
+      all:, search:
+    )
       @issues = issues
       @projects = projects
+      @labels = labels
+      @label_names = label_names
       @project_key = project_key
       @status = status
       @all = all
@@ -51,7 +75,7 @@ module Issues
 
     sig { returns(ActiveRecord::Relation) }
     def call
-      filter_search(filter_status(filter_project(@issues)))
+      filter_labels(filter_search(filter_status(filter_project(@issues))))
         .preload(:project, :labels, parent: :project)
         .order(created_at: :desc, id: :desc)
     end
@@ -102,6 +126,26 @@ module Issues
         "#{::Issue::IDENTIFIER_SQL} ILIKE :like OR " \
         "issues.title ILIKE :like OR issues.description ILIKE :like",
         like: "%#{ActiveRecord::Base.sanitize_sql_like(text)}%"
+      )
+    end
+
+    sig do
+      params(issues: ActiveRecord::Relation)
+        .returns(ActiveRecord::Relation)
+    end
+    def filter_labels(issues)
+      return issues if @label_names.nil?
+
+      result = LabelNamesQuery.call(labels: @labels, names: @label_names)
+      raise(InvalidLabels.new(result.errors)) unless result.errors.empty?
+      return issues if result.labels.empty?
+
+      issues.where(
+        id: IssueLabel
+          .where(label: result.labels)
+          .group(:issue_id)
+          .having("COUNT(DISTINCT label_id) = ?", result.labels.size)
+          .select(:issue_id)
       )
     end
   end

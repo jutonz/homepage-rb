@@ -348,9 +348,11 @@ HP-3      backlog      Add a footer
 | `--status LIST` | Show only the issues in these statuses, such as `ready` or `ready,in_review`. Use the short names, such as `in_progress`. Done and Cancelled are allowed. |
 | `--all` | Show the issues in every status. |
 | `--search TEXT` | Show only the issues whose title, description or identifier contains the text, in any letter case. It combines with the other flags, so it leaves out closed issues unless you add `--all` or `--status`. |
+| `--label NAME` | Show only the issues that have this label. You can write the name in any letter case. Repeat the flag to show only the issues that have every one of the labels. It combines with the other flags, so it leaves out closed issues unless you add `--all` or `--status`. |
 
-You cannot give `--all` together with `--status`. When the project key
-or a status is not known, the command prints the error from the server
+You cannot give `--all` together with `--status`. When the project key,
+a status or a label name is not known, or a label name is blank, the
+command prints the error from the server
 and exits with status 1. When no issue matches, it prints `No issues.`.
 The text has no web address. With `--json`, it prints one line with the
 same fields for each issue as `issue view --json`, except `parent`,

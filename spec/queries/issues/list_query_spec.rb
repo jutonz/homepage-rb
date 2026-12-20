@@ -1,11 +1,15 @@
 require "rails_helper"
 
 RSpec.describe Issues::ListQuery, ".call" do
-  def call(user, project_key: nil, status: nil, all: false, search: nil)
+  def call(
+    user, project_key: nil, status: nil, all: false, search: nil,
+    label_names: nil
+  )
     described_class.call(
       issues: Issue.where(user:),
       projects: Issues::Project.where(user:),
-      project_key:, status:, all:, search:
+      labels: Issues::Label.where(user:),
+      project_key:, status:, all:, search:, label_names:
     )
   end
 
@@ -241,5 +245,190 @@ RSpec.describe Issues::ListQuery, ".call" do
 
     expect(found).to eql([second, first, old])
     expect(found.second.labels.map(&:name)).to eql(%w[A b c])
+  end
+
+  it "keeps only issues that carry every named label, once each" do
+    user = create(:user)
+    x, y, z = %w[X Y Z].map { create(:issues_label, user:, name: it) }
+    both = create(:issue, user:, attached_labels: [x, y])
+    all_three = create(:issue, user:, attached_labels: [x, y, z])
+    create(:issue, user:, attached_labels: [x])
+    create(:issue, user:, attached_labels: [y, z])
+    create(:issue, user:)
+
+    one = call(user, label_names: %w[X])
+    two = call(user, label_names: %w[Y X]).to_a
+
+    expect(one.size).to eql(3)
+    expect(two).to contain_exactly(both, all_three)
+    expect(two.map { it.labels.map(&:name) }).to contain_exactly(
+      %w[X Y], %w[X Y Z]
+    )
+  end
+
+  it "orders labelled issues newest first, newer id first on a tie" do
+    user = create(:user)
+    label = create(:issues_label, user:, name: "X")
+    project = create(:issues_project, user:)
+    time = 1.day.ago
+    old = create(
+      :issue, user:, project:, created_at: 3.days.ago,
+      attached_labels: [label]
+    )
+    first = create(
+      :issue, user:, project:, created_at: time, attached_labels: [label]
+    )
+    second = create(
+      :issue, user:, project:, created_at: time, attached_labels: [label]
+    )
+    create(:issue, user:, project:, created_at: 2.days.ago)
+
+    found = call(user, label_names: %w[X]).to_a
+
+    expect(found).to eql([second, first, old])
+  end
+
+  it "combines the label with project, status, all and search" do
+    user = create(:user)
+    label = create(:issues_label, user:, name: "X")
+    infra = create(:issues_project, user:, key: "INFRA")
+    other = create(:issues_project, user:, key: "OTHER")
+    hit = create(
+      :issue, user:, project: infra, title: "Zed", status: :ready,
+      attached_labels: [label]
+    )
+    done = create(
+      :issue, user:, project: infra, title: "Zed", status: :done,
+      attached_labels: [label]
+    )
+    create(
+      :issue, user:, project: other, title: "Zed", attached_labels: [label]
+    )
+    create(:issue, user:, project: infra, title: "Zed")
+    create(
+      :issue, user:, project: infra, title: "Nope", attached_labels: [label]
+    )
+    names = %w[X]
+
+    default = call(user, label_names: names)
+    hidden = call(user, label_names: names, project_key: "infra")
+    shown = call(user, label_names: names, all: true, project_key: "infra")
+    status = call(user, label_names: names, status: "done")
+    searched = call(
+      user, label_names: names, search: "zed", all: true,
+      project_key: "INFRA"
+    )
+
+    expect(default.size).to eql(3)
+    expect(hidden).to contain_exactly(hit, default.find { it.title == "Nope" })
+    expect(shown.size).to eql(3)
+    expect(status).to contain_exactly(done)
+    expect(searched).to contain_exactly(hit, done)
+  end
+
+  it "hides closed labelled issues unless a status list names them" do
+    user = create(:user)
+    label = create(:issues_label, user:, name: "X")
+    ready = create(:issue, user:, status: :ready, attached_labels: [label])
+    done = create(:issue, user:, status: :done, attached_labels: [label])
+    create(:issue, user:, status: :cancelled, attached_labels: [label])
+    create(:issue, user:, status: :done)
+
+    default = call(user, label_names: %w[X])
+    listed = call(user, label_names: %w[X], status: "ready,done")
+
+    expect(default).to contain_exactly(ready)
+    expect(listed).to contain_exactly(ready, done)
+  end
+
+  it "matches names in any letter case, ignoring surrounding spaces" do
+    user = create(:user)
+    label = create(:issues_label, user:, name: "bug")
+    issue = create(:issue, user:, attached_labels: [label])
+    create(:issue, user:)
+
+    found = ["BUG", "  bug ", "  bUg ", "bug"].map do
+      call(user, label_names: [it]).to_a
+    end
+    repeated = [%w[bug BUG], %w[bug bug], ["bug", "  bug "]].map do
+      call(user, label_names: it).to_a
+    end
+
+    expect(found).to eql([[issue]] * 4)
+    expect(repeated).to eql([[issue]] * 3)
+  end
+
+  it "reads a name with a comma as one label" do
+    user = create(:user)
+    a, b = %w[a b].map { create(:issues_label, user:, name: it) }
+    comma = create(:issues_label, user:, name: "a, b")
+    create(:issue, user:, attached_labels: [a, b])
+    issue = create(:issue, user:, attached_labels: [comma])
+
+    found = call(user, label_names: ["a, b"])
+
+    expect(found).to contain_exactly(issue)
+  end
+
+  it "never lists issues of another user that carry a same-named label" do
+    user = create(:user)
+    mine = create(:issues_label, user:, name: "X")
+    theirs = create(:issues_label, name: "X")
+    issue = create(:issue, user:, attached_labels: [mine])
+    create(:issue, user:)
+    create(:issue, user: theirs.user, attached_labels: [theirs])
+
+    found = call(user, label_names: %w[x])
+
+    expect(found).to contain_exactly(issue)
+  end
+
+  it "lists every issue for an empty label array" do
+    user = create(:user)
+    label = create(:issues_label, user:, name: "X")
+    with = create(:issue, user:, attached_labels: [label])
+    without = create(:issue, user:)
+    done = create(:issue, user:, status: :done)
+
+    plain = call(user, label_names: [])
+    everything = call(user, label_names: [], all: true)
+
+    expect(plain).to contain_exactly(with, without)
+    expect(everything).to contain_exactly(with, without, done)
+  end
+
+  it "raises one error that joins unknown label names in typed order" do
+    user = create(:user)
+
+    act = -> { call(user, label_names: %w[nope nah]).to_a }
+
+    expect(&act).to raise_error(
+      described_class::InvalidLabels,
+      "Unknown Label: nope; Unknown Label: nah"
+    )
+  end
+
+  it "raises the malformed error for a blank name" do
+    user = create(:user)
+
+    act = -> { call(user, label_names: [""]).to_a }
+
+    expect(&act).to raise_error(
+      described_class::InvalidLabels,
+      "Labels must be an array of names"
+    )
+  end
+
+  it "reports a bad status before bad labels" do
+    user = create(:user)
+
+    expect { call(user, status: "bogus", label_names: %w[nope]) }
+      .to raise_error(described_class::UnknownStatus)
+    expect { call(user, project_key: "NOPE", label_names: %w[nope]) }
+      .to raise_error(Issues::ProjectKeyQuery::UnknownProject)
+  end
+
+  it "keeps the label error apart from record-not-found" do
+    expect(described_class::InvalidLabels.superclass).to eql(StandardError)
   end
 end
