@@ -8,6 +8,13 @@
   Issues::StatusMenuComponent.trigger_id(@issue)
 ) %>
 
+<% content_for(
+  :label_menu_trigger_id,
+  Issues::LabelMenuComponent.trigger_id(@issue)
+) %>
+
+<% content_for(:keyboard_navigation, "issue") %>
+
 <%= render(
   HeaderComponent.new(
     title: render(Issues::HeaderTitleComponent.new(issue: @issue))

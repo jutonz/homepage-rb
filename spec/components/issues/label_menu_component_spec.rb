@@ -40,6 +40,17 @@ RSpec.describe Issues::LabelMenuComponent, type: :component do
     expect(menu["data-ctrl-navigation"]).to eq("")
   end
 
+  it "gives the trigger the id that trigger_id names" do
+    issue = build_stubbed(:issue)
+
+    render_inline(described_class.new(issue:, attached: []))
+
+    trigger = page.find("button[aria-label='Change labels']")
+    expect(described_class.trigger_id(issue))
+      .to eq("issue_#{issue.id}_label_trigger")
+    expect(trigger[:id]).to eq(described_class.trigger_id(issue))
+  end
+
   it "lists only the owner's Labels in name order, checked when attached" do
     issue = create(:issue)
     docs = create(:issues_label, user: issue.user, name: "docs")

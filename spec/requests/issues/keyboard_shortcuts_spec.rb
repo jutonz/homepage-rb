@@ -343,20 +343,63 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
       edit_issue: edit_issue_path(issue), labels: labels_path,
       new_label: new_label_path, edit_label: edit_label_path(label)
     }
-    navigation_keys = %w[J K H L Enter]
-    board = navigation_keys
+    navigation = Issues::KeyboardShortcutsComponent::NAVIGATION_SHORTCUTS
+    navigation_rows = navigation.values.flatten(1)
+    board = navigation.fetch(:board).map(&:first)
 
     keys = paths.transform_values do |path|
       get(path)
-      page.all("[data-role=shortcut-list] dt", visible: :all)
+      rows = page.all("[data-role=shortcut-list] dt", visible: :all)
         .map { it.text(:all) }
-        .select { navigation_keys.include?(it) }
+      labels = page.all("[data-role=shortcut-list] dd", visible: :all)
+        .map { it.text(:all) }
+      rows.zip(labels).select { navigation_rows.include?(it) }.map(&:first)
     end
 
     expect(keys).to eq(
       projects: %w[J K Enter], new_project: [], board:, edit_project: board,
-      new_issue: board, issue: board, edit_issue: board, labels: [],
+      new_issue: board, issue: [], edit_issue: board, labels: [],
       new_label: [], edit_label: []
     )
+  end
+
+  it "lists the L row after S and names the Label menu trigger" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+
+    get(issue_path(issue))
+
+    rows = page.all("[data-role=shortcut-list] dt", visible: :all)
+      .map { it.text(:all) }
+    labels = page.all("[data-role=shortcut-list] dd", visible: :all)
+      .map { it.text(:all) }
+    value =
+      shortcuts_root["data-keyboard-shortcuts-label-menu-trigger-id-value"]
+    expect(rows.index("L")).to eq(rows.index("S") + 1)
+    expect(labels[rows.index("L")]).to eq("Change labels")
+    expect(value).to eq(Issues::LabelMenuComponent.trigger_id(issue))
+  end
+
+  it "leaves the trigger empty and L out of help on other pages" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    project = issue.project
+    login_as(user)
+    key = "data-keyboard-shortcuts-label-menu-trigger-id-value"
+    others = [
+      project_path(project), edit_issue_path(issue),
+      new_project_issue_path(project), edit_project_path(project)
+    ]
+
+    elsewhere = others.map do |path|
+      get(path)
+      [
+        shortcuts_root[key],
+        page.all("dd", text: "Change labels", visible: :all).size
+      ]
+    end
+
+    expect(elsewhere).to eq([["", 0]] * others.size)
   end
 end

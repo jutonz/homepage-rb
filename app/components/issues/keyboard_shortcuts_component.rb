@@ -16,6 +16,7 @@ module Issues
         ["⌘K or Ctrl K", "Open the command palette"],
         ["C", "Create an Issue"],
         ["S", "Change status"],
+        ["L", "Change labels"],
         ["⌘. or Ctrl .", "Copy Issue identifier"],
         ["⌘⇧. or Ctrl Shift .", "Copy Branch name"],
         ["G then I", "Go to Issues"],
@@ -44,6 +45,7 @@ module Issues
           ["K", "Focus the previous Project"],
           ["Enter", "Open the focused Project"]
         ],
+        :issue => [],
         nil => []
       }.freeze,
       T::Hash[T.nilable(Symbol), T::Array[Shortcut]]
@@ -74,6 +76,8 @@ module Issues
         data-keyboard-shortcuts-projects-url-value="<%= projects_url %>"
         data-keyboard-shortcuts-status-menu-trigger-id-value=
           "<%= @status_menu_trigger_id %>"
+        data-keyboard-shortcuts-label-menu-trigger-id-value=
+          "<%= @label_menu_trigger_id %>"
         data-keyboard-shortcuts-issue-identifier-value=
           "<%= @issue&.identifier %>"
         data-keyboard-shortcuts-branch-name-value="<%= @issue&.branch_name %>"
@@ -364,14 +368,15 @@ module Issues
       params(
         project: T.nilable(Issues::Project),
         status_menu_trigger_id: T.nilable(String),
+        label_menu_trigger_id: T.nilable(String),
         navigation: T.nilable(Symbol),
         issue: T.nilable(Issue),
         board: T::Boolean
       ).void
     end
     def initialize(
-      project:, status_menu_trigger_id: nil, navigation: nil, issue: nil,
-      board: false
+      project:, status_menu_trigger_id: nil, label_menu_trigger_id: nil,
+      navigation: nil, issue: nil, board: false
     )
       @issue = issue
       @board = board
@@ -384,6 +389,7 @@ module Issues
         T::Array[Shortcut]
       )
       @status_menu_trigger_id = status_menu_trigger_id
+      @label_menu_trigger_id = label_menu_trigger_id
     end
 
     private
@@ -424,6 +430,7 @@ module Issues
       general = SHORTCUTS.reject do |(keys)|
         (keys == "C" && !@project) ||
           (keys == "S" && !@status_menu_trigger_id) ||
+          (keys == "L" && !@label_menu_trigger_id) ||
           (keys.include?(".") && !@issue && !@board)
       end
       general = general.map { |row| board_copy_row(row) } unless @issue
