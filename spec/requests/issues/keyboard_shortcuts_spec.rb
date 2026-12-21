@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Issues keyboard shortcuts", type: :request do
+  include ShortcutHelpHelpers
+
   def shortcuts_root
     page.find("[data-controller='keyboard-shortcuts']", visible: :all)
   end
@@ -12,28 +14,74 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     ]
   end
 
-  def copy_row_keys
-    ["⌘. or Ctrl .", "⌘⇧. or Ctrl Shift ."]
+  def copy_labels
+    page_rows.map(&:first).grep(/\ACopy/)
   end
 
-  def copy_rows
-    page.all("[data-role=shortcut-list] dt", visible: :all)
-      .map { it.text(:all) }
-      .select { copy_row_keys.include?(it) }
+  it "lists the Global shortcuts and no other row on every Issues page" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    project = issue.project
+    label = create(:issues_label, user:)
+    login_as(user)
+    paths = [
+      project_path(project), issue_path(issue), projects_path,
+      new_project_path, edit_project_path(project),
+      new_project_issue_path(project), edit_issue_path(issue), labels_path,
+      new_label_path, edit_label_path(label)
+    ]
+
+    rows = paths.map do |path|
+      get(path)
+      global_rows
+    end
+
+    expect(rows).to eq([global_help_rows] * paths.size)
   end
 
-  it "gives the Board the focused-Issue copy rows and no values" do
+  it "leaves out the page section where no Page shortcut works" do
+    user = create(:user)
+    label = create(:issues_label, user:)
+    login_as(user)
+    paths = [
+      labels_path, new_label_path, edit_label_path(label), new_project_path
+    ]
+
+    sections = paths.map do |path|
+      get(path)
+      [
+        page_section,
+        page.has_css?("#page_shortcuts_heading", visible: :all),
+        global_rows.size
+      ]
+    end
+
+    expect(sections).to eq([[nil, false, 6]] * paths.size)
+  end
+
+  it "gives the Board its groups and no copy values" do
     user = create(:user)
     project = create(:issues_project, user:)
     login_as(user)
 
     get(project_path(project))
 
+    expect(page_groups).to eq(board_page_groups)
     expect(copy_values).to eq(["", ""])
-    expect(copy_rows).to eq(copy_row_keys)
   end
 
-  it "gives the Issue page both copy values and no other page any" do
+  it "gives the Issue page its rows and both copy values" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+
+    get(issue_path(issue))
+
+    expect(page_groups).to eq(issue_page_groups)
+    expect(copy_values).to eq([issue.identifier, issue.branch_name])
+  end
+
+  it "gives no other page a copy row or a copy value" do
     user = create(:user)
     issue = create(:issue, user:)
     login_as(user)
@@ -42,32 +90,36 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
       projects_path, new_project_issue_path(issue.project), labels_path
     ]
 
-    get(issue_path(issue))
-    on_issue = copy_values
-    on_issue_rows = copy_rows
-    others_values = others.map do |path|
+    seen = others.map do |path|
       get(path)
-      [copy_values, copy_rows]
+      [copy_values, copy_labels, global_rows.size]
     end
 
-    expect(on_issue).to eq([issue.identifier, issue.branch_name])
-    expect(on_issue_rows).to eq(copy_row_keys)
-    expect(others_values).to all(eq([["", ""], []]))
+    expect(seen).to eq([[["", ""], [], 6]] * others.size)
   end
 
-  it "keeps both copy values after a failed comment or link save" do
+  it "keeps the Issue page's rows and values after a failed Comment save" do
     user = create(:user)
     issue = create(:issue, user:)
     login_as(user)
 
     post(issue_comments_path(issue), params: {comment: {body: " "}})
-    after_comment = [response.status, copy_values]
-    post(issue_links_path(issue), params: {link: {type: "blocks"}})
-    after_link = [response.status, copy_values]
 
-    expected = [422, [issue.identifier, issue.branch_name]]
-    expect(after_comment).to eq(expected)
-    expect(after_link).to eq(expected)
+    expect(response.status).to eq(422)
+    expect(page_groups).to eq(issue_page_groups)
+    expect(copy_values).to eq([issue.identifier, issue.branch_name])
+  end
+
+  it "keeps the Issue page's rows and values after a failed Link save" do
+    user = create(:user)
+    issue = create(:issue, user:)
+    login_as(user)
+
+    post(issue_links_path(issue), params: {link: {type: "blocks"}})
+
+    expect(response.status).to eq(422)
+    expect(page_groups).to eq(issue_page_groups)
+    expect(copy_values).to eq([issue.identifier, issue.branch_name])
   end
 
   it "renders on every Issues page with its Open a Project dialog" do
@@ -179,7 +231,7 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
 
     expect(shortcuts_root[key])
       .to eq(Issues::StatusMenuComponent.trigger_id(issue))
-    expect(page.all("dt", text: /\AS\z/, visible: :all).size).to eq(1)
+    expect(page_rows.count { it.last == "S" }).to eq(1)
   end
 
   it "leaves the trigger empty and S out of help on other pages" do
@@ -197,11 +249,12 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
       get(path)
       [
         shortcuts_root[key],
-        page.all("dt", text: /\AS\z/, visible: :all).size
+        page_rows.count { it.last == "S" },
+        global_rows.size
       ]
     end
 
-    expect(elsewhere).to eq([["", 0]] * others.size)
+    expect(elsewhere).to eq([["", 0, 6]] * others.size)
   end
 
   it "keeps the Status pill id the shortcut names on the Issue page" do
@@ -330,37 +383,33 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
     expect(page).to have_css("[data-role=project]")
   end
 
-  it "lists navigation rows by page" do
+  it "gives the Projects index its Project rows and nothing else" do
+    user = create(:user)
+    create(:issues_project, user:)
+    login_as(user)
+
+    get(projects_path)
+
+    expect(page_groups).to eq(project_help_groups)
+    expect(page_rows.map(&:last)).not_to include("C", "Ctrl N or Ctrl J")
+  end
+
+  it "gives the pages with a Project but no Board only the C row" do
     user = create(:user)
     issue = create(:issue, user:)
     project = issue.project
-    label = create(:issues_label, user:)
     login_as(user)
-    paths = {
-      projects: projects_path, new_project: new_project_path,
-      board: project_path(project), edit_project: edit_project_path(project),
-      new_issue: new_project_issue_path(project), issue: issue_path(issue),
-      edit_issue: edit_issue_path(issue), labels: labels_path,
-      new_label: new_label_path, edit_label: edit_label_path(label)
-    }
-    navigation = Issues::KeyboardShortcutsComponent::NAVIGATION_SHORTCUTS
-    navigation_rows = navigation.values.flatten(1)
-    board = navigation.fetch(:board).map(&:first)
+    paths = [
+      edit_project_path(project), new_project_issue_path(project),
+      edit_issue_path(issue)
+    ]
 
-    keys = paths.transform_values do |path|
+    groups = paths.map do |path|
       get(path)
-      rows = page.all("[data-role=shortcut-list] dt", visible: :all)
-        .map { it.text(:all) }
-      labels = page.all("[data-role=shortcut-list] dd", visible: :all)
-        .map { it.text(:all) }
-      rows.zip(labels).select { navigation_rows.include?(it) }.map(&:first)
+      page_groups
     end
 
-    expect(keys).to eq(
-      projects: %w[J K Enter], new_project: [], board:, edit_project: board,
-      new_issue: board, issue: [], edit_issue: board, labels: [],
-      new_label: [], edit_label: []
-    )
+    expect(groups).to eq([only_create_groups] * paths.size)
   end
 
   it "lists the L row after S and names the Label menu trigger" do
@@ -370,14 +419,11 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
 
     get(issue_path(issue))
 
-    rows = page.all("[data-role=shortcut-list] dt", visible: :all)
-      .map { it.text(:all) }
-    labels = page.all("[data-role=shortcut-list] dd", visible: :all)
-      .map { it.text(:all) }
+    keys = page_rows.map(&:last)
     value =
       shortcuts_root["data-keyboard-shortcuts-label-menu-trigger-id-value"]
-    expect(rows.index("L")).to eq(rows.index("S") + 1)
-    expect(labels[rows.index("L")]).to eq("Change labels")
+    expect(keys.index("L")).to eq(keys.index("S") + 1)
+    expect(page_rows.assoc("Change labels")).to eq(["Change labels", "L"])
     expect(value).to eq(Issues::LabelMenuComponent.trigger_id(issue))
   end
 
@@ -396,10 +442,11 @@ RSpec.describe "Issues keyboard shortcuts", type: :request do
       get(path)
       [
         shortcuts_root[key],
-        page.all("dd", text: "Change labels", visible: :all).size
+        page_rows.count { it.first == "Change labels" },
+        global_rows.size
       ]
     end
 
-    expect(elsewhere).to eq([["", 0]] * others.size)
+    expect(elsewhere).to eq([["", 0, 6]] * others.size)
   end
 end

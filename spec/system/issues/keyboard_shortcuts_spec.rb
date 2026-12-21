@@ -501,6 +501,22 @@ RSpec.describe "Issues keyboard shortcuts", type: :system do
     )
   end
 
+  it "opens the Shortcut help at its top on a narrow screen", :js do
+    projects = seed(infra_issues: 1)
+    page.driver.with_playwright_page do |playwright|
+      playwright.viewport_size = {width: 420, height: 600}
+    end
+    visit(project_path(projects[:infra]))
+    ready("issue-board")
+
+    page.send_keys("?")
+
+    expect(page).to have_css("dialog[open] #page_shortcuts_heading")
+    expect(page.evaluate_script(
+      "document.querySelector('dialog[open]').scrollTop"
+    )).to eq(0)
+  end
+
   it "shows the shortcuts overlay and blocks keys behind it", :js do
     projects = seed(infra_issues: 1)
     visit(project_path(projects[:infra]))

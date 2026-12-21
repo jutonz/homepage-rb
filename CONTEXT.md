@@ -244,6 +244,17 @@ user holds the key.
 
 *Avoid*: "hotkey", "keybinding".
 
+**Shortcut help** — the dialog that `?` opens. It lists the Keyboard
+shortcuts that work on the current Issues page.
+
+*Avoid*: "help modal", "cheat sheet".
+
+**Global shortcut** — a Keyboard shortcut that works on every Issues
+page.
+
+**Page shortcut** — a Keyboard shortcut that works only on some Issues
+pages.
+
 ## Issues
 
 **Issue** — a unit of work a user tracks in this app: a title, an
