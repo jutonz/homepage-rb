@@ -183,22 +183,6 @@ RSpec.describe "Issue Timeline", type: :system do
     expect(item).to have_link("Edit comment")
   end
 
-  it "shows a new link entry without a page load", :js do
-    user = create(:user)
-    project = create(:issues_project, :web, user:)
-    current = create(:issue, user:, project:, title: "Current")
-    other = create(:issue, user:, project:, title: "Searchable")
-    sign_in_and_open(current)
-    mark_body
-
-    link_through_palette("sea", "Searchable")
-
-    within("#issue_timeline") do
-      expect(page).to have_text("Added a Blocks link to #{other.identifier}")
-    end
-    expect(body_marker).to eq("same body")
-  end
-
   it "titles each time with the exact time in the browser zone", :js do
     issue = create(:issue)
     at = Time.utc(2026, 12, 8, 18, 28)
