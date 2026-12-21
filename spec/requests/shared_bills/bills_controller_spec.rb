@@ -1,6 +1,14 @@
 require "rails_helper"
 
 RSpec.describe SharedBills::BillsController do
+  def period_errors(field)
+    page
+      .find("#bill_form_#{field}")
+      .find(:xpath, "..")
+      .all("span.error")
+      .map(&:text)
+  end
+
   describe "#new" do
     it "shows new bill form with payees" do
       user = create(:user)
@@ -18,6 +26,22 @@ RSpec.describe SharedBills::BillsController do
         href: shared_bill_path(shared_bill)
       )
       # Payee name check removed - uses sequence
+    end
+
+    it "groups the labelled period fields and focuses the first" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      login_as(user)
+
+      get(new_shared_bill_bill_path(shared_bill))
+
+      expect(response).to be_successful
+      group = page.find(:fieldset, "Period")
+      expect(group).to have_field("Period start")
+      expect(group).to have_field("Period end")
+      expect(page).to have_css("#bill_form_period_start[autofocus]")
+      expect(page).to have_css("#bill_form_period_end:not([autofocus])")
+      expect(page).not_to have_css(".error_notification")
     end
 
     it "shows new bill form without payees" do
@@ -66,6 +90,26 @@ RSpec.describe SharedBills::BillsController do
         shared_bill.name,
         href: shared_bill_path(shared_bill)
       )
+    end
+
+    it "shows the saved period in the grouped fields" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      bill = create(
+        :shared_bills_bill,
+        shared_bill:,
+        period_start: Date.new(2025, 3, 1),
+        period_end: Date.new(2025, 3, 31)
+      )
+      login_as(user)
+
+      get(edit_shared_bill_bill_path(shared_bill, bill))
+
+      expect(response).to be_successful
+      group = page.find(:fieldset, "Period")
+      expect(group).to have_field("Period start", with: "2025-03-01")
+      expect(group).to have_field("Period end", with: "2025-03-31")
+      expect(page).not_to have_css(".error_notification")
     end
 
     it "returns 404 for shared bill not owned by current user" do
@@ -156,7 +200,106 @@ RSpec.describe SharedBills::BillsController do
       post(shared_bill_bills_path(shared_bill), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(page.text).to include("can't be blank")
+      expect(period_errors("period_start")).to eq(["can't be blank"])
+      expect(period_errors("period_end")).to eq(["can't be blank"])
+    end
+
+    it "shows one notice and an error under period end only" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      payee = create(:shared_bills_payee, shared_bill:)
+      params = {
+        bill_form: {
+          period_start: "2025-01-31",
+          period_end: "2025-01-01",
+          payee_amounts: {
+            payee.id.to_s => {selected: "1", amount: "10.00"}
+          }
+        }
+      }
+      login_as(user)
+
+      post(shared_bill_bills_path(shared_bill), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_css(".error_notification", count: 1)
+      expect(page).to have_css(
+        ".error_notification",
+        text: "must be after period start"
+      )
+      expect(page).not_to have_text("Please review the problems below")
+      expect(period_errors("period_end")).to eq(
+        ["must be after period start"]
+      )
+      expect(period_errors("period_start")).to be_empty
+    end
+
+    it "shows an error under period start only when it is blank" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      payee = create(:shared_bills_payee, shared_bill:)
+      params = {
+        bill_form: {
+          period_start: "",
+          period_end: "2025-01-31",
+          payee_amounts: {
+            payee.id.to_s => {selected: "1", amount: "10.00"}
+          }
+        }
+      }
+      login_as(user)
+
+      post(shared_bill_bills_path(shared_bill), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(period_errors("period_start")).to eq(["can't be blank"])
+      expect(period_errors("period_end")).to be_empty
+    end
+
+    it "shows an error under period end only when it is blank" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      payee = create(:shared_bills_payee, shared_bill:)
+      params = {
+        bill_form: {
+          period_start: "2025-01-01",
+          period_end: "",
+          payee_amounts: {
+            payee.id.to_s => {selected: "1", amount: "10.00"}
+          }
+        }
+      }
+      login_as(user)
+
+      post(shared_bill_bills_path(shared_bill), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(period_errors("period_end")).to eq(["can't be blank"])
+      expect(period_errors("period_start")).to be_empty
+    end
+
+    it "shows one notice listing a period and an amount error" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      payee = create(:shared_bills_payee, shared_bill:)
+      params = {
+        bill_form: {
+          period_start: "2025-01-31",
+          period_end: "2025-01-01",
+          payee_amounts: {
+            payee.id.to_s => {selected: "1", amount: ""}
+          }
+        }
+      }
+      login_as(user)
+
+      post(shared_bill_bills_path(shared_bill), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_css(".error_notification", count: 1)
+      notice = page.find(".error_notification").text
+      expect(notice).to include("must be after period start")
+      expect(notice).to include("Amount is not a number")
     end
 
     it "renders validation errors when selected payee has no amount" do
@@ -354,6 +497,8 @@ RSpec.describe SharedBills::BillsController do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(page.text).to include("can't be blank")
+      expect(page).to have_css(".error_notification", count: 1)
+      expect(page).not_to have_text("Please review the problems below")
     end
 
     it "returns 404 for shared bill not owned by current user" do

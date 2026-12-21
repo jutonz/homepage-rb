@@ -141,6 +141,10 @@ RSpec.describe "Shared Bills page" do
     expect(page).to have_content("$35.31")
 
     january_bill = SharedBills::Bill.first
+    expect(january_bill).to have_attributes(
+      period_start: Date.new(2025, 1, 1),
+      period_end: Date.new(2025, 1, 31)
+    )
     expect(january_bill.payee_bills.count).to eql(2)
     expect(
       january_bill.payee_bills.find_by(payee: payee1).amount_cents
