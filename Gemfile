@@ -66,7 +66,7 @@ end
 group :development do
   gem "annotaterb"
   gem "ruby-lsp"
-  gem "sorbet", "~> 0.6.13766"
+  gem "sorbet", "~> 0.6.13793"
   gem "web-console"
 
   # Add speed badges [https://github.com/MiniProfiler/rack-mini-profiler]
