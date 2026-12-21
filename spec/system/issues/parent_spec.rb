@@ -194,6 +194,7 @@ RSpec.describe "Issue parent", type: :system do
     palette_field.fill_in(with: "slow")
     expect(page).to have_css("body[data-started='1']")
     palette_field.fill_in(with: "")
+    release_fetches
     expect(page).to have_css("body[data-settled='1'][data-started='1']")
 
     expect(page).to have_no_css(parent_rows, visible: :all)
@@ -201,6 +202,7 @@ RSpec.describe "Issue parent", type: :system do
     palette_field.fill_in(with: "slow")
     expect(page).to have_css("body[data-started='2']")
     palette_field.send_keys(:escape)
+    release_fetches
     expect(page).to have_css("body[data-settled='2']")
     open_palette
 
@@ -209,6 +211,8 @@ RSpec.describe "Issue parent", type: :system do
 
     find("[data-palette-action]", text: "Add parent").click
     palette_field.fill_in(with: "slow")
+    expect(page).to have_css("body[data-started='3']")
+    release_fetches
 
     expect(page).to have_css(parent_rows, text: "Slow candidate")
     expect(page).to have_css("body[data-settled='3']")
