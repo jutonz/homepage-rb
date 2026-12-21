@@ -99,7 +99,7 @@ RSpec.describe SharedBills::BillsController do
           period_start: 1.month.ago,
           period_end: Time.current,
           payee_amounts: {
-            payee.id.to_s => {selected: "1", amount: "1000"}
+            payee.id.to_s => {selected: "1", amount: "10.00"}
           }
         }
       }
@@ -125,8 +125,8 @@ RSpec.describe SharedBills::BillsController do
           period_start: 1.month.ago,
           period_end: Time.current,
           payee_amounts: {
-            selected_payee.id.to_s => {selected: true, amount: 1000},
-            unselected_payee.id.to_s => {selected: false, amount: 1500}
+            selected_payee.id.to_s => {selected: true, amount: "10.00"},
+            unselected_payee.id.to_s => {selected: false, amount: "15.00"}
           }
         }
       }
@@ -177,7 +177,91 @@ RSpec.describe SharedBills::BillsController do
       post(shared_bill_bills_path(shared_bill), params:)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(page.text).to include("can't be blank")
+      expect(page.text).to include("Amount is not a number")
+      expect(page.text).not_to include("Amount cents")
+    end
+
+    it "renders validation errors when a JSON request sends a null amount" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      payee = create(:shared_bills_payee, shared_bill:)
+      params = {
+        bill_form: {
+          period_start: 1.month.ago,
+          period_end: Time.current,
+          payee_amounts: {
+            payee.id.to_s => {selected: true, amount: nil}
+          }
+        }
+      }
+      login_as(user)
+
+      post(
+        shared_bill_bills_path(shared_bill),
+        params: params.to_json,
+        headers: {"CONTENT_TYPE" => "application/json"}
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.text).to include("Amount must be greater than 0")
+      expect(SharedBills::Bill.count).to eql(0)
+    end
+
+    it "shows each amount as sent after a failed submit" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      negative, zero, blank, valid = create_list(
+        :shared_bills_payee,
+        4,
+        shared_bill:
+      )
+      params = {
+        bill_form: {
+          period_start: 1.month.ago,
+          period_end: Time.current,
+          payee_amounts: {
+            negative.id.to_s => {selected: "1", amount: "-5"},
+            zero.id.to_s => {selected: "1", amount: "0"},
+            blank.id.to_s => {selected: "1", amount: ""},
+            valid.id.to_s => {selected: "1", amount: "25.5"}
+          }
+        }
+      }
+      field = ->(payee) { "bill_form_payee_amounts_#{payee.id}_amount" }
+      login_as(user)
+
+      post(shared_bill_bills_path(shared_bill), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_field(field.call(negative), with: "-5")
+      expect(page).to have_field(field.call(zero), with: "0")
+      expect(page).to have_field(field.call(blank), with: "")
+      expect(page).to have_field(field.call(valid), with: "25.5")
+    end
+
+    it "ignores an invalid amount for an unselected payee" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      selected = create(:shared_bills_payee, shared_bill:)
+      unselected = create(:shared_bills_payee, shared_bill:)
+      params = {
+        bill_form: {
+          period_start: 1.month.ago,
+          period_end: Time.current,
+          payee_amounts: {
+            selected.id.to_s => {selected: "1", amount: "25.31"},
+            unselected.id.to_s => {selected: "0", amount: "-5"}
+          }
+        }
+      }
+      login_as(user)
+
+      post(shared_bill_bills_path(shared_bill), params:)
+
+      expect(response).to have_http_status(:found)
+      bill = SharedBills::Bill.last
+      expect(bill.payees).to contain_exactly(selected)
+      expect(bill.payee_bills.first.amount_cents).to eql(2531)
     end
 
     it "returns 404 for shared bill not owned by current user" do
@@ -238,7 +322,7 @@ RSpec.describe SharedBills::BillsController do
           period_end: Time.current,
           name: "after",
           payee_amounts: {
-            payee.id.to_s => {selected: "1", amount: "1000", paid: "1"}
+            payee.id.to_s => {selected: "1", amount: "10.00", paid: "1"}
           }
         }
       }

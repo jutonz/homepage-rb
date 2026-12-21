@@ -129,24 +129,25 @@ RSpec.describe "Shared Bills page" do
     fill_in("Period end", with: "2025-01-31")
     fill_in(
       "bill_form_payee_amounts_#{payee1.id}_amount",
-      with: "1000"
+      with: "25.31"
     )
     fill_in(
       "bill_form_payee_amounts_#{payee2.id}_amount",
-      with: "1500"
+      with: "10.00"
     )
     click_on("Create Bill")
 
     expect(page).to have_current_path(shared_bill_path(shared_bill))
+    expect(page).to have_content("$35.31")
 
     january_bill = SharedBills::Bill.first
     expect(january_bill.payee_bills.count).to eql(2)
     expect(
       january_bill.payee_bills.find_by(payee: payee1).amount_cents
-    ).to eql(1000)
+    ).to eql(2531)
     expect(
       january_bill.payee_bills.find_by(payee: payee2).amount_cents
-    ).to eql(1500)
+    ).to eql(1000)
 
     click_on("New Bill")
     fill_in("Period start", with: "2025-02-01")
@@ -154,7 +155,7 @@ RSpec.describe "Shared Bills page" do
     uncheck("bill_form_payee_amounts_#{payee2.id}_selected")
     fill_in(
       "bill_form_payee_amounts_#{payee1.id}_amount",
-      with: "2000"
+      with: "20.00"
     )
     click_on("Create Bill")
 
@@ -169,7 +170,7 @@ RSpec.describe "Shared Bills page" do
 
     fill_in(
       "bill_form_payee_amounts_#{payee1.id}_amount",
-      with: "1200"
+      with: "12.00"
     )
     check("bill_form_payee_amounts_#{payee1.id}_paid")
     click_on("Update Bill")
@@ -187,5 +188,52 @@ RSpec.describe "Shared Bills page" do
 
     expect(page).to have_content("has been removed")
     expect(page).to have_css("[data-role='bill']", count: 1)
+  end
+
+  it "blocks a submit the browser rejects", js: true do
+    user = create(:user)
+    shared_bill = create(:shared_bill, user:)
+    payee = create(:shared_bills_payee, shared_bill:)
+    amount_id = "bill_form_payee_amounts_#{payee.id}_amount"
+    validity = lambda do |attribute|
+      page.evaluate_script(
+        "document.getElementById('#{amount_id}').validity.#{attribute}"
+      )
+    end
+    login_as(user)
+    visit(new_shared_bill_bill_path(shared_bill))
+    fill_in("Period start", with: "2025-01-01")
+    fill_in("Period end", with: "2025-01-31")
+    expect(
+      page.evaluate_script(
+        "document.getElementById('#{amount_id}').form.noValidate"
+      )
+    ).to be(false)
+
+    %w[25.31 0.01 30.50].each do |amount|
+      fill_in(amount_id, with: amount)
+
+      expect(validity.call("valid")).to be(true)
+    end
+
+    fill_in(amount_id, with: "25.315")
+    click_on("Create Bill")
+
+    expect(validity.call("stepMismatch")).to be(true)
+    expect(page).to have_css("##{amount_id}:invalid")
+
+    %w[0 -5].each do |amount|
+      fill_in(amount_id, with: amount)
+      click_on("Create Bill")
+
+      expect(validity.call("rangeUnderflow")).to be(true)
+      expect(page).to have_css("##{amount_id}:invalid")
+    end
+
+    fill_in(amount_id, with: "25.31")
+    click_on("Create Bill")
+
+    expect(page).to have_current_path(shared_bill_path(shared_bill))
+    expect(SharedBills::Bill.count).to eql(1)
   end
 end

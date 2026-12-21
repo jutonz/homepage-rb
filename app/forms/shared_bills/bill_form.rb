@@ -42,14 +42,12 @@ module SharedBills
       @period_start = T.let(bill.period_start, PeriodValue)
       @period_end = T.let(bill.period_end, PeriodValue)
 
-      # payee_amounts is a hash:
-      # { payee_id => { selected: true/false, amount: int, paid: bool } }
       @payee_amounts = T.let({}, PayeeAmounts)
       if bill.persisted?
         bill.payee_bills.each do |pb|
           @payee_amounts[pb.payee_id.to_s] = {
             selected: true,
-            amount: pb.amount_cents,
+            amount: Money.from_cents(pb.amount_cents).to_s,
             paid: pb.paid
           }
         end
@@ -108,7 +106,7 @@ module SharedBills
         SharedBills::PayeeBill.new(
           bill:,
           payee_id:,
-          amount_cents: data[:amount],
+          amount: data[:amount],
           paid:
         )
       end

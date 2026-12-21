@@ -29,10 +29,8 @@ RSpec.describe SharedBills::PayeeBill do
 
   it { is_expected.to belong_to(:bill) }
   it { is_expected.to belong_to(:payee) }
-  it { is_expected.to validate_presence_of(:amount_cents) }
   it do
-    is_expected.to validate_numericality_of(:amount_cents)
-      .is_greater_than(0)
+    is_expected.to validate_numericality_of(:amount).is_greater_than(0)
   end
   it do
     is_expected.to(

@@ -29,9 +29,7 @@ module SharedBills
     belongs_to :bill, class_name: "SharedBills::Bill"
     belongs_to :payee, class_name: "SharedBills::Payee"
 
-    validates :amount_cents,
-      presence: true,
-      numericality: {only_integer: true, greater_than: 0}
+    monetize :amount_cents, numericality: {greater_than: 0}
     validates :paid, inclusion: {in: [true, false]}
     validates :payee_id, uniqueness: {scope: :bill_id}
   end
