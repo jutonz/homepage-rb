@@ -24,19 +24,27 @@ RSpec.describe SharedBills::BillForm do
       shared_bill = create(:shared_bill, user:)
       payee1 = create(:shared_bills_payee, shared_bill:)
       payee2 = create(:shared_bills_payee, shared_bill:)
+      payee3 = create(:shared_bills_payee, shared_bill:)
       bill = create(:shared_bills_bill, shared_bill:)
       create(
         :shared_bills_payee_bill,
         bill:,
         payee: payee1,
-        amount_cents: 1000
+        amount_cents: 2500
+      )
+      create(
+        :shared_bills_payee_bill,
+        bill:,
+        payee: payee2,
+        amount_cents: 2531
       )
 
       form = described_class.new(bill:, shared_bill:)
 
       expect(form.payee_amounts[payee1.id.to_s][:selected]).to be(true)
-      expect(form.payee_amounts[payee1.id.to_s][:amount]).to eql(1000)
-      expect(form.payee_amounts[payee2.id.to_s]).to be_nil
+      expect(form.payee_amounts[payee1.id.to_s][:amount]).to eql("25.00")
+      expect(form.payee_amounts[payee2.id.to_s][:amount]).to eql("25.31")
+      expect(form.payee_amounts[payee3.id.to_s]).to be_nil
     end
 
     it "keeps the paid state of an existing bill's payees" do
@@ -56,7 +64,7 @@ RSpec.describe SharedBills::BillForm do
   end
 
   describe "validations" do
-    it "validates selected payees have amounts" do
+    it "rejects a blank amount for a selected payee" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
       payee = create(:shared_bills_payee, shared_bill:)
@@ -66,16 +74,34 @@ RSpec.describe SharedBills::BillForm do
       form.period_start = 1.month.ago
       form.period_end = Time.current
       form.payee_amounts = {
-        payee.id.to_s => {selected: true, amount: nil}
+        payee.id.to_s => {selected: true, amount: ""}
       }
 
       expect(form.save).to be(false)
-      expect(form.errors[:amount_cents]).to eql(
-        ["can't be blank, is not a number"]
-      )
+      expect(form.errors[:amount]).to eql(["is not a number"])
+      expect(form.errors[:amount_cents]).to be_empty
     end
 
-    it "validates selected payees have positive amounts" do
+    ["0", "-5"].each do |amount|
+      it "rejects the amount #{amount} for a selected payee" do
+        user = create(:user)
+        shared_bill = create(:shared_bill, user:)
+        payee = create(:shared_bills_payee, shared_bill:)
+        bill = shared_bill.bills.new
+        form = described_class.new(bill:, shared_bill:)
+
+        form.period_start = 1.month.ago
+        form.period_end = Time.current
+        form.payee_amounts = {
+          payee.id.to_s => {selected: true, amount:}
+        }
+
+        expect(form.save).to be(false)
+        expect(form.errors[:amount]).to eql(["must be greater than 0"])
+      end
+    end
+
+    it "rejects a non-numeric amount for a selected payee" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
       payee = create(:shared_bills_payee, shared_bill:)
@@ -85,11 +111,11 @@ RSpec.describe SharedBills::BillForm do
       form.period_start = 1.month.ago
       form.period_end = Time.current
       form.payee_amounts = {
-        payee.id.to_s => {selected: true, amount: 0}
+        payee.id.to_s => {selected: true, amount: "abc"}
       }
 
       expect(form.save).to be(false)
-      expect(form.errors[:amount_cents]).to eql(["must be greater than 0"])
+      expect(form.errors[:amount]).to eql(["is not a number"])
     end
 
     it "errors if payee_id doesn't belong to the SharedBill" do
@@ -100,7 +126,7 @@ RSpec.describe SharedBills::BillForm do
       form = described_class.new(bill:, shared_bill:)
 
       form.payee_amounts = {
-        other_payee.id.to_s => {selected: true, amount: 1}
+        other_payee.id.to_s => {selected: true, amount: "1.00"}
       }
 
       expect(form.valid?).to be(false)
@@ -120,8 +146,8 @@ RSpec.describe SharedBills::BillForm do
       form.period_start = 1.month.ago
       form.period_end = Time.current
       form.payee_amounts = {
-        payee1.id.to_s => {selected: true, amount: 1000},
-        payee2.id.to_s => {selected: true, amount: 1500}
+        payee1.id.to_s => {selected: true, amount: "10.00"},
+        payee2.id.to_s => {selected: true, amount: "15.00"}
       }
 
       expect(form.save).to be(true)
@@ -137,6 +163,82 @@ RSpec.describe SharedBills::BillForm do
       expect(pb2.paid).to be(false)
     end
 
+    {
+      "25.31" => 2531,
+      "25" => 2500,
+      "2531" => 253_100,
+      "25.315" => 2532,
+      "25.325" => 2533,
+      "25.314" => 2531
+    }.each do |amount, cents|
+      it "saves the amount #{amount} as #{cents} cents" do
+        user = create(:user)
+        shared_bill = create(:shared_bill, user:)
+        payee = create(:shared_bills_payee, shared_bill:)
+        bill = shared_bill.bills.new
+        form = described_class.new(bill:, shared_bill:)
+        form.assign(
+          period_start: 1.month.ago,
+          period_end: Time.current,
+          payee_amounts: {payee.id.to_s => {selected: "1", amount:}}
+        )
+
+        result = form.save
+
+        expect(result).to be(true)
+        expect(form.errors).to be_empty
+        expect(bill.payee_bills.first.amount_cents).to eql(cents)
+      end
+    end
+
+    it "keeps each amount when an edit form resaves unchanged" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      whole = create(:shared_bills_payee, shared_bill:)
+      fractional = create(:shared_bills_payee, shared_bill:)
+      bill = create(:shared_bills_bill, shared_bill:)
+      create(:shared_bills_payee_bill, bill:, payee: whole, amount_cents: 2500)
+      create(
+        :shared_bills_payee_bill,
+        bill:,
+        payee: fractional,
+        amount_cents: 2531
+      )
+      form = described_class.new(bill:, shared_bill:)
+      form.assign(
+        period_start: form.period_start,
+        period_end: form.period_end,
+        payee_amounts: form.payee_amounts
+      )
+
+      result = form.save
+
+      expect(result).to be(true)
+      expect(bill.reload.payee_bills.find_by(payee: whole).amount_cents)
+        .to eql(2500)
+      expect(bill.payee_bills.find_by(payee: fractional).amount_cents)
+        .to eql(2531)
+    end
+
+    it "saves an edited amount of 30.50 as 3050 cents" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      payee = create(:shared_bills_payee, shared_bill:)
+      bill = create(:shared_bills_bill, shared_bill:)
+      create(:shared_bills_payee_bill, bill:, payee:, amount_cents: 2500)
+      form = described_class.new(bill:, shared_bill:)
+      form.assign(
+        period_start: form.period_start,
+        period_end: form.period_end,
+        payee_amounts: {payee.id.to_s => {selected: "1", amount: "30.50"}}
+      )
+
+      result = form.save
+
+      expect(result).to be(true)
+      expect(bill.reload.payee_bills.first.amount_cents).to eql(3050)
+    end
+
     it "persists the submitted period" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
@@ -148,7 +250,7 @@ RSpec.describe SharedBills::BillForm do
       form.assign(
         period_start:,
         period_end:,
-        payee_amounts: {payee.id.to_s => {selected: "1", amount: 1000}}
+        payee_amounts: {payee.id.to_s => {selected: "1", amount: "10.00"}}
       )
 
       result = form.save
@@ -169,8 +271,8 @@ RSpec.describe SharedBills::BillForm do
         period_start: 1.month.ago,
         period_end: Time.current,
         payee_amounts: {
-          payee.id.to_s => {selected: "1", amount: 1000},
-          other_payee.id.to_s => {selected: "1", amount: 1000}
+          payee.id.to_s => {selected: "1", amount: "10.00"},
+          other_payee.id.to_s => {selected: "1", amount: "10.00"}
         }
       )
 
@@ -192,8 +294,8 @@ RSpec.describe SharedBills::BillForm do
         period_start: 1.month.ago,
         period_end: Time.current,
         payee_amounts: {
-          selected_payee.id.to_s => {selected: "1", amount: 1000},
-          unselected_payee.id.to_s => {selected: "0", amount: 1500}
+          selected_payee.id.to_s => {selected: "1", amount: "10.00"},
+          unselected_payee.id.to_s => {selected: "0", amount: "15.00"}
         }
       )
 
@@ -214,8 +316,8 @@ RSpec.describe SharedBills::BillForm do
       form.period_start = 1.month.ago
       form.period_end = Time.current
       form.payee_amounts = {
-        payee1.id.to_s => {selected: true, amount: 1000},
-        payee2.id.to_s => {selected: false, amount: 1500}
+        payee1.id.to_s => {selected: true, amount: "10.00"},
+        payee2.id.to_s => {selected: false, amount: "15.00"}
       }
 
       expect(form.save).to be(true)
@@ -240,7 +342,7 @@ RSpec.describe SharedBills::BillForm do
       form.period_start = 1.month.ago
       form.period_end = Time.current
       form.payee_amounts = {
-        payee2.id.to_s => {selected: true, amount: 2000, paid: true}
+        payee2.id.to_s => {selected: true, amount: "20.00", paid: true}
       }
 
       expect(form.save).to be(true)
@@ -263,8 +365,12 @@ RSpec.describe SharedBills::BillForm do
         period_start: 1.month.ago,
         period_end: Time.current,
         payee_amounts: {
-          payee1.id.to_s => {selected: true, amount: 1000, paid: true},
-          payee2.id.to_s => {selected: true, amount: 1500, paid: false}
+          payee1.id.to_s => {selected: true, amount: "10.00", paid: true},
+          payee2.id.to_s => {
+            selected: true,
+            amount: "15.00",
+            paid: false
+          }
         }
       )
 
