@@ -15,6 +15,14 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
 
   def header = "[id^=header_title_]"
 
+  def mark_body
+    page.execute_script("document.body.dataset.marker = 'same body'")
+  end
+
+  def body_marker
+    page.evaluate_script("document.body.dataset.marker")
+  end
+
   def sync(issue, title)
     issue.update!(title:)
     Issues::Broadcaster.issue_changed(issue)
@@ -161,24 +169,16 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     )
   end
 
-  it "shows a Comment as the first item of an empty Timeline" do
-    issue = create(:issue)
-    open_issue(issue)
-
-    comment = comment_elsewhere(issue, "First words")
-
-    expect(page).to have_css(item(comment), text: "First words")
-  end
-
-  it "keeps a draft through every kind of Live update and refresh" do
+  it "keeps a draft through every kind of Live update and refresh, and " \
+    "shows a Comment as the first item of an empty Timeline" do
     issue = create(:issue)
     open_issue(issue)
     type_draft
 
+    first = comment_elsewhere(issue, "Other tab")
+    expect(page).to have_css(item(first), text: "Other tab")
     entries = change_status_elsewhere(issue, "in_progress")
     expect(page).to have_css("##{entry_id(entries.first)}")
-    comment_elsewhere(issue, "Other tab")
-    expect(page).to have_text("Other tab")
     issue.update!(title: "Renamed", description: "New **desc**")
     Issues::Broadcaster.issue_changed(issue)
     expect(page).to have_css("strong", text: "desc")
@@ -274,10 +274,9 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     within(item(comment)) { click_link("Cancel") }
     expect(page).to have_no_css("#{item(comment)} textarea")
 
-    visit(issue_path(issue))
+    open_issue(issue)
     expect(find(item(comment))["innerHTML"]).to eq(source_html)
 
-    open_issue(issue)
     link = create(:issues_link, source_issue: issue, target_issue: other)
     recorder = Issues::ActivityRecorder.new
     recorder.remove_link(link)
@@ -295,21 +294,33 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_no_css(item(comment))
   end
 
-  it "shows an own link change once" do
+  it "shows an own link addition and removal once each, without a page " \
+    "load" do
     user = create(:user)
     project = create(:issues_project, :web, user:)
     current = create(:issue, user:, project:, title: "Current")
     other = create(:issue, user:, project:, title: "Searchable")
     open_issue(current)
+    mark_body
 
     link_through_palette("sea", "Searchable")
 
-    expect(page).to have_css("#issue_timeline li", text: "Added a Blocks link")
-    entries = current.activity_entries.to_a
-    Issues::Broadcaster.link_changed(current, other, entries:)
+    within("#issue_timeline") do
+      expect(page)
+        .to have_text("Added a Blocks link to #{other.identifier}", count: 1)
+    end
+    added = current.activity_entries.sole
+    Issues::Broadcaster.link_changed(current, other, entries: [added])
     sync(current, "Synced")
     expect(page).to have_css("#issue_timeline li", count: 1)
-    expect(list_ids(current)).to eq([entry_id(entries.sole)])
+
+    accept_confirm { click_button("Remove link to #{other.identifier}") }
+    expect(page).to have_css("#issue_timeline li", text: "Removed", count: 1)
+    sync(current, "Synced again")
+
+    removed = current.activity_entries.where.not(id: added.id).sole
+    expect(list_ids(current)).to eq([entry_id(added), entry_id(removed)])
+    expect(body_marker).to eq("same body")
   end
 
   it "shows an own Comment once when its response arrives first" do
@@ -348,22 +359,6 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_field("Comment", with: "")
     expect(list_ids(issue))
       .to eq([Issues::CommentComponent.item_id(Issues::Comment.sole)])
-  end
-
-  it "shows an own link removal once" do
-    user = create(:user)
-    project = create(:issues_project, user:)
-    current = create(:issue, user:, project:)
-    other = create(:issue, user:, project:)
-    create(:issues_link, source_issue: current, target_issue: other)
-    open_issue(current)
-
-    accept_confirm { click_button("Remove link to #{other.identifier}") }
-    expect(page).to have_css("#issue_timeline li", text: "Removed")
-    sync(current, "Synced")
-
-    expect(list_ids(current))
-      .to eq([entry_id(current.activity_entries.sole)])
   end
 
   it "removes a deleted Comment live and keeps the rest as loaded" do
@@ -476,30 +471,20 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     )
   end
 
-  it "clears a Comment error on a page refresh and keeps the draft" do
+  it "clears a Comment error on a page refresh, and keeps the draft and " \
+    "the Preview tab" do
     issue = create(:issue)
     open_issue(issue)
     click_button("Comment")
     expect(page).to have_text("Body can't be blank")
-
-    type_draft
-    refresh_page
-
-    expect(page).to have_no_text("Body can't be blank")
-    expect(draft).to eq(
-      {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
-    )
-  end
-
-  it "keeps the Preview tab open through a page refresh" do
-    issue = create(:issue)
-    open_issue(issue)
     type_draft
     click_button("Preview")
     expect(page).to have_css("#new_comment_body_preview", visible: :visible)
 
     refresh_page
 
+    expect(page).to have_no_text("Body can't be blank")
+    expect(draft["value"]).to eq("hello world")
     expect(page).to have_css("#new_comment_body_preview", visible: :visible)
     expect(page).to have_css("#new_comment_body_write", visible: :hidden)
     expect(page).to have_css(
