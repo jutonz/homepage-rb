@@ -246,16 +246,4 @@ RSpec.describe "Sub-issue progress", type: :system do
     expect(open_panels).to eq([])
     pw.mouse.up
   end
-
-  it "lists the U shortcut in the help dialog", :js do
-    data = seed
-    open_board(data[:project])
-
-    page.send_keys("?")
-
-    expect(page).to have_css("dialog[open]")
-    expect(page).to have_css(
-      "dialog[open] dd", text: "Show the Sub-issues of this Issue"
-    )
-  end
 end

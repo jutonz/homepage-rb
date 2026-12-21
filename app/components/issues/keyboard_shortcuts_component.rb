@@ -11,61 +11,86 @@ module Issues
       const :command, T.nilable(String)
     end
 
-    SHORTCUTS = T.let(
+    class Group < T::Struct
+      const :heading, T.nilable(String)
+      const :shortcuts, T::Array[Shortcut]
+    end
+
+    GLOBAL_SHORTCUTS = T.let(
       [
         ["⌘K or Ctrl K", "Open the command palette"],
-        ["C", "Create an Issue"],
-        ["S", "Change status"],
-        ["L", "Change labels"],
-        ["⌘. or Ctrl .", "Copy Issue identifier"],
-        ["⌘⇧. or Ctrl Shift .", "Copy Branch name"],
         ["G then I", "Go to Issues"],
         ["G then P", "Go to Projects"],
         ["O then I", "Open an Issue"],
         ["O then P", "Open a Project"],
+        ["?", "Show keyboard shortcuts"]
+      ].freeze,
+      T::Array[Shortcut]
+    )
+
+    CREATE_SHORTCUT = T.let(["C", "Create an Issue"].freeze, Shortcut)
+    STATUS_SHORTCUT = T.let(["S", "Change status"].freeze, Shortcut)
+    LABELS_SHORTCUT = T.let(["L", "Change labels"].freeze, Shortcut)
+
+    COPY_SHORTCUTS = T.let(
+      [
+        ["⌘. or Ctrl .", "Copy the Issue identifier"],
+        ["⌘⇧. or Ctrl Shift .", "Copy the Branch name"]
+      ].freeze,
+      T::Array[Shortcut]
+    )
+
+    MENU_SHORTCUTS = T.let(
+      [
         ["Ctrl N or Ctrl J", "Move down in a menu"],
         ["Ctrl P or Ctrl K", "Move up in a menu"]
       ].freeze,
       T::Array[Shortcut]
     )
 
-    NAVIGATION_SHORTCUTS = T.let(
+    BOARD_GROUPS = T.let(
+      [
+        Group.new(
+          heading: "Move focus",
+          shortcuts: [
+            ["H", "Focus the Issue in the previous column"],
+            ["J", "Focus the next Issue"],
+            ["K", "Focus the previous Issue"],
+            ["L", "Focus the Issue in the next column"]
+          ]
+        ),
+        Group.new(
+          heading: "With an Issue focused",
+          shortcuts: [
+            ["Enter", "Open the Issue"],
+            ["B", "List blockers"],
+            ["U", "List Sub-issues"],
+            *COPY_SHORTCUTS
+          ]
+        )
+      ].freeze,
+      T::Array[Group]
+    )
+
+    NAVIGATION_GROUPS = T.let(
       {
-        :board => [
-          ["J", "Focus the next Issue"],
-          ["K", "Focus the previous Issue"],
-          ["H", "Focus the Issue in the previous column"],
-          ["L", "Focus the Issue in the next column"],
-          ["Enter", "Open the focused Issue"],
-          ["B", "Show the Issues that block this Issue"],
-          ["U", "Show the Sub-issues of this Issue"]
-        ],
         :projects => [
-          ["J", "Focus the next Project"],
-          ["K", "Focus the previous Project"],
-          ["Enter", "Open the focused Project"]
+          Group.new(
+            heading: "Move focus",
+            shortcuts: [
+              ["J", "Focus the next Project"],
+              ["K", "Focus the previous Project"]
+            ]
+          ),
+          Group.new(
+            heading: "With a Project focused",
+            shortcuts: [["Enter", "Open the Project"]]
+          )
         ],
         :issue => [],
         nil => []
       }.freeze,
-      T::Hash[T.nilable(Symbol), T::Array[Shortcut]]
-    )
-
-    BOARD_COPY_LABELS = T.let(
-      {
-        "⌘. or Ctrl ." => [
-          "⌘. or Ctrl .", "Copy the focused Issue's identifier"
-        ],
-        "⌘⇧. or Ctrl Shift ." => [
-          "⌘⇧. or Ctrl Shift .", "Copy the focused Issue's Branch name"
-        ]
-      }.freeze,
-      T::Hash[String, Shortcut]
-    )
-
-    HELP_SHORTCUT = T.let(
-      ["?", "Show keyboard shortcuts"].freeze,
-      Shortcut
+      T::Hash[T.nilable(Symbol), T::Array[Group]]
     )
 
     erb_template <<~ERB
@@ -341,20 +366,83 @@ module Issues
           data-keyboard-shortcuts-target="help"
           aria-label="Keyboard shortcuts"
           class="
-            mx-auto mt-24 w-[calc(100%-2rem)] max-w-md rounded-lg p-4
-            bg-surface text-fg backdrop:bg-black/50
+            mx-auto mt-24 max-h-[calc(100dvh-7rem)] w-[calc(100%-2rem)]
+            overflow-y-auto rounded-lg p-4 bg-surface text-fg
+            backdrop:bg-black/50
+            <%= @page_groups.any? ? "max-w-3xl" : "max-w-md" %>
           "
         >
-          <h3 class="text-lg font-semibold mb-3">Keyboard shortcuts</h3>
-          <dl
-            class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2"
-            data-role="shortcut-list"
+          <div
+            class="
+              grid gap-4
+              <% if @page_groups.any? %>
+                md:grid-cols-[14rem_1fr] md:grid-rows-[auto_1fr]
+              <% end %>
+            "
           >
-            <% shortcuts.each do |keys, label| %>
-              <dt><kbd><%= keys %></kbd></dt>
-              <dd><%= label %></dd>
+            <h3
+              tabindex="-1"
+              autofocus
+              class="text-lg font-semibold focus:outline-none"
+            >Keyboard shortcuts</h3>
+            <% if @page_groups.any? %>
+              <section
+                data-role="page-shortcuts"
+                aria-labelledby="page_shortcuts_heading"
+                class="
+                  md:col-start-2 md:row-span-2 md:row-start-1
+                  md:border-l md:border-line md:pl-4
+                "
+              >
+                <h4
+                  id="page_shortcuts_heading"
+                  class="text-sm font-semibold"
+                >On this page</h4>
+                <% @page_groups.each do |group| %>
+                  <div data-role="shortcut-group" class="mt-3">
+                    <% if group.heading %>
+                      <h5 class="text-xs font-medium text-fg-muted">
+                        <%= group.heading %>
+                      </h5>
+                    <% end %>
+                    <dl data-role="shortcut-list">
+                      <% group.shortcuts.each do |keys, label| %>
+                        <div
+                          class="
+                            flex justify-between gap-4 border-b border-line
+                            py-1.5 last:border-b-0
+                          "
+                        >
+                          <dt><%= label %></dt>
+                          <dd class="whitespace-nowrap">
+                            <kbd><%= keys %></kbd>
+                          </dd>
+                        </div>
+                      <% end %>
+                    </dl>
+                  </div>
+                <% end %>
+              </section>
             <% end %>
-          </dl>
+            <section
+              data-role="global-shortcuts"
+              aria-labelledby="global_shortcuts_heading"
+              class="text-fg-muted"
+            >
+              <h4
+                id="global_shortcuts_heading"
+                class="text-sm font-semibold"
+              >Global shortcuts</h4>
+              <dl data-role="shortcut-list" class="mt-3 space-y-2">
+                <% GLOBAL_SHORTCUTS.each do |keys, label| %>
+                  <div>
+                    <dt><%= label %></dt>
+                    <dd class="whitespace-nowrap"><kbd><%= keys %></kbd></dd>
+                  </div>
+                <% end %>
+              </dl>
+            </section>
+          </div>
           <form method="dialog">
             <button class="button mt-4">Close</button>
           </form>
@@ -384,12 +472,13 @@ module Issues
         (project if project&.persisted?),
         T.nilable(Issues::Project)
       )
-      @navigation_shortcuts = T.let(
-        NAVIGATION_SHORTCUTS.fetch(navigation),
-        T::Array[Shortcut]
+      @navigation_groups = T.let(
+        NAVIGATION_GROUPS.fetch(navigation),
+        T::Array[Group]
       )
       @status_menu_trigger_id = status_menu_trigger_id
       @label_menu_trigger_id = label_menu_trigger_id
+      @page_groups = T.let(build_page_groups, T::Array[Group])
     end
 
     private
@@ -425,22 +514,23 @@ module Issues
       helpers.projects_path
     end
 
-    sig { returns(T::Array[Shortcut]) }
-    def shortcuts
-      general = SHORTCUTS.reject do |(keys)|
-        (keys == "C" && !@project) ||
-          (keys == "S" && !@status_menu_trigger_id) ||
-          (keys == "L" && !@label_menu_trigger_id) ||
-          (keys.include?(".") && !@issue && !@board)
-      end
-      general = general.map { |row| board_copy_row(row) } unless @issue
-      general + @navigation_shortcuts + [HELP_SHORTCUT]
+    sig { returns(T::Array[Group]) }
+    def build_page_groups
+      groups = [Group.new(heading: nil, shortcuts: page_shortcuts)]
+      groups.concat(BOARD_GROUPS) if @board
+      groups.concat(@navigation_groups)
+      groups.reject { it.shortcuts.empty? }
     end
 
-    sig { params(row: Shortcut).returns(Shortcut) }
-    def board_copy_row(row)
-      keys, _label = row
-      BOARD_COPY_LABELS.fetch(keys) { row }
+    sig { returns(T::Array[Shortcut]) }
+    def page_shortcuts
+      [
+        (CREATE_SHORTCUT if @project),
+        (STATUS_SHORTCUT if @status_menu_trigger_id),
+        (LABELS_SHORTCUT if @label_menu_trigger_id),
+        *(COPY_SHORTCUTS if @issue && !@board),
+        *(MENU_SHORTCUTS if @issue || @board)
+      ].compact
     end
 
     sig { returns(T::Array[Action]) }
