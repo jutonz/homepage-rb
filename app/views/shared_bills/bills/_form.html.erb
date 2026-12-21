@@ -8,26 +8,36 @@
     shared_bill_bills_path(@shared_bill)
   )
 ) do |form| %>
-  <%= form.error_notification %>
-
   <% if form.object.errors.any? %>
     <%= form.error_notification(
       message: form.object.errors.full_messages.to_sentence
     ) %>
   <% end %>
 
-  <%= form.input(
-    :period_start,
-    as: :date,
-    autofocus: true,
-    html5: true
-  ) %>
+  <fieldset>
+    <legend class="mb-1">Period</legend>
 
-  <%= form.input(
-    :period_end,
-    as: :date,
-    html5: true
-  ) %>
+    <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+      <%= form.input(
+        :period_start,
+        as: :date,
+        autofocus: true,
+        html5: true,
+        label_html: {class: "sr-only"},
+        wrapper_html: {class: "items-start"}
+      ) %>
+
+      <span class="flex h-10.5 items-center text-fg-secondary">to</span>
+
+      <%= form.input(
+        :period_end,
+        as: :date,
+        html5: true,
+        label_html: {class: "sr-only"},
+        wrapper_html: {class: "items-start"}
+      ) %>
+    </div>
+  </fieldset>
 
   <% if @shared_bill.payees.any? %>
     <div class="mb-4">

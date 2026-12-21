@@ -521,3 +521,10 @@ it.
 default. System default follows the operating system's colour setting.
 
 *Avoid*: "display mode" and "appearance".
+
+## Shared bills
+
+**Shared bill** — a recurring expense that a user splits among Payees,
+such as rent or internet.
+
+*Avoid*: "expense", and "bill" for the parent.
