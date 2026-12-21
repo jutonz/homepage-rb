@@ -81,6 +81,7 @@ This is a Ruby on Rails 8.1 application with the following key architectural com
 * Do not use `let`, `let!`, `before`, or `context`
 * Use request specs instead of controller specs.
 * Organize tests into distinct act/arrange/assert blocks
+  * A `:js` system spec may walk one user flow in one example, and repeat act and assert steps in it. Fold examples this way only when they share the same setup and the same flow. Every other spec keeps distinct act/arrange/assert blocks.
 * Always add tests for new code
 * Always run tests after creating or modifying them
 * Use shoudla matches to test validations, e.g. `it { is_expected.to validate_presence_of(:email) }`

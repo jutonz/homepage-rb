@@ -30,6 +30,7 @@ When reviewing code, you will:
 4. **Review Testing Patterns**: When test code is included, verify:
    - No use of `let`, `let!`, `before`, or `context`
    - Clear act/arrange/assert block organization
+     - A `:js` system spec may walk one user flow in one example, and repeat act and assert steps in it. Fold examples this way only when they share the same setup and the same flow. Every other spec keeps distinct act/arrange/assert blocks.
    - Preference for `build` or `build_stubbed` over `create`
    - Proper use of shoulda matchers for validations
    - Factory usage over manual object creation
