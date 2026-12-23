@@ -537,6 +537,8 @@ RSpec.describe Issues::LinksController do
 
       expect(link_rows_updates(user, a).sole.card)
         .to have_css("li", text: b.identifier)
+      expect(link_rows_updates(user, a).sole.card)
+        .to have_css("h3", text: "Blocks")
       expect(link_rows_updates(user, b).sole.card)
         .to have_css("li", text: a.identifier)
     end

@@ -22,9 +22,8 @@ module PaletteHelpers
     )
   end
 
-  def link_through_palette(search, result, type: nil)
+  def link_through_palette(search, result)
     open_link_mode
-    select(type, from: "Link type") if type
     palette_field.fill_in(with: search)
     find("[data-role=palette-result]", text: result).click
   end
