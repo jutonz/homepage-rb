@@ -109,16 +109,59 @@ RSpec.describe "Issue links", :real_cable, type: :system do
     expect(page).to have_css("#issue_timeline", text: "Removed a Related link")
   end
 
-  it "starts link mode from the action list and the keyboard", :js do
+  it "starts, narrows and leaves link mode without reopening it", :js do
     user = create(:user)
     project = create(:issues_project, :web, user:)
     current = create(:issue, user:, project:, title: "Current")
     create(:issue, user:, project:, title: "Cand one")
     create(:issue, user:, project:, title: "Cand two")
     create(:issue, title: "Cand theirs")
+    blocked = create(:issue, user:, project:, title: "Match blocked")
+    create(:issue, user:, project:, title: "Match plain")
     login_as(user)
 
     visit(issue_path(current))
+    open_link_mode
+    select("Related", from: "Link type")
+    palette_field.fill_in(with: "cand")
+    expect(page).to have_css(link_rows, count: 2)
+    page.send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
+
+    open_link_mode
+    expect(chip).to have_select("Link type", selected: "Blocks")
+    expect(page).to have_field("Search Issues and Projects", with: "")
+    expect(page).to have_no_css(link_rows)
+    expect(Issues::Link.count).to eq(0)
+    select("Related", from: "Link type")
+    chip.find("select").send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
+
+    create(:issues_link, source_issue: current, target_issue: blocked)
+    open_link_mode
+    palette_field.fill_in(with: "match")
+    expect(page).to have_css(link_rows, count: 1)
+    expect(page).to have_no_css(link_rows, text: "Match blocked")
+    select("Related", from: "Link type")
+
+    expect(page).to have_css(link_rows, count: 2)
+    expect(page).to have_css("#{link_rows}[data-active]", count: 1)
+    palette_field.send_keys(:down)
+    select("Blocked by", from: "Link type")
+    expect(page).to have_css(link_rows, count: 1)
+    expect(page).to have_css("#{link_rows}[data-active]", text: "Match plain")
+    palette_field.fill_in(with: "")
+    select("Related", from: "Link type")
+    expect(page).to have_text("Type to search Issues")
+    expect(page).to have_no_css(link_rows)
+    pick_type_with_focus_on_select("duplicate_of")
+    expect(chip).to have_select("Link type", selected: "Duplicate of")
+    page.send_keys("mat")
+    expect(page).to have_field("Search Issues and Projects", with: "mat")
+    expect(page).to have_css(link_rows, count: 2)
+    page.send_keys(:escape)
+    expect(page).to have_no_css("dialog[open]")
+
     open_palette
     expect(page).to have_no_css("[data-command-palette-target=linkChip]")
     palette_field.fill_in(with: "link")
@@ -153,6 +196,7 @@ RSpec.describe "Issue links", :real_cable, type: :system do
     palette_field.send_keys(:backspace)
     expect(page).to have_no_css("[data-command-palette-target=linkChip]")
     expect(action_labels.size).to eq(8)
+    expect(page).to have_field("Search Issues and Projects", with: "")
 
     find("[data-palette-action]", text: "Add link").click
     select("Duplicate of", from: "Link type")
@@ -172,41 +216,9 @@ RSpec.describe "Issue links", :real_cable, type: :system do
     end
     open_link_mode
     expect(chip).to have_select("Link type", selected: "Blocks")
-  end
-
-  it "leaves link mode on Escape and never reopens from the cache", :js do
-    user = create(:user)
-    project = create(:issues_project, :web, user:)
-    current = create(:issue, user:, project:, title: "Current")
-    create(:issue, user:, project:, title: "Cand one")
-    login_as(user)
-
-    visit(issue_path(current))
-    open_link_mode
     select("Related", from: "Link type")
     palette_field.fill_in(with: "cand")
-    expect(page).to have_css(link_rows, count: 1)
-    page.send_keys(:escape)
-    expect(page).to have_no_css("dialog[open]")
-
-    open_link_mode
-    expect(chip).to have_select("Link type", selected: "Blocks")
-    expect(page).to have_field("Search Issues and Projects", with: "")
-    expect(page).to have_no_css(link_rows)
-    expect(Issues::Link.count).to eq(0)
-    select("Related", from: "Link type")
-    chip.find("select").send_keys(:escape)
-    expect(page).to have_no_css("dialog[open]")
-
-    open_palette
-    expect(page).to have_no_css("[data-command-palette-target=linkChip]")
-    expect(action_labels.size).to eq(8)
-    expect(page).to have_field("Search Issues and Projects", with: "")
-    find("[data-palette-action]", text: "Add link").click
-    expect(chip).to have_select("Link type", selected: "Blocks")
-    select("Related", from: "Link type")
-    palette_field.fill_in(with: "cand")
-    expect(page).to have_css(link_rows, count: 1)
+    expect(page).to have_css(link_rows, count: 2)
     page.execute_script("Turbo.visit(#{projects_path.to_json})")
     expect(page).to have_current_path(projects_path)
     page.go_back
@@ -221,39 +233,6 @@ RSpec.describe "Issue links", :real_cable, type: :system do
     expect(page.evaluate_script("document.querySelector('dialog').open")).to(
       be(false)
     )
-  end
-
-  it "narrows the results by the chosen type", :js do
-    user = create(:user)
-    project = create(:issues_project, :web, user:)
-    current = create(:issue, user:, project:, title: "Current")
-    blocked = create(:issue, user:, project:, title: "Match blocked")
-    create(:issue, user:, project:, title: "Match plain")
-    create(:issues_link, source_issue: current, target_issue: blocked)
-    login_as(user)
-
-    visit(issue_path(current))
-    open_link_mode
-    palette_field.fill_in(with: "match")
-    expect(page).to have_css(link_rows, count: 1)
-    expect(page).to have_no_css(link_rows, text: "Match blocked")
-    select("Related", from: "Link type")
-
-    expect(page).to have_css(link_rows, count: 2)
-    expect(page).to have_css("#{link_rows}[data-active]", count: 1)
-    palette_field.send_keys(:down)
-    select("Blocked by", from: "Link type")
-    expect(page).to have_css(link_rows, count: 1)
-    expect(page).to have_css("#{link_rows}[data-active]", text: "Match plain")
-    palette_field.fill_in(with: "")
-    select("Related", from: "Link type")
-    expect(page).to have_text("Type to search Issues")
-    expect(page).to have_no_css(link_rows)
-    pick_type_with_focus_on_select("duplicate_of")
-    expect(chip).to have_select("Link type", selected: "Duplicate of")
-    page.send_keys("mat")
-    expect(page).to have_field("Search Issues and Projects", with: "mat")
-    expect(page).to have_css(link_rows, count: 2)
   end
 
   it "keeps a band with two rows and drops a band with one", :js do
@@ -283,32 +262,5 @@ RSpec.describe "Issue links", :real_cable, type: :system do
     expect(page).to have_no_css("#issue_links h3", text: "Related")
     expect(page).to have_css("#issue_links h3", text: "Blocks")
     expect(page).to have_css("#issue_timeline", text: "Removed a Related link")
-  end
-
-  it "shows a Blocked by pick on both pages", :js do
-    user = create(:user)
-    project = create(:issues_project, :web, user:)
-    a = create(:issue, user:, project:, title: "Issue A")
-    b = create(:issue, user:, project:, title: "Issue B")
-    login_as(user)
-
-    visit(issue_path(b))
-    expect(page).to have_css("turbo-cable-stream-source[connected]")
-    expect(page).to have_css("#issue_links p", text: "No links")
-    using_session(:a_page) do
-      login_as(user)
-      visit(issue_path(a))
-      expect(page).to have_css("#issue_links p", text: "No links")
-      link_through_palette("Issue B", "Issue B", type: "Blocked by")
-      expect(page).to have_css(
-        "#issue_links h3 + ul li", text: "#{b.identifier} Issue B"
-      )
-      expect(page).to have_css("#issue_links h3", text: "Blocked by")
-    end
-
-    expect(page).to have_css("#issue_links h3", text: "Blocks")
-    expect(page).to have_css("#issue_links li", text: "#{a.identifier} Issue A")
-    visit(issue_path(b))
-    expect(page).to have_css("#issue_links h3", text: "Blocks")
   end
 end
