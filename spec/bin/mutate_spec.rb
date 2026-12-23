@@ -23,8 +23,10 @@ RSpec.describe "bin/mutate" do
       FileUtils.mkdir_p(File.join(repo, "bin"))
       FileUtils.cp(real("bin/mutate"), File.join(repo, "bin/mutate"))
       FileUtils.mkdir_p(File.join(repo, "lib/dev"))
-      FileUtils.cp(real("lib/dev/mutation_gate.rb"),
-        File.join(repo, "lib/dev/mutation_gate.rb"))
+      %w[mutation_gate.rb mutation_progress.rb].each do |name|
+        FileUtils.cp(real("lib/dev/#{name}"),
+          File.join(repo, "lib/dev/#{name}"))
+      end
       write(repo, "app/models/user.rb", "# changed\n")
       write(repo, "spec/models/user_spec.rb", "# spec\n")
       write(repo, "cli/spec/bin/tap_due_spec.rb", "# spec\n")
@@ -49,6 +51,7 @@ RSpec.describe "bin/mutate" do
       env = {
         "PATH" => "#{shims}:#{ENV.fetch("PATH")}",
         "BUNDLE_GEMFILE" => real("Gemfile"),
+        "TASK_PROGRESS_DIR" => File.join(repo, "progress"),
         **env
       }
       Open3.capture3(env, "ruby", "bin/mutate", *args, chdir: repo)
