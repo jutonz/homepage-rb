@@ -15,6 +15,7 @@ RSpec.describe "Hprb::Help JSON samples" do
     "issue update" => [
       ["issue", "update", "INFRA-1", "--status", "done"], ""
     ],
+    "issue delete" => [["issue", "delete", "INFRA-1"], ""],
     "issue comment list" => [["issue", "comment", "list", "INFRA-1"], ""],
     "issue comment add" => [
       ["issue", "comment", "add", "INFRA-1", "--body-file", "-"], "x"

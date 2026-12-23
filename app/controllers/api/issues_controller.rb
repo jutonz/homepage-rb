@@ -48,6 +48,14 @@ module Api
     end
 
     sig { void }
+    def destroy
+      issue = authorize(find_issue)
+      deleted = entry(issue)
+      ::Issues::Broadcaster.issue_deleted(issue) { issue.destroy! }
+      render(json: {issue: deleted})
+    end
+
+    sig { void }
     def update
       issue = authorize(find_issue)
       issue.assign_attributes(update_attributes)

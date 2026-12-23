@@ -7,8 +7,9 @@ RSpec.describe Hprb::CLI, "help" do
   ]
   commands = [
     "login", "whoami", "gallery list", "gallery upload", "issue list",
-    "issue view", "issue create", "issue update", "issue comment list",
-    "issue comment add", "issue comment edit", "issue comment delete",
+    "issue view", "issue create", "issue update", "issue delete",
+    "issue comment list", "issue comment add", "issue comment edit",
+    "issue comment delete",
     "issue link add", "label list", "label create", "project list"
   ]
   accepted_flags = [
@@ -21,6 +22,7 @@ RSpec.describe Hprb::CLI, "help" do
     "gallery upload again" => [["gallery", "upload", "a.jpg"]],
     "issue create" => [["issue", "create", "--title", "T"]],
     "issue update" => [["issue", "update"]],
+    "issue delete" => [["issue", "delete"]],
     "issue comment delete" => [["issue", "comment", "delete", "INFRA-1"]],
     "issue comment edit" => [["issue", "comment", "edit", "INFRA-1", "1"]],
     "issue comment list" => [["issue", "comment", "list"]],

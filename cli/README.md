@@ -67,6 +67,7 @@ the token only when that request succeeds. The config file is
 | `issue view`           | Show one issue by its identifier.               |
 | `issue create`         | Create an issue in one of your projects.        |
 | `issue update`         | Update an issue.                                |
+| `issue delete`         | Delete an issue.                                |
 | `issue comment list`   | List the comments of an issue.                  |
 | `issue comment add`    | Add a comment to an issue.                      |
 | `issue comment edit`   | Replace the body of a comment.                  |
@@ -295,6 +296,23 @@ $ hprb issue create --project INFRA --title " " --status bogus
 hprb: Title can't be blank
 hprb: Status is not included in the list
 ```
+
+### Issue delete
+
+`issue delete IDENTIFIER` deletes one of your issues. The command asks for
+no confirmation and reads no stdin. It prints nothing and exits with
+status 0.
+
+```sh
+$ hprb issue delete INFRA-12
+```
+
+With `--json`, it prints one line with the deleted issue, in the same shape
+as `issue update`. The deletion cannot be undone. It also deletes the
+comments, labels on the issue, links and activity of the issue. Each
+sub-issue stays, with no parent issue. When no issue of yours has the
+identifier, the command prints `Issue not found (HTTP 404)`. A second
+delete of the same issue prints the same message.
 
 ### Issue link add
 
@@ -539,7 +557,8 @@ prints one line with the `key` and `name` of each project:
   `{"url": "...", "user": {"id": 1, "email": "..."}}`, and
   `gallery list`, `issue comment add`, `issue comment delete`,
   `issue comment edit`, `issue comment list`,
-  `issue create`, `issue link add`, `issue list`, `issue update`,
+  `issue create`, `issue delete`, `issue link add`, `issue list`,
+  `issue update`,
   `issue view`, `label create`, `label list` and `project list` print the
   shapes above.
   You can also give it after the command.

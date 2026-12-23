@@ -1727,6 +1727,284 @@ RSpec.describe Api::IssuesController do
     end
   end
 
+  describe "destroy" do
+    it "deletes the Issue and answers its entry with Parent and labels" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "INFRA")
+      parent = create(:issue, user:, project:)
+      issue = create(
+        :issue, user:, project:, parent:, title: "Äpfel ✓",
+        description: "Body"
+      )
+      bystander = create(:issue, user:, project:)
+      %w[zed Apple].each do |name|
+        label = create(:issues_label, user:, name:)
+        create(:issues_issue_label, issue:, label:)
+      end
+
+      delete("/api/issues/INFRA-2", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to eql({"issue" => {
+        "identifier" => "INFRA-2",
+        "title" => "Äpfel ✓",
+        "status" => "backlog",
+        "project_key" => "INFRA",
+        "parent" => "INFRA-1",
+        "pr_url" => nil,
+        "description" => "Body",
+        "labels" => %w[Apple zed],
+        "url" => "http://www.example.com/issues/#{issue.id}"
+      }})
+      expect(json_response["issue"].keys).to eql(%w[
+        identifier title status project_key parent pr_url description labels
+        url
+      ])
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Issue.exists?(parent.id)).to be(true)
+      expect(Issue.exists?(bystander.id)).to be(true)
+    end
+
+    it "answers an empty label list for an Issue with no labels" do
+      user = create(:user)
+      create(:issue, user:, project_key: "INFRA")
+
+      delete("/api/issues/INFRA-1", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["labels"]).to eql([])
+      expect(json_response["issue"]["parent"]).to be_nil
+    end
+
+    it "matches the identifier without regard to case" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA")
+
+      delete("/api/issues/infra-1", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["identifier"]).to eql("INFRA-1")
+      expect(Issue.exists?(issue.id)).to be(false)
+    end
+
+    it "answers 404 and keeps another user's Issue" do
+      user = create(:user)
+      mine = create(:issue, user:)
+      theirs = create(:issue)
+
+      delete("/api/issues/#{theirs.identifier}", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(Issue.exists?(theirs.id)).to be(true)
+      expect(Issue.exists?(mine.id)).to be(true)
+      expect(live_updates(theirs.user)).to be_empty
+    end
+
+    it "answers 404 for an unknown project key" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA")
+
+      delete("/api/issues/NOPE-1", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(Issue.exists?(issue.id)).to be(true)
+    end
+
+    it "answers 404 for a number with no Issue" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA")
+
+      delete("/api/issues/INFRA-9", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(Issue.exists?(issue.id)).to be(true)
+    end
+
+    it "answers 404 for a second delete of the same Issue" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA")
+      headers = api_headers_for(user)
+      delete("/api/issues/INFRA-1", headers:)
+      first = response.status
+
+      delete("/api/issues/INFRA-1", headers:)
+
+      expect(first).to eql(200)
+      expect(response).to have_http_status(:not_found)
+      expect(json_response).to eql({"error" => "Issue not found"})
+      expect(Issue.exists?(issue.id)).to be(false)
+    end
+
+    it "answers 404 for a malformed identifier and keeps the Issue" do
+      user = create(:user)
+      issue = create(:issue, user:, project_key: "INFRA")
+      headers = api_headers_for(user)
+
+      statuses = %w[garbage INFRA-1.5 INFRA-0 INFRA-01].map do |identifier|
+        delete("/api/issues/#{identifier}", headers:)
+        [response.status, json_response]
+      end
+
+      expect(statuses).to eql(
+        [[404, {"error" => "Issue not found"}]] * 4
+      )
+      expect(Issue.exists?(issue.id)).to be(true)
+    end
+
+    it "answers 401 without a token and deletes nothing" do
+      issue = create(:issue, project_key: "INFRA")
+
+      delete("/api/issues/INFRA-1")
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json_response).to eql({"error" => "Token is missing or invalid"})
+      expect(Issue.exists?(issue.id)).to be(true)
+      expect(live_updates(issue.user)).to be_empty
+    end
+
+    it "answers 401 for an unknown token and deletes nothing" do
+      issue = create(:issue, project_key: "INFRA")
+      api_headers_for(issue.user)
+
+      delete(
+        "/api/issues/INFRA-1",
+        headers: {"Authorization" => "Bearer nope"}
+      )
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json_response).to eql({"error" => "Token is missing or invalid"})
+      expect(Issue.exists?(issue.id)).to be(true)
+    end
+
+    it "sends a Live update that removes the Card to the owner only" do
+      user = create(:user)
+      other = create(:user)
+      issue = create(:issue, user:)
+
+      delete("/api/issues/#{issue.identifier}", headers: api_headers_for(user))
+
+      update = live_updates(user).sole
+      expect(update["action"]).to eq("remove")
+      expect(update["targets"]).to eq(
+        "##{Issues::IssueCardComponent.target_id(issue)}, " \
+          "##{Issues::BlockersPanelComponent.panel_id(issue)}, " \
+          "##{Issues::SubIssuesPanelComponent.panel_id(issue)}"
+      )
+      expect(live_updates(other)).to be_empty
+    end
+
+    it "re-renders the Issue it blocked and the Issue that blocked it" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:)
+      blocked = create(:issue, user:, project:)
+      blocker = create(:issue, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: blocked)
+      create(:issues_link, source_issue: blocker, target_issue: issue)
+
+      delete("/api/issues/#{issue.identifier}", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(live_update_actions(user)).to include("remove", "place_card")
+      expect(card_update(user).card)
+        .to have_css("##{Issues::IssueCardComponent.target_id(blocked)}")
+      expect(link_rows_updates(user, blocked).sole.card).to have_no_css("li")
+      expect(link_rows_updates(user, blocker).sole.card).to have_no_css("li")
+    end
+
+    it "re-renders the Parent's Sub-issues and a linked Issue's rows" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      child = create(:issue, user:, project:, parent:)
+      linked = create(:issue, user:, project:)
+      create(:issues_link, :related, source_issue: child, target_issue: linked)
+
+      delete("/api/issues/#{child.identifier}", headers: api_headers_for(user))
+
+      expect(sub_issues_updates(user, parent).sole.card).to have_no_css("li")
+      expect(link_rows_updates(user, linked).sole.card).to have_no_css("li")
+    end
+
+    it "deletes the Issue and answers 200 when the broadcast raises" do
+      user = create(:user)
+      issue = create(:issue, user:)
+      raise_on_broadcast
+      allow(Rails.logger).to receive(:warn)
+
+      delete("/api/issues/#{issue.identifier}", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response["issue"]["identifier"]).to eql(issue.identifier)
+      expect(Issue.exists?(issue.id)).to be(false)
+      expect(Rails.logger).to have_received(:warn)
+        .with("Issue #{issue.id} broadcast failed: cable down")
+    end
+
+    it "deletes its Comments, Labels, Links and Activity entries" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue, other, bystander = create_list(:issue, 3, user:, project:)
+      label = create(:issues_label, user:)
+      create(:issues_issue_label, issue:, label:)
+      create(:issues_link, source_issue: issue, target_issue: other)
+      create(:issues_link, source_issue: bystander, target_issue: issue)
+      create(:issues_comment, issue:)
+      create(:issues_comment, issue:, api_token_name: "agent")
+      create(:issues_activity_entry, issue:)
+      kept_comment = create(:issues_comment, issue: bystander)
+
+      delete("/api/issues/#{issue.identifier}", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(Issues::Comment.all).to eq([kept_comment])
+      expect(Issues::IssueLabel.where(issue_id: issue.id)).to be_empty
+      expect(Issues::Label.exists?(label.id)).to be(true)
+      expect(Issues::Link.where(source_issue_id: issue.id)).to be_empty
+      expect(Issues::Link.where(target_issue_id: issue.id)).to be_empty
+      expect(Issues::ActivityEntry.where(issue_id: issue.id)).to be_empty
+    end
+
+    it "leaves each Sub-issue in place with no Parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      first = create(:issue, user:, project:, parent:)
+      second = create(:issue, user:, project:, parent:)
+
+      delete("/api/issues/#{parent.identifier}", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      expect(Issue.exists?(parent.id)).to be(false)
+      expect([first.reload.parent_id, second.reload.parent_id])
+        .to eql([nil, nil])
+    end
+
+    it "keeps another Issue's Timeline entry about the deleted Link" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue, other = create_list(:issue, 2, user:, project:)
+      create(:issues_link, source_issue: issue, target_issue: other)
+      kept = create(
+        :issues_activity_entry, :link_added, issue: other,
+        other_issue: issue, other_issue_identifier: issue.identifier
+      )
+      reading = kept.link_reading
+
+      delete("/api/issues/#{issue.identifier}", headers: api_headers_for(user))
+
+      expect(response).to have_http_status(:ok)
+      kept.reload
+      expect(kept.other_issue_id).to be_nil
+      expect(kept.other_issue_identifier).to eql(issue.identifier)
+      expect(kept.link_reading).to eql(reading)
+      expect(Issues::ActivityEntry.all).to eq([kept])
+    end
+  end
+
   describe "index" do
     def identifiers
       json_response["issues"].map { it["identifier"] }

@@ -50,6 +50,9 @@ to check your login.
   comment id. The command replaces the whole body.
 - **Delete a comment**: `hprb issue comment delete HPRB-123 42`. The
   command asks for no confirmation and the deletion cannot be undone.
+- **Delete an issue**: `hprb issue delete HPRB-123`. The command asks for
+  no confirmation and the deletion cannot be undone. Each sub-issue of the
+  deleted issue stays, with no parent issue.
 - **Parent Issue**: give a new issue its parent with `hprb issue create
   --project HPRB --title "<title>" --parent HPRB-100`, or set it on an
   existing issue with `hprb issue update HPRB-123 --parent HPRB-100`.
