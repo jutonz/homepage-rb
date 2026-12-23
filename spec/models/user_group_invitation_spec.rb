@@ -49,8 +49,9 @@ RSpec.describe UserGroupInvitation, type: :model do
 
   describe ".expired" do
     it "is expired invitations" do
-      create(:user_group_invitation)
-      expired_invitation = create(:user_group_invitation, :expired)
+      user_group = create(:user_group)
+      create(:user_group_invitation, user_group:)
+      expired_invitation = create(:user_group_invitation, :expired, user_group:)
 
       expect(described_class.expired)
         .to contain_exactly(expired_invitation)
@@ -59,8 +60,11 @@ RSpec.describe UserGroupInvitation, type: :model do
 
   describe ".accepted" do
     it "is accepted invitations" do
-      create(:user_group_invitation)
-      accepted_invitation = create(:user_group_invitation, :accepted)
+      user_group = create(:user_group)
+      create(:user_group_invitation, user_group:)
+      accepted_invitation = create(
+        :user_group_invitation, :accepted, user_group:
+      )
 
       expect(described_class.accepted)
         .to contain_exactly(accepted_invitation)
@@ -69,8 +73,9 @@ RSpec.describe UserGroupInvitation, type: :model do
 
   describe ".pending" do
     it "is pending invitations" do
-      pending_invitation = create(:user_group_invitation)
-      create(:user_group_invitation, :accepted)
+      user_group = create(:user_group)
+      pending_invitation = create(:user_group_invitation, user_group:)
+      create(:user_group_invitation, :accepted, user_group:)
 
       expect(described_class.pending)
         .to contain_exactly(pending_invitation)
@@ -79,9 +84,10 @@ RSpec.describe UserGroupInvitation, type: :model do
 
   describe ".active" do
     it "is active invitations" do
-      active_invitation = create(:user_group_invitation)
-      create(:user_group_invitation, expires_at: 1.day.ago)
-      create(:user_group_invitation, :accepted)
+      user_group = create(:user_group)
+      active_invitation = create(:user_group_invitation, user_group:)
+      create(:user_group_invitation, user_group:, expires_at: 1.day.ago)
+      create(:user_group_invitation, :accepted, user_group:)
 
       expect(described_class.active)
         .to contain_exactly(active_invitation)
