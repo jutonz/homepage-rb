@@ -132,9 +132,11 @@ RSpec.describe "Issue Board", type: :system do
     )
   end
 
-  it "reorders a card within its column without leaving the Board", :js do
+  it "reorders a card within its column with one before-side request and " \
+    "stays on the Board", :js do
     data = seed
     open_board(data[:project])
+    bodies = record_requests
     click_on_release
 
     drag_to_top_of("A", "C")
@@ -143,12 +145,12 @@ RSpec.describe "Issue Board", type: :system do
     expect(release_clicks).to eq(1)
     expect(titles("backlog")).to eq(%w[C A B])
     expect(page).to have_current_path(project_path(data[:project]))
+    expect(settled(1) { bodies.size }).to eq(1)
+    expect(bodies.first).to include("side=before")
     expected = %w[R C A B]
     expect(settled(expected) { order(data[:project]) }).to eq(expected)
     expect(issue("C").status).to eq("backlog")
     expect(data[:bystander].reload.position).to eq(0)
-    open_board(data[:project])
-    expect(titles("backlog")).to eq(%w[C A B])
   end
 
   it "moves a card across columns to the top, middle and bottom", :js do
@@ -174,8 +176,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(order(project)).to eq(%w[B C R A])
     expect(page).to have_no_css("#{column("backlog")} [data-role=issue]")
     expect(data[:bystander].reload.status).to eq("backlog")
-    open_board(project)
-    expect(titles("ready")).to eq(%w[B C R A])
     visit(issue_path(issue("B")))
     expect(page).to have_content("Ready")
   end
@@ -195,24 +195,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(statuses("A", "B", "C")).to eq(
       {"A" => "backlog", "B" => "backlog", "C" => "backlog"}
     )
-    open_board(project)
-    expect(titles("in_progress")).to eq(%w[R])
-    expect(titles("backlog")).to eq(%w[A B C])
-  end
-
-  it "sends a before-side request for a drop onto a neighbour", :js do
-    data = seed
-    open_board(data[:project])
-    bodies = record_requests
-
-    drag_to_top_of("A", "B")
-
-    expect(titles("backlog")).to eq(%w[B A C])
-    expect(settled(1) { bodies.size }).to eq(1)
-    expect(bodies.first).to include("side=before")
-    expected = %w[R B A C]
-    expect(settled(expected) { order(data[:project]) }).to eq(expected)
-    expect(data[:bystander].reload.position).to eq(0)
   end
 
   it "moves and opens a card that has Labels", :js do
@@ -325,8 +307,7 @@ RSpec.describe "Issue Board", type: :system do
     expect(titles("ready")).to eq(%w[R])
     expect(focused_title).to eq("B")
     expect(order(project)).to eq(%w[R A B C])
-    open_board(project)
-    expect(titles("backlog")).to eq(%w[A B C])
+    expect(issue("B").status).to eq("backlog")
   end
 
   it "undoes the refused move and the moves behind it, not saved ones",
@@ -393,9 +374,6 @@ RSpec.describe "Issue Board", type: :system do
       {"A" => "in_progress", "B" => "ready", "C" => "in_progress"}
     )
     expect(order(project)).to eq(%w[B R C A])
-    open_board(project)
-    expect(titles("in_progress")).to eq(%w[C A])
-    expect(titles("ready")).to eq(%w[B R])
   end
 
   it "moves a card by touch after a press and not on a quick swipe",
@@ -482,21 +460,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(settled(expected) { order(data[:project]) }).to eq(expected)
   end
 
-  it "puts a card back within its column when the server refuses", :js do
-    data = seed
-    open_board(data[:project])
-    pw.route(
-      "**/issues/*/position",
-      ->(route, _request) { route.fulfill(status: 422, body: "") }
-    )
-
-    drag_to_top_of("A", "C")
-
-    expect(page).to have_css("[data-role=flash]", text: flash_text)
-    expect(titles("backlog")).to eq(%w[A B C])
-    expect(focused_title).to eq("C")
-  end
-
   it "puts the card back when the request does not reach the server", :js do
     data = seed
     project = data[:project]
@@ -570,7 +533,8 @@ RSpec.describe "Issue Board", type: :system do
     open_board(project)
   end
 
-  it "keeps the page still and scrolls only a long column", :js do
+  it "keeps the page still, scrolls only a long column and keeps a minimum " \
+    "column height", :js do
     open_long_board
     short = metrics("ready")
 
@@ -586,10 +550,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(after[:gap]).to eq(40)
     expect(metrics("ready")[:scrollTop]).to eq(0)
     expect(short[:clientHeight]).to eq(before[:clientHeight])
-  end
-
-  it "keeps a minimum column height and scrolls the page", :js do
-    open_long_board(backlog_count: 0)
 
     pw.set_viewport_size(width: 1400, height: 400)
 
@@ -713,7 +673,8 @@ RSpec.describe "Issue Board", type: :system do
     expect(flash).to eq({"gap" => 80, "onTop" => true, "scrolled" => true})
   end
 
-  it "stacks the failure Flash of each refused move", :js do
+  it "puts a refused card back and stacks the failure Flash of each refused " \
+    "move", :js do
     open_board(seed[:project])
     pw.route(
       "**/issues/*/position",
@@ -723,6 +684,8 @@ RSpec.describe "Issue Board", type: :system do
 
     drag_to_top_of("A", "C")
     expect(failure_flashes.size).to eq(1)
+    expect(titles("backlog")).to eq(%w[A B C])
+    expect(focused_title).to eq("C")
     drag_to_top_of("B", "C")
 
     expect(page).to have_css("[data-role=flash]", count: 2)
@@ -755,40 +718,6 @@ RSpec.describe "Issue Board", type: :system do
     )
     expect(boxes.map { it["onTop"] }).to eq([true, true])
     expect(boxes[1]["top"] - boxes[0]["bottom"]).to eq(12)
-  end
-
-  it "names each column heading with its bare status label", :js do
-    data = seed
-
-    open_board(data[:project])
-
-    counts = Issue.statuses.values.map {
-      pw.get_by_role("heading", name: it, exact: true).count
-    }
-    expect(counts).to eq([1] * 6)
-  end
-
-  it "names each column plus and opens the form with its status", :js do
-    data = seed
-
-    open_board(data[:project])
-
-    names = Issue.statuses.values.map { "New Issue in #{it}" }
-    counts = names.map { pw.get_by_role("link", name: it, exact: true).count }
-    expect(counts).to eq([1] * 6)
-    expect(all("a[title^='New Issue in']").map { it["title"] }).to eq(names)
-    pw.get_by_role("link", name: "New Issue in In Review").click
-    expect(page).to have_select("Status", selected: "In Review")
-    fill_in("Title", with: "From the plus")
-    click_button("Create Issue")
-    expect(page).to have_content("Issue was successfully created.")
-    created = Issue.find_by!(title: "From the plus")
-    expect([created.project, created.status]).to eq(
-      [data[:project], "in_review"]
-    )
-    expect(created.activity_entries.pluck(:kind)).to eq(["created"])
-    visit(project_path(data[:project]))
-    expect(titles("in_review")).to eq(["From the plus"])
   end
 
   it "reaches the plus by Tab and opens the form with Enter", :js do

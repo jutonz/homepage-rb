@@ -15,9 +15,11 @@ RSpec.describe Issues::BoardComponent, type: :component do
     expect(columns.map { it["aria-label"] }).to eq(
       ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
     )
-    expect(columns.map { it.find("h2").text(normalize_ws: true) }).to eq(
+    headings = columns.map { it.find("h2") }
+    expect(headings.map { it.text(normalize_ws: true) }).to eq(
       columns.map { it["aria-label"] }
     )
+    expect(headings.map { it["aria-label"] }).to all(be_nil)
     targets = page.all("[data-issue-board-target=column]")
     expect(targets.map { it["data-status"] }).to eq(Issue.statuses.keys)
     expect(columns.map { it.all("h2 svg").size }).to eq([1] * 6)
