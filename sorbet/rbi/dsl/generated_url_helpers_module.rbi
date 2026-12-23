@@ -106,7 +106,7 @@ module GeneratedUrlHelpersModule
   def edit_shared_bill_bill_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def edit_shared_bill_payee_url(*args); end
+  def edit_shared_bill_payor_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_shared_bill_url(*args); end
@@ -343,7 +343,7 @@ module GeneratedUrlHelpersModule
   def new_shared_bill_bill_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def new_shared_bill_payee_url(*args); end
+  def new_shared_bill_payor_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_shared_bill_url(*args); end
@@ -523,10 +523,10 @@ module GeneratedUrlHelpersModule
   def shared_bill_bills_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def shared_bill_payee_url(*args); end
+  def shared_bill_payor_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def shared_bill_payees_url(*args); end
+  def shared_bill_payors_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def shared_bill_url(*args); end

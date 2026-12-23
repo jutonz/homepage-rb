@@ -1,8 +1,8 @@
 FactoryBot.define do
-  factory :shared_bills_payee_bill,
-    class: "SharedBills::PayeeBill" do
+  factory :shared_bills_payor_bill,
+    class: "SharedBills::PayorBill" do
     association :bill, factory: :shared_bills_bill
-    association :payee, factory: :shared_bills_payee
+    association :payor, factory: :shared_bills_payor
     sequence(:amount_cents) { (it * 100) + 1000 }
     paid
 

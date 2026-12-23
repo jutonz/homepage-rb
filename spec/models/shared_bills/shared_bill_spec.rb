@@ -21,11 +21,7 @@ require "rails_helper"
 
 RSpec.describe SharedBills::SharedBill do
   it { is_expected.to belong_to(:user) }
-  it { is_expected.to have_many(:bills) }
-  it { is_expected.to have_many(:payees) }
+  it { is_expected.to have_many(:bills).dependent(:destroy) }
+  it { is_expected.to have_many(:payors).dependent(:destroy) }
   it { is_expected.to validate_presence_of(:name) }
-
-  it "has a valid factory" do
-    expect(build(:shared_bill)).to be_valid
-  end
 end

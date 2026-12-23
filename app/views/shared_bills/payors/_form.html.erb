@@ -1,0 +1,12 @@
+<%= simple_form_for(
+  @payor,
+  as: :payor,
+  url: (
+    @payor.persisted? ?
+    shared_bill_payor_path(@shared_bill, @payor) :
+    shared_bill_payors_path(@shared_bill)
+  )
+) do |form| %>
+  <%= form.input(:name, autofocus: true) %>
+  <%= form.button(:submit) %>
+<% end %>

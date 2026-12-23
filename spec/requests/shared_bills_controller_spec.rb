@@ -33,12 +33,52 @@ RSpec.describe SharedBillsController do
   end
 
   describe "#show" do
+    it "shows the Payors heading and empty state with no payors" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      login_as(user)
+
+      get(shared_bill_path(shared_bill))
+
+      expect(response).to be_successful
+      expect(page).to have_content("Payors")
+      expect(page).to have_link(
+        "New Payor",
+        href: new_shared_bill_payor_path(shared_bill)
+      )
+      expect(page).to have_content("No payors yet")
+      expect(page).to have_content("No bills yet")
+      expect(page).not_to have_css("[data-role='payor']")
+      expect(page.text).not_to match(/payee/i)
+    end
+
+    it "lists each payor of the shared bill" do
+      user = create(:user)
+      shared_bill = create(:shared_bill, user:)
+      create(:shared_bills_payor, shared_bill:, name: "Bo")
+      create(:shared_bills_payor, shared_bill:, name: "Ann")
+      login_as(user)
+
+      get(shared_bill_path(shared_bill))
+
+      expect(response).to be_successful
+      expect(page).to have_content("Payors")
+      expect(page).to have_link("New Payor")
+      expect(page).to have_css("[data-role='payor']", count: 2)
+      names = page.all("[data-role='payor'] span").map(&:text)
+      expect(names).to eql(["Ann", "Bo"])
+      expect(page).to have_button("Remove", count: 2)
+      expect(page).to have_css("[data-turbo-confirm='Remove Ann?']")
+      expect(page).not_to have_content("No payors yet")
+      expect(page.text).not_to match(/payee/i)
+    end
+
     it "displays bills with total amounts and unpaid status" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
       bill = create(:shared_bills_bill, shared_bill:)
-      create(:shared_bills_payee_bill, :unpaid, bill:, amount_cents: 1000)
-      create(:shared_bills_payee_bill, :unpaid, bill:, amount_cents: 500)
+      create(:shared_bills_payor_bill, :unpaid, bill:, amount_cents: 1000)
+      create(:shared_bills_payor_bill, :unpaid, bill:, amount_cents: 500)
       login_as(user)
 
       get(shared_bill_path(shared_bill))
@@ -48,12 +88,12 @@ RSpec.describe SharedBillsController do
       expect(page.text).to include("Unpaid")
     end
 
-    it "displays paid status when all payees have paid" do
+    it "displays paid status when all payors have paid" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
       bill = create(:shared_bills_bill, shared_bill:)
-      create(:shared_bills_payee_bill, :paid, bill:)
-      create(:shared_bills_payee_bill, :paid, bill:)
+      create(:shared_bills_payor_bill, :paid, bill:)
+      create(:shared_bills_payor_bill, :paid, bill:)
       login_as(user)
 
       get(shared_bill_path(shared_bill))
@@ -62,12 +102,12 @@ RSpec.describe SharedBillsController do
       expect(page.text).to include("Paid")
     end
 
-    it "displays unpaid status when some payees haven't paid" do
+    it "displays unpaid status when some payors haven't paid" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
       bill = create(:shared_bills_bill, shared_bill:)
-      create(:shared_bills_payee_bill, :paid, bill:)
-      create(:shared_bills_payee_bill, :unpaid, bill:)
+      create(:shared_bills_payor_bill, :paid, bill:)
+      create(:shared_bills_payor_bill, :unpaid, bill:)
       login_as(user)
 
       get(shared_bill_path(shared_bill))
@@ -76,7 +116,7 @@ RSpec.describe SharedBillsController do
       expect(page.text).to include("Unpaid")
     end
 
-    it "displays $0.00 and unpaid for bills with no payee_bills" do
+    it "displays $0.00 and unpaid for bills with no payor_bills" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
       create(:shared_bills_bill, shared_bill:)
@@ -92,17 +132,17 @@ RSpec.describe SharedBillsController do
     it "paginates bills" do
       user = create(:user)
       shared_bill = create(:shared_bill, user:)
-      bill1 = create(
-        :shared_bills_bill,
-        shared_bill:,
-        period_start: 1.month.ago.beginning_of_month,
-        period_end: 1.month.ago.end_of_month
-      )
       bill2 = create(
         :shared_bills_bill,
         shared_bill:,
         period_start: 2.months.ago.beginning_of_month,
         period_end: 2.months.ago.end_of_month
+      )
+      bill1 = create(
+        :shared_bills_bill,
+        shared_bill:,
+        period_start: 1.month.ago.beginning_of_month,
+        period_end: 1.month.ago.end_of_month
       )
       login_as(user)
       stub_const("SharedBillsController::PER_PAGE", 1)

@@ -39,14 +39,14 @@
     </div>
   </fieldset>
 
-  <% if @shared_bill.payees.any? %>
+  <% if @shared_bill.payors.any? %>
     <div class="mb-4">
       <label class="block text-sm font-medium text-fg-secondary mb-2">
-        Payees
+        Payors
       </label>
 
       <div class="space-y-2">
-        <% @shared_bill.payees.order(:name).each do |payee| %>
+        <% @shared_bill.payors.order(:name).each do |payor| %>
           <div
             class="
               flex items-center gap-4 p-3 bg-surface-muted rounded-lg border
@@ -54,19 +54,19 @@
             "
           >
             <%= check_box_tag(
-              "bill_form[payee_amounts][#{payee.id}][selected]",
+              "bill_form[payor_amounts][#{payor.id}][selected]",
               "1",
-              @bill_form.payee_amounts[payee.id.to_s]&.dig(:selected),
-              id: "bill_form_payee_amounts_#{payee.id}_selected",
+              @bill_form.payor_amounts[payor.id.to_s]&.dig(:selected),
+              id: "bill_form_payor_amounts_#{payor.id}_selected",
               class: "h-4 w-4 text-blue-600 border-line-strong
                       rounded focus:ring-blue-500"
             ) %>
 
             <label
-              for="bill_form_payee_amounts_<%= payee.id %>_selected"
+              for="bill_form_payor_amounts_<%= payor.id %>_selected"
               class="flex-1 text-sm font-medium text-fg-secondary"
             >
-              <%= payee.name %>
+              <%= payor.name %>
             </label>
 
             <div class="flex items-center gap-1">
@@ -75,8 +75,8 @@
               </span>
 
               <%= number_field_tag(
-                "bill_form[payee_amounts][#{payee.id}][amount]",
-                @bill_form.payee_amounts[payee.id.to_s]&.dig(:amount),
+                "bill_form[payor_amounts][#{payor.id}][amount]",
+                @bill_form.payor_amounts[payor.id.to_s]&.dig(:amount),
                 placeholder: "0.00",
                 step: "0.01",
                 min: "0.01",
@@ -88,16 +88,16 @@
             <% if @bill_form.persisted? %>
               <div class="flex items-center">
                 <%= check_box_tag(
-                  "bill_form[payee_amounts][#{payee.id}][paid]",
+                  "bill_form[payor_amounts][#{payor.id}][paid]",
                   "1",
-                  @bill_form.payee_amounts[payee.id.to_s]&.dig(:paid),
-                  id: "bill_form_payee_amounts_#{payee.id}_paid",
+                  @bill_form.payor_amounts[payor.id.to_s]&.dig(:paid),
+                  id: "bill_form_payor_amounts_#{payor.id}_paid",
                   class: "h-4 w-4 text-green-600 border-line-strong
                           rounded focus:ring-green-500"
                 ) %>
 
                 <label
-                  for="bill_form_payee_amounts_<%= payee.id %>_paid"
+                  for="bill_form_payor_amounts_<%= payor.id %>_paid"
                   class="ml-2 text-sm text-fg-secondary"
                 >
                   Paid?
@@ -110,7 +110,7 @@
     </div>
   <% else %>
     <p class="text-fg-muted italic mb-4">
-      No payees yet. Please add payees first.
+      No payors yet. Please add payors first.
     </p>
   <% end %>
 

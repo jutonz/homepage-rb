@@ -7,7 +7,7 @@ module SharedBills
     PeriodValue = T.type_alias {
       T.nilable(T.any(Time, ActiveSupport::TimeWithZone, String))
     }
-    PayeeAmounts = T.type_alias {
+    PayorAmounts = T.type_alias {
       T.any(
         T::Hash[T.any(String, Symbol), T.untyped],
         ActionController::Parameters
@@ -23,8 +23,8 @@ module SharedBills
     sig { returns(PeriodValue) }
     attr_accessor :period_end
 
-    sig { returns(PayeeAmounts) }
-    attr_accessor :payee_amounts
+    sig { returns(PayorAmounts) }
+    attr_accessor :payor_amounts
 
     sig { returns(SharedBills::Bill) }
     attr_reader :bill
@@ -42,19 +42,19 @@ module SharedBills
       @period_start = T.let(bill.period_start, PeriodValue)
       @period_end = T.let(bill.period_end, PeriodValue)
 
-      @payee_amounts = T.let({}, PayeeAmounts)
+      @payor_amounts = T.let({}, PayorAmounts)
       if bill.persisted?
-        bill.payee_bills.each do |pb|
-          @payee_amounts[pb.payee_id.to_s] = {
+        bill.payor_bills.each do |pb| # mutineer:disable-line collection_method -- return value unused
+          @payor_amounts[pb.payor_id.to_s] = {
             selected: true,
             amount: Money.from_cents(pb.amount_cents).to_s,
             paid: pb.paid
           }
         end
       else
-        # Default: all payees selected with blank amount, not paid
-        shared_bill.payees.each do |payee|
-          @payee_amounts[payee.id.to_s] = {
+        # Default: all payors selected with blank amount, not paid
+        shared_bill.payors.each do |payor| # mutineer:disable-line collection_method -- return value unused
+          @payor_amounts[payor.id.to_s] = {
             selected: true,
             amount: nil,
             paid: false
@@ -63,13 +63,13 @@ module SharedBills
       end
     end
 
-    validate :payees_belong_to_shared_bill
+    validate :payors_belong_to_shared_bill
 
     sig { params(params: FormParams).void }
     def assign(params)
       @period_start = params[:period_start]
       @period_end = params[:period_end]
-      @payee_amounts = params.fetch(:payee_amounts, {})
+      @payor_amounts = params.fetch(:payor_amounts, {})
     end
 
     sig { params(context: T.untyped).returns(T::Boolean) }
@@ -87,7 +87,7 @@ module SharedBills
       bill.update!(
         period_start:,
         period_end:,
-        payee_bills: build_payee_bills
+        payor_bills: build_payor_bills
       )
 
       true
@@ -96,16 +96,16 @@ module SharedBills
       false
     end
 
-    sig { returns(T::Array[SharedBills::PayeeBill]) }
-    def build_payee_bills
-      @payee_amounts.to_h.filter_map do |payee_id, data|
+    sig { returns(T::Array[SharedBills::PayorBill]) }
+    def build_payor_bills
+      @payor_amounts.to_h.filter_map do |payor_id, data|
         next unless is_selected(data)
 
         paid = data[:paid] == "1" || data[:paid] == true
 
-        SharedBills::PayeeBill.new(
+        SharedBills::PayorBill.new(
           bill:,
-          payee_id:,
+          payor_id:,
           amount: data[:amount],
           paid:
         )
@@ -118,8 +118,8 @@ module SharedBills
         errors.add(attr, message.join(", "))
       end
 
-      bill.payee_bills.each do |payee_bill|
-        payee_bill.errors.messages.each do |attr, message|
+      bill.payor_bills.each do |payor_bill| # mutineer:disable-line collection_method -- return value unused
+        payor_bill.errors.messages.each do |attr, message| # mutineer:disable-line collection_method -- return value unused
           errors.add(attr, message.join(", "))
         end
       end
@@ -142,11 +142,11 @@ module SharedBills
     private
 
     sig { void }
-    def payees_belong_to_shared_bill
-      allowed_payee_ids = shared_bill.payees.map { it.id.to_s }
-      payee_amounts.keys.each do |payee_id|
-        unless payee_id.in?(allowed_payee_ids)
-          errors.add(:payee_id, "must belong to shared bill")
+    def payors_belong_to_shared_bill
+      allowed_payor_ids = shared_bill.payors.map { it.id.to_s }
+      payor_amounts.keys.each do |payor_id| # mutineer:disable-line collection_method -- return value unused
+        unless payor_id.in?(allowed_payor_ids)
+          errors.add(:payor_id, "must belong to shared bill")
         end
       end
     end

@@ -2,7 +2,7 @@
 
 # == Schema Information
 #
-# Table name: shared_bills_payees
+# Table name: shared_bills_payors
 # Database name: primary
 #
 #  id             :bigint           not null, primary key
@@ -13,22 +13,22 @@
 #
 # Indexes
 #
-#  index_shared_bills_payees_on_shared_bill_id  (shared_bill_id)
+#  index_shared_bills_payors_on_shared_bill_id  (shared_bill_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (shared_bill_id => shared_bills_shared_bills.id)
 #
 module SharedBills
-  class Payee < ActiveRecord::Base
+  class Payor < ActiveRecord::Base
     belongs_to :shared_bill,
       class_name: "SharedBills::SharedBill"
-    has_many :payee_bills,
-      class_name: "SharedBills::PayeeBill",
-      foreign_key: :payee_id,
+    has_many :payor_bills,
+      class_name: "SharedBills::PayorBill",
+      foreign_key: :payor_id,
       dependent: :destroy
     has_many :bills,
-      through: :payee_bills,
+      through: :payor_bills,
       class_name: "SharedBills::Bill"
 
     validates :name, presence: true
