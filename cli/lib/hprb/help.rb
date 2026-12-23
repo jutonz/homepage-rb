@@ -256,6 +256,17 @@ module Hprb
         json: ISSUE_JSON
       ),
       Command.new(
+        path: "issue delete",
+        usage: ["usage: hprb issue delete IDENTIFIER"],
+        summary: "Delete an issue.",
+        options: [
+          ["--json", "Print the deleted issue as JSON."],
+          HELP_OPTION
+        ],
+        examples: ["hprb issue delete INFRA-12"],
+        json: ISSUE_JSON
+      ),
+      Command.new(
         path: "issue comment list",
         usage: ["usage: hprb issue comment list IDENTIFIER"],
         summary: "List the comments of an issue.",

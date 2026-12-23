@@ -23,6 +23,7 @@ RSpec.describe "Hprb::Help" do
       "  [--pr-url URL] [--description TEXT | --description-file PATH]",
       "  [--add-label NAME]... [--remove-label NAME]... [--parent IDENTIFIER]"
     ],
+    "issue delete" => ["usage: hprb issue delete IDENTIFIER"],
     "issue comment list" => ["usage: hprb issue comment list IDENTIFIER"],
     "issue comment add" => [
       "usage: hprb issue comment add IDENTIFIER --body-file PATH"
@@ -72,7 +73,7 @@ RSpec.describe "Hprb::Help" do
         login
         whoami
         gallery {list | upload}
-        issue {list | view | create | update}
+        issue {list | view | create | update | delete}
         issue comment {list | add | edit | delete}
         issue link add
         label {list | create}
@@ -89,7 +90,7 @@ RSpec.describe "Hprb::Help" do
       usage: hprb issue <command> [options]
 
       commands:
-        issue {list | view | create | update}
+        issue {list | view | create | update | delete}
         issue comment {list | add | edit | delete}
         issue link add
 

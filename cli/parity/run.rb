@@ -26,6 +26,7 @@ def usage_text(path)
 end
 
 UPDATE_USAGE = usage_text("issue update")
+ISSUE_DELETE_USAGE = usage_text("issue delete")
 CREATE_USAGE = usage_text("issue create")
 COMMENT_DELETE_USAGE = usage_text("issue comment delete")
 COMMENT_EDIT_USAGE = usage_text("issue comment edit")
@@ -1024,6 +1025,25 @@ def cases(urls)
     {name: "issue comment delete bad shape", args: ["issue", "comment",
       "delete", "INFRA-1", "1"], config: saved.call(h, "bad-shape-token"),
      status: 1},
+    {name: "issue delete", args: ["issue", "delete", "INFRA-1"], config: g,
+     status: 0, stdout: ""},
+    {name: "issue delete json", args: ["issue", "delete", "INFRA-1",
+      "--json"], config: g, status: 0},
+    {name: "issue delete json first", args: ["--json", "issue", "delete",
+      "INFRA-2"], config: g, status: 0},
+    {name: "issue delete encoded", args: ["issue", "delete", "a/b-1"],
+     config: g, status: 0, stdout: ""},
+    {name: "issue delete unknown", args: ["issue", "delete", "NOPE-9"],
+     config: g, status: 1, stderr: "hprb: Issue not found (HTTP 404)\n"},
+    {name: "issue delete no arguments", args: ["issue", "delete"],
+     config: g, status: 2, stderr: "hprb: #{ISSUE_DELETE_USAGE}"},
+    {name: "issue delete extra argument", args: ["issue", "delete",
+      "INFRA-1", "extra"], config: g, status: 2,
+     stderr: "hprb: unexpected argument: extra\n"},
+    {name: "issue delete no config", args: ["issue", "delete", "INFRA-1"],
+     status: 1},
+    {name: "issue delete bad shape", args: ["issue", "delete", "INFRA-1"],
+     config: saved.call(h, "bad-shape-token"), status: 1},
     {name: "issue comment edit file", args: ["issue", "comment", "edit",
       "INFRA-1", "2", "--body-file", "c.md"],
      files: {"c.md" => "# Head\r\n\nÄpfel ✓ \"q\" \\\n"},

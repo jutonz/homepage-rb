@@ -205,6 +205,7 @@ module Hprb
       case subcommand
       when "comment" then issue_comment(args)
       when "create" then issue_create(args)
+      when "delete" then issue_delete(args)
       when "link" then issue_link(args)
       when "list" then issue_list(args)
       when "update" then issue_update(args)
@@ -353,6 +354,19 @@ module Hprb
       else
         view.summary_lines.each { |line| @stdout.puts(line) } # mutineer:disable-line collection_method -- dispatch discards the return value
       end
+    end
+
+    def issue_delete(args)
+      parser = OptionParser.new
+      parser.on("--json") { @json = true }
+      parser.parse!(args)
+      identifier = args.shift.to_s
+      raise(UsageError.new(Help.usage("issue delete"))) if identifier.empty?
+      reject_extra(args)
+      client = logged_in_client(Settings.resolve(@env, config_file.read))
+      path = "/api/issues/#{URI.encode_uri_component(identifier)}"
+      view = IssueView.from_response(client.delete(path), client.origin)
+      @stdout.puts(view.to_json) if @json
     end
 
     def issue_comment(args)

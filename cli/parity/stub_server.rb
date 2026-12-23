@@ -389,6 +389,12 @@ module Parity
     end
 
     def delete_route(token, path)
+      issue = ISSUES[path]
+      if token == "good-token" && issue
+        return json_ok(JSON.generate({
+          "issue" => issue.except("sub_issues", "links")
+        }))
+      end
       comment = COMMENT_PATH.match(path)
       return route(token, path) unless token == "good-token" && comment
       unless COMMENT_ISSUES.include?(comment[1])
