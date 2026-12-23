@@ -2,6 +2,7 @@
 require "bundler/setup"
 require "fileutils"
 require_relative "../lib/dev/mutation_gate"
+require_relative "../lib/dev/mutation_progress"
 
 root = File.expand_path("..", __dir__)
 separator = ARGV.index("--")
@@ -13,28 +14,47 @@ mutineer_env = {"RAILS_ENV" => "test", "COVERAGE" => nil,
 
 steps = MutationGate.plan(root:, base: "main", report_dir:, specs:,
   passthrough:)
+runs = steps.grep(MutationGate::Run)
+checkout = File.basename(root)
+progress = MutationProgress.new(
+  path: File.join(Dir.home, ".local/state/claude-progress",
+    "mutate-#{checkout}.json"),
+  title: "bin/mutate #{checkout}", steps: runs.size
+)
 
-results = steps.map do |step|
-  if step.is_a?(MutationGate::Skip)
-    puts(step.message)
-    next step.success
-  end
+passed = false
+begin
+  results = steps.map do |step|
+    if step.is_a?(MutationGate::Skip)
+      puts(step.message)
+      next step.success
+    end
 
-  puts("== #{step.source}/")
-  FileUtils.rm_f(step.report)
-  FileUtils.mkdir_p(File.dirname(step.report))
-  # bundler/setup put $GEM_HOME/bin first on PATH. A GEM_HOME from another
-  # install holds binstubs whose shebang names another Ruby.
-  mutineer_ok = Bundler.with_original_env do
-    system(mutineer_env, *step.argv, chdir: step.chdir)
-  end
-  unless File.exist?(step.report)
-    warn("mutineer wrote no report to #{step.report}")
-    next false
-  end
+    puts("== #{step.source}/")
+    progress.start(runs.index(step).to_i + 1, step.source)
+    FileUtils.rm_f(step.report)
+    FileUtils.mkdir_p(File.dirname(step.report))
+    reader, writer = IO.pipe
+    # bundler/setup put $GEM_HOME/bin first on PATH. A GEM_HOME from another
+    # install holds binstubs whose shebang names another Ruby.
+    pid = Bundler.with_original_env do
+      Process.spawn(mutineer_env, *step.argv, chdir: step.chdir, err: writer)
+    end
+    writer.close
+    progress.follow(reader)
+    reader.close
+    mutineer_ok = Process.wait2(pid).last.success?
+    unless File.exist?(step.report)
+      warn("mutineer wrote no report to #{step.report}")
+      next false
+    end
 
-  verdict = step.verdict(File.read(step.report))
-  puts(verdict)
-  verdict.passed? && mutineer_ok
+    verdict = step.verdict(File.read(step.report))
+    puts(verdict)
+    verdict.passed? && mutineer_ok
+  end
+  passed = results.all?
+ensure
+  progress.finish(passed:) unless runs.empty?
 end
-exit(results.all?)
+exit(passed)
