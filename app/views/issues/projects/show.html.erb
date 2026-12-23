@@ -1,7 +1,7 @@
 <% content_for(:title, @project.key) %>
 <% content_for(:board, "true") %>
 <% content_for(:body_class, "flex flex-col h-dvh") %>
-<% content_for(:main_class, "flex-1 min-h-0") %>
+<% content_for(:main_class, "flex-1 min-h-0 max-w-none") %>
 
 <%= render(
   HeaderComponent.new(title: "#{@project.name} (#{@project.key})")
