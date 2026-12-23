@@ -7,6 +7,7 @@ export default class extends Controller {
 
   disconnect() {
     this.dialog.removeEventListener("close", this.handleClose)
+    document.removeEventListener("turbo:before-render", this.handleBeforeRender)
   }
 
   open() {
@@ -16,6 +17,20 @@ export default class extends Controller {
   close() {
     this.dialog.close()
   }
+
+  closeBeforeNextRender() {
+    document.addEventListener("turbo:before-render", this.handleBeforeRender, {
+      once: true,
+    })
+  }
+
+  cancelCloseIfSubmitFailed({ detail: { success } }) {
+    if (success) return
+
+    document.removeEventListener("turbo:before-render", this.handleBeforeRender)
+  }
+
+  handleBeforeRender = () => this.close()
 
   handleClose = () => {}
 

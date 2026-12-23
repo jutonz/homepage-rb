@@ -170,7 +170,10 @@
             **request.query_parameters
           ),
           method: :post,
-          data: {action: "submit->dialog#close"}
+          data: {
+            action: "submit->dialog#closeBeforeNextRender " \
+              "turbo:submit-end->dialog#cancelCloseIfSubmitFailed"
+          }
         ) do |f| %>
           <div data-gallery-bulk-tag-target="selectedIdsContainer"></div>
 
