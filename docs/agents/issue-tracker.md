@@ -27,8 +27,9 @@ to check your login.
 - **Create an issue**: `hprb issue create --project HPRB --title "<title>"
   --description-file <path> --status backlog --label <label>`. The command
   prints the new identifier on its first line. Prefer `--description-file`
-  over `--description` for Markdown bodies. A label must exist before you
-  use it; create one with `hprb label create <name>`.
+  over `--description` for Markdown bodies. Repeat `--label` for more
+  labels. A label must exist before you use it; create one with
+  `hprb label create <name>`.
 - **Read an issue**: `hprb issue view HPRB-123`, and
   `hprb issue comment list HPRB-123` for its comments. Add `--json` for
   machine-readable output; it nests the fields under an `issue` key, as
