@@ -113,6 +113,7 @@ RSpec.describe "Gallery bulk upload progress", type: :system do
     with_images(2, name: "same.jpg") do |paths|
       held = hold_requests("PUT", storage_path)
       prepare(paths)
+      playwright.clock.install
 
       expect(row(0)).to have_text("2.0 MB")
       expect(page).to have_no_text("Queued")
@@ -135,7 +136,7 @@ RSpec.describe "Gallery bulk upload progress", type: :system do
       expect(bar_style(0)).to include("width: 50%")
       expect(row(1)).to have_no_css("[data-stats]")
 
-      sleep(0.6)
+      playwright.clock.run_for(600)
       send_progress(row(0), 75)
 
       expect(row(0)).to have_css(
@@ -143,7 +144,7 @@ RSpec.describe "Gallery bulk upload progress", type: :system do
         text: %r{\A1\.5 MB of 2\.0 MB · \d+\.\d (KB|MB)/s · ETA: \d+s\z}
       )
       shown = stats_text(0)
-      sleep(0.7)
+      playwright.clock.run_for(700)
       expect(stats_text(0)).to eq(shown)
 
       held.first.continue
@@ -174,6 +175,7 @@ RSpec.describe "Gallery bulk upload progress", type: :system do
       blob_requests = hold_requests("POST", blob_path)
       hold_requests("PUT", storage_path)
       prepare(paths)
+      playwright.clock.install
       page.execute_script(<<~JS)
         document.addEventListener(
           "direct-upload:before-storage-request",
@@ -189,7 +191,7 @@ RSpec.describe "Gallery bulk upload progress", type: :system do
       click_button("Create Bulk upload")
       expect(row(0)).to have_css(".dropzone__progress")
       wait_until_held(blob_requests)
-      sleep(0.8)
+      playwright.clock.run_for(800)
       blob_requests.first.continue
 
       expect(row(0)).to have_css(
@@ -227,28 +229,6 @@ RSpec.describe "Gallery bulk upload progress", type: :system do
     end
   end
 
-  it "shows only Failed for a file that failed before any " \
-    "bytes, and clears Queued from the files after it", :js do
-    with_images(3) do |paths|
-      held = hold_requests("POST", blob_path)
-      prepare(paths)
-
-      click_button("Create Bulk upload")
-      expect(status(1)).to have_text("Queued", exact: true)
-      expect(status(2)).to have_text("Queued", exact: true)
-      wait_until_held(held)
-      held.first.abort
-
-      expect(page).to have_button("Create Bulk upload", disabled: false)
-      expect(status(0)).to have_text("Failed", exact: true)
-      expect(row(0)).to have_no_css("[data-stats]")
-      expect(page).to have_no_text("Queued")
-      expect(row(1)).to have_no_css(".dropzone__progress")
-      expect(row(2)).to have_no_css(".dropzone__progress")
-      expect(page).to have_no_css(".dropzone__file-row--uploading")
-    end
-  end
-
   it "shows Finishing... until the redirect, even if the form " \
     "submits again", :js do
     with_images(1) do |paths|
@@ -281,17 +261,27 @@ RSpec.describe "Gallery bulk upload progress", type: :system do
     end
   end
 
-  it "shows no Queued on a retry, and Finishing... when the " \
-    "retry's uploads succeed", :js do
-    with_images(2) do |paths|
+  it "shows only Failed for a file that failed before any bytes, " \
+    "clears Queued from the files after it, and shows no Queued " \
+    "and then Finishing... on a retry that succeeds", :js do
+    with_images(3) do |paths|
       blob_requests = hold_requests("POST", blob_path, limit: 1)
       bulk_uploads = hold_requests("POST", bulk_upload_path)
       prepare(paths)
+
       click_button("Create Bulk upload")
       expect(status(1)).to have_text("Queued", exact: true)
+      expect(status(2)).to have_text("Queued", exact: true)
       wait_until_held(blob_requests)
       blob_requests.first.abort
+
       expect(page).to have_button("Create Bulk upload", disabled: false)
+      expect(status(0)).to have_text("Failed", exact: true)
+      expect(row(0)).to have_no_css("[data-stats]")
+      expect(page).to have_no_text("Queued")
+      expect(row(1)).to have_no_css(".dropzone__progress")
+      expect(row(2)).to have_no_css(".dropzone__progress")
+      expect(page).to have_no_css(".dropzone__file-row--uploading")
 
       click_button("Create Bulk upload")
       wait_until_held(bulk_uploads)
