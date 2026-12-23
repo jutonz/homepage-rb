@@ -127,7 +127,7 @@ Rails.application.routes.draw do
   resources :ingredients
   resources :shared_bills do
     scope module: :shared_bills do
-      resources :payees, except: :index
+      resources :payors, except: :index
       resources :bills, except: %i[index show]
     end
   end

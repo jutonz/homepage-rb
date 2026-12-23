@@ -1,8 +1,8 @@
 # typed: strict
 
 module SharedBills
-  class PayeePolicy < UserOwnedPolicy
-    Record = type_member { {fixed: SharedBills::Payee} }
+  class PayorPolicy < UserOwnedPolicy
+    Record = type_member { {fixed: SharedBills::Payor} }
 
     private
 

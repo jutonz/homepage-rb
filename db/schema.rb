@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_181054) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -363,24 +363,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
     t.index ["shared_bill_id"], name: "index_shared_bills_bills_on_shared_bill_id"
   end
 
-  create_table "shared_bills_payee_bills", force: :cascade do |t|
+  create_table "shared_bills_payor_bills", force: :cascade do |t|
     t.integer "amount_cents", null: false
     t.bigint "bill_id", null: false
     t.datetime "created_at", null: false
     t.boolean "paid", default: false, null: false
-    t.bigint "payee_id", null: false
+    t.bigint "payor_id", null: false
     t.datetime "updated_at", null: false
-    t.index ["bill_id", "payee_id"], name: "index_shared_bills_payee_bills_on_bill_id_and_payee_id", unique: true
-    t.index ["bill_id"], name: "index_shared_bills_payee_bills_on_bill_id"
-    t.index ["payee_id"], name: "index_shared_bills_payee_bills_on_payee_id"
+    t.index ["bill_id", "payor_id"], name: "index_shared_bills_payor_bills_on_bill_id_and_payor_id", unique: true
+    t.index ["bill_id"], name: "index_shared_bills_payor_bills_on_bill_id"
+    t.index ["payor_id"], name: "index_shared_bills_payor_bills_on_payor_id"
   end
 
-  create_table "shared_bills_payees", force: :cascade do |t|
+  create_table "shared_bills_payors", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
     t.bigint "shared_bill_id", null: false
     t.datetime "updated_at", null: false
-    t.index ["shared_bill_id"], name: "index_shared_bills_payees_on_shared_bill_id"
+    t.index ["shared_bill_id"], name: "index_shared_bills_payors_on_shared_bill_id"
   end
 
   create_table "shared_bills_shared_bills", force: :cascade do |t|
@@ -535,9 +535,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
   add_foreign_key "recipes_recipes", "recipe_groups"
   add_foreign_key "recipes_recipes", "users"
   add_foreign_key "shared_bills_bills", "shared_bills_shared_bills", column: "shared_bill_id"
-  add_foreign_key "shared_bills_payee_bills", "shared_bills_bills", column: "bill_id"
-  add_foreign_key "shared_bills_payee_bills", "shared_bills_payees", column: "payee_id"
-  add_foreign_key "shared_bills_payees", "shared_bills_shared_bills", column: "shared_bill_id"
+  add_foreign_key "shared_bills_payor_bills", "shared_bills_bills", column: "bill_id"
+  add_foreign_key "shared_bills_payor_bills", "shared_bills_payors", column: "payor_id"
+  add_foreign_key "shared_bills_payors", "shared_bills_shared_bills", column: "shared_bill_id"
   add_foreign_key "shared_bills_shared_bills", "users"
   add_foreign_key "task_occurrences", "todo_tasks"
   add_foreign_key "todo_room_tasks", "todo_rooms", column: "room_id"

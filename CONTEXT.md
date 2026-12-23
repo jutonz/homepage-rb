@@ -524,7 +524,15 @@ default. System default follows the operating system's colour setting.
 
 ## Shared bills
 
-**Shared bill** — a recurring expense that a user splits among Payees,
+**Shared bill** — a recurring expense that a user splits among Payors,
 such as rent or internet.
 
 *Avoid*: "expense", and "bill" for the parent.
+
+**Payor** — a person named on a Shared bill who pays a share of each of
+its Bills.
+
+*Avoid*: "payee", which names someone who receives money.
+
+**Bill** — one period's charge on a Shared bill, split into an amount for
+each Payor.

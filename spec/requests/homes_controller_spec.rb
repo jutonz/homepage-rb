@@ -17,6 +17,17 @@ RSpec.describe HomesController do
       expect(response.body).to include("Signed in as #{user.email}")
     end
 
+    it "describes shared bills in terms of payors" do
+      login_as(create(:user))
+
+      get(home_path)
+
+      expect(page.text).to include(
+        "Track and manage shared expenses with bills, payors, and payment"
+      )
+      expect(page.text).not_to match(/payee/i)
+    end
+
     it "keeps the Homepage page title" do
       login_as(create(:user))
 

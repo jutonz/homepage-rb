@@ -109,7 +109,7 @@ module GeneratedPathHelpersModule
   def edit_shared_bill_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def edit_shared_bill_payee_path(*args); end
+  def edit_shared_bill_payor_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_todo_room_path(*args); end
@@ -346,7 +346,7 @@ module GeneratedPathHelpersModule
   def new_shared_bill_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def new_shared_bill_payee_path(*args); end
+  def new_shared_bill_payor_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_todo_room_path(*args); end
@@ -526,10 +526,10 @@ module GeneratedPathHelpersModule
   def shared_bill_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def shared_bill_payee_path(*args); end
+  def shared_bill_payor_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def shared_bill_payees_path(*args); end
+  def shared_bill_payors_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def shared_bills_path(*args); end

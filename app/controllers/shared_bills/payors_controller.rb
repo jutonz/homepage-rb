@@ -1,7 +1,7 @@
 # typed: strict
 
 module SharedBills
-  class PayeesController < ApplicationController
+  class PayorsController < ApplicationController
     before_action :ensure_authenticated!
     after_action :verify_authorized
 
@@ -9,29 +9,29 @@ module SharedBills
     def new
       shared_bill = find_shared_bill
       @shared_bill = T.let(shared_bill, T.nilable(SharedBills::SharedBill))
-      @payee = T.let(
-        authorize(shared_bill.payees.new),
-        T.nilable(SharedBills::Payee)
+      @payor = T.let(
+        authorize(shared_bill.payors.new),
+        T.nilable(SharedBills::Payor)
       )
     end
 
     sig { void }
     def edit
       @shared_bill = find_shared_bill
-      @payee = authorize(find_payee(@shared_bill))
+      @payor = authorize(find_payor(@shared_bill))
     end
 
     sig { void }
     def create
       @shared_bill = find_shared_bill
-      @payee = @shared_bill.payees
-        .new(payee_params)
+      @payor = @shared_bill.payors
+        .new(payor_params)
         .then { authorize(it) }
 
-      if @payee.save
+      if @payor.save
         redirect_to(
           shared_bill_path(@shared_bill),
-          notice: "Payee #{@payee.name} was added."
+          notice: "Payor #{@payor.name} was added."
         )
       else
         render(:new, status: :unprocessable_content)
@@ -41,12 +41,12 @@ module SharedBills
     sig { void }
     def update
       @shared_bill = find_shared_bill
-      @payee = authorize(find_payee(@shared_bill))
+      @payor = authorize(find_payor(@shared_bill))
 
-      if @payee.update(payee_params)
+      if @payor.update(payor_params)
         redirect_to(
           shared_bill_path(@shared_bill),
-          notice: "Payee #{@payee.name} was updated."
+          notice: "Payor #{@payor.name} was updated."
         )
       else
         render(:edit, status: :unprocessable_content)
@@ -56,14 +56,14 @@ module SharedBills
     sig { void }
     def destroy
       @shared_bill = find_shared_bill
-      @payee = authorize(find_payee(@shared_bill))
+      @payor = authorize(find_payor(@shared_bill))
 
-      @payee.destroy!
+      @payor.destroy!
 
       redirect_to(
         shared_bill_path(@shared_bill),
         status: :see_other,
-        notice: "Payee #{@payee.name} has been removed."
+        notice: "Payor #{@payor.name} was removed."
       )
     end
 
@@ -77,15 +77,15 @@ module SharedBills
 
     sig do
       params(shared_bill: SharedBills::SharedBill)
-        .returns(SharedBills::Payee)
+        .returns(SharedBills::Payor)
     end
-    def find_payee(shared_bill)
-      shared_bill.payees.find(params[:id])
+    def find_payor(shared_bill)
+      shared_bill.payors.find(params[:id])
     end
 
     sig { returns(ActionController::Parameters) }
-    def payee_params
-      params.expect(payee: [:name])
+    def payor_params
+      params.expect(payor: [:name])
     end
   end
 end

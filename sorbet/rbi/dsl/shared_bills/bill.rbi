@@ -426,32 +426,32 @@ class SharedBills::Bill
     def create_shared_bill!(*args, &blk); end
 
     sig { returns(T::Array[T.untyped]) }
-    def payee_bill_ids; end
+    def payor_bill_ids; end
 
     sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
-    def payee_bill_ids=(ids); end
+    def payor_bill_ids=(ids); end
 
-    # This method is created by ActiveRecord on the `SharedBills::Bill` class because it declared `has_many :payee_bills`.
+    # This method is created by ActiveRecord on the `SharedBills::Bill` class because it declared `has_many :payor_bills`.
     # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
-    sig { returns(::SharedBills::PayeeBill::PrivateCollectionProxy) }
-    def payee_bills; end
+    sig { returns(::SharedBills::PayorBill::PrivateCollectionProxy) }
+    def payor_bills; end
 
-    sig { params(value: T::Enumerable[::SharedBills::PayeeBill]).void }
-    def payee_bills=(value); end
+    sig { params(value: T::Enumerable[::SharedBills::PayorBill]).void }
+    def payor_bills=(value); end
 
     sig { returns(T::Array[T.untyped]) }
-    def payee_ids; end
+    def payor_ids; end
 
     sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
-    def payee_ids=(ids); end
+    def payor_ids=(ids); end
 
-    # This method is created by ActiveRecord on the `SharedBills::Bill` class because it declared `has_many :payees, through: :payee_bills`.
+    # This method is created by ActiveRecord on the `SharedBills::Bill` class because it declared `has_many :payors, through: :payor_bills`.
     # 🔗 [Rails guide for `has_many_through` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-through-association)
-    sig { returns(::SharedBills::Payee::PrivateCollectionProxy) }
-    def payees; end
+    sig { returns(::SharedBills::Payor::PrivateCollectionProxy) }
+    def payors; end
 
-    sig { params(value: T::Enumerable[::SharedBills::Payee]).void }
-    def payees=(value); end
+    sig { params(value: T::Enumerable[::SharedBills::Payor]).void }
+    def payors=(value); end
 
     sig { returns(T.nilable(::SharedBills::SharedBill)) }
     def reload_shared_bill; end

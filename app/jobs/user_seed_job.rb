@@ -13,7 +13,7 @@ class UserSeedJob < ApplicationJob
   sig { void }
   def seed_shared_bills
     FactoryBot.create_pair(:shared_bill, user:).each do |shared_bill|
-      payees = FactoryBot.create_pair(:shared_bills_payee, shared_bill:)
+      payors = FactoryBot.create_pair(:shared_bills_payor, shared_bill:)
 
       Array(0..47).each do |month|
         bill = FactoryBot.create(
@@ -23,10 +23,10 @@ class UserSeedJob < ApplicationJob
           period_end: month.months.ago.end_of_month
         )
 
-        payees.each do |payee|
+        payors.each do |payor| # mutineer:disable-line collection_method -- return value unused
           FactoryBot.create(
-            :shared_bills_payee_bill,
-            payee:,
+            :shared_bills_payor_bill,
+            payor:,
             bill:,
             amount_cents: 1000
           )

@@ -9,7 +9,7 @@ require "csv"
 class PhoneBillImporter
   SHARED_BILL_NAME = "Phone Bill"
   CSV_FILE_PATH = "/tmp/bills.csv"
-  PAYEE_NAMES = ["Carolyn", "Justin"]
+  PAYOR_NAMES = ["Carolyn", "Justin"]
 
   def initialize(user_id:)
     @user_id = user_id
@@ -21,13 +21,13 @@ class PhoneBillImporter
 
     ActiveRecord::Base.transaction do
       create_shared_bill
-      create_payees
+      create_payors
       import_bills
     end
 
     puts "\n✓ Import completed successfully!"
     puts "  - Created SharedBill: #{@shared_bill.name}"
-    puts "  - Created #{@payees.count} payees"
+    puts "  - Created #{@payors.count} payors"
     puts "  - Imported #{@bill_count} bills"
   rescue ActiveRecord::RecordNotFound => e
     puts "✗ Error: #{e.message}"
@@ -48,15 +48,15 @@ class PhoneBillImporter
     puts "Created SharedBill: #{@shared_bill.name}"
   end
 
-  def create_payees
-    @payees = {}
-    PAYEE_NAMES.each do |name|
-      payee = SharedBills::Payee.create!(
+  def create_payors
+    @payors = {}
+    PAYOR_NAMES.each do |name|
+      payor = SharedBills::Payor.create!(
         shared_bill: @shared_bill,
         name: name
       )
-      @payees[name] = payee
-      puts "Created Payee: #{name}"
+      @payors[name] = payor
+      puts "Created Payor: #{name}"
     end
   end
 
@@ -98,16 +98,16 @@ class PhoneBillImporter
       period_end: period_end
     )
 
-    SharedBills::PayeeBill.create!(
+    SharedBills::PayorBill.create!(
       bill: bill,
-      payee: @payees["Carolyn"],
+      payor: @payors["Carolyn"],
       amount_cents: carolyn_amount,
       paid: paid
     )
 
-    SharedBills::PayeeBill.create!(
+    SharedBills::PayorBill.create!(
       bill: bill,
-      payee: @payees["Justin"],
+      payor: @payors["Justin"],
       amount_cents: justin_amount,
       paid: paid
     )

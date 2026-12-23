@@ -19,12 +19,12 @@ class SharedBillsController < ApplicationController
   def show
     shared_bill = authorize(find_shared_bill)
     @shared_bill = T.let(shared_bill, T.nilable(SharedBills::SharedBill))
-    @payees = T.let(
-      shared_bill.payees.order(:name),
+    @payors = T.let(
+      shared_bill.payors.order(:name),
       T.nilable(ActiveRecord::Relation)
     )
     bills = T.let(
-      shared_bill.bills.merge(SharedBills::Bill.with_payee_info),
+      shared_bill.bills.merge(SharedBills::Bill.with_payor_info),
       ActiveRecord::Relation
     )
     @bills = T.let(

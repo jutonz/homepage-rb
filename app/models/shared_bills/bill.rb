@@ -24,28 +24,28 @@ module SharedBills
   class Bill < ActiveRecord::Base
     belongs_to :shared_bill,
       class_name: "SharedBills::SharedBill"
-    has_many :payee_bills,
-      class_name: "SharedBills::PayeeBill",
+    has_many :payor_bills,
+      class_name: "SharedBills::PayorBill",
       foreign_key: :bill_id,
       dependent: :destroy
-    has_many :payees,
-      through: :payee_bills,
-      class_name: "SharedBills::Payee"
+    has_many :payors,
+      through: :payor_bills,
+      class_name: "SharedBills::Payor"
 
     validates :period_start, presence: true
     validates :period_end, presence: true
     validate :period_end_after_period_start
 
     sig { returns(ActiveRecord::Relation) }
-    def self.with_payee_info
+    def self.with_payor_info
       select(
         "#{table_name}.*",
         "(SELECT COALESCE(SUM(amount_cents), 0)
-          FROM shared_bills_payee_bills
+          FROM shared_bills_payor_bills
           WHERE bill_id = #{table_name}.id) AS total_amount",
         "(SELECT COALESCE(BOOL_AND(paid), false)
-          FROM shared_bills_payee_bills
-          WHERE bill_id = #{table_name}.id) AS all_payees_paid"
+          FROM shared_bills_payor_bills
+          WHERE bill_id = #{table_name}.id) AS all_payors_paid"
       )
     end
 

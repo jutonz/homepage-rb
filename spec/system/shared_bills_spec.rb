@@ -68,126 +68,156 @@ RSpec.describe "Shared Bills page" do
     expect(page).not_to have_content("Mobile Phone Bill")
   end
 
-  it "manages payees" do
+  it "adds a payor" do
     user = create(:user)
     shared_bill = create(:shared_bill, user:)
     login_as(user)
 
     visit(shared_bill_path(shared_bill))
+    click_on("New Payor")
+    fill_in("Name", with: "Payor1")
+    click_on("Create Payor")
 
-    expect(page).to have_content("No payees yet")
-    click_on("New Payee")
+    expect(page).to have_content("Payor Payor1 was added")
+    expect(page).to have_css("[data-role='payor']", text: "Payor1")
+  end
 
-    fill_in("Name", with: "Payee1")
-    click_on("Create Payee")
+  it "renames a payor" do
+    user = create(:user)
+    shared_bill = create(:shared_bill, user:)
+    create(:shared_bills_payor, shared_bill:, name: "Payor1")
+    login_as(user)
 
-    expect(page).to have_content("Payee Payee1 was added")
-    expect(page).to have_css("[data-role='payee']", text: "Payee1")
-
-    click_on("New Payee")
-    fill_in("Name", with: "Payee2")
-    click_on("Create Payee")
-
-    expect(page).to have_content("Payee Payee2 was added")
-    expect(page).to have_css("[data-role='payee']", count: 2)
-
-    within("[data-role='payee']", text: "Payee1") do
+    visit(shared_bill_path(shared_bill))
+    within("[data-role='payor']", text: "Payor1") do
       click_on("Edit")
     end
+    fill_in("Name", with: "PayorOne")
+    click_on("Update Payor")
 
-    fill_in("Name", with: "PayeeOne")
-    click_on("Update Payee")
+    expect(page).to have_content("Payor PayorOne was updated")
+    expect(page).to have_css("[data-role='payor']", text: "PayorOne")
+  end
 
-    expect(page).to have_content("Payee PayeeOne was updated")
-    expect(page).to have_css("[data-role='payee']", text: "PayeeOne")
+  it "removes a payor" do
+    user = create(:user)
+    shared_bill = create(:shared_bill, user:)
+    create(:shared_bills_payor, shared_bill:, name: "Payor1")
+    create(:shared_bills_payor, shared_bill:, name: "Payor2")
+    login_as(user)
 
-    within("[data-role='payee']", text: "Payee2") do
+    visit(shared_bill_path(shared_bill))
+    within("[data-role='payor']", text: "Payor2") do
       click_on("Remove")
     end
 
-    expect(page).to have_content("Payee Payee2 has been removed")
-    expect(page).to have_css("[data-role='payee']", count: 1)
+    expect(page).to have_content("Payor Payor2 was removed")
+    expect(page).to have_css("[data-role='payor']", count: 1)
     expect(page).not_to have_css(
-      "[data-role='payee']",
-      text: "Payee2"
+      "[data-role='payor']",
+      text: "Payor2"
     )
   end
 
-  it "manages bills" do
+  it "adds a bill with an amount for each payor" do
     user = create(:user)
     shared_bill = create(:shared_bill, user:)
-    payee1 = create(:shared_bills_payee, shared_bill:, name: "Payee1")
-    payee2 = create(:shared_bills_payee, shared_bill:, name: "Payee2")
+    payor1 = create(:shared_bills_payor, shared_bill:, name: "Payor1")
+    payor2 = create(:shared_bills_payor, shared_bill:, name: "Payor2")
     login_as(user)
 
     visit(shared_bill_path(shared_bill))
-
-    expect(page).to have_content("No bills yet")
     click_on("New Bill")
-
     fill_in("Period start", with: "2025-01-01")
     fill_in("Period end", with: "2025-01-31")
     fill_in(
-      "bill_form_payee_amounts_#{payee1.id}_amount",
+      "bill_form_payor_amounts_#{payor1.id}_amount",
       with: "25.31"
     )
     fill_in(
-      "bill_form_payee_amounts_#{payee2.id}_amount",
+      "bill_form_payor_amounts_#{payor2.id}_amount",
       with: "10.00"
     )
     click_on("Create Bill")
 
     expect(page).to have_current_path(shared_bill_path(shared_bill))
     expect(page).to have_content("$35.31")
-
-    january_bill = SharedBills::Bill.first
-    expect(january_bill).to have_attributes(
+    bill = SharedBills::Bill.first
+    expect(bill).to have_attributes(
       period_start: Date.new(2025, 1, 1),
       period_end: Date.new(2025, 1, 31)
     )
-    expect(january_bill.payee_bills.count).to eql(2)
+    expect(bill.payor_bills.count).to eql(2)
     expect(
-      january_bill.payee_bills.find_by(payee: payee1).amount_cents
+      bill.payor_bills.find_by(payor: payor1).amount_cents
     ).to eql(2531)
     expect(
-      january_bill.payee_bills.find_by(payee: payee2).amount_cents
+      bill.payor_bills.find_by(payor: payor2).amount_cents
     ).to eql(1000)
+  end
 
-    click_on("New Bill")
+  it "adds a bill for only the payors left selected" do
+    user = create(:user)
+    shared_bill = create(:shared_bill, user:)
+    payor1 = create(:shared_bills_payor, shared_bill:, name: "Payor1")
+    payor2 = create(:shared_bills_payor, shared_bill:, name: "Payor2")
+    login_as(user)
+
+    visit(new_shared_bill_bill_path(shared_bill))
     fill_in("Period start", with: "2025-02-01")
     fill_in("Period end", with: "2025-02-28")
-    uncheck("bill_form_payee_amounts_#{payee2.id}_selected")
+    uncheck("bill_form_payor_amounts_#{payor2.id}_selected")
     fill_in(
-      "bill_form_payee_amounts_#{payee1.id}_amount",
+      "bill_form_payor_amounts_#{payor1.id}_amount",
       with: "20.00"
     )
     click_on("Create Bill")
 
     expect(page).to have_current_path(shared_bill_path(shared_bill))
-    expect(page).to have_css("[data-role='bill']", count: 2)
+    expect(page).to have_css("[data-role='bill']", count: 1)
+    bill = SharedBills::Bill.last
+    expect(bill.payor_bills.count).to eql(1)
+    expect(bill.payor_bills.first.payor).to eql(payor1)
+  end
 
-    february_bill = SharedBills::Bill.last
-    expect(february_bill.payee_bills.count).to eql(1)
-    expect(february_bill.payee_bills.first.payee).to eql(payee1)
+  it "edits a bill" do
+    user = create(:user)
+    shared_bill = create(:shared_bill, user:)
+    payor = create(:shared_bills_payor, shared_bill:, name: "Payor1")
+    bill = create(:shared_bills_bill, shared_bill:)
+    create(
+      :shared_bills_payor_bill,
+      :unpaid,
+      bill:,
+      payor:,
+      amount_cents: 2000
+    )
+    login_as(user)
 
-    all("[data-role='bill']").last.click_on("Edit")
-
+    visit(shared_bill_path(shared_bill))
+    first("[data-role='bill']").click_on("Edit")
     fill_in(
-      "bill_form_payee_amounts_#{payee1.id}_amount",
+      "bill_form_payor_amounts_#{payor.id}_amount",
       with: "12.00"
     )
-    check("bill_form_payee_amounts_#{payee1.id}_paid")
+    check("bill_form_payor_amounts_#{payor.id}_paid")
     click_on("Update Bill")
 
     expect(page).to have_content("Bill for")
     expect(page).to have_content("was updated")
-
-    january_bill.reload
-    expect(january_bill.payee_bills.find_by(payee: payee1)).to have_attributes({
+    expect(bill.payor_bills.find_by(payor:)).to have_attributes({
       amount_cents: 1200,
       paid: true
     })
+  end
 
+  it "removes a bill" do
+    user = create(:user)
+    shared_bill = create(:shared_bill, user:)
+    create_pair(:shared_bills_bill, shared_bill:)
+    login_as(user)
+
+    visit(shared_bill_path(shared_bill))
     first("[data-role='bill']").click_on("Remove")
 
     expect(page).to have_content("has been removed")
@@ -197,8 +227,8 @@ RSpec.describe "Shared Bills page" do
   it "blocks a submit the browser rejects", js: true do
     user = create(:user)
     shared_bill = create(:shared_bill, user:)
-    payee = create(:shared_bills_payee, shared_bill:)
-    amount_id = "bill_form_payee_amounts_#{payee.id}_amount"
+    payor = create(:shared_bills_payor, shared_bill:)
+    amount_id = "bill_form_payor_amounts_#{payor.id}_amount"
     validity = lambda do |attribute|
       page.evaluate_script(
         "document.getElementById('#{amount_id}').validity.#{attribute}"

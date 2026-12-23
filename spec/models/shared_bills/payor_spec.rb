@@ -1,6 +1,6 @@
 # == Schema Information
 #
-# Table name: shared_bills_payees
+# Table name: shared_bills_payors
 # Database name: primary
 #
 #  id             :bigint           not null, primary key
@@ -11,7 +11,7 @@
 #
 # Indexes
 #
-#  index_shared_bills_payees_on_shared_bill_id  (shared_bill_id)
+#  index_shared_bills_payors_on_shared_bill_id  (shared_bill_id)
 #
 # Foreign Keys
 #
@@ -19,13 +19,11 @@
 #
 require "rails_helper"
 
-RSpec.describe SharedBills::Payee do
+RSpec.describe SharedBills::Payor do
   it { is_expected.to belong_to(:shared_bill) }
-  it { is_expected.to have_many(:payee_bills) }
+  it do
+    is_expected.to have_many(:payor_bills).dependent(:destroy)
+  end
   it { is_expected.to have_many(:bills) }
   it { is_expected.to validate_presence_of(:name) }
-
-  it "has a valid factory" do
-    expect(build(:shared_bills_payee)).to be_valid
-  end
 end

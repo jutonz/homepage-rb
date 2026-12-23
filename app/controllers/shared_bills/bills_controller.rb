@@ -109,7 +109,7 @@ module SharedBills
 
     sig { returns(ActionController::Parameters) }
     def bill_form_params
-      params.expect(bill_form: [:period_start, :period_end, payee_amounts: {}])
+      params.expect(bill_form: [:period_start, :period_end, payor_amounts: {}])
     end
   end
 end

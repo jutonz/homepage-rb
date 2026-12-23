@@ -26,8 +26,8 @@ module SharedBills
       class_name: "SharedBills::Bill",
       foreign_key: :shared_bill_id,
       dependent: :destroy
-    has_many :payees,
-      class_name: "SharedBills::Payee",
+    has_many :payors,
+      class_name: "SharedBills::Payor",
       foreign_key: :shared_bill_id,
       dependent: :destroy
 

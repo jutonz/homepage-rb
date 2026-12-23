@@ -477,18 +477,18 @@ class SharedBills::SharedBill
     def create_user!(*args, &blk); end
 
     sig { returns(T::Array[T.untyped]) }
-    def payee_ids; end
+    def payor_ids; end
 
     sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
-    def payee_ids=(ids); end
+    def payor_ids=(ids); end
 
-    # This method is created by ActiveRecord on the `SharedBills::SharedBill` class because it declared `has_many :payees`.
+    # This method is created by ActiveRecord on the `SharedBills::SharedBill` class because it declared `has_many :payors`.
     # 🔗 [Rails guide for `has_many` association](https://guides.rubyonrails.org/association_basics.html#the-has-many-association)
-    sig { returns(::SharedBills::Payee::PrivateCollectionProxy) }
-    def payees; end
+    sig { returns(::SharedBills::Payor::PrivateCollectionProxy) }
+    def payors; end
 
-    sig { params(value: T::Enumerable[::SharedBills::Payee]).void }
-    def payees=(value); end
+    sig { params(value: T::Enumerable[::SharedBills::Payor]).void }
+    def payors=(value); end
 
     sig { returns(T.nilable(::User)) }
     def reload_user; end
