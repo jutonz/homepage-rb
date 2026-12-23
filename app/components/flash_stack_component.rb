@@ -6,6 +6,8 @@ class FlashStackComponent < ApplicationComponent
     T::Array[String]
   )
 
+  ALERT_ID = "flash-stack-alert"
+
   erb_template <<~ERB
     <div
       class="
@@ -31,6 +33,7 @@ class FlashStackComponent < ApplicationComponent
         render(FlashComponent.new(message:, type:))
       %><% end %></div>
       <div
+        id="<%= ALERT_ID %>"
         role="alert"
         class="flex flex-col gap-y-3 has-[>*]:mt-3"
         data-flash-stack-target="alert"

@@ -1,7 +1,7 @@
 # typed: strict
 
 module Issues
-  class StatusesController < ApplicationController
+  class StatusesController < Issues::RefusingController
     before_action :ensure_authenticated!
     after_action :verify_authorized
 
@@ -14,9 +14,14 @@ module Issues
       recorder = Issues::ActivityRecorder.new
       if change_status(issue, status, recorder)
         Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
-        redirect_to(issue_path(issue), status: :see_other)
+        respond_to do |format|
+          format.turbo_stream { head(:no_content) }
+          format.html do
+            redirect_to(issue_path(issue), status: :see_other)
+          end
+        end
       else
-        redirect_to(issue_path(issue), status: :see_other, alert: FAILURE)
+        refuse_change(issue, FAILURE)
       end
     end
 

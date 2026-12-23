@@ -48,6 +48,53 @@ RSpec.describe Issues::Broadcaster do
   end
 
   describe ".issue_changed" do
+    it "refreshes the palette parent action after a parent change" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      parent = create(:issue, user:, project:)
+      issue = create(:issue, user:, project:)
+      issue.update!(parent:)
+
+      described_class.issue_changed(issue)
+
+      action = live_updates(user).find do
+        it["target"] == Issues::PaletteParentActionComponent.target_id(issue)
+      end
+      chip = live_updates(user).find do
+        it["target"] == Issues::PaletteParentActionComponent.chip_id(issue)
+      end
+      expect(action["action"]).to eq("replace")
+      expect(action.card).to have_button("Change parent", visible: :all)
+      expect(chip["action"]).to eq("update")
+      expect(chip.card.text).to eq("Change parent")
+    end
+
+    it "sends no palette message for an Issue created under a parent" do
+      parent = create(:issue)
+      issue = create(
+        :issue, user: parent.user, project: parent.project, parent:
+      )
+
+      described_class.issue_changed(issue)
+
+      targets = live_updates(issue.user).map { it["target"] }
+      expect(targets).not_to include(
+        Issues::PaletteParentActionComponent.target_id(issue)
+      )
+    end
+
+    it "sends no palette message when the parent did not change" do
+      issue = create(:issue)
+      issue.reload.update!(title: "New")
+
+      described_class.issue_changed(issue)
+
+      targets = live_updates(issue.user).map { it["target"] }
+      expect(targets).not_to include(
+        Issues::PaletteParentActionComponent.target_id(issue)
+      )
+    end
+
     it "sends the Card, header, description and panel messages in order" do
       issue = create(:issue, title: "Hello", description: "**bold** text")
 

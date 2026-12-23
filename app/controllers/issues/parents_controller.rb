@@ -1,7 +1,7 @@
 # typed: strict
 
 module Issues
-  class ParentsController < ApplicationController
+  class ParentsController < Issues::RefusingController
     before_action :ensure_authenticated!
     after_action :verify_authorized
 
@@ -10,7 +10,7 @@ module Issues
       issue = authorize(find_issue, :update?)
       parent = IssuePolicy.scope_for(current_user)
         .find_by(id: params[:parent_id])
-      return refuse(issue, "Parent not found") if parent.nil?
+      return refuse_change(issue, "Parent not found") if parent.nil?
 
       issue.parent = parent
       save_parent(issue)
@@ -31,15 +31,15 @@ module Issues
       saved = recorder.save(issue) { issue.save_with_number }
       if saved
         Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
-        redirect_to(issue_path(issue), status: :see_other)
+        respond_to do |format|
+          format.turbo_stream { head(:no_content) }
+          format.html do
+            redirect_to(issue_path(issue), status: :see_other)
+          end
+        end
       else
-        refuse(issue, issue.errors.full_messages.to_sentence)
+        refuse_change(issue, issue.errors.full_messages.to_sentence)
       end
-    end
-
-    sig { params(issue: Issue, message: String).void }
-    def refuse(issue, message)
-      redirect_to(issue_path(issue), status: :see_other, alert: message)
     end
 
     sig { returns(Issue) }

@@ -55,8 +55,7 @@ RSpec.describe Issues::LabelSetsController do
         headers: turbo_stream_headers
       )
 
-      expect(response).to redirect_to(issue_path(issue))
-      expect(flash[:alert]).to eq("The Labels did not change.")
+      expect(response).to have_http_status(:unprocessable_content)
       expect(live_updates(user)).to be_empty
     end
 
@@ -275,11 +274,31 @@ RSpec.describe Issues::LabelSetsController do
         headers: turbo_stream_headers
       )
 
-      expect(response).to have_http_status(:see_other)
-      expect(response).to redirect_to(issue_path(issue))
-      expect(flash[:alert]).to eq("The Labels did not change.")
+      streams = turbo_streams
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(streams.pluck(:action)).to eq(%w[append replace])
+      expect(streams.first[:text]).to eq("The Labels did not change.")
+      expect(streams.last[:target])
+        .to eq(Issues::LabelMenuFormComponent.form_id(issue))
+      replace = response.body[/<turbo-stream action="replace".*/m]
+      form = Capybara.string(template_html(replace))
+      expect(form).to have_checked_field("Bug", visible: :all)
+      expect(form).to have_checked_field("Chore", visible: :all)
       expect(issue.reload.labels.size).to eq(2)
       expect(live_updates(user)).to be_empty
+    end
+
+    it "redirects with the alert for a refused plain HTML request" do
+      user = create(:user)
+      issue = create(:issue, :with_labels, user:)
+      issue.update_column(:title, "")
+      login_as(user)
+
+      patch(issue_label_set_path(issue), params: {label_ids: [""]})
+
+      expect(response).to redirect_to(issue_path(issue))
+      expect(response).to have_http_status(:see_other)
+      expect(flash[:alert]).to eq("The Labels did not change.")
     end
   end
 end
