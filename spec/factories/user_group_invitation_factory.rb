@@ -32,7 +32,7 @@ FactoryBot.define do
   factory :user_group_invitation do
     sequence(:email) { |n| "invitee#{n}@example.com" }
     user_group
-    association(:invited_by, factory: :user)
+    invited_by { user_group&.owner || association(:user) }
     expires_at { 7.days.from_now }
     accepted_at { nil }
     token { SecureRandom.urlsafe_base64(32) }
