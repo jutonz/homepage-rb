@@ -4,8 +4,13 @@ on:
     branches: [ "main" ]
   pull_request:
 jobs:
-  unit_tests:
+  unit_test_shards:
+    name: unit_tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       postgres:
         image: pgvector/pgvector:pg18
@@ -47,29 +52,62 @@ jobs:
           echo "::error::PostgreSQL did not become ready within 30s"
           exit 1
       - run: bin/rails db:setup assets:precompile
-      - run: bundle exec annotaterb models
+      - name: Annotate models
+        if: matrix.shard == 1
+        run: bundle exec annotaterb models
       - name: Verify db annotations are up to date
+        if: matrix.shard == 1
         run: |
           git diff --exit-code app/models spec/models spec/factories || {
             echo "::error::db annotations are out of date. Run 'bin/rails db:migrate' (or 'bundle exec annotaterb models') locally and commit the result."
             exit 1
           }
       - name: Set up development databases for Tapioca
+        if: matrix.shard == 1
         run: bin/rails db:prepare
         env:
           RAILS_ENV: development
       - name: Verify Tapioca DSL RBIs are up to date
+        if: matrix.shard == 1
         run: |
           bundle exec tapioca dsl --verify --workers 1 || {
             echo "::error::Tapioca DSL RBIs are out of date, or the development environment failed to boot. Check the output above. If the RBIs drifted, run 'bundle exec tapioca dsl --workers 1' locally and commit the result."
             exit 1
           }
-      - run: >-
-          bin/rspec spec cli/spec
-          --exclude-pattern "spec/system/**/*_spec.rb"
+      - name: Run the specs of this shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
+        run: |
+          list="$(bin/spec-shard unit "$SHARD" "$SHARD_TOTAL")"
+          if [ -z "$list" ]; then
+            echo "no files"
+            exit 0
+          fi
+          echo "Spec files in this shard:"
+          echo "$list"
+          mapfile -t files <<<"$list"
+          bin/rspec "${files[@]}"
 
-  system_tests:
+  # The "required ci" ruleset requires checks by job name. A renamed or
+  # sharded job must keep a gate job under the old name.
+  unit_tests:
+    if: always()
+    needs: [unit_test_shards]
     runs-on: ubuntu-latest
+    steps:
+      - name: Require every shard to succeed
+        run: test "$SHARDS_RESULT" = success
+        env:
+          SHARDS_RESULT: ${{ needs.unit_test_shards.result }}
+
+  system_test_shards:
+    name: system_tests (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: pgvector/pgvector:pg18
@@ -145,7 +183,30 @@ jobs:
           echo "::error::PostgreSQL did not become ready within 30s"
           exit 1
       - run: bin/rails db:setup assets:precompile
-      - run: bin/rspec spec/system
+      - name: Run the specs of this shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
+        run: |
+          list="$(bin/spec-shard system "$SHARD" "$SHARD_TOTAL")"
+          if [ -z "$list" ]; then
+            echo "no files"
+            exit 0
+          fi
+          echo "Spec files in this shard:"
+          echo "$list"
+          mapfile -t files <<<"$list"
+          bin/rspec "${files[@]}"
+
+  system_tests:
+    if: always()
+    needs: [system_test_shards]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every shard to succeed
+        run: test "$SHARDS_RESULT" = success
+        env:
+          SHARDS_RESULT: ${{ needs.system_test_shards.result }}
 
   lint:
     runs-on: ubuntu-latest

@@ -1,0 +1,22 @@
+#!/usr/bin/env ruby
+require "bundler/setup"
+require_relative "../lib/dev/spec_shard"
+
+usage = "Usage: bin/spec-shard system|unit INDEX TOTAL"
+unless ARGV.size == 3
+  warn(usage)
+  exit(2)
+end
+
+selection, index, total = ARGV
+begin
+  files = SpecShard.new(
+    root: File.expand_path("..", __dir__), selection:, index:, total:
+  ).files
+rescue SpecShard::InvalidArgument => error
+  warn("spec-shard: #{error.message}")
+  warn(usage)
+  exit(2)
+end
+
+puts(files)
