@@ -1,7 +1,7 @@
 # typed: strict
 
 module Issues
-  class LabelSetsController < ApplicationController
+  class LabelSetsController < Issues::RefusingController
     before_action :ensure_authenticated!
     after_action :verify_authorized
 
@@ -24,7 +24,11 @@ module Issues
           format.html { redirect_to(issue_path(issue), status: :see_other) }
         end
       else
-        redirect_to(issue_path(issue), status: :see_other, alert: FAILURE)
+        refuse_change(
+          issue,
+          FAILURE,
+          streams: [menu_form_stream(issue)]
+        )
       end
     end
 
@@ -35,6 +39,17 @@ module Issues
       turbo_stream.replace(
         Issues::AttachedLabelsComponent::ID,
         Issues::AttachedLabelsComponent.new(labels: issue.labels.reload.to_a)
+      )
+    end
+
+    sig { params(issue: Issue).returns(T.untyped) }
+    def menu_form_stream(issue)
+      turbo_stream.replace(
+        Issues::LabelMenuFormComponent.form_id(issue),
+        Issues::LabelMenuFormComponent.new(
+          issue:,
+          attached: issue.labels.reload.to_a
+        )
       )
     end
 

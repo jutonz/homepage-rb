@@ -13,6 +13,55 @@ RSpec.describe Issues::ParentsController do
   end
 
   describe "update" do
+    it "answers 204 and saves the parent for a Turbo request" do
+      parent, child = family
+
+      patch(
+        issue_parent_path(child),
+        params: {parent_id: parent.id},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.body).to be_empty
+      expect(child.reload.parent).to eq(parent)
+      expect(panel_update(parent.user)["target"])
+        .to eq(Issues::PropertiesPanelComponent.container_id(child))
+    end
+
+    it "answers 422 with an alert stream for a missing parent" do
+      _, child = family
+      theirs = create(:issue)
+
+      patch(
+        issue_parent_path(child),
+        params: {parent_id: theirs.id},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(alert_stream).to eq(
+        ["append", "flash-stack-alert", "Parent not found"]
+      )
+      expect(child.reload.parent_id).to be_nil
+    end
+
+    it "answers 422 with an alert stream for an invalid parent" do
+      parent, child = family
+      other = create(:issue, user: parent.user)
+
+      patch(
+        issue_parent_path(child),
+        params: {parent_id: other.id},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(alert_stream.last)
+        .to include("Parent must be in the same Project")
+      expect(child.reload.parent_id).to be_nil
+    end
+
     it "redirects a signed-out visitor and keeps the parent" do
       parent = create(:issue)
       child = create(:issue, :sibling_of, sibling: parent)
@@ -69,7 +118,10 @@ RSpec.describe Issues::ParentsController do
 
       updates = live_updates(parent.user)
       expect(updates.map { it["action"] }).to eq(
-        %w[place_card replace replace update update_card append update]
+        %w[
+          place_card replace replace update update_card replace update
+          append update
+        ]
       )
       expect(panel_update(parent.user)["target"])
         .to eq(Issues::PropertiesPanelComponent.container_id(child))
@@ -250,6 +302,18 @@ RSpec.describe Issues::ParentsController do
   end
 
   describe "destroy" do
+    it "answers 204 and clears the parent for a Turbo request" do
+      parent, child = family
+      child.update!(parent:)
+
+      delete(issue_parent_path(child), headers: turbo_stream_headers)
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.body).to be_empty
+      expect(child.reload.parent_id).to be_nil
+      expect(panel_update(parent.user).card).to have_no_text(parent.title)
+    end
+
     it "redirects a signed-out visitor and keeps the parent" do
       parent = create(:issue)
       child = create(:issue, :sibling_of, sibling: parent)
@@ -283,7 +347,10 @@ RSpec.describe Issues::ParentsController do
 
       updates = live_updates(parent.user)
       expect(updates.map { it["action"] }).to eq(
-        %w[place_card replace replace update update_card append update]
+        %w[
+          place_card replace replace update update_card replace update
+          append update
+        ]
       )
       expect(sub_issues_updates(parent.user, parent).sole.card)
         .to have_no_css("li")

@@ -61,6 +61,9 @@ RSpec.describe "Issue parent", type: :system do
     )
     expect(page).to have_content("Set the parent to #{first.identifier}")
 
+    expect(page).to have_css(
+      "[data-palette-action='Change parent']", visible: :all
+    )
     reopen_palette_after_refresh
     expect(page).to have_no_css("[data-command-palette-target=chip]")
     expect(action_labels.last(2)).to eq(["Change parent", "Add link"])
@@ -86,6 +89,33 @@ RSpec.describe "Issue parent", type: :system do
     expect(parent_section).to have_text("None")
     expect(parent_section).to have_button("Add parent")
     expect(page).to have_content("Removed the parent #{second.identifier}")
+  end
+
+  it "flashes the refusal for a parent deleted after the palette " \
+    "listed it", :js do
+    user = create(:user)
+    project = create(:issues_project, :web, user:)
+    current = create(:issue, user:, project:, title: "Current")
+    gone = create(:issue, user:, project:, title: "Vanishing candidate")
+    pw.add_init_script(script: <<~JS)
+      window.visits = 0
+      document.addEventListener("turbo:visit", () => { window.visits += 1 })
+    JS
+    login_as(user)
+    visit(issue_path(current))
+    open_parent_mode
+    palette_field.fill_in(with: "vanishing")
+    expect(page).to have_css(parent_rows, count: 1)
+    gone.destroy!
+
+    find(parent_rows, text: "Vanishing candidate").click
+
+    expect(page).to have_css(
+      "[data-flash-type=alert]", text: "Parent not found"
+    )
+    expect(page).to have_no_css("dialog[open]")
+    expect(page.evaluate_script("window.visits")).to eq(0)
+    expect(current.reload.parent_id).to be_nil
   end
 
   it "moves the active result with arrows and Ctrl N and P " \

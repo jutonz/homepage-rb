@@ -14,12 +14,34 @@ module Issues
         Issue.transaction do
           Issue.lock.find(issue.id)
           new([issue.id], parent_ids:).broadcast_issue
+          palette_parent_action(issue) if parent_reassigned?(issue)
           entries.each do # mutineer:disable-line collection_method -- map sends
             append_to_timeline(it)
           end
         end
         related_rows(parent_ids:, linked_ids: linked_issue_ids(issue))
       end
+    end
+
+    sig { params(issue: Issue).returns(T::Boolean) }
+    def self.parent_reassigned?(issue)
+      issue.saved_change_to_parent_id? && !issue.previously_new_record?
+    end
+
+    sig { params(issue: Issue).void }
+    def self.palette_parent_action(issue)
+      stream = T.must(issue.user).issues_stream_name
+      Turbo::StreamsChannel.broadcast_replace_to(
+        stream,
+        target: Issues::PaletteParentActionComponent.target_id(issue),
+        renderable: Issues::PaletteParentActionComponent.new(issue:),
+        layout: false
+      )
+      Turbo::StreamsChannel.broadcast_update_to(
+        stream,
+        target: Issues::PaletteParentActionComponent.chip_id(issue),
+        content: Issues::PaletteParentActionComponent.label_for(issue)
+      )
     end
 
     sig do

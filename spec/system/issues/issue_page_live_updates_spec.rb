@@ -165,6 +165,68 @@ RSpec.describe "Issue page live updates", :js, :real_cable, type: :system do
     expect(page).to have_no_css(aside, text: "Mom")
     expect(page).to have_no_css("[data-flash-type=alert]")
     expect(issue.reload.parent_id).to be_nil
+
+    change(issue, pr_url: "https://github.com/a/b/pull/8")
+    expect(page).to have_css(aside, text: "#8")
+  end
+
+  it "keeps a Label that another writer added while a Label change is " \
+    "in flight" do
+    user = create(:user)
+    bugz = create(:issues_label, user:, name: "Bugz")
+    docs = create(:issues_label, user:, name: "Docs")
+    issue = create(:issue, user:)
+    open_issue(issue)
+    fetched = Queue.new
+    release = Queue.new
+    pw.route(
+      %r{/label_set\z},
+      ->(route, _request) {
+        response = route.fetch
+        fetched << true
+        release.pop
+        route.fulfill(response:)
+      }
+    )
+    click_button("Change labels")
+    find("label", text: "Bugz").click
+    fetched.pop
+
+    relabel(issue, bugz, docs)
+    page.send_keys(:escape)
+    expect_open("label-menu", false)
+    release << true
+
+    expect(page).to have_css("#issue_labels li", text: "Docs")
+    expect(page).to have_css("#issue_labels li", text: "Bugz")
+    expect(page).to have_css("#issue_labels li", count: 2)
+  end
+
+  it "releases held updates when a Label response draws nothing in the " \
+    "panel" do
+    user = create(:user)
+    create(:issues_label, user:, name: "Bugz")
+    issue = create(:issue, user:)
+    open_issue(issue)
+    pw.route(
+      %r{/label_set\z},
+      ->(route, _request) {
+        route.fulfill(
+          status: 200,
+          headers: {"content-type" => "text/vnd.turbo-stream.html"},
+          body: "<turbo-stream action='remove' target='nowhere'>" \
+            "</turbo-stream>"
+        )
+      }
+    )
+    click_button("Change labels")
+    find("label", text: "Bugz").click
+    change(issue, pr_url: "https://github.com/a/b/pull/9")
+    expect(page).to have_no_css(aside, text: "#9")
+
+    page.send_keys(:escape)
+
+    expect(page).to have_css(aside, text: "#9")
   end
 
   it "holds the panel while the Status menu is open, then applies it" do

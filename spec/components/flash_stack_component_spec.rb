@@ -19,6 +19,13 @@ RSpec.describe FlashStackComponent, type: :component do
     expect(regions.map { it.all("*", visible: :all).size }).to eq([0, 0])
   end
 
+  it "gives the alert region an id for a stream to target" do
+    render_inline(described_class.new(flashes: {}))
+
+    alert = stack.find("[role=alert]", visible: :all)
+    expect(alert[:id]).to eq(described_class::ALERT_ID)
+  end
+
   it "wires the Flash stack controller to the event and the morph" do
     render_inline(described_class.new(flashes: {}))
 

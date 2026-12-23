@@ -140,6 +140,7 @@ module Issues
             <% if @issue %>
               <span
                 hidden
+                id="<%= Issues::PaletteParentActionComponent.chip_id(@issue) %>"
                 data-command-palette-target="chip"
                 class="
                   ml-3 shrink-0 whitespace-nowrap rounded-sm bg-sky-100
@@ -223,17 +224,9 @@ module Issues
                 <% end %>
               <% end %>
               <% if @issue %>
-                <button
-                  type="button"
-                  commandfor="<%= PALETTE_ID %>"
-                  command="--add-parent"
-                  data-role="palette-result"
-                  data-palette-action="<%= parent_action_label %>"
-                  class="
-                    flex w-full justify-between px-3 py-2 rounded-sm
-                    data-active:bg-sky-100 dark:data-active:bg-sky-950
-                  "
-                ><span><%= parent_action_label %></span></button>
+                <%= render(
+                  Issues::PaletteParentActionComponent.new(issue: @issue)
+                ) %>
                 <button
                   type="button"
                   commandfor="<%= PALETTE_ID %>"
@@ -505,8 +498,7 @@ module Issues
 
     sig { returns(String) }
     def parent_action_label
-      parent_id = T.must(@issue).parent_id
-      parent_id ? "Change parent" : "Add parent"
+      Issues::PaletteParentActionComponent.label_for(T.must(@issue))
     end
 
     sig { returns(String) }

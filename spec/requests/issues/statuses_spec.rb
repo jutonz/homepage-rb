@@ -2,6 +2,40 @@ require "rails_helper"
 
 RSpec.describe Issues::StatusesController do
   describe "update" do
+    it "answers 204 and saves the status for a Turbo request" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(
+        issue_status_path(issue),
+        params: {status: "done"},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.body).to be_empty
+      expect(issue.reload.status).to eq("done")
+      expect(live_update_actions(issue.user))
+        .to eq(LiveUpdates::ALL_ACTIONS + %w[append])
+    end
+
+    it "answers 422 with an alert stream for a refused Turbo request" do
+      issue = create(:issue)
+      login_as(issue.user)
+
+      patch(
+        issue_status_path(issue),
+        params: {status: "bogus"},
+        headers: turbo_stream_headers
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(alert_stream).to eq(
+        ["append", "flash-stack-alert", "The status did not change."]
+      )
+      expect(issue.reload.status).to eq("backlog")
+    end
+
     it "changes the status, records one entry and redirects" do
       issue = create(:issue)
       bystander = create(:issue, user: issue.user, status: :ready)
