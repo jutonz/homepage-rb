@@ -16,9 +16,11 @@ steps = MutationGate.plan(root:, base: "main", report_dir:, specs:,
   passthrough:)
 runs = steps.grep(MutationGate::Run)
 checkout = File.basename(root)
+progress_dir = ENV.fetch("TASK_PROGRESS_DIR") do
+  File.join(Dir.home, ".local/state/claude-progress")
+end
 progress = MutationProgress.new(
-  path: File.join(Dir.home, ".local/state/claude-progress",
-    "mutate-#{checkout}.json"),
+  path: File.join(progress_dir, "mutate-#{checkout}.json"),
   title: "bin/mutate #{checkout}", steps: runs.size
 )
 
