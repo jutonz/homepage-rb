@@ -13,6 +13,7 @@ class MutationGate
   LIBRARY = "cli/lib"
   LIBRARY_SPECS = "spec/hprb"
   LIBRARY_BOOT = "lib/hprb/cli.rb"
+  APP_JOBS = "4"
   TEST_COMMAND = "bundle exec rspec --order defined %{files}"
 
   class Run < T::Struct
@@ -249,6 +250,7 @@ class MutationGate
     argv = ["bundle", "exec", "mutineer", "run", SOURCE, "--since", merge_base]
     tests.each { argv.push("--test", it) }
     argv.push("--format", "json", "--output", report)
+    argv.push("--daemon", "--jobs", APP_JOBS)
     argv.concat(passthrough)
     Run.new(source: SOURCE, chdir: @root, argv:, report:)
   end

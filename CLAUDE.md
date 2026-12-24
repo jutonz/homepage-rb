@@ -23,6 +23,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
     default selection. A spec under `cli/spec/hprb/` goes to the `cli/lib/`
     run, any other spec under `cli/` goes to the `cli/bin/` run, and all other
     specs go to the `app/` run. Arguments after `--` go to mutineer.
+  - The `app/` run uses the mutineer daemon on 4 parallel workers. If a mutant
+    gets no verdict with "shared database used during a parallel run", a spec
+    loads the queue database. Run `bin/mutate -- --no-daemon` to run the
+    `app/` pass serially.
   - Suppress an equivalent mutation inline, with a required reason:
     `# mutineer:disable-line <operator> -- <reason>`
 

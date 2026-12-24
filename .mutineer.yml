@@ -1,5 +1,6 @@
 rails: true
 daemon: false
+shared_databases: [cable, queue]
 framework: rspec
 operators:
   - arithmetic
