@@ -83,9 +83,10 @@ RSpec.describe "Issue copy chords", :js, type: :system do
     JS
   end
 
-  def board(key: "SP")
+  def board(key: "SP", relations: false)
     user = create(:user)
-    project = create(:issues_project, :copy_board, user:, key:)
+    traits = [:copy_board, (:copy_board_relations if relations)].compact
+    project = create(:issues_project, *traits, user:, key:)
     login_as(user)
     visit(project_path(project))
     wait_for_stimulus("keyboard-shortcuts")
@@ -374,7 +375,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
   end
 
   it "copies the focused Card's identifier and Branch name on the Board" do
-    _project, issues = board
+    _project, issues = board(relations: true)
     grant_clipboard
     record_keydowns
 
@@ -461,7 +462,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
   end
 
   it "copies nothing from focus inside the Blockers panel or Sub-issues list" do
-    _project, issues = board
+    _project, issues = board(relations: true)
     grant_clipboard
     overwrite_clipboard("old")
     record_keydowns
@@ -569,7 +570,7 @@ RSpec.describe "Issue copy chords", :js, type: :system do
 
   it "copies the current identifier of a Card that a Live update re-rendered",
     :real_cable do
-    project, issues = board
+    project, issues = board(relations: true)
     grant_clipboard
     expect(page).to have_css("turbo-cable-stream-source[connected]")
     project.update!(key: "ZZ")
