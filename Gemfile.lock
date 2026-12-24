@@ -144,7 +144,7 @@ GEM
       bigdecimal
       rexml
     crass (1.0.8)
-    csv (3.3.7)
+    csv (3.3.8)
     date (3.6.0)
     debug (1.13.1)
       irb (~> 1.17)
