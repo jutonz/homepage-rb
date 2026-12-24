@@ -139,7 +139,7 @@ RSpec.describe Issues::Broadcaster do
       project = create(:issues_project, user:)
       parent = create(:issue, user:, project:, title: "Mom")
       issue = create(
-        :issue, :with_labels, user:, project:, parent:, status: :in_review,
+        :issue, :with_label, user:, project:, parent:, status: :in_review,
         pr_url: "https://github.com/a/b/pull/77"
       )
 
@@ -282,7 +282,7 @@ RSpec.describe Issues::Broadcaster do
 
     it "renders the Labels of the Issue" do
       user = create(:user)
-      issue = create(:issue, :with_labels, user:)
+      issue = create(:issue, :with_label, user:)
 
       described_class.issue_changed(issue)
 

@@ -260,7 +260,7 @@ RSpec.describe Issues::PropertiesPanelComponent, type: :component do
   end
 
   it "puts the Label menu trigger by the heading and pills below" do
-    issue = create(:issue, :with_labels)
+    issue = create(:issue, :with_label)
 
     render_panel(issue)
 
