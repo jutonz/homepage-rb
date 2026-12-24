@@ -10,7 +10,7 @@ class MutationRunner
 
   MUTINEER_ENV = T.let(
     {"RAILS_ENV" => "test", "COVERAGE" => nil,
-     "GEM_HOME" => nil, "GEM_PATH" => nil}.freeze,
+     "CI" => nil, "GEM_HOME" => nil, "GEM_PATH" => nil}.freeze,
     T::Hash[String, T.nilable(String)]
   )
 

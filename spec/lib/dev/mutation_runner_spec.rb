@@ -90,7 +90,7 @@ RSpec.describe MutationRunner do
       ])
       expect(MutationRunner::MUTINEER_ENV).to eq(
         "RAILS_ENV" => "test", "COVERAGE" => nil,
-        "GEM_HOME" => nil, "GEM_PATH" => nil
+        "CI" => nil, "GEM_HOME" => nil, "GEM_PATH" => nil
       )
     end
   end

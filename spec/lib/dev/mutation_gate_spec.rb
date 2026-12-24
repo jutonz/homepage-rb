@@ -149,7 +149,8 @@ RSpec.describe MutationGate do
           "bundle", "exec", "mutineer", "run", "app",
           "--since", sha,
           "--test", "spec/models/user_spec.rb",
-          "--format", "json", "--output", "tmp/mutineer/app.json"
+          "--format", "json", "--output", "tmp/mutineer/app.json",
+          "--daemon", "--jobs", "4"
         ])
         expect(run.report).to eq("tmp/mutineer/app.json")
         expect(run.source).to eq("app")
@@ -801,8 +802,11 @@ RSpec.describe MutationGate do
       app = YAML.safe_load_file(File.join(root, ".mutineer.yml"))
       cli = YAML.safe_load_file(File.join(root, "cli/.mutineer.yml"))
 
-      expect(app).to include("rails" => true, "daemon" => false)
-      expect(cli).to eq(app.except("rails", "daemon"))
+      expect(app).to include(
+        "rails" => true, "daemon" => false,
+        "shared_databases" => %w[cable queue]
+      )
+      expect(cli).to eq(app.except("rails", "daemon", "shared_databases"))
     end
   end
 
