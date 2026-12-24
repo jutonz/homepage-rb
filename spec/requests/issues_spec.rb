@@ -1646,7 +1646,7 @@ RSpec.describe IssuesController do
 
     it "shows no Labels field on the edit form of an Issue with Labels" do
       user = create(:user)
-      issue = create(:issue, :with_labels, user:)
+      issue = create(:issue, :with_label, user:)
       create(:issues_label, user:, name: "Zed")
       login_as(user)
 
@@ -1691,7 +1691,7 @@ RSpec.describe IssuesController do
 
     it "keeps the Labels and writes entries when a save changes fields" do
       user = create(:user)
-      issue = create(:issue, :with_labels, user:)
+      issue = create(:issue, :with_label, user:)
       labels = issue.labels.to_a
       login_as(user)
       params = {

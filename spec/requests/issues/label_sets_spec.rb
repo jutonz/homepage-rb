@@ -7,7 +7,7 @@ RSpec.describe Issues::LabelSetsController do
     it "sends a Live update with the new Labels to the owner only" do
       user = create(:user)
       other = create(:user)
-      issue = create(:issue, :with_labels, user:, status: :ready)
+      issue = create(:issue, :with_label, user:, status: :ready)
       aardvark = create(:issues_label, user:, name: "Aardvark")
       login_as(user)
 
@@ -61,7 +61,7 @@ RSpec.describe Issues::LabelSetsController do
 
     it "keeps the reply and logs a warning when the broadcast raises" do
       user = create(:user)
-      issue = create(:issue, :with_labels, user:)
+      issue = create(:issue, :with_label, user:)
       login_as(user)
       raise_on_broadcast
       allow(Rails.logger).to receive(:warn)
@@ -125,7 +125,7 @@ RSpec.describe Issues::LabelSetsController do
 
     it "sends a Live update that shows None when all Labels go" do
       user = create(:user)
-      issue = create(:issue, :with_labels, user:)
+      issue = create(:issue, :with_label, user:)
       login_as(user)
 
       patch(
@@ -178,7 +178,7 @@ RSpec.describe Issues::LabelSetsController do
 
     it "detaches every Label when label_ids is missing" do
       user = create(:user)
-      issue = create(:issue, :with_labels, user:)
+      issue = create(:issue, :with_label, user:)
       login_as(user)
 
       patch(issue_label_set_path(issue), headers: turbo_stream_headers)
@@ -252,7 +252,7 @@ RSpec.describe Issues::LabelSetsController do
 
     it "redirects an HTML request to the Issue page" do
       user = create(:user)
-      issue = create(:issue, :with_labels, user:)
+      issue = create(:issue, :with_label, user:)
       login_as(user)
 
       patch(issue_label_set_path(issue), params: {label_ids: [""]})
