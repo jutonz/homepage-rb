@@ -482,8 +482,9 @@ case, and the app keeps it as the user typed it.
 
 *Avoid*: "tag", which labels gallery images; "category".
 
-**Label color** — the color of a Label's pill, chosen from six: gray,
-blue, green, red, purple and teal. Gray is the default.
+**Label color** — the color of a Label's pill, chosen from eighteen: gray,
+red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky, blue,
+indigo, violet, purple, fuchsia, pink and rose. Gray is the default.
 
 *Avoid*: "tag color", "label colour".
 

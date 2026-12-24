@@ -32,7 +32,10 @@ module Issues
 
     enum(
       :color,
-      %w[gray blue green red purple teal].index_by(&:itself),
+      %w[
+        gray red orange amber yellow lime green emerald teal cyan sky blue
+        indigo violet purple fuchsia pink rose
+      ].index_by(&:itself),
       validate: {message: "Choose a valid color."},
       prefix: true
     )

@@ -33,11 +33,23 @@ RSpec.describe Issues::Label do
     is_expected.to define_enum_for(:color)
       .with_values(
         gray: "gray",
-        blue: "blue",
-        green: "green",
         red: "red",
+        orange: "orange",
+        amber: "amber",
+        yellow: "yellow",
+        lime: "lime",
+        green: "green",
+        emerald: "emerald",
+        teal: "teal",
+        cyan: "cyan",
+        sky: "sky",
+        blue: "blue",
+        indigo: "indigo",
+        violet: "violet",
         purple: "purple",
-        teal: "teal"
+        fuchsia: "fuchsia",
+        pink: "pink",
+        rose: "rose"
       )
       .backed_by_column_of_type(:enum)
       .with_prefix(:color)
@@ -55,7 +67,7 @@ RSpec.describe Issues::Label do
   end
 
   it "says what a refused color needs" do
-    label = build(:issues_label, color: "pink")
+    label = build(:issues_label, color: "slate")
 
     label.validate
 
@@ -65,8 +77,16 @@ RSpec.describe Issues::Label do
   it "refuses an unknown color in the database" do
     label = create(:issues_label)
 
-    expect { label.update_columns(color: "pink") }
+    expect { label.update_columns(color: "slate") }
       .to raise_error(ActiveRecord::StatementInvalid, /invalid input value/)
+  end
+
+  it "stores each of the eighteen colors in the database" do
+    colors = Issues::Label.colors.keys
+    labels = colors.map { create(:issues_label, color: it) }
+
+    expect(labels.map { it.reload.color }).to eq(colors)
+    expect(colors.size).to eq(18)
   end
 
   it "refuses an unknown user in the database" do

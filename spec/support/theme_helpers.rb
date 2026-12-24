@@ -52,6 +52,36 @@ module ThemeHelpers
     JS
   end
 
+  def element_contrast_ratios(selector)
+    page.evaluate_script(<<~JS)
+      (() => {
+        const canvas = document.createElement("canvas")
+        canvas.width = canvas.height = 1
+        const context = canvas.getContext("2d", {willReadFrequently: true})
+        const luminance = (css) => {
+          context.clearRect(0, 0, 1, 1)
+          context.fillStyle = css
+          context.fillRect(0, 0, 1, 1)
+          const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+          const [lr, lg, lb] = [r, g, b].map((channel) => {
+            const c = channel / 255
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+        }
+        const ratios = {}
+        for (const element of document.querySelectorAll(#{selector.to_json})) {
+          const style = getComputedStyle(element)
+          const [high, low] = [
+            luminance(style.color), luminance(style.backgroundColor)
+          ].sort().reverse()
+          ratios[element.textContent.trim()] = (high + 0.05) / (low + 0.05)
+        }
+        return ratios
+      })()
+    JS
+  end
+
   def body_background
     page.evaluate_script(
       "getComputedStyle(document.body).backgroundColor"

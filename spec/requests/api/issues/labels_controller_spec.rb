@@ -100,6 +100,21 @@ RSpec.describe Api::Issues::LabelsController do
       expect(user.issues_labels.pluck(:color)).to eq(["gray"])
     end
 
+    it "ignores a color param and saves gray" do
+      user = create(:user)
+      headers = api_headers_for(user)
+
+      post(
+        "/api/issues/labels",
+        params: {name: "Bug", color: "amber"},
+        headers:
+      )
+
+      expect(response).to have_http_status(:created)
+      expect(json_response).to eql({"label" => {"name" => "Bug"}})
+      expect(user.issues_labels.pluck(:color)).to eq(["gray"])
+    end
+
     it "creates a label for a browser session" do
       user = create(:user)
       login_as(user)
