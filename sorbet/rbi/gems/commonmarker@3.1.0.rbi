@@ -179,6 +179,12 @@ class Commonmarker::Node
   def insert_before(_arg0); end
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def label; end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def label=(_arg0); end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
   def last_child; end
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
@@ -218,6 +224,9 @@ class Commonmarker::Node
   def node_to_html(*_arg0); end
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def normalized_label; end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
   def parent; end
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
@@ -225,6 +234,9 @@ class Commonmarker::Node
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
   def previous_sibling; end
+
+  # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
+  def reference; end
 
   # pkg:gem/commonmarker#lib/commonmarker/extension.rb:7
   def replace(_arg0); end
