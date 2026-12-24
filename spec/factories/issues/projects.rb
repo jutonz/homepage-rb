@@ -54,15 +54,20 @@ FactoryBot.define do
     trait(:copy_board) do
       after(:create) do |project|
         user = project.user
-        first = create(
-          :issue, user:, project:, title: "A", status: :ready
-        )
+        create(:issue, user:, project:, title: "A", status: :ready)
         create(:issue, user:, project:, title: "B", status: :ready)
-        third = create(
-          :issue, user:, project:, title: "C", status: :in_progress
-        )
+        create(:issue, user:, project:, title: "C", status: :in_progress)
+      end
+    end
+
+    trait(:copy_board_relations) do
+      after(:create) do |project|
+        first = project.issues.find_by!(title: "A")
+        third = project.issues.find_by!(title: "C")
         create(:issues_link, source_issue: third, target_issue: first)
-        create(:issue, user:, project:, title: "Sub", parent: first)
+        create(
+          :issue, user: project.user, project:, title: "Sub", parent: first
+        )
       end
     end
 
