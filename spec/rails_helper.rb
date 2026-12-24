@@ -88,7 +88,7 @@ RSpec.configure do |config|
     # ActionCable builds its pubsub adapter once and keeps it until
     # restart, so each config change needs a restart to take effect.
     ActionCable.server.config.cable =
-      {"adapter" => "async"}
+      {"adapter" => "ordered_async"}
     ActionCable.server.restart
     example.run
   ensure
