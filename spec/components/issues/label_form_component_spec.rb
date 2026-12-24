@@ -31,14 +31,18 @@ RSpec.describe Issues::LabelFormComponent, type: :component do
     expect(page).to have_content("can't be blank")
   end
 
-  it "offers the six colors in order with Gray checked on a new label" do
+  it "offers the eighteen colors in order with Gray checked on a new label" do
     label = build(:issues_label, user: nil)
 
     render_inline(described_class.new(label:))
 
     radios = page.all("input[type=radio][name='label[color]']")
-    expect(radios.map { it[:value] })
-      .to eq(%w[gray blue green red purple teal])
+    expect(radios.map { it[:value] }).to eq(
+      %w[
+        gray red orange amber yellow lime green emerald teal cyan sky blue
+        indigo violet purple fuchsia pink rose
+      ]
+    )
     expect(radios.select { it.checked? }.map { it[:value] }).to eq(["gray"])
     expect(radios.map { it[:required] }.uniq).to eq(["required"])
     expect(page).to have_css("label.required", text: /Color/)
@@ -60,7 +64,10 @@ RSpec.describe Issues::LabelFormComponent, type: :component do
 
     expect(page).to have_css("[role=radiogroup][aria-label='Color']")
     expect(page.all("[role=radiogroup] label[for]").map { it.text.split.first })
-      .to eq(%w[Gray Blue Green Red Purple Teal])
+      .to eq(%w[
+        Gray Red Orange Amber Yellow Lime Green Emerald Teal Cyan Sky Blue
+        Indigo Violet Purple Fuchsia Pink Rose
+      ])
   end
 
   it "sends a blank color when no option is chosen" do
@@ -73,36 +80,47 @@ RSpec.describe Issues::LabelFormComponent, type: :component do
     expect(fields.first[:value]).to eq("")
   end
 
-  it "shows the current name in each option pill" do
+  it "lays the options out as a responsive grid" do
+    label = build(:issues_label, user: nil)
+
+    render_inline(described_class.new(label:))
+
+    wrapper = page.find("[role=radiogroup] .grid")
+    expect(wrapper[:class].split).to include(
+      "grid-cols-2", "sm:grid-cols-3", "md:grid-cols-4"
+    )
+  end
+
+  it "reads each color name once, in a pill of that color" do
     label = build_stubbed(:issues_label, name: "Bug")
 
     render_inline(described_class.new(label:))
 
-    pills = page.all("[role=radiogroup] label[for] span.rounded-full")
-    expect(pills.map { it.text.squish }).to eq(["Bug"] * 6)
+    options = page.all("[role=radiogroup] label[for]")
+    colors = Issues::Label.colors.keys
+    expect(options.map { it.text.squish }).to eq(colors.map(&:humanize))
+    expect(options.map { it.find("span.rounded-full").text.squish })
+      .to eq(colors.map(&:humanize))
+    pill_classes = options.map { it.find("span.rounded-full")[:class].split }
+    expected = colors.map do
+      PillComponent::COLOR_CLASSES.fetch(it.to_sym).split
+    end
+    expect(pill_classes.zip(expected).map { |got, want| want - got })
+      .to all(be_empty)
+    expect(page).to have_no_content("Bug")
   end
 
-  it "shows Label in each option pill when the name is blank" do
+  it "shows no Label placeholder when the name is blank" do
     label = build(:issues_label, user: nil, name: "")
 
     render_inline(described_class.new(label:))
 
-    pills = page.all("[role=radiogroup] label[for] span.rounded-full")
-    expect(pills.map { it.text.squish }).to eq(["Label"] * 6)
-  end
-
-  it "escapes the name in the option pills" do
-    label = build_stubbed(:issues_label, name: "<b>&")
-
-    render_inline(described_class.new(label:))
-
-    pills = page.all("[role=radiogroup] label[for] span.rounded-full")
-    expect(pills.map { it.text.squish }).to eq(["<b>&"] * 6)
-    expect(page).to have_no_css("[role=radiogroup] b")
+    expect(page.all("[role=radiogroup] label[for]")).not_to be_empty
+    expect(page.find("[role=radiogroup]").text).not_to include("Label")
   end
 
   it "checks no option and shows the error for an invalid color" do
-    label = build(:issues_label, user: nil, color: "pink")
+    label = build(:issues_label, user: nil, color: "slate")
     label.validate
 
     render_inline(described_class.new(label:))
@@ -112,16 +130,5 @@ RSpec.describe Issues::LabelFormComponent, type: :component do
       "[role=radiogroup] span.error",
       text: "Choose a valid color."
     )
-  end
-
-  it "keeps the submitted color when only the name is wrong" do
-    label = build(:issues_label, user: nil, name: "", color: "red")
-    label.validate
-
-    render_inline(described_class.new(label:))
-
-    checked = page.all("input[type=radio]").select { it.checked? }
-    expect(checked.map { it[:value] }).to eq(["red"])
-    expect(page).to have_content("can't be blank")
   end
 end

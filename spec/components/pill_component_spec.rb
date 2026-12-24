@@ -11,49 +11,52 @@ RSpec.describe PillComponent, type: :component do
     )
   end
 
-  it "renders text with green color" do
-    component = described_class.new(text: "3 tags", color: :green)
-    render_inline(component)
-
-    expect(page).to have_css(
-      "span.bg-green-100.text-green-800",
-      text: "3 tags"
+  it "lists the eighteen colors in spectrum order" do
+    expect(described_class::COLOR_CLASSES.keys).to eq(
+      %i[
+        gray red orange amber yellow lime green emerald teal cyan sky blue
+        indigo violet purple fuchsia pink rose
+      ]
     )
   end
 
-  it "renders text with purple color" do
-    component = described_class.new(
-      text: "subject",
-      color: :purple
-    )
-    render_inline(component)
+  it "gives every color but gray the light and dark pair of its hue" do
+    hues = described_class::COLOR_CLASSES.keys - [:gray]
 
-    expect(page).to have_css(
-      "span.bg-purple-100.text-purple-800",
-      text: "subject"
-    )
-  end
-
-  it "adds a dark tint to each accent color" do
-    tints = %i[blue green red purple teal].map do |color|
+    pairs = hues.map do |color|
       render_inline(described_class.new(text: "x", color:))
-      page.find("span")[:class].split.grep(/\Adark:/)
+      classes = page.find("span")[:class].split
+      [color, classes.grep(/-(100|800|900|200)\z/)]
     end
 
-    expect(tints).to eq(
-      %i[blue green red purple teal].map do |color|
-        ["dark:bg-#{color}-900", "dark:text-#{color}-200"]
+    expect(pairs).to eq(
+      hues.map do |color|
+        [
+          color,
+          [
+            "bg-#{color}-100", "text-#{color}-800",
+            "dark:bg-#{color}-900", "dark:text-#{color}-200"
+          ]
+        ]
       end
     )
   end
 
-  it "renders text with gray color" do
-    component = described_class.new(text: "neutral", color: :gray)
-    render_inline(component)
+  it "keeps the class strings of the six original colors" do
+    original = %i[gray blue green red purple teal].to_h do |color|
+      [color, described_class::COLOR_CLASSES.fetch(color)]
+    end
 
-    expect(page).to have_css(
-      "span.bg-surface-strong.text-fg-soft",
-      text: "neutral"
+    expect(original).to eq(
+      gray: "bg-surface-strong text-fg-soft",
+      blue: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+      green:
+        "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+      red: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+      purple:
+        "bg-purple-100 text-purple-800 " \
+          "dark:bg-purple-900 dark:text-purple-200",
+      teal: "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200"
     )
   end
 

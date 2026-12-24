@@ -13,7 +13,8 @@ module Issues
           label_method: :last,
           value_method: :first,
           collection_wrapper_tag: :div,
-          collection_wrapper_class: "flex flex-col gap-2",
+          collection_wrapper_class:
+            "grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4",
           wrapper_html: {
             role: "radiogroup",
             "aria-label": "Color"
@@ -35,14 +36,9 @@ module Issues
     def color_options
       Issues::Label.colors.keys.map do |key|
         color = T.cast(key, String)
-        pill = PillComponent.new(text: option_text, color: color.to_sym)
-        [color, helpers.safe_join([color.humanize, render(pill)], " ")]
+        pill = PillComponent.new(text: color.humanize, color: color.to_sym)
+        [color, render(pill)]
       end
-    end
-
-    sig { returns(String) }
-    def option_text
-      @label.name.presence || "Label"
     end
   end
 end
