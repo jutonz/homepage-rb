@@ -48,7 +48,8 @@
       turbo:before-stream-render@document->held-updates#hold
       turbo:before-stream-render@document->held-updates#awaitResponse
       turbo:submit-start->held-updates#track
-      <%# toggle does not bubble, so listen in the capture phase %>
+      <%# toggle events do not bubble, so listen in the capture phase %>
+      beforetoggle->held-updates#prepare:capture
       toggle->held-updates#release:capture
     "
   >

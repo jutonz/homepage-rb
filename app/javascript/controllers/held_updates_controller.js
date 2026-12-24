@@ -35,6 +35,8 @@ export default class extends BaseController {
   expectResponse(resolve) {
     this.responses.push(resolve)
     setTimeout(() => {
+      if (!this.responses.includes(resolve)) return
+
       this.responses = this.responses.filter((other) => other !== resolve)
       resolve()
     }, RESPONSE_GRACE_MS)
@@ -54,6 +56,10 @@ export default class extends BaseController {
         settle()
       }
     }
+  }
+
+  prepare(event) {
+    if (event.newState === "closed") this.waiting = true
   }
 
   async release(event) {
