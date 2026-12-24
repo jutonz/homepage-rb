@@ -191,6 +191,13 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(draft).to eq(
       {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
     )
+    drop_cable(issue.user)
+    issue.update!(title: "Meanwhile")
+    reopen_cable
+    expect(page).to have_css(header, text: "Meanwhile")
+    expect(draft).to eq(
+      {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
+    )
 
     find("h2", text: "Timeline").click
     comment_elsewhere(issue, "Second note")
@@ -199,10 +206,15 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(draft["focused"]).to be(false)
   end
 
-  it "shows a status pick once and keeps the draft, in either order" do
+  it "shows a status pick once and keeps the draft, in either order, and " \
+    "clears a Comment error on a page refresh" do
     issue = create(:issue)
     open_issue(issue)
+    click_button("Comment")
+    expect(page).to have_text("Body can't be blank")
     type_draft
+    click_button("Preview")
+    expect(page).to have_css("#new_comment_body_preview", visible: :visible)
 
     click_button("Change status")
     within("[data-controller=status-menu]") { click_button("Ready") }
@@ -219,7 +231,13 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(list_ids(issue)).to eq(
       [entry_id(entry), entry_id(later.first)]
     )
+    expect(page).to have_no_text("Body can't be blank")
     expect(draft["value"]).to eq("hello world")
+    expect(page).to have_css("#new_comment_body_preview", visible: :visible)
+    expect(page).to have_css("#new_comment_body_write", visible: :hidden)
+    expect(page).to have_css(
+      "#new_comment_body_preview_tab[aria-selected=true]"
+    )
   end
 
   it "shows an own Comment once, empties the form, and keeps a later draft" do
@@ -284,14 +302,6 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_css("#issue_timeline a", text: other.identifier)
     click_link(other.identifier, match: :first)
     expect(page).to have_current_path(issue_path(other))
-
-    visit(issue_path(issue))
-    find(item(comment)).hover
-    within(item(comment)) { click_button("Comment actions") }
-    accept_confirm("Delete this comment?") do
-      within(item(comment)) { click_button("Delete comment") }
-    end
-    expect(page).to have_no_css(item(comment))
   end
 
   it "shows an own link addition and removal once each, without a page " \
@@ -323,7 +333,8 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(body_marker).to eq("same body")
   end
 
-  it "shows an own Comment once when its response arrives first" do
+  it "shows an own Comment once, whichever of its response and its " \
+    "broadcast arrives first" do
     issue = create(:issue)
     allow(Issues::Broadcaster).to receive(:comment_added)
     open_issue(issue)
@@ -335,21 +346,17 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     Issues::Broadcaster.comment_added(Issues::Comment.sole)
     sync(issue, "Synced")
 
+    first = Issues::Comment.sole
     expect(list_ids(issue))
-      .to eq([Issues::CommentComponent.item_id(Issues::Comment.sole)])
+      .to eq([Issues::CommentComponent.item_id(first)])
     expect(page).to have_field("Comment", with: "")
-  end
 
-  it "shows an own Comment once when its broadcast arrives first" do
-    issue = create(:issue)
     release = Queue.new
     allow(Issues::Broadcaster).to receive(:comment_added)
       .and_wrap_original do |original, comment|
         original.call(comment)
         release.pop(timeout: 10)
       end
-    open_issue(issue)
-
     fill_in("Comment", with: "Broadcast first")
     click_button("Comment")
     expect(page).to have_css("#issue_timeline li", text: "Broadcast first")
@@ -357,8 +364,13 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     release << true
 
     expect(page).to have_field("Comment", with: "")
-    expect(list_ids(issue))
-      .to eq([Issues::CommentComponent.item_id(Issues::Comment.sole)])
+    second = Issues::Comment.where.not(id: first.id).sole
+    expect(list_ids(issue)).to eq(
+      [
+        Issues::CommentComponent.item_id(first),
+        Issues::CommentComponent.item_id(second)
+      ]
+    )
   end
 
   it "removes a deleted Comment live and keeps the rest as loaded" do
@@ -366,6 +378,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     created = create(:issues_activity_entry, :created, issue:)
     before = create(:issues_comment, issue:, body: "Before edit")
     edited = create(:issues_comment, issue:, body: "Being edited")
+    stale = Issues::Comment.find(before.id)
     open_issue(issue)
     after = comment_elsewhere(issue, "After edit")
     expect(page).to have_css(item(after))
@@ -377,6 +390,7 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     delete_elsewhere(before)
 
     expect(page).to have_no_css(item(before))
+    edit_elsewhere(stale, "Late edit body")
     expect(find(edit_field).value).to eq("Being edited unsaved")
     expect(draft).to eq(
       {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
@@ -404,38 +418,11 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     proof = comment_elsewhere(issue, "Proof of life")
 
     expect(page).to have_css(item(proof), text: "Proof of life")
+    expect(page).to have_no_css(item(before))
+    expect(page).to have_no_text("Late edit body")
     live = list_ids(issue)
     refresh_page
     expect(list_ids(issue)).to eq(live)
-  end
-
-  it "keeps a deleted Comment off the Timeline when its edit arrives late" do
-    issue = create(:issue)
-    comment = create(:issues_comment, issue:, body: "Original body")
-    stale = Issues::Comment.find(comment.id)
-    open_issue(issue)
-
-    delete_elsewhere(comment)
-    expect(page).to have_no_css(item(comment))
-    edit_elsewhere(stale, "Late edit body")
-    proof = comment_elsewhere(issue, "Proof of life")
-
-    expect(page).to have_css(item(proof), text: "Proof of life")
-    expect(page).to have_no_css(item(comment))
-    expect(page).to have_no_text("Late edit body")
-  end
-
-  it "hides the Timeline list when its last item is removed live" do
-    issue = create(:issue)
-    comment = create(:issues_comment, issue:)
-    open_issue(issue)
-    list = "##{Issues::TimelineComponent.list_id(issue)}"
-    expect(page).to have_css(list)
-
-    delete_elsewhere(comment)
-
-    expect(page).to have_no_css(list)
-    expect(page).to have_css(list, visible: :all)
   end
 
   it "shows a Comment deleted in this tab as gone, in either order" do
@@ -454,42 +441,9 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
 
     expect(page).to have_no_css(item(third))
     expect(list_ids(issue)).to be_empty
-  end
-
-  it "keeps a draft through the refresh after a reconnect" do
-    issue = create(:issue, title: "Before")
-    open_issue(issue)
-    type_draft
-
-    drop_cable(issue.user)
-    issue.update!(title: "Meanwhile")
-    reopen_cable
-
-    expect(page).to have_css(header, text: "Meanwhile")
-    expect(draft).to eq(
-      {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
-    )
-  end
-
-  it "clears a Comment error on a page refresh, and keeps the draft and " \
-    "the Preview tab" do
-    issue = create(:issue)
-    open_issue(issue)
-    click_button("Comment")
-    expect(page).to have_text("Body can't be blank")
-    type_draft
-    click_button("Preview")
-    expect(page).to have_css("#new_comment_body_preview", visible: :visible)
-
-    refresh_page
-
-    expect(page).to have_no_text("Body can't be blank")
-    expect(draft["value"]).to eq("hello world")
-    expect(page).to have_css("#new_comment_body_preview", visible: :visible)
-    expect(page).to have_css("#new_comment_body_write", visible: :hidden)
-    expect(page).to have_css(
-      "#new_comment_body_preview_tab[aria-selected=true]"
-    )
+    list = "##{Issues::TimelineComponent.list_id(issue)}"
+    expect(page).to have_no_css(list)
+    expect(page).to have_css(list, visible: :all)
   end
 
   it "morphs an edited Comment in place, once, like a fresh load" do
@@ -536,6 +490,8 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
       {"value" => "hello world", "focused" => true, "start" => 5, "end" => 5}
     )
     live = [first, middle, last].map { find(item(it))["innerHTML"] }
+    refresh_page
+    expect(tooltip(first)).to eq(zone_title)
     visit(issue_path(issue))
     fresh = [first, middle, last].map { find(item(it))["innerHTML"] }
     expect(live).to eq(fresh)
@@ -613,49 +569,8 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page).to have_css("#issue_timeline li", count: 2)
   end
 
-  it "shows an own web edit once when its broadcast arrives first" do
-    issue = create(:issue)
-    comment = create(:issues_comment, issue:, body: "Before")
-    release = Queue.new
-    allow(Issues::Broadcaster).to receive(:comment_edited)
-      .and_wrap_original do |original, edited|
-        original.call(edited)
-        release.pop(timeout: 10)
-      end
-    open_issue(issue)
-    open_edit(comment)
-
-    find("#comment_#{comment.id}_body").fill_in(with: "After")
-    within(item(comment)) { click_button("Save") }
-    expect(page).to have_css("#{item(comment)} textarea")
-    release << true
-
-    expect(page).to have_css(item(comment), text: "After", count: 1)
-    expect(page).to have_no_css("#{item(comment)} textarea")
-    expect(page).to have_css(item(comment), text: "edited")
-    expect(page).to have_css("#issue_timeline li", count: 1)
-  end
-
-  it "shows an own web edit once when its response arrives first" do
-    issue = create(:issue)
-    comment = create(:issues_comment, issue:, body: "Before")
-    allow(Issues::Broadcaster).to receive(:comment_edited)
-    open_issue(issue)
-    open_edit(comment)
-
-    find("#comment_#{comment.id}_body").fill_in(with: "After **bold**")
-    within(item(comment)) { click_button("Save") }
-    expect(page).to have_css("#{item(comment)} strong", text: "bold")
-    expect(page).to have_no_css("#{item(comment)} textarea")
-    allow(Issues::Broadcaster).to receive(:comment_edited).and_call_original
-    edit_elsewhere(comment, "After **bold** two")
-
-    expect(page).to have_css(item(comment), text: "bold two")
-    expect(page).to have_css(item(comment), text: "edited", count: 1)
-    expect(page).to have_css("#issue_timeline li", count: 1)
-  end
-
-  it "keeps the actions menu open through an edit of its Comment" do
+  it "keeps the actions menu open through an edit of its Comment, and " \
+    "shows an own web edit once in either order" do
     issue = create(:issue)
     comment = create(:issues_comment, issue:, body: "Menu")
     open_issue(issue)
@@ -667,6 +582,35 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
 
     expect(page).to have_css("#{item(comment)} strong", text: "two")
     expect(page).to have_css("#{item(comment)} :popover-open", visible: :all)
+    release = Queue.new
+    allow(Issues::Broadcaster).to receive(:comment_edited)
+      .and_wrap_original do |original, edited|
+        original.call(edited)
+        release.pop(timeout: 10)
+      end
+    within(item(comment)) { click_link("Edit comment") }
+    expect(page).to have_css("#{item(comment)} textarea")
+    find("#comment_#{comment.id}_body").fill_in(with: "After")
+    within(item(comment)) { click_button("Save") }
+    expect(page).to have_css("#{item(comment)} textarea")
+    release << true
+    expect(page).to have_css(item(comment), text: "After", count: 1)
+    expect(page).to have_no_css("#{item(comment)} textarea")
+    expect(page).to have_css(item(comment), text: "edited")
+    expect(page).to have_css("#issue_timeline li", count: 1)
+
+    allow(Issues::Broadcaster).to receive(:comment_edited)
+    open_edit(comment)
+    find("#comment_#{comment.id}_body").fill_in(with: "After **bold**")
+    within(item(comment)) { click_button("Save") }
+    expect(page).to have_css("#{item(comment)} strong", text: "bold")
+    expect(page).to have_no_css("#{item(comment)} textarea")
+    allow(Issues::Broadcaster).to receive(:comment_edited).and_call_original
+    edit_elsewhere(comment, "After **bold** two")
+
+    expect(page).to have_css(item(comment), text: "bold two")
+    expect(page).to have_css(item(comment), text: "edited", count: 1)
+    expect(page).to have_css("#issue_timeline li", count: 1)
   end
 
   it "ignores a Comment the page lacks, then shows it after a refresh" do
@@ -691,18 +635,5 @@ RSpec.describe "Timeline live updates", :js, :real_cable, type: :system do
     expect(page.evaluate_script("window.loads")).to eq(1)
     refresh_page
     expect(page).to have_css(item(hidden), text: "Hidden two")
-  end
-
-  it "keeps the local time tooltip through a page refresh" do
-    driven_by(:playwright_tokyo)
-    issue = create(:issue)
-    comment = create(:issues_comment, issue:, body: "Timed")
-    open_issue(issue)
-    zone_title = tooltip(comment)
-
-    refresh_page
-
-    expect(tooltip(comment)).to eq(zone_title)
-    expect(zone_title).to include("GMT+9")
   end
 end
