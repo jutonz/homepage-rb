@@ -47,8 +47,8 @@ RSpec.describe "Issue Board", type: :system do
     x, y = center(box(card(title)))
     pw.mouse.move(x, y)
     pw.mouse.down
-    pw.mouse.move(x + 5, y + 5, steps: 5)
-    pw.mouse.move(to_x, to_y, steps: 20)
+    pw.mouse.move(x + 5, y + 5, steps: 1)
+    pw.mouse.move(to_x, to_y, steps: 4)
     pw.mouse.move(to_x, to_y + 1, steps: 2)
     # SortableJS fallback mode picks the drop place on a 50 ms poll, and
     # mouseup does not sample again. Hold for two polls before release.
@@ -61,8 +61,8 @@ RSpec.describe "Issue Board", type: :system do
     target = box(card(over))
     pw.mouse.move(x, y)
     pw.mouse.down
-    pw.mouse.move(target["x"] + 20, target["y"] + 5, steps: 20)
-    pw.mouse.move(x, y, steps: 20)
+    pw.mouse.move(target["x"] + 20, target["y"] + 5, steps: 4)
+    pw.mouse.move(x, y, steps: 4)
     pw.mouse.move(x, y + 1, steps: 2)
     pw.mouse.up
   end
@@ -246,23 +246,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(bodies).to eq([])
   end
 
-  it "saves a touch drag and opens the Issue on a later tap", :js do
-    data = seed
-    open_board(data[:project])
-    target = box(card("R"))
-    count_clicks
-
-    touch_drag("B", target["x"] + 20, target["y"] + 5)
-
-    expect(settled("ready") { issue("B").status }).to eq("ready")
-    expect(turbo_clicks).to eq(0)
-    expect(page).to have_current_path(project_path(data[:project]))
-    expect(titles("ready")).to eq(%w[B R])
-    tap_card(card("A"))
-
-    expect(page).to have_current_path(issue_path(issue("A")))
-  end
-
   it "opens modified clicks in a new tab and the first plain click after a " \
     "drag", :js do
     data = seed
@@ -376,12 +359,13 @@ RSpec.describe "Issue Board", type: :system do
     expect(order(project)).to eq(%w[B R C A])
   end
 
-  it "moves a card by touch after a press and not on a quick swipe",
-    :js do
+  it "moves a card by touch after a press and not on a quick swipe, and " \
+    "opens the Issue on a later tap", :js do
     data = seed
     project = data[:project]
     open_board(project)
     bodies = record_requests
+    count_clicks
     session = cdp
     x, y = center(box(card("C")))
     touch(session, "touchStart", x, y)
@@ -400,6 +384,10 @@ RSpec.describe "Issue Board", type: :system do
     expect(settled(%w[C A R]) { titles("ready") }).to eq(%w[C A R])
     expect(bodies.size).to eq(2)
     expect(data[:bystander].reload.status).to eq("backlog")
+    expect(turbo_clicks).to eq(0)
+    expect(page).to have_current_path(project_path(project))
+    tap_card(card("B"))
+    expect(page).to have_current_path(issue_path(issue("B")))
   end
 
   it "walks the Board with J, K, H, L and opens a card with Enter", :js do
@@ -773,7 +761,7 @@ RSpec.describe "Issue Board", type: :system do
     to = box(column("done"))
     pw.mouse.move(x, y)
     pw.mouse.down
-    pw.mouse.move(to["x"] + 20, to["y"] + 40, steps: 20)
+    pw.mouse.move(to["x"] + 20, to["y"] + 40, steps: 4)
     pw.mouse.up
     expect(page).to have_css("[data-role=issue]", count: 4)
     expect(page).to have_current_path(project_path(data[:project]))
