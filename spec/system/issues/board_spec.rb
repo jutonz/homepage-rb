@@ -482,7 +482,7 @@ RSpec.describe "Issue Board", type: :system do
       (() => {
         const list = document.querySelector(
           "#{column(status)}"
-        )
+        ).parentElement
         const label = list.previousElementSibling.getBoundingClientRect()
         const root = document.querySelector("[data-controller~=issue-board]")
         return {
@@ -506,14 +506,15 @@ RSpec.describe "Issue Board", type: :system do
 
   def scroll_list(status, to)
     page.execute_script(
-      "document.querySelector(\"#{column(status)}\").scrollTop = #{to}"
+      "document.querySelector(\"#{column(status)}\")" \
+        ".parentElement.scrollTop = #{to}"
     )
   end
 
   def focused_visible?(status)
     page.evaluate_script(<<~JS)
       (() => {
-        const list = document.querySelector("#{column(status)}")
+        const list = document.querySelector("#{column(status)}").parentElement
         const card = document.activeElement
         const box = card.getBoundingClientRect()
         const area = list.getBoundingClientRect()
@@ -591,7 +592,7 @@ RSpec.describe "Issue Board", type: :system do
 
   it "scrolls a long column while a card is held near its bottom", :js do
     open_long_board
-    area = box(column("backlog"))
+    area = box("#{column("backlog")} >> xpath=..")
     x, y = center(box(card("S")))
     pw.mouse.move(x, y)
     pw.mouse.down
@@ -616,7 +617,7 @@ RSpec.describe "Issue Board", type: :system do
   def ring_visible?(status)
     page.evaluate_script(<<~JS)
       (() => {
-        const list = document.querySelector("#{column(status)}")
+        const list = document.querySelector("#{column(status)}").parentElement
         const box = document.activeElement.getBoundingClientRect()
         const area = list.getBoundingClientRect()
         const ring = 4

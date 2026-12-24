@@ -286,7 +286,8 @@ a new Issue starts in Backlog.
 
 **Closed Issue** — an Issue whose Issue status is Done or Cancelled.
 Every other Issue is open. Issue lists hide closed Issues unless the
-user asks for them. A Board shows them.
+user asks for them. A Board shows them. Closing an Issue anywhere but the
+Board puts it first in its Board column.
 
 *Avoid*: "archived", "completed" for this.
 
@@ -324,10 +325,11 @@ change.
 *Avoid*: "touched", "recently viewed".
 
 **Board** — the view of one Project's Issues, with one column for each
-Issue status, in Issue status order. A Board shows every Issue of the
-Project, open and closed, in the order the user sets for the Project.
-It is not an Issue list, so it does not hide closed Issues. Each
-Project has one Board.
+Issue status, in Issue status order. The Board shows every Issue of the
+Project. A closed Board column loads its Cards a page at a time as you
+scroll. Cards sit in the order the user sets for the Project. It is not
+an Issue list, so it does not hide closed Issues. Each Project has one
+Board.
 
 *Avoid*: "kanban"; "swimlane"; "column" as a name for an Issue status.
 

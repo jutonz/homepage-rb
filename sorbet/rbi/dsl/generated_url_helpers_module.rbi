@@ -388,6 +388,9 @@ module GeneratedUrlHelpersModule
   def preview_view_components_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def project_board_column_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def project_issues_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

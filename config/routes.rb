@@ -67,6 +67,7 @@ Rails.application.routes.draw do
   scope(module: :issues) do
     resources(:projects) do
       resources(:issues, only: %i[new create], controller: "/issues")
+      resources(:board_columns, only: :show, param: :status)
     end
     resources(:labels, except: :show)
     resource(:palette_search, only: :show)

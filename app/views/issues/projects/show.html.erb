@@ -36,6 +36,7 @@
 
 <%= render(
   Issues::BoardComponent.new(
-    project: @project, issues: @issues, blockers: @blockers
+    project: @project, issues: @issues, blockers: @blockers,
+    sub_issues: @sub_issues, cursors: @cursors
   )
 ) %>

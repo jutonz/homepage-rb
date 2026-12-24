@@ -154,6 +154,21 @@ RSpec.describe Api::Issues::LinksController do
       expect([a, b].map { it.reload.status }).to eq(%w[cancelled ready])
     end
 
+    it "puts a duplicate that the link cancels first in its Project" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+
+      post(
+        "/api/issues/#{a.identifier}/links",
+        params: {type: "duplicate_of", issue: b.identifier},
+        headers: api_headers_for(user)
+      )
+
+      expect(project.issues.order(:position).first).to eq(a)
+      expect(a.reload.status).to eq("cancelled")
+    end
+
     it "stores duplicated_by with the url issue as the original" do
       user = create(:user)
       a, b = create_pair(:issue, user:, status: "ready")

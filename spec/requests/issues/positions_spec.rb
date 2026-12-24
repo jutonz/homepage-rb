@@ -169,6 +169,20 @@ RSpec.describe Issues::PositionsController do
       expect(bystander.position).to eq(0)
     end
 
+    it "keeps the dropped place when a drop closes an Issue" do
+      user, project, (a, b, c) = seed(issues_count: 3)
+      login_as(user)
+
+      patch(
+        issue_position_path(c),
+        params: {target_id: a.id, side: "after", status: "done"}
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(c.reload.status).to eq("done")
+      expect(order(project)).to eq([a, c, b])
+    end
+
     it "accepts a status by its label" do
       user, _project, (a, b) = seed
       login_as(user)

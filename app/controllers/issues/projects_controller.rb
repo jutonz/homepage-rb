@@ -44,16 +44,17 @@ module Issues
     sig { void }
     def show
       @project = authorize(find_project)
-      issues = IssuePolicy.scope_for(current_user)
-        .where(project: @project)
-        .preload(:project, :labels)
-        .order(:position)
-      @issues = T.let(
-        issues,
-        T.nilable(T.all(ActiveRecord::Relation, T::Enumerable[Issue]))
+      board = Issues::BoardQuery.call(
+        issues: IssuePolicy.scope_for(current_user).where(project: @project)
       )
+      @issues = T.let(board.issues, T.nilable(T::Array[Issue]))
+      @cursors = T.let(board.cursors, T.nilable(T::Hash[String, Integer]))
       @blockers = T.let(
-        Issues::OpenBlockersQuery.call(issues:),
+        Issues::OpenBlockersQuery.call(issues: board.issues),
+        T.nilable(T::Hash[Integer, T::Array[Issue]])
+      )
+      @sub_issues = T.let(
+        Issues::SubIssuesQuery.call(issues: board.issues),
         T.nilable(T::Hash[Integer, T::Array[Issue]])
       )
     end

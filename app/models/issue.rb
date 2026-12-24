@@ -123,16 +123,14 @@ class Issue < ApplicationRecord
   sig { returns(T::Boolean) }
   def save_with_number
     return false unless valid?
-    return save! unless new_record? || parent_id_changed?
+    return save! unless new_record? || parent_id_changed? || closing?
 
     issue_project = T.must(project)
     issue_project.with_lock do
       next false unless valid?
 
-      if new_record?
-        self.number = issue_project.take_next_issue_number
-        self.position = issue_project.top_issue_position
-      end
+      self.number = issue_project.take_next_issue_number if new_record?
+      self.position = issue_project.top_issue_position if put_on_top?
       save!
     end
   end
@@ -169,6 +167,16 @@ class Issue < ApplicationRecord
   end
 
   private
+
+  sig { returns(T::Boolean) }
+  def closing?
+    status_changed? && closed?
+  end
+
+  sig { returns(T::Boolean) }
+  def put_on_top?
+    new_record? || closing?
+  end
 
   sig { params(status: String).returns(T::Boolean) }
   def assign_valid_status(status)

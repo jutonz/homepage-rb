@@ -388,6 +388,11 @@ RSpec.describe Issues::ProjectsController do
         .reject { it.match?(/\A\s*SELECT .*FROM "users"|pg_|relname/m) }
     end
 
+    def loader_for(project, status)
+      id = Issues::BoardColumnLoaderComponent.frame_id(project, status)
+      page.all("turbo-frame##{id}", visible: :all)
+    end
+
     def blocked_board(user:, project:, cards:, links:)
       issues = create_list(:issue, cards, user:, project:)
       links.times do |i|
@@ -515,6 +520,105 @@ RSpec.describe Issues::ProjectsController do
       expect(large_count).to eq(small_count)
     end
 
+    it "renders 50 Cards of each over-long closed column and a loader" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      insert_issues(project, 120, status: "done", prefix: "D")
+      insert_issues(
+        project, 51, status: "cancelled", prefix: "C", start: 1000
+      )
+      create(:issue, user:, project:, title: "Open", status: :ready)
+      login_as(user)
+
+      get(project_path(project))
+
+      done = page.all("[data-status=done] [data-role=issue]")
+      cancelled = page.all("[data-status=cancelled] [data-role=issue]")
+      expect(done.size).to eq(50)
+      expect(done.first.text.squish).to eq("P1-1 D0")
+      expect(cancelled.size).to eq(50)
+      expect(column_rows("Ready").size).to eq(1)
+      done_loader = loader_for(project, "done").sole
+      last = Issue.find_by!(title: "D49")
+      expect(done_loader["loading"]).to eq("lazy")
+      expect(done_loader["src"]).to eq(
+        project_board_column_path(project, "done", after: last.position)
+      )
+      expect(loader_for(project, "cancelled").size).to eq(1)
+      expect(loader_for(project, "ready")).to be_empty
+    end
+
+    it "renders no loader for a closed column of exactly 50 or of none" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      insert_issues(project, 50, status: "done", prefix: "D")
+      login_as(user)
+
+      get(project_path(project))
+
+      expect(page.all("[data-status=done] [data-role=issue]").size).to eq(50)
+      expect(page).not_to have_css("turbo-frame[loading=lazy]", visible: :all)
+      list = page.find("[data-status=cancelled]")
+      expect(list.native.children.size).to eq(0)
+    end
+
+    it "renders every Card of each open column over 50" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      %w[backlog ready in_progress in_review].each_with_index do |status, i|
+        insert_issues(
+          project, 60, status:, prefix: status, start: i * 1000
+        )
+      end
+      login_as(user)
+
+      get(project_path(project))
+
+      %w[backlog ready in_progress in_review].each do |status|
+        expect(page.all("[data-status=#{status}] [data-role=issue]").size)
+          .to eq(60)
+      end
+      expect(page).not_to have_css("turbo-frame[loading=lazy]", visible: :all)
+    end
+
+    it "counts every child of a Parent whose children sit on later pages" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "P1")
+      parent = create(:issue, user:, project:, title: "Parent", status: :done)
+      insert_issues(project, 120, status: "done", prefix: "K", start: 10_000)
+      Issue.where(project:)
+        .where("title LIKE 'K%'").update_all(parent_id: parent.id)
+      login_as(user)
+
+      get(project_path(project))
+
+      card = page.find("[data-role=issue][data-issue-id='#{parent.id}']")
+      expect(page.all("[data-status=done] [data-role=issue]").size).to eq(50)
+      expect(card).to have_css(
+        "[data-role=sub-issues-text]",
+        text: ", 120 of 120 Sub-issues closed", visible: :all
+      )
+      panel = page.find("#sub_issues_panel_issue_#{parent.id}", visible: :all)
+      expect(panel.all("li a", visible: :all).size).to eq(120)
+    end
+
+    it "runs the same number of queries for 3 or 120 closed Issues" do
+      small_user = create(:user)
+      small = create(:issues_project, user: small_user)
+      insert_issues(small, 3, status: "done", prefix: "D")
+      large_user = create(:user)
+      large = create(:issues_project, user: large_user)
+      insert_issues(large, 120, status: "done", prefix: "D")
+      login_as(small_user)
+      small_count = board_queries(small).size
+      login_as(large_user)
+
+      large_count = board_queries(large).size
+
+      expect(page.all("[data-role=issue]").size).to eq(50)
+      expect(large_count).to eq(small_count)
+    end
+
     it "marks no card when every blocker is closed or in another Project" do
       user = create(:user)
       project = create(:issues_project, user:)
@@ -552,9 +656,9 @@ RSpec.describe Issues::ProjectsController do
       login_as(none_user)
       none_count = board_queries(none).size
 
-      expect(small_count).to eq(6)
+      expect(small_count).to eq(7)
       expect(large_count).to eq(small_count)
-      expect(none_count).to eq(5)
+      expect(none_count).to eq(6)
     end
 
     it "runs no more queries with closed and other-Project blockers" do
@@ -573,7 +677,7 @@ RSpec.describe Issues::ProjectsController do
 
       count = board_queries(project).size
 
-      expect(count).to eq(6)
+      expect(count).to eq(7)
       expect(page).to have_css("[data-role=blocked-indicator]", count: 1)
     end
 

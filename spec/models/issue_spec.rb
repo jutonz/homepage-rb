@@ -367,12 +367,12 @@ RSpec.describe Issue do
       expect(bystander.reload.position).to eq(0)
     end
 
-    it "keeps the position when only the status or title changes" do
+    it "keeps the position when only an open status or the title changes" do
       user = create(:user)
       project = create(:issues_project, user:)
       first = create(:issue, user:, project:)
       second = create(:issue, user:, project:)
-      second.status = :done
+      second.status = :in_progress
       second.title = "Renamed"
 
       result = second.save_with_number
@@ -380,6 +380,93 @@ RSpec.describe Issue do
       expect(result).to be(true)
       expect(project.issues.order(:position)).to eq([second, first])
       expect(second.reload.position).to eq(first.position - 1)
+    end
+
+    it "puts an Issue that closes at the top of its Project" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      other = create(:issues_project, user:)
+      bystander = create(:issue, user:, project: other)
+      closing, middle, top = create_list(:issue, 3, user:, project:)
+      closing.status = :done
+      closing.title = "Renamed"
+
+      result = closing.save_with_number
+
+      expect(result).to be(true)
+      expect(project.issues.order(:position)).to eq([closing, top, middle])
+      expect(closing.reload.position).to eq(top.position - 1)
+      expect(closing.title).to eq("Renamed")
+      expect(bystander.reload.position).to eq(0)
+    end
+
+    it "puts an Issue that goes from Done to Cancelled at the top" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      moving = create(:issue, user:, project:, status: :done)
+      top = create(:issue, user:, project:)
+      moving.status = :cancelled
+
+      moving.save_with_number
+
+      expect(project.issues.order(:position)).to eq([moving, top])
+    end
+
+    it "keeps the number and the other Issues' positions when it closes" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      moving, other = create_list(:issue, 2, user:, project:)
+      number = moving.number
+      other_position = other.position
+      moving.status = :done
+
+      moving.save_with_number
+
+      expect(moving.reload.number).to eq(number)
+      expect(other.reload.position).to eq(other_position)
+    end
+
+    it "puts an Issue first when one save closes it and changes its " \
+      "Parent" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue, parent, top = create_list(:issue, 3, user:, project:)
+      issue.parent = parent
+      issue.status = :done
+
+      result = issue.save_with_number
+
+      expect(result).to be(true)
+      expect(project.issues.order(:position)).to eq([issue, top, parent])
+      expect(issue.reload).to have_attributes(
+        status: "done", parent_id: parent.id
+      )
+    end
+
+    it "keeps the position when an Issue reopens" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      done = create(:issue, user:, project:, status: :done)
+      create(:issue, user:, project:)
+      position = done.position
+      done.status = :backlog
+
+      done.save_with_number
+
+      expect(done.reload.position).to eq(position)
+    end
+
+    it "keeps the position when a closed Issue keeps its closed status" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      done = create(:issue, user:, project:, status: :done)
+      create(:issue, user:, project:)
+      position = done.position
+      done.title = "Renamed"
+
+      done.save_with_number
+
+      expect(done.reload.position).to eq(position)
     end
 
     it "takes no position and returns false when a move is refused" do

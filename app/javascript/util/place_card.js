@@ -16,6 +16,16 @@ function syncPanels(board, ids, template) {
   ids.forEach((id) => syncPanel(board, id, template.getElementById(id)))
 }
 
+function loaderId(column) {
+  return `${column.id}_more`
+}
+
+function dropCard(action) {
+  const card = action.templateContent.firstElementChild
+  document.getElementById(card.id)?.remove()
+  panelIds(action).forEach((id) => document.getElementById(id)?.remove())
+}
+
 function reanchorPanel(panelId, card) {
   const panel = document.getElementById(panelId)
   const trigger = card.querySelector(`[data-card-panel-id-param="${panelId}"]`)
@@ -34,7 +44,12 @@ Turbo.StreamActions.place_card = function () {
   const previous = previousId && document.getElementById(previousId)
   const placeable =
     column && (!previousId || previous?.parentElement === column)
-  if (!placeable) return refreshPage()
+  if (!placeable) {
+    if (!column || !document.getElementById(loaderId(column))) {
+      return refreshPage()
+    }
+    return dropCard(this)
+  }
 
   const template = this.templateContent
   const card = template.firstElementChild
@@ -58,4 +73,19 @@ Turbo.StreamActions.update_card = function () {
   const template = this.templateContent
   Turbo.morphElements(card, template.firstElementChild)
   syncPanels(board, panelIds(this), template)
+}
+
+Turbo.StreamActions.append_board_page = function () {
+  const board = document.getElementById(this.getAttribute("board"))
+  const column = document.getElementById(this.target)
+  const loader = document.getElementById(loaderId(column))
+  let next = null
+  for (const element of [...this.templateContent.children]) {
+    if (element.matches("turbo-frame")) next = element
+    else if (document.getElementById(element.id)) continue
+    else if (element.matches("[data-role=issue]")) column.append(element)
+    else board.append(element)
+  }
+  if (next) loader?.replaceWith(next)
+  else loader?.remove()
 }

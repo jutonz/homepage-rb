@@ -87,7 +87,11 @@ module Issues
       return unless link.link_type_duplicate?
       return if Issue::CLOSED_STATUSES.include?(duplicate.status)
 
-      @recorder.save(duplicate) { duplicate.update!(status: "cancelled") }
+      @recorder.save(duplicate) do
+        duplicate.status = "cancelled"
+        duplicate.save_with_number ||
+          raise(ActiveRecord::RecordInvalid, duplicate)
+      end
     end
 
     sig { params(attribute: Symbol).returns(Symbol) }
