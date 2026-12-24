@@ -388,6 +388,9 @@ module GeneratedPathHelpersModule
   def preview_view_components_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def project_board_column_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def project_issues_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

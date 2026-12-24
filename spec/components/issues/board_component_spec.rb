@@ -253,11 +253,102 @@ RSpec.describe Issues::BoardComponent, type: :component do
     row = column.find("h2").find(:xpath, "..")
     expect(row[:class].split).to include("flex", "items-center", "px-4", "pt-3")
     list = column.find("[data-issue-board-target=column]")
-    expect(list[:class].split).to include(
-      "flex-1", "min-h-0", "overflow-y-auto", "px-2", "pt-1", "pb-4",
-      "scroll-py-2"
+    scroller = list.find(:xpath, "..")
+    expect(scroller[:class].split).to include(
+      "flex-1", "min-h-0", "overflow-y-auto", "scroll-py-2"
     )
-    expect(list[:class].split).not_to include("min-h-24")
+    expect(list[:class].split).to include(
+      "flex-none", "min-h-full", "px-2", "pt-1", "pb-4", "gap-2"
+    )
+    expect(list[:class].split).not_to include("overflow-y-auto", "min-h-24")
+  end
+
+  it "renders a loader after the list of a column that has a cursor" do
+    project = build_stubbed(:issues_project)
+    issue = build_stubbed(
+      :issue, project:, number: 1, status: :done, labels: []
+    )
+    component = described_class.new(
+      project:, issues: [issue], cursors: {"done" => issue.position}
+    )
+
+    render_inline(component)
+
+    list = page.find("[data-status=done]")
+    scroller = list.find(:xpath, "..")
+    frame_id = Issues::BoardColumnLoaderComponent.frame_id(project, "done")
+    loader = scroller.find("turbo-frame##{frame_id}", visible: :all)
+    expect(loader["src"]).to eq(
+      project_board_column_path(project, "done", after: issue.position)
+    )
+    expect(list).not_to have_css("turbo-frame", visible: :all)
+    expect(scroller.native.element_children.map(&:name)).to eq(
+      %w[div turbo-frame]
+    )
+    expect(page).to have_css("turbo-frame", count: 1, visible: :all)
+  end
+
+  it "renders no loader for a column without a cursor" do
+    project = build_stubbed(:issues_project)
+    issue = build_stubbed(
+      :issue, project:, number: 1, status: :done, labels: []
+    )
+    component = described_class.new(project:, issues: [issue])
+
+    render_inline(component)
+
+    expect(page).to have_css("[data-role=issue]", count: 1)
+    expect(page).not_to have_css("turbo-frame", visible: :all)
+  end
+
+  it "leaves no whitespace between a list's tags and its Cards" do
+    project = build_stubbed(:issues_project)
+    issue = build_stubbed(
+      :issue, project:, number: 1, status: :done, labels: []
+    )
+    component = described_class.new(project:, issues: [issue])
+
+    render_inline(component)
+
+    done = page.find("[data-status=done]")
+    ready = page.find("[data-status=ready]")
+    expect(done.native.children.first.name).to eq("a")
+    expect(done.native.children.last.name).to eq("a")
+    expect(ready.native.children.size).to eq(0)
+  end
+
+  it "shows no Issue count in a column header" do
+    project = build_stubbed(:issues_project)
+    issues = build_stubbed_list(
+      :issue, 3, project:, status: :done, labels: []
+    )
+    component = described_class.new(project:, issues:)
+
+    render_inline(component)
+
+    headings = page.all("[data-role=board-column] h2")
+    expect(headings.map { it.text.squish }).to eq(
+      ["Backlog", "Ready", "In Progress", "In Review", "Done", "Cancelled"]
+    )
+  end
+
+  it "counts the Sub-issues it is given, loaded or not" do
+    project = build_stubbed(:issues_project, key: "P1")
+    parent = build_stubbed(:issue, project:, number: 1, labels: [])
+    unloaded = build_stubbed_list(
+      :issue, 3, project:, labels: [], parent_id: parent.id, status: :done
+    )
+    component = described_class.new(
+      project:, issues: [parent], sub_issues: {parent.id => unloaded}
+    )
+
+    render_inline(component)
+
+    card = page.find("##{Issues::IssueCardComponent.target_id(parent)}")
+    expect(card).to have_css(
+      "[data-role=sub-issues-text]",
+      text: ", 3 of 3 Sub-issues closed", visible: :all
+    )
   end
 
   def blocked_board(count: 1, labels: [], status: :backlog)
@@ -491,7 +582,8 @@ RSpec.describe Issues::BoardComponent, type: :component do
     )
     lone = build_stubbed(:issue, project:, number: 4, labels: [])
     component = described_class.new(
-      project:, issues: [parent, done, open, lone]
+      project:, issues: [parent, done, open, lone],
+      sub_issues: {parent.id => [done, open]}
     )
 
     render_inline(component)
@@ -527,7 +619,8 @@ RSpec.describe Issues::BoardComponent, type: :component do
       status: :done
     )
     component = described_class.new(
-      project:, issues: [grandparent, child, grandchild]
+      project:, issues: [grandparent, child, grandchild],
+      sub_issues: {grandparent.id => [child], child.id => [grandchild]}
     )
 
     render_inline(component)

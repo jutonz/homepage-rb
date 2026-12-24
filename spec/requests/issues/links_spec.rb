@@ -135,6 +135,18 @@ RSpec.describe Issues::LinksController do
       )
     end
 
+    it "puts a duplicate that the link cancels first in its Project" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      a, b = create_pair(:issue, user:, project:)
+      login_as(user)
+
+      post(issue_links_path(a), params: link_params("duplicate_of", b))
+
+      expect(project.issues.order(:position).first).to eq(a)
+      expect(a.reload.status).to eq("cancelled")
+    end
+
     it "adds duplicated_by from the original's page" do
       user = create(:user)
       a, b = create_pair(:issue, user:)

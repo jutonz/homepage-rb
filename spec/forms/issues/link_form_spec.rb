@@ -236,6 +236,25 @@ RSpec.describe Issues::LinkForm do
       end
     end
 
+    it "puts the cancelled duplicate first in its Project" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      duplicate, original, top = create_list(:issue, 3, user:, project:)
+      form = build_form(
+        issue: duplicate, type: "duplicate_of", other_issue: original
+      )
+
+      form.save
+
+      expect(project.issues.order(:position)).to eq(
+        [duplicate, top, original]
+      )
+      expect(duplicate.reload.status).to eq("cancelled")
+      expect(original.reload.status).to eq("backlog")
+      entries = Issues::ActivityEntry.where(issue: duplicate)
+      expect(entries.where(kind: "status_changed").size).to eq(1)
+    end
+
     it "cancels the open other issue of a duplicated_by link" do
       %w[backlog ready in_progress in_review].each do |status|
         user = create(:user)
@@ -323,7 +342,7 @@ RSpec.describe Issues::LinkForm do
     it "keeps no link when the status change fails" do
       user = create(:user)
       issue, other = create_pair(:issue, user:, status: "ready")
-      allow(issue).to receive(:update!).and_raise(ActiveRecord::RecordInvalid)
+      allow(issue).to receive(:save_with_number).and_return(false)
       form = build_form(issue:, type: "duplicate_of", other_issue: other)
 
       expect { form.save }.to raise_error(ActiveRecord::RecordInvalid)

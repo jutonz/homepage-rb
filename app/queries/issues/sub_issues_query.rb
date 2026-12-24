@@ -12,7 +12,7 @@ module Issues
           parent_id: issues
             .map(&:id) # mutineer:disable-line collection_method -- quoted as id
         )
-        .preload(:project)
+        .eager_load(:project)
         .order(:number)
         .group_by { T.must(it.parent_id) }
     end

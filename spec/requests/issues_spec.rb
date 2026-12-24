@@ -1095,6 +1095,61 @@ RSpec.describe IssuesController do
         .to have_css("strong", text: "New")
     end
 
+    it "puts a closed Issue first, with one status entry" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue, middle, top = create_list(:issue, 3, user:, project:)
+      login_as(user)
+
+      patch(issue_path(issue), params: {issue: {status: "done", title: "Fin"}})
+
+      expect(project.issues.order(:position)).to eq([issue, top, middle])
+      expect(issue.reload).to have_attributes(status: "done", title: "Fin")
+      expect(Issues::ActivityEntry.where(issue:, kind: "status_changed").size)
+        .to eq(1)
+    end
+
+    it "keeps the place of an Issue that reopens from Done to Backlog" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:, status: :done)
+      other = create(:issue, user:, project:)
+      position = issue.position
+      login_as(user)
+
+      patch(issue_path(issue), params: {issue: {status: "backlog"}})
+
+      expect(issue.reload).to have_attributes(status: "backlog", position:)
+      expect(project.issues.order(:position)).to eq([other, issue])
+    end
+
+    it "puts an Issue that goes from Done to Cancelled first" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      moving = create(:issue, user:, project:, status: :done)
+      top = create(:issue, user:, project:)
+      login_as(user)
+
+      patch(issue_path(moving), params: {issue: {status: "cancelled"}})
+
+      expect(project.issues.order(:position)).to eq([moving, top])
+      expect(moving.reload.status).to eq("cancelled")
+    end
+
+    it "keeps the place of an Issue that stays Done" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      done = create(:issue, user:, project:, status: :done)
+      create(:issue, user:, project:)
+      position = done.position
+      login_as(user)
+
+      patch(issue_path(done), params: {issue: {title: "Renamed"}})
+
+      expect(done.reload.position).to eq(position)
+      expect(done.title).to eq("Renamed")
+    end
+
     it "updates the Parent's Sub-issues and each linked Issue's links" do
       user = create(:user)
       project = create(:issues_project, user:)

@@ -110,6 +110,67 @@ RSpec.describe Api::IssuesController do
       expect(many).to eql(few)
     end
 
+    it "puts an Issue first when a status-only update closes it" do
+      user = create(:user)
+      project = create(:issues_project, :infra, user:)
+      moving, top = create_list(:issue, 2, user:, project:)
+      patch(
+        "/api/issues/#{moving.identifier}",
+        params: {status: "done"}, headers: api_headers_for(user), as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(project.issues.order(:position)).to eq([moving, top])
+      expect(moving.reload.status).to eq("done")
+    end
+
+    it "puts an Issue first when an update closes it and sets Labels" do
+      user = create(:user)
+      project = create(:issues_project, :infra, user:)
+      create(:issues_label, user:, name: "Bug")
+      moving, top = create_list(:issue, 2, user:, project:)
+      patch(
+        "/api/issues/#{moving.identifier}",
+        params: {status: "cancelled", labels: ["Bug"]},
+        headers: api_headers_for(user), as: :json
+      )
+
+      expect(response).to have_http_status(:ok)
+      expect(project.issues.order(:position)).to eq([moving, top])
+      expect(moving.reload.labels.map(&:name)).to eq(["Bug"])
+    end
+
+    it "puts an Issue that goes from Done to Cancelled first" do
+      user = create(:user)
+      project = create(:issues_project, :infra, user:)
+      done = create(:issue, user:, project:, status: :done)
+      top = create(:issue, user:, project:)
+
+      patch(
+        "/api/issues/#{done.identifier}",
+        params: {status: "cancelled"}, headers: api_headers_for(user),
+        as: :json
+      )
+
+      expect(project.issues.order(:position)).to eq([done, top])
+    end
+
+    it "keeps the place of an Issue that reopens from Cancelled to Ready" do
+      user = create(:user)
+      project = create(:issues_project, :infra, user:)
+      cancelled = create(:issue, user:, project:, status: :cancelled)
+      top = create(:issue, user:, project:)
+      position = cancelled.position
+
+      patch(
+        "/api/issues/#{cancelled.identifier}",
+        params: {status: "ready"}, headers: api_headers_for(user), as: :json
+      )
+
+      expect(cancelled.reload).to have_attributes(status: "ready", position:)
+      expect(project.issues.order(:position)).to eq([top, cancelled])
+    end
+
     it "leaves sub_issues out of the update response" do
       user = create(:user)
       project = create(:issues_project, user:)

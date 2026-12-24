@@ -34,7 +34,8 @@ module Issues
     end
     def change_status(issue, status, recorder)
       Issue.statuses.key?(status) && recorder.save(issue) do
-        issue.update(status:)
+        issue.status = status
+        issue.save_with_number
       end
     rescue ActiveRecord::RecordInvalid
       false # mutineer:disable-line return_nil -- mutineer skips the sig

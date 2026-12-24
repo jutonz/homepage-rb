@@ -68,11 +68,50 @@ export default class extends BaseController {
     }
 
     const row = columns[col].indexOf(document.activeElement)
-    if (key === "j") columns[col][row + 1]?.focus()
+    if (key === "j") {
+      columns[col][row + 1]?.focus()
+      this.revealLoader(columns[col])
+    }
     if (key === "k") columns[col][row - 1]?.focus()
     if (key === "h" || key === "l") {
       this.focusBeside(columns, col, row, key === "h" ? -1 : 1)
     }
+  }
+
+  revealLoader(cards) {
+    const last = cards[cards.length - 1]
+    if (document.activeElement !== last) return
+
+    const scroller = last.closest("[data-issue-board-target=column]")
+      .parentElement
+    if (scroller.querySelector("turbo-frame")) {
+      scroller.scrollTop = scroller.scrollHeight
+    }
+  }
+
+  pageRequest(event) {
+    const list = event.currentTarget.previousElementSibling
+    const cards = list.querySelectorAll("[data-role=issue]")
+    const params = event.detail.url.searchParams
+    if (cards.length) {
+      params.set("after_id", cards[cards.length - 1].dataset.issueId)
+    } else {
+      params.delete("after")
+    }
+  }
+
+  pageFailed(event) {
+    if (event.type === "turbo:frame-missing") event.preventDefault()
+    const failure = event.currentTarget.querySelector(
+      "[data-role=page-failure]",
+    )
+    failure.hidden = false
+  }
+
+  retryPage(event) {
+    const frame = event.currentTarget.closest("turbo-frame")
+    frame.querySelector("[data-role=page-failure]").hidden = true
+    frame.reload()
   }
 
   focusBeside(columns, col, row, step) {

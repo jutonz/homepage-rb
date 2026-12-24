@@ -19,6 +19,33 @@ RSpec.describe Issues::StatusesController do
         .to eq(LiveUpdates::ALL_ACTIONS + %w[append])
     end
 
+    it "puts an Issue that closes first, with one status entry" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue, middle, top = create_list(:issue, 3, user:, project:)
+      login_as(user)
+
+      patch(issue_status_path(issue), params: {status: "done"})
+
+      expect(project.issues.order(:position)).to eq([issue, top, middle])
+      expect(Issues::ActivityEntry.where(issue:, kind: "status_changed").size)
+        .to eq(1)
+    end
+
+    it "keeps the place of an Issue that reopens" do
+      user = create(:user)
+      project = create(:issues_project, user:)
+      issue = create(:issue, user:, project:, status: :done)
+      other = create(:issue, user:, project:)
+      position = issue.position
+      login_as(user)
+
+      patch(issue_status_path(issue), params: {status: "ready"})
+
+      expect(issue.reload).to have_attributes(status: "ready", position:)
+      expect(project.issues.order(:position)).to eq([other, issue])
+    end
+
     it "answers 422 with an alert stream for a refused Turbo request" do
       issue = create(:issue)
       login_as(issue.user)

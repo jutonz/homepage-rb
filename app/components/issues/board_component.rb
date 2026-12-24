@@ -33,18 +33,26 @@ module Issues
               </div>
               <div
                 class="
-                  flex flex-col flex-1 min-h-0 gap-2 px-2 pt-1 pb-4
-                  overflow-y-auto scroll-py-2
+                  flex flex-col flex-1 min-h-0 overflow-y-auto scroll-py-2
                 "
-                id="<%= self.class.column_id(@project, status) %>"
-                data-issue-board-target="column"
-                data-status="<%= status %>"
               >
-                <% issues.each do |issue| %>
+                <div
+                  class="
+                    flex flex-col flex-none min-h-full gap-2 px-2 pt-1 pb-4
+                  "
+                  id="<%= self.class.column_id(@project, status) %>"
+                  data-issue-board-target="column"
+                  data-status="<%= status %>"
+                ><% issues.each do |issue| %><%= render(
+                  Issues::IssueCardComponent.new(
+                    issue:, blockers: blockers_of(issue),
+                    sub_issues: sub_issues_of(issue)
+                  )
+                ) %><% end %></div>
+                <% if (cursor = @cursors[status]) %>
                   <%= render(
-                    Issues::IssueCardComponent.new(
-                      issue:, blockers: blockers_of(issue),
-                      sub_issues: sub_issues_of(issue)
+                    Issues::BoardColumnLoaderComponent.new(
+                      project: @project, status:, cursor:
                     )
                   ) %>
                 <% end %>
@@ -85,17 +93,17 @@ module Issues
       params(
         project: Issues::Project,
         issues: T::Enumerable[Issue],
-        blockers: T::Hash[Integer, T::Array[Issue]]
+        blockers: T::Hash[Integer, T::Array[Issue]],
+        sub_issues: T::Hash[Integer, T::Array[Issue]],
+        cursors: T::Hash[String, Integer]
       ).void
     end
-    def initialize(project:, issues:, blockers: {})
+    def initialize(project:, issues:, blockers: {}, sub_issues: {}, cursors: {})
       @project = T.let(project, Issues::Project)
       @issues = T.let(issues, T::Enumerable[Issue])
       @blockers = T.let(blockers, T::Hash[Integer, T::Array[Issue]])
-      @sub_issues = T.let(
-        issues.group_by(&:parent_id),
-        T::Hash[T.nilable(Integer), T::Array[Issue]]
-      )
+      @sub_issues = T.let(sub_issues, T::Hash[Integer, T::Array[Issue]])
+      @cursors = T.let(cursors, T::Hash[String, Integer])
     end
 
     private
