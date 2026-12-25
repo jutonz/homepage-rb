@@ -1817,10 +1817,10 @@ class Net::HTTP < ::Net::Protocol
 
   private
 
-  # pkg:gem/net-http#lib/net/http.rb:2686
+  # pkg:gem/net-http#lib/net/http.rb:2706
   def D(msg); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2672
+  # pkg:gem/net-http#lib/net/http.rb:2692
   def addr_port; end
 
   # pkg:gem/net-http#lib/net/http.rb:2589
@@ -1839,7 +1839,7 @@ class Net::HTTP < ::Net::Protocol
 
   # Adds a message to debugging output
   #
-  # pkg:gem/net-http#lib/net/http.rb:2680
+  # pkg:gem/net-http#lib/net/http.rb:2700
   def debug(msg); end
 
   # pkg:gem/net-http#lib/net/http.rb:1841
@@ -1853,10 +1853,13 @@ class Net::HTTP < ::Net::Protocol
   # pkg:gem/net-http#lib/net/http.rb:2004
   def edit_path(path); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2612
+  # pkg:gem/net-http#lib/net/http.rb:2619
   def end_transport(req, res); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2629
+  # pkg:gem/net-http#lib/net/http.rb:2636
+  def eof_without_blocking?; end
+
+  # pkg:gem/net-http#lib/net/http.rb:2649
   def keep_alive?(req, res); end
 
   # pkg:gem/net-http#lib/net/http.rb:1837
@@ -1868,10 +1871,10 @@ class Net::HTTP < ::Net::Protocol
   # pkg:gem/net-http#lib/net/http.rb:2510
   def send_entity(path, data, initheader, dest, type, &block); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2653
+  # pkg:gem/net-http#lib/net/http.rb:2673
   def sspi_auth(req); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2638
+  # pkg:gem/net-http#lib/net/http.rb:2658
   def sspi_auth?(res); end
 
   # pkg:gem/net-http#lib/net/http.rb:1826
@@ -2570,7 +2573,7 @@ class Net::HTTPGenericRequest
   # pkg:gem/net-http#lib/net/http/generic_request.rb:151
   def response_body_permitted?; end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:301
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:309
   def send_request_with_body_stream(sock, ver, path, f); end
 
   # pkg:gem/net-http#lib/net/http/generic_request.rb:217
@@ -2590,45 +2593,48 @@ class Net::HTTPGenericRequest
 
   private
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:348
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:356
   def encode_multipart_form_data(out, params, opt); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:416
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:424
   def flush_buffer(out, buf, chunked_p); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:408
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:416
   def quote_string(str, charset); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:453
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:461
   def response_available?(sock, timeout); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:293
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:301
   def send_request_with_body(sock, ver, path, body); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:321
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:329
   def send_request_with_body_data(sock, ver, path, params); end
+
+  # :stopdoc:
+  #
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:275
+  def validate_field_name(key); end
 
   # Waits up to the continue timeout for a response from the server provided
   # we're speaking HTTP 1.1 and are expecting a 100-continue response.
   #
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:428
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:436
   def wait_for_continue(sock, ver); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:460
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:468
   def write_header(sock, ver, path); end
 end
 
-# :stopdoc:
-#
-# pkg:gem/net-http#lib/net/http/generic_request.rb:275
+# pkg:gem/net-http#lib/net/http/generic_request.rb:283
 class Net::HTTPGenericRequest::Chunker
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:276
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:284
   def initialize(sock); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:288
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:296
   def finish; end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:281
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:289
   def write(buf); end
 end
 
@@ -4120,7 +4126,7 @@ Net::HTTPServerError::EXCEPTION_TYPE = Net::HTTPFatalError
 # https://bugs.ruby-lang.org/issues/20900
 # https://github.com/bblimke/webmock/pull/1081
 #
-# pkg:gem/net-http#lib/net/http.rb:2692
+# pkg:gem/net-http#lib/net/http.rb:2712
 Net::HTTPSession = Net::HTTP
 
 # pkg:gem/net-http#lib/net/http/responses.rb:42
