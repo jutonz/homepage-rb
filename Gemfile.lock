@@ -111,7 +111,7 @@ GEM
     benchmark (0.5.0)
     bigdecimal (4.1.4)
     bindex (0.8.1)
-    bootsnap (1.27.0)
+    bootsnap (1.27.1)
       msgpack (~> 1.5)
     brakeman (8.1.1)
       racc
@@ -268,7 +268,7 @@ GEM
       monetize (~> 2.0)
       money (~> 7.0)
       railties (>= 7.0)
-    msgpack (1.8.7)
+    msgpack (1.8.8)
     mutineer (1.14.0)
       prism (>= 1.2.0, < 3)
     neighbor (1.2.1)
