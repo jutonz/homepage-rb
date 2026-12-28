@@ -112,4 +112,31 @@ RSpec.describe Galleries::Books::ReadsController do
       expect(response).to have_http_status(:not_found)
     end
   end
+
+  describe "authorization check" do
+    it "fails an action that does not call authorize" do
+      login_as(create(:user))
+
+      with_unauthorized_action do
+        expect { get("/unauthorized_reads") }.to raise_error(
+          Pundit::AuthorizationNotPerformedError
+        )
+      end
+    end
+  end
+
+  def with_unauthorized_action
+    controller = Class.new(described_class) do
+      def index = render(plain: "ok")
+    end
+    stub_const("UnauthorizedReadsController", controller)
+
+    Rails.application.routes.draw do
+      get("/unauthorized_reads", to: "unauthorized_reads#index")
+    end
+
+    yield
+  ensure
+    Rails.application.reload_routes!
+  end
 end
