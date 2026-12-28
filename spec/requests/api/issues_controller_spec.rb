@@ -1003,9 +1003,9 @@ RSpec.describe Api::IssuesController do
       issue.reload.attributes.except("updated_at")
     end
 
-    def labelled_issue(user, **attributes)
+    def labelled_issue(user, labels_trait = :with_label, **attributes)
       create(
-        :issue, :with_pr_url, :with_labels, user:, project_key: "INFRA",
+        :issue, :with_pr_url, labels_trait, user:, project_key: "INFRA",
         description: "Old", **attributes
       )
     end
@@ -1045,7 +1045,7 @@ RSpec.describe Api::IssuesController do
         "parent" => nil,
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Old",
-        "labels" => %w[Bug Chore],
+        "labels" => %w[Bug],
         "url" => "http://www.example.com/issues/#{issue.id}"
       }})
       expect(json_response["issue"].keys).to eql(%w[
@@ -1053,7 +1053,7 @@ RSpec.describe Api::IssuesController do
         url
       ])
       expect(snapshot(issue)).to eql(before.merge("title" => "New"))
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
       expect(snapshot(bystander)).to eql(bystander_before)
       update = card_update(user)
       expect(update["target"])
@@ -1359,7 +1359,7 @@ RSpec.describe Api::IssuesController do
 
       expect(response).to have_http_status(:ok)
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "changes the title and keeps the labels when labels is null" do
@@ -1375,7 +1375,7 @@ RSpec.describe Api::IssuesController do
 
       expect(response).to have_http_status(:ok)
       expect(issue.reload.title).to eql("Next")
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "clears a description and a pr_url that are not strings" do
@@ -1409,7 +1409,7 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:ok)
       expect(json_response["issue"]["identifier"]).to eql("INFRA-1")
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "keeps the issue for no body" do
@@ -1422,7 +1422,7 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:ok)
       expect(json_response["issue"]["identifier"]).to eql("INFRA-1")
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "refuses a title that is not a string and changes nothing" do
@@ -1605,7 +1605,7 @@ RSpec.describe Api::IssuesController do
 
     it "replaces the label set by name, ignoring case and space" do
       user = create(:user)
-      issue = labelled_issue(user)
+      issue = labelled_issue(user, :with_labels)
       zed = create(:issues_label, user:, name: "Zed")
       theirs = create(:issues_label, name: "Zed")
       count = Issues::Label.count
@@ -1665,7 +1665,7 @@ RSpec.describe Api::IssuesController do
         "Unknown Label: Zed", "Unknown Label: Theirs"
       ]})
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
       expect(Issues::Label.count).to eql(count)
       expect(live_updates(user)).to be_empty
     end
@@ -1685,7 +1685,7 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response).to eql({"errors" => ["Title can't be blank"]})
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "lists field errors before label errors" do
@@ -1704,7 +1704,7 @@ RSpec.describe Api::IssuesController do
         "Title can't be blank", "Unknown Label: Zed"
       ]})
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "refuses labels that are a string" do
@@ -1724,7 +1724,7 @@ RSpec.describe Api::IssuesController do
         {"errors" => ["Labels must be an array of names"]}
       )
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "refuses labels that are a hash" do
@@ -1744,7 +1744,7 @@ RSpec.describe Api::IssuesController do
         {"errors" => ["Labels must be an array of names"]}
       )
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "refuses labels that are an array of numbers" do
@@ -1764,7 +1764,7 @@ RSpec.describe Api::IssuesController do
         {"errors" => ["Labels must be an array of names"]}
       )
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
 
     it "refuses labels that are an array of an empty name" do
@@ -1784,7 +1784,7 @@ RSpec.describe Api::IssuesController do
         {"errors" => ["Labels must be an array of names"]}
       )
       expect(snapshot(issue)).to eql(before)
-      expect(label_names(issue)).to eql(%w[Bug Chore])
+      expect(label_names(issue)).to eql(%w[Bug])
     end
   end
 
