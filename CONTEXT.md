@@ -37,6 +37,10 @@ commands send that token on each request. It creates no Browser session.
 returns them to the app with a signed token. The request host chooses
 which SSO provider the app uses.
 
+**Known host** — a host that the app answers for. The app refuses a
+request for any other host. The **SSO provider** choice happens only
+among known hosts.
+
 ## Authorization
 
 **Policy** — the authorization rules governing one model. One class per

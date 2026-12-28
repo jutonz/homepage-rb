@@ -36,6 +36,11 @@ module Homepage
 
     config.x.enable_metrics = false
     config.x.processing_images_sync_interval = 15_000
+    config.x.known_hosts = %w[app.jutonz.com app.home.jutonz.com].freeze
+    config.host_authorization = {
+      # The Kubernetes probes call /up by pod IP.
+      exclude: ->(request) { request.path == "/up" }
+    }
     config.x.sso.default_provider_url = "https://jutonz.com/#/login"
     config.x.sso.provider_urls_by_host = {
       "app.home.jutonz.com" => "https://home.jutonz.com/#/login"
