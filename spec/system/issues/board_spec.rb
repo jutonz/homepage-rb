@@ -82,7 +82,7 @@ RSpec.describe "Issue Board", type: :system do
     drag(moving, x, y)
   end
 
-  def touch_drag(title, to_x, to_y, hold: 0.3)
+  def touch_drag(title, to_x, to_y, hold: 0.2)
     session = cdp
     x, y = center(box(card(title)))
     touch(session, "touchStart", x, y)
@@ -132,8 +132,8 @@ RSpec.describe "Issue Board", type: :system do
     )
   end
 
-  it "reorders a card within its column with one before-side request and " \
-    "stays on the Board", :js do
+  it "reorders a card within its column with one before-side request, " \
+    "stays on the Board and keeps the order on a low drop", :js do
     data = seed
     open_board(data[:project])
     bodies = record_requests
@@ -151,6 +151,22 @@ RSpec.describe "Issue Board", type: :system do
     expect(settled(expected) { order(data[:project]) }).to eq(expected)
     expect(issue("C").status).to eq("backlog")
     expect(data[:bystander].reload.position).to eq(0)
+
+    drag_to_bottom_of("B", "A")
+
+    expect(titles("backlog")).to eq(%w[C B A])
+    expected = %w[R C B A]
+    expect(settled(expected) { order(data[:project]) }).to eq(expected)
+
+    panel = box("section[aria-label='In Progress']")
+    drag("R", panel["x"] + 20, panel["y"] + panel["height"] - 10)
+
+    expect(titles("in_progress")).to eq(%w[R])
+    expect(settled("in_progress") { issue("R").status }).to eq("in_progress")
+    expect(order(data[:project])).to eq(%w[R C B A])
+    expect(statuses("A", "B", "C")).to eq(
+      {"A" => "backlog", "B" => "backlog", "C" => "backlog"}
+    )
   end
 
   it "moves a card across columns to the top, middle and bottom", :js do
@@ -180,23 +196,6 @@ RSpec.describe "Issue Board", type: :system do
     expect(page).to have_content("Ready")
   end
 
-  it "drops a card low in an empty column without changing the order",
-    :js do
-    data = seed
-    project = data[:project]
-    open_board(project)
-
-    panel = box("section[aria-label='In Progress']")
-    drag("R", panel["x"] + 20, panel["y"] + panel["height"] - 10)
-
-    expect(titles("in_progress")).to eq(%w[R])
-    expect(settled("in_progress") { issue("R").status }).to eq("in_progress")
-    expect(order(project)).to eq(%w[R A B C])
-    expect(statuses("A", "B", "C")).to eq(
-      {"A" => "backlog", "B" => "backlog", "C" => "backlog"}
-    )
-  end
-
   it "moves and opens a card that has Labels", :js do
     user = create(:user)
     project = create(:issues_project, user:, key: "B")
@@ -217,21 +216,8 @@ RSpec.describe "Issue Board", type: :system do
     expect(page).to have_current_path(issue_path(tagged))
   end
 
-  it "opens the Issue on the first click after a drag that ends where it began",
-    :js do
-    data = seed
-    open_board(data[:project])
-    count_clicks
-    x, y = center(box(card("B")))
-    drag("B", x, y)
-
-    find(card("A")).click
-
-    expect(release_clicks).to eq(2)
-    expect(page).to have_current_path(issue_path(issue("A")))
-  end
-
-  it "stays on the Board after a drag that ends where it began", :js do
+  it "stays on the Board after a drag that ends where it began and opens " \
+    "the Issue on the first click after one", :js do
     data = seed
     open_board(data[:project])
     bodies = record_requests
@@ -244,6 +230,14 @@ RSpec.describe "Issue Board", type: :system do
     expect(release_clicks).to eq(1)
     expect(titles("backlog")).to eq(%w[A B C])
     expect(bodies).to eq([])
+
+    clicks = release_clicks
+    x, y = center(box(card("B")))
+    drag("B", x, y)
+    find(card("A")).click
+
+    expect(release_clicks - clicks).to eq(2)
+    expect(page).to have_current_path(issue_path(issue("A")))
   end
 
   it "opens modified clicks in a new tab and the first plain click after a " \
@@ -270,7 +264,8 @@ RSpec.describe "Issue Board", type: :system do
     expect(page).to have_current_path(issue_path(issue("B")))
   end
 
-  it "puts the card back and flashes when the server refuses", :js do
+  it "puts the card back and flashes when the server refuses and when the " \
+    "request does not reach the server", :js do
     data = seed
     project = data[:project]
     open_board(project)
@@ -291,6 +286,17 @@ RSpec.describe "Issue Board", type: :system do
     expect(focused_title).to eq("B")
     expect(order(project)).to eq(%w[R A B C])
     expect(issue("B").status).to eq("backlog")
+
+    pw.unroute("**/issues/*/position")
+    pw.route("**/issues/*/position", ->(route, _request) { route.abort })
+    drag_to_top_of("R", "B")
+
+    expect(page).to have_css("[data-role=flash]", text: flash_text, count: 2)
+    expect(failure_flashes.size).to eq(2)
+    expect(body_child_count).to eq(children)
+    expect(titles("backlog")).to eq(%w[A B C])
+    expect(titles("ready")).to eq(%w[R])
+    expect(order(project)).to eq(%w[R A B C])
   end
 
   it "undoes the refused move and the moves behind it, not saved ones",
@@ -371,7 +377,7 @@ RSpec.describe "Issue Board", type: :system do
     touch(session, "touchStart", x, y)
     5.times { |i| touch(session, "touchMove", x + 60 * (i + 1), y) }
     touch(session, "touchEnd")
-    sleep(0.3)
+    sleep(0.2)
 
     expect(titles("backlog")).to eq(%w[A B C])
     expect(bodies).to eq([])
@@ -435,34 +441,6 @@ RSpec.describe "Issue Board", type: :system do
     page.send_keys("j")
 
     expect(focused_title).to eq("only")
-  end
-
-  it "moves a card to the bottom of its column", :js do
-    data = seed
-    open_board(data[:project])
-
-    drag_to_bottom_of("C", "A")
-
-    expect(titles("backlog")).to eq(%w[B C A])
-    expected = %w[R B C A]
-    expect(settled(expected) { order(data[:project]) }).to eq(expected)
-  end
-
-  it "puts the card back when the request does not reach the server", :js do
-    data = seed
-    project = data[:project]
-    open_board(project)
-    pw.route("**/issues/*/position", ->(route, _request) { route.abort })
-    children = body_child_count
-
-    drag_to_top_of("R", "B")
-
-    expect(page).to have_css("[data-role=flash]", text: flash_text)
-    expect(failure_flashes.size).to eq(1)
-    expect(body_child_count).to eq(children)
-    expect(titles("backlog")).to eq(%w[A B C])
-    expect(titles("ready")).to eq(%w[R])
-    expect(order(project)).to eq(%w[R A B C])
   end
 
   def metrics(status)
