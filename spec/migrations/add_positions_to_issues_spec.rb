@@ -18,17 +18,20 @@ RSpec.describe AddPositionsToIssues do
   end
 
   def insert_issue(project, title, created_at)
-    number = connection.select_value(
-      "SELECT COALESCE(MAX(number), 0) + 1 FROM issues " \
-      "WHERE project_id = #{project.id}"
-    )
-    connection.select_value(
-      "INSERT INTO issues " \
-      "(title, user_id, project_id, number, created_at, updated_at) VALUES " \
-      "(#{connection.quote(title)}, #{project.user_id}, #{project.id}, " \
-      "#{number}, #{connection.quote(created_at)}, " \
-      "#{connection.quote(created_at)}) RETURNING id"
-    )
+    connection.uncached do
+      number = connection.select_value(
+        "SELECT COALESCE(MAX(number), 0) + 1 FROM issues " \
+        "WHERE project_id = #{project.id}"
+      )
+      connection.select_value(
+        "INSERT INTO issues " \
+        "(title, user_id, project_id, number, created_at, updated_at) " \
+        "VALUES " \
+        "(#{connection.quote(title)}, #{project.user_id}, #{project.id}, " \
+        "#{number}, #{connection.quote(created_at)}, " \
+        "#{connection.quote(created_at)}) RETURNING id"
+      )
+    end
   end
 
   def positions_by_title
