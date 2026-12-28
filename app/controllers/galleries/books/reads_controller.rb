@@ -4,6 +4,7 @@ module Galleries
   module Books
     class ReadsController < ApplicationController
       before_action :ensure_authenticated!
+      after_action :verify_authorized
 
       sig { void }
       def show
