@@ -5,17 +5,29 @@ RSpec.describe "Blocked indicator", type: :system do
     create(:issues_link, source_issue: blocker, target_issue: blocked)
   end
 
-  def seed(shipped: false, fake_clock: true)
+  def seed(
+    shipped: false,
+    fake_clock: true,
+    extra_blockers: %i[beta gamma],
+    with_also: true,
+    with_free: true
+  )
     user = create(:user)
     project = create(:issues_project, user:, key: "K")
     alpha = create(:issue, user:, project:, title: "Alpha", status: :ready)
-    beta = create(:issue, user:, project:, title: "Beta", status: :in_review)
-    gamma = create(:issue, user:, project:, title: "Gamma")
+    blockers = {alpha:}
+    if extra_blockers.include?(:beta)
+      blockers[:beta] =
+        create(:issue, user:, project:, title: "Beta", status: :in_review)
+    end
+    if extra_blockers.include?(:gamma)
+      blockers[:gamma] = create(:issue, user:, project:, title: "Gamma")
+    end
     waits = create(:issue, user:, project:, title: "Waits")
-    also = create(:issue, user:, project:, title: "Also")
-    free = create(:issue, user:, project:, title: "Free")
-    [alpha, beta, gamma].each { block(it, waits) }
-    block(alpha, also)
+    also = create(:issue, user:, project:, title: "Also") if with_also
+    free = create(:issue, user:, project:, title: "Free") if with_free
+    blockers.each_value { block(it, waits) }
+    block(alpha, also) if with_also
     done = nil
     if shipped
       done = create(:issue, user:, project:, title: "Shipped", status: :done)
@@ -23,7 +35,7 @@ RSpec.describe "Blocked indicator", type: :system do
     end
     login_as(user)
     playwright.clock.install if fake_clock
-    {project:, waits:, also:, free:, alpha:, beta:, gamma:, shipped: done}
+    {project:, waits:, also:, free:, alpha:, shipped: done}.merge(blockers)
   end
 
   def open_board(project)
@@ -329,7 +341,7 @@ RSpec.describe "Blocked indicator", type: :system do
   end
 
   it "opens the focused Card's panel on b over an unblocked Card", :js do
-    data = seed
+    data = seed(extra_blockers: [])
     open_board(data[:project])
     record_page_errors
     hover(card(data[:free]))
@@ -359,7 +371,7 @@ RSpec.describe "Blocked indicator", type: :system do
   end
 
   it "ignores a hovered Card that leaves the page on b", :js do
-    data = seed
+    data = seed(extra_blockers: [])
     open_board(data[:project])
     record_page_errors
     page.send_keys("j", "j")
@@ -408,7 +420,11 @@ RSpec.describe "Blocked indicator", type: :system do
   end
 
   it "ignores b in a text field and under a dialog", :js do
-    data = seed
+    data = seed(
+      extra_blockers: [],
+      with_also: false,
+      with_free: false
+    )
     open_board(data[:project])
     hover(card(data[:waits]))
 
@@ -427,7 +443,7 @@ RSpec.describe "Blocked indicator", type: :system do
 
   it "closes panels when a drag starts and opens none until the drop, and " \
     "closes a pinned panel when a drag starts on another Card", :js do
-    data = seed(fake_clock: false)
+    data = seed(extra_blockers: [], fake_clock: false)
     open_board(data[:project])
     hover(indicator(data[:waits]))
     expect(page).to have_css("#{panel(data[:waits])}:popover-open")
