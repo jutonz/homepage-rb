@@ -75,6 +75,18 @@ RSpec.describe Spinel::ReleaseNotice do
       expect(project.issues.count).to eql(1)
     end
 
+    it "creates a notice for a same-day release" do
+      project = create(:issues_project, key: "HPRB")
+      FakeSpinelRelease.latest("2026.12.22.1")
+
+      issue = FakeSpinelRelease.with_pin("2026.12.22\n") do |pin|
+        described_class.open(pin_path: pin)
+      end
+
+      expect(issue.title).to eql("Upgrade Spinel to 2026.12.22.1")
+      expect(project.issues.count).to eql(1)
+    end
+
     it "describes the pin, the release, the page and the procedure" do
       create(:issues_project, key: "HPRB")
       FakeSpinelRelease.latest("2026.12.06")
@@ -140,7 +152,10 @@ RSpec.describe Spinel::ReleaseNotice do
 
     it "raises when the pin is later than the release" do
       project = create(:issues_project, key: "HPRB")
-      pairs = [["2026.11.30", "2026.11.29"], ["2027.01.01", "2026.12.31"]]
+      pairs = [
+        ["2026.11.30", "2026.11.29"], ["2027.01.01", "2026.12.31"],
+        ["2026.12.22.1", "2026.12.22"]
+      ]
 
       stub = nil
       pairs.each do |pin_name, latest|

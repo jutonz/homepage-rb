@@ -65,7 +65,7 @@ RSpec.describe "cli/bin/install-spinel" do
   end
 
   it "pins a dated Spinel release, not a branch or a commit" do
-    expect(pin).to match(/\A\d{4}\.\d{2}\.\d{2}\z/)
+    expect(pin).to match(/\A\d{4}\.\d{2}\.\d{2}(\.[1-9]\d*)?\z/)
   end
 
   it "turns a relative prefix into one under the current directory" do
