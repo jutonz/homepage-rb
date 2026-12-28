@@ -18,32 +18,9 @@ RSpec.describe "Gallery image tags", type: :system do
       "[data-role=tag-search-result]",
       text: tag.name
     )
-
-    within("turbo-frame#tag_#{tag.id}", text: tag.name) do
-      expect(image.reload.tags).to include(tag)
-      accept_confirm("Really remove tag '#{tag.name}'?") do
-        click_on("×")
-      end
-    end
-
-    expect(page).not_to have_css("turbo-frame#tag_#{tag.id}")
-    expect(image.reload.tags).to be_empty
-  end
-
-  it "can add and remove a tag from an image with the × button", :js do
-    user = create(:user)
-    gallery = create(:gallery, user:)
-    image = create(:galleries_image, gallery:)
-    tag = create(:galleries_tag, gallery:)
-    login_as(user)
-
-    visit(gallery_image_path(gallery, image))
-
-    click_on("Search")
-    within("[data-role=tag-search-result]", text: tag.name) do
-      click_on("Add tag")
-    end
+    expect(page).to have_css("turbo-frame#tag_#{tag.id}", text: tag.name)
     expect(page).to have_css("[data-role=tag]", text: tag.name)
+    expect(image.reload.tags).to include(tag)
 
     accept_confirm("Really remove tag '#{tag.name}'?") do
       within("[data-role=tag]", text: tag.name) { click_on("×") }
@@ -200,7 +177,7 @@ RSpec.describe "Gallery image tags", type: :system do
     expect(page).to have_css("[data-role=recent-tag]", text: "seed-tag")
   end
 
-  it "suggests related tags when adding a tag", :js do
+  it "suggests related tags and adds one from the box", :js do
     user = create(:user)
     gallery = create(:gallery, user:)
     image = create(:galleries_image, gallery:)
@@ -223,24 +200,6 @@ RSpec.describe "Gallery image tags", type: :system do
       expect(page).to have_text("1 shared")
     end
     expect(image.reload.tags.map(&:name)).to include("source")
-  end
-
-  it "adds a related tag from the box and removes its row", :js do
-    user = create(:user)
-    gallery = create(:gallery, user:)
-    image = create(:galleries_image, gallery:)
-    source = create(:galleries_tag, gallery:, name: "source")
-    partner = create(:galleries_tag, gallery:, name: "partner")
-    create(:galleries_image, gallery:).add_tag(source, partner)
-    login_as(user)
-
-    visit(gallery_image_path(gallery, image))
-
-    fill_in("Tag search query", with: "source")
-    expect(page).to have_css("[data-role=tag-search-result]", text: "source")
-    within("[data-role=tag-search-result]", text: "source") do
-      click_on("Add tag")
-    end
 
     within("#related-suggestion-#{partner.id}") { click_on("Add tag") }
 
