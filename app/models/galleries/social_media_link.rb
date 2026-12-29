@@ -37,6 +37,7 @@ module Galleries
 
     validates :platform, presence: true
     validates :username, presence: true, uniqueness: {scope: :platform}
+    validates(:username, http_url: true, if: :url?)
 
     sig { returns(T.nilable(String)) }
     def href
@@ -44,7 +45,7 @@ module Galleries
       when "instagram" then "https://instagram.com/#{username}"
       when "reddit" then "https://reddit.com/u/#{username}"
       when "tiktok" then "https://tiktok.com/@#{username}"
-      when "url" then username
+      when "url" then username if HttpUrlValidator.http_url?(username)
       end
     end
   end

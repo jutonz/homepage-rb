@@ -5,13 +5,17 @@ module Galleries
     erb_template <<~ERB
       <div data-role="social-link" class="flex justify-between items-center p-3 bg-surface-muted rounded-md">
         <div class="flex items-center">
-          <%= link_to(@link.href,
-          class: "flex items-center text-blue-600 dark:text-blue-400 " \
-            "hover:text-blue-800 dark:hover:text-blue-300 font-medium") do %>
-            <% if icon_path %>
-              <%= image_tag(icon_path, alt: "\#{@link.platform} icon", class: "h-[20px] w-[20px] mr-2") %>
+          <% if @link.href %>
+            <%= link_to(@link.href,
+            class: "flex items-center text-blue-600 dark:text-blue-400 " \
+              "hover:text-blue-800 dark:hover:text-blue-300 font-medium") do %>
+              <% if icon_path %>
+                <%= image_tag(icon_path, alt: "\#{@link.platform} icon", class: "h-[20px] w-[20px] mr-2") %>
+              <% end %>
+              <%= @link.username %>
             <% end %>
-            <%= @link.username %>
+          <% else %>
+            <span class="font-medium"><%= @link.username %></span>
           <% end %>
         </div>
         <div class="flex items-center gap-2">

@@ -39,6 +39,55 @@ RSpec.describe Galleries::SocialMediaLink do
     end
   end
 
+  describe "url username" do
+    [
+      "javascript:alert(1)",
+      "data:text/html,hi",
+      "vbscript:msgbox(1)",
+      "mailto:a@example.com",
+      "ftp://example.com/a",
+      "https://",
+      "example.com/path",
+      "http://exa mple.com"
+    ].each do |value|
+      it "rejects #{value.inspect}" do
+        link = build(:galleries_social_media_link, :url, username: value)
+
+        link.validate
+
+        expect(link.errors[:username]).to eql(["is not a valid http(s) URL"])
+      end
+    end
+
+    it "accepts an http url" do
+      link = build(:galleries_social_media_link, :url, username: "http://a.co")
+      expect(link).to be_valid
+    end
+
+    it "accepts an https url" do
+      link = build(:galleries_social_media_link, :url, username: "https://a.co")
+      expect(link).to be_valid
+    end
+
+    it "rejects javascript: when updating a link to the url platform" do
+      link = create(:galleries_social_media_link, :instagram)
+
+      link.update(platform: "url", username: "javascript:alert(1)")
+
+      expect(link.errors[:username]).to eql(["is not a valid http(s) URL"])
+      expect(link.reload.platform).to eql("instagram")
+    end
+
+    it "does not check a non-url platform" do
+      link = build(
+        :galleries_social_media_link,
+        :instagram,
+        username: "javascript:alert(1)"
+      )
+      expect(link).to be_valid
+    end
+  end
+
   it "has a valid factory" do
     expect(build(:galleries_social_media_link)).to be_valid
   end
@@ -64,8 +113,20 @@ RSpec.describe Galleries::SocialMediaLink do
       expect(link.href).to eql(link.username)
     end
 
+    it "keeps the href of a non-url platform whose username is not a url" do
+      link = build(:galleries_social_media_link, :reddit, username: "a:b")
+      expect(link.href).to eql("https://reddit.com/u/a:b")
+    end
+
+    it "is nil for a stored url link that is not http(s)" do
+      link = create(:galleries_social_media_link, :url)
+      link.update_column(:username, "javascript:alert(1)")
+
+      expect(link.href).to be_nil
+    end
+
     it "is not blank for any supported platform" do
-      link = build(:galleries_social_media_link)
+      link = build(:galleries_social_media_link, username: "https://a.co")
 
       described_class.platforms.keys.each do |platform|
         link.platform = platform

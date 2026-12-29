@@ -110,7 +110,9 @@ RSpec.describe Galleries::SocialMediaLinksController do
 
       post(
         gallery_tag_social_media_links_path(gallery, tag),
-        params: {social_media_link: {platform: "url", username: "a.example"}}
+        params: {
+          social_media_link: {platform: "url", username: "https://a.example"}
+        }
       )
 
       expect(tag.social_media_links.count).to eq(1)
