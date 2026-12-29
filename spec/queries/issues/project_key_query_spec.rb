@@ -31,4 +31,29 @@ RSpec.describe Issues::ProjectKeyQuery, ".call" do
   it "keeps the error apart from record-not-found" do
     expect(described_class::UnknownProject.superclass).to eql(StandardError)
   end
+
+  describe ".find_by" do
+    it "finds a project by the key, ignoring case" do
+      user = create(:user)
+      project = create(:issues_project, user:, key: "InFra")
+
+      found = described_class.find_by(
+        projects: Issues::Project.where(user:), key: "INFRA"
+      )
+
+      expect(found).to eql(project)
+    end
+
+    it "returns nil for a key that no project in scope holds" do
+      user = create(:user)
+      create(:issues_project, user:, key: "INFRA")
+      create(:issues_project, key: "SECRET")
+
+      found = described_class.find_by(
+        projects: Issues::Project.where(user:), key: "SECRET"
+      )
+
+      expect(found).to be_nil
+    end
+  end
 end

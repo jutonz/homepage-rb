@@ -7,7 +7,7 @@ module Issues
 
     sig { void }
     def update
-      issue = authorize(scope.find(params[:issue_id]), :update?)
+      issue = authorize(path_lookup.issue, :update?)
       recorder = Issues::ActivityRecorder.new
       if moved?(issue, recorder)
         Issues::Broadcaster.issue_changed(issue, entries: recorder.entries)
@@ -32,6 +32,11 @@ module Issues
       target = scope.find(params.expect(:target_id))
       side = params.expect(:side)
       recorder.save(issue) { issue.reposition(target:, side:, status:) }
+    end
+
+    sig { returns(Issues::PathLookup) }
+    def path_lookup
+      Issues::PathLookup.new(request:, user: current_user)
     end
 
     sig { returns(T.all(ActiveRecord::Relation, T::Enumerable[Issue])) }

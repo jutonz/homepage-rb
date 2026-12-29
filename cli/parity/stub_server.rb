@@ -25,20 +25,20 @@ module Parity
       "pr_url" => "https://github.com/o/r/pull/1",
       "description" => "One\nTwo\n\n- Three",
       "parent" => "INFRA-9", "labels" => ["A", "B, C"],
-      "url" => "https://app.example.test/issues/101"
+      "url" => "https://app.example.test/issues/INFRA-1"
     }
     BARE_ISSUE = ISSUE.merge(
       "identifier" => "INFRA-2", "title" => "Bare", "status" => "backlog",
       "pr_url" => nil, "description" => "", "parent" => nil, "labels" => [],
-      "url" => "http://localhost:3000/issues/102"
+      "url" => "http://localhost:3000/issues/INFRA-2"
     )
     SPACED_ISSUE = ISSUE.merge(
       "identifier" => "In-fra x-3", "project_key" => "In-fra x",
-      "url" => "https://app.example.test/issues/105"
+      "url" => "https://app.example.test/issues/In-fra%20x-3"
     )
     SLASHED_ISSUE = ISSUE.merge(
       "identifier" => "a/b-1", "project_key" => "a/b",
-      "url" => "https://app.example.test/issues/106"
+      "url" => "https://app.example.test/issues/a%2Fb-1"
     )
     CREATED_URL = "http://127.0.0.1:1/issues/42"
     ABSENT = Object.new
@@ -87,15 +87,18 @@ module Parity
       ),
       "/api/issues/INFRA-2" => BARE_ISSUE.merge(SHOWN),
       "/api/issues/INFRA-3" => BARE_ISSUE.merge(
-        "identifier" => "INFRA-3", "sub_issues" => [], "links" => LINKS.first(1)
+        "identifier" => "INFRA-3", "sub_issues" => [],
+        "links" => LINKS.first(1),
+        "url" => "http://localhost:3000/issues/INFRA-3"
       ),
       "/api/issues/INFRA-4" => ISSUE.merge(
         "identifier" => "INFRA-4", "pr_url" => nil, "sub_issues" => [],
-        "links" => LINKS.last(1), "url" => "https://app.example.test/issues/104"
+        "links" => LINKS.last(1),
+        "url" => "https://app.example.test/issues/INFRA-4"
       ),
       "/api/issues/INFRA-5" => BARE_ISSUE.merge(
         "identifier" => "INFRA-5", "sub_issues" => SUB_ISSUES.first(1),
-        "links" => []
+        "links" => [], "url" => "http://localhost:3000/issues/INFRA-5"
       ),
       "/api/issues/In-fra%20x-3" => SPACED_ISSUE.merge(SHOWN),
       "/api/issues/a%2Fb-1" => SLASHED_ISSUE.merge(SHOWN),
@@ -143,15 +146,15 @@ module Parity
     LIST_ISSUES = [
       ISSUE.merge(
         "identifier" => "INFRA-12", "title" => "Rotate Äpfel",
-        "url" => "https://app.example.test/issues/112"
+        "url" => "https://app.example.test/issues/INFRA-12"
       ),
       BARE_ISSUE.merge(
         "identifier" => "HP-3", "project_key" => "HP",
-        "url" => "http://127.0.0.1/issues/203"
+        "url" => "http://127.0.0.1/issues/HP-3"
       ),
       BARE_ISSUE.merge(
         "identifier" => "Ü-1", "title" => "Closed", "status" => "done",
-        "project_key" => "Ü", "url" => "HTTPS://Example.com/issues/301"
+        "project_key" => "Ü", "url" => "HTTPS://Example.com/issues/%C3%9C-1"
       )
     ]
     ISSUES_PATH = "/api/issues"

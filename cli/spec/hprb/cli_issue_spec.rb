@@ -52,7 +52,7 @@ RSpec.describe Hprb::CLI, "issue" do
     "\"pr_url\":\"https://github.com/o/r/pull/1\"," \
     "\"description\":\"One\\nTwo\\n\\n- Three\"," \
     "\"parent\":\"INFRA-9\",\"labels\":#{labels_json}," \
-    "\"url\":\"https://app.example.test/issues/101\"," \
+    "\"url\":\"https://app.example.test/issues/INFRA-1\"," \
     "\"sub_issues\":[#{subs_json}],\"links\":[#{links_json}]}}\n"
   end
 
@@ -66,7 +66,7 @@ RSpec.describe Hprb::CLI, "issue" do
 
       expect([outcome.to_a, server.requests]).to eq([
         [0, "INFRA-1  Fix Äpfel ✓\n" \
-          "URL: https://app.example.test/issues/101\n" \
+          "URL: https://app.example.test/issues/INFRA-1\n" \
           "Status: in_progress\n" \
           "PR: https://github.com/o/r/pull/1\n" \
           "Parent: INFRA-9\nLabels: A, B, C\n\n" \
@@ -101,7 +101,7 @@ RSpec.describe Hprb::CLI, "issue" do
       outcome = Harness.run(["issue", "view", "INFRA-2"], env: env_for(server))
 
       expect([outcome.to_a, server.requests.size]).to eq(
-        [[0, "INFRA-2  Bare\nURL: http://localhost:3000/issues/102\n" \
+        [[0, "INFRA-2  Bare\nURL: http://localhost:3000/issues/INFRA-2\n" \
           "Status: backlog\n", ""], 1]
       )
     end
@@ -138,7 +138,7 @@ RSpec.describe Hprb::CLI, "issue" do
       outcome = Harness.run(["issue", "view", "INFRA-5"], env: env_for(server))
 
       expect(outcome.to_a).to eq([
-        0, "INFRA-5  Bare\nURL: http://localhost:3000/issues/102\n" \
+        0, "INFRA-5  Bare\nURL: http://localhost:3000/issues/INFRA-5\n" \
           "Status: backlog\n\nSub-issues (1 of 1 closed):\n" \
           "  INFRA-14  done  Say \"hi\" \\ now\nthen go\n", ""
       ])
@@ -152,7 +152,7 @@ RSpec.describe Hprb::CLI, "issue" do
       )
 
       expect(outcome.stdout).to end_with(
-        "\"url\":\"http://localhost:3000/issues/102\"," \
+        "\"url\":\"http://localhost:3000/issues/INFRA-2\"," \
           "\"sub_issues\":[],\"links\":[]}}\n"
       )
     end
@@ -285,7 +285,7 @@ RSpec.describe Hprb::CLI, "issue" do
       outcome = Harness.run(["issue", "view", "INFRA-3"], env: env_for(server))
 
       expect(outcome.stdout).to eq(
-        "INFRA-3  Bare\nURL: http://localhost:3000/issues/102\n" \
+        "INFRA-3  Bare\nURL: http://localhost:3000/issues/INFRA-3\n" \
           "Status: backlog\n\nBlocks:\n" \
           "  INFRA-13  backlog  Deploy Äpfel ✓\n"
       )
@@ -1204,7 +1204,7 @@ RSpec.describe Hprb::CLI, "issue" do
             "\"project_key\":\"INFRA\"," \
             "\"pr_url\":\"https://github.com/o/r/pull/1\"," \
             "\"description\":\"One\\nTwo\\n\\n- Three\"," \
-            "\"url\":\"https://app.example.test/issues/101\"}]}\n", ""
+            "\"url\":\"https://app.example.test/issues/INFRA-1\"}]}\n", ""
         ])
       end
     end

@@ -197,7 +197,7 @@ RSpec.describe Issues::ActivityRecorder do
         described_class.new.save(issue) { issue.save_with_number }
         identifier = parent.identifier
 
-        parent.project.update!(key: "NEW")
+        parent.project.update!(key: "FRESH")
 
         expect(parent.reload.identifier).not_to eq(identifier)
         expect(entries(issue)).to eq([["parent_changed", nil, identifier]])

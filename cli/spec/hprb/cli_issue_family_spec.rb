@@ -304,7 +304,7 @@ RSpec.describe Hprb::CLI, "issue labels and parent" do
 
         expect(outcome.stdout).to end_with(
           "\"parent\":\"INFRA-9\",\"labels\":[\"A\",\"B, C\",\"D\"]," \
-          "\"url\":\"https://app.example.test/issues/101\"}}\n"
+          "\"url\":\"https://app.example.test/issues/INFRA-1\"}}\n"
         )
         expect(outcome.stdout).not_to include("sub_issues")
       end

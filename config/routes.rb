@@ -52,7 +52,11 @@ Rails.application.routes.draw do
     end
   end
 
-  resources(:issues, except: %i[index new create]) do
+  resources(
+    :issues,
+    except: %i[index new create],
+    constraints: {id: %r{.+}}
+  ) do
     resource(:position, only: :update, module: :issues)
     resource(:status, only: :update, module: :issues)
     scope(module: :issues) do
@@ -65,7 +69,7 @@ Rails.application.routes.draw do
     end
   end
   scope(module: :issues) do
-    resources(:projects) do
+    resources(:projects, constraints: {id: %r{.+}}) do
       resources(:issues, only: %i[new create], controller: "/issues")
       resources(:board_columns, only: :show, param: :status)
     end

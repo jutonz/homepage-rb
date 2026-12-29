@@ -37,7 +37,7 @@ module Hprb
           "description": "Rotate the keys.",
           "parent": "INFRA-9",
           "labels": ["Backup", "Security"],
-          "url": "https://app.jutonz.com/issues/12"
+          "url": "https://app.jutonz.com/issues/INFRA-12"
         }
       }
     JSON
@@ -150,7 +150,7 @@ module Hprb
                 "project_key": "INFRA",
                 "pr_url": null,
                 "description": "Rotate the keys.",
-                "url": "https://app.jutonz.com/issues/12"
+                "url": "https://app.jutonz.com/issues/INFRA-12"
               }
             ]
           }
@@ -176,7 +176,7 @@ module Hprb
               "description": "Rotate the keys.",
               "parent": "INFRA-9",
               "labels": ["Backup", "Security"],
-              "url": "https://app.jutonz.com/issues/12",
+              "url": "https://app.jutonz.com/issues/INFRA-12",
               "sub_issues": [
                 {
                   "identifier": "INFRA-15",

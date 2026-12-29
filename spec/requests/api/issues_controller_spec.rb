@@ -28,7 +28,7 @@ RSpec.describe Api::IssuesController do
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Hello **world**\n- one",
         "labels" => %w[Apple zed],
-        "url" => "http://www.example.com/issues/#{issue.id}",
+        "url" => "http://www.example.com/issues/#{issue.identifier}",
         "sub_issues" => [],
         "links" => []
       }})
@@ -589,7 +589,7 @@ RSpec.describe Api::IssuesController do
         "pr_url" => nil,
         "description" => "",
         "labels" => [],
-        "url" => "http://www.example.com/issues/#{issue.id}"
+        "url" => "http://www.example.com/issues/#{issue.identifier}"
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
@@ -1046,7 +1046,7 @@ RSpec.describe Api::IssuesController do
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Old",
         "labels" => %w[Bug],
-        "url" => "http://www.example.com/issues/#{issue.id}"
+        "url" => "http://www.example.com/issues/#{issue.identifier}"
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
@@ -1620,7 +1620,7 @@ RSpec.describe Api::IssuesController do
       expect(response).to have_http_status(:ok)
       expect(json_response.dig("issue", "labels")).to eql(%w[Chore Zed])
       expect(json_response.dig("issue", "url"))
-        .to eql("http://www.example.com/issues/#{issue.id}")
+        .to eql("http://www.example.com/issues/#{issue.identifier}")
       expect(issue.reload.labels.to_a.map(&:id)).to contain_exactly(
         zed.id, Issues::Label.find_by!(user:, name: "Chore").id
       )
@@ -1815,7 +1815,7 @@ RSpec.describe Api::IssuesController do
         "pr_url" => nil,
         "description" => "Body",
         "labels" => %w[Apple zed],
-        "url" => "http://www.example.com/issues/#{issue.id}"
+        "url" => "http://www.example.com/issues/#{issue.identifier}"
       }})
       expect(json_response["issue"].keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
@@ -2128,7 +2128,7 @@ RSpec.describe Api::IssuesController do
         "pr_url" => "https://github.com/o/r/pull/1",
         "description" => "Hello **world**\n- one",
         "labels" => %w[Apple zed],
-        "url" => "http://www.example.com/issues/#{issue.id}"
+        "url" => "http://www.example.com/issues/#{issue.identifier}"
       }]})
       expect(json_response["issues"].first.keys).to eql(%w[
         identifier title status project_key parent pr_url description labels
@@ -3010,7 +3010,7 @@ RSpec.describe Api::IssuesController do
   end
 
   describe "url" do
-    it "gives each issue its own database id, not its number" do
+    it "gives each issue the path of its own identifier" do
       user = create(:user)
       other = create(:issue, user:, project_key: "OTHER")
       project = create(:issues_project, user:, key: "INFRA")
@@ -3019,11 +3019,11 @@ RSpec.describe Api::IssuesController do
       get("/api/issues", headers: api_headers_for(user))
 
       urls = json_response["issues"].to_h { [it["identifier"], it["url"]] }
-      expect(first.id).not_to eql(first.number)
+      base = "http://www.example.com/issues"
       expect(urls).to eql({
-        other.identifier => "http://www.example.com/issues/#{other.id}",
-        first.identifier => "http://www.example.com/issues/#{first.id}",
-        second.identifier => "http://www.example.com/issues/#{second.id}"
+        other.identifier => "#{base}/#{other.identifier}",
+        first.identifier => "#{base}/#{first.identifier}",
+        second.identifier => "#{base}/#{second.identifier}"
       })
     end
 
@@ -3050,7 +3050,7 @@ RSpec.describe Api::IssuesController do
       created = Issue.find_by!(title: "New one")
       expect(response).to have_http_status(:created)
       expect(json_response.dig("issue", "url"))
-        .to eql("http://www.example.com/issues/#{created.id}")
+        .to eql("http://www.example.com/issues/#{created.identifier}")
     end
 
     it "uses https for an HTTPS request" do
@@ -3061,7 +3061,7 @@ RSpec.describe Api::IssuesController do
       get("/api/issues", headers: api_headers_for(user))
 
       expect(json_response["issues"].first["url"])
-        .to eql("https://www.example.com/issues/#{issue.id}")
+        .to eql("https://www.example.com/issues/#{issue.identifier}")
     end
 
     it "keeps a nonstandard port on an HTTP request" do
@@ -3072,7 +3072,7 @@ RSpec.describe Api::IssuesController do
       get("/api/issues/#{issue.identifier}", headers: api_headers_for(user))
 
       expect(json_response.dig("issue", "url"))
-        .to eql("http://example.test:3000/issues/#{issue.id}")
+        .to eql("http://example.test:3000/issues/#{issue.identifier}")
     end
 
     it "keeps a nonstandard port on an HTTPS request" do
@@ -3090,7 +3090,7 @@ RSpec.describe Api::IssuesController do
 
       expect(response).to have_http_status(:ok)
       expect(json_response.dig("issue", "url"))
-        .to eql("https://app.example.test:8443/issues/#{issue.id}")
+        .to eql("https://app.example.test:8443/issues/#{issue.identifier}")
     end
 
     it "uses the forwarded host and scheme" do
@@ -3104,7 +3104,7 @@ RSpec.describe Api::IssuesController do
       get("/api/issues/#{issue.identifier}", headers:)
 
       expect(json_response.dig("issue", "url"))
-        .to eql("https://proxy.example.test/issues/#{issue.id}")
+        .to eql("https://proxy.example.test/issues/#{issue.identifier}")
     end
   end
 end

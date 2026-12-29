@@ -53,9 +53,14 @@ module Issues
       )
     end
 
+    sig { returns(Issues::PathLookup) }
+    def path_lookup
+      Issues::PathLookup.new(request:, user: current_user)
+    end
+
     sig { returns(Issue) }
     def find_issue
-      IssuePolicy.scope_for(current_user).find(params[:issue_id])
+      path_lookup.issue
     end
 
     sig { returns(ActiveRecord::Relation) }
