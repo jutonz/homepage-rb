@@ -4,22 +4,26 @@
   <%= c.with_crumb("Home", home_path) %>
   <%= c.with_crumb("User Groups", user_groups_path) %>
 
-  <%= c.with_action do %>
-    <%= link_to(
-      "Edit",
-      edit_user_group_path(@user_group),
-      class: "button"
-    ) %>
+  <% if policy(@user_group).edit? %>
+    <%= c.with_action do %>
+      <%= link_to(
+        "Edit",
+        edit_user_group_path(@user_group),
+        class: "button"
+      ) %>
+    <% end %>
   <% end %>
 
-  <%= c.with_action do %>
-    <%= button_to(
-      "Delete",
-      user_group_path(@user_group),
-      method: "delete",
-      data: {turbo_confirm: "Are you sure?"},
-      class: "button button--danger"
-    ) %>
+  <% if policy(@user_group).destroy? %>
+    <%= c.with_action do %>
+      <%= button_to(
+        "Delete",
+        user_group_path(@user_group),
+        method: "delete",
+        data: {turbo_confirm: "Are you sure?"},
+        class: "button button--danger"
+      ) %>
+    <% end %>
   <% end %>
 <% end %>
 
@@ -32,44 +36,46 @@
 
 <%= render(UserGroupDetailsComponent.new(user_group: @user_group)) %>
 
-<div class="mt-6 bg-surface rounded-lg border border-line p-6">
-  <h3 class="text-lg font-semibold mb-4">Manage Invitations</h3>
+<% if policy(UserGroupInvitation.new(user_group: @user_group)).create? %>
+  <div class="mt-6 bg-surface rounded-lg border border-line p-6">
+    <h3 class="text-lg font-semibold mb-4">Manage Invitations</h3>
 
-  <div class="mb-6" data-role="invitation-form">
-    <h4 class="text-md font-medium mb-3">Invite user</h4>
+    <div class="mb-6" data-role="invitation-form">
+      <h4 class="text-md font-medium mb-3">Invite user</h4>
 
-    <%= simple_form_for(
-      UserGroupInvitation.new,
-      url: user_group_invitations_path(@user_group),
-      html: {
-        class: "flex gap-4 items-end"
-      }
-    ) do |form| %>
-      <%= form.input(
-        :email,
-        required: true,
-        wrapper_html: {
-          class: "w-full"
+      <%= simple_form_for(
+        UserGroupInvitation.new,
+        url: user_group_invitations_path(@user_group),
+        html: {
+          class: "flex gap-4 items-end"
         }
-      ) %>
+      ) do |form| %>
+        <%= form.input(
+          :email,
+          required: true,
+          wrapper_html: {
+            class: "w-full"
+          }
+        ) %>
 
-      <div>
-        <%= form.submit("Send Invitation", class: "button") %>
-      </div>
-    <% end %>
+        <div>
+          <%= form.submit("Send Invitation", class: "button") %>
+        </div>
+      <% end %>
+    </div>
+
+    <div>
+      <h4 class="text-md font-medium mb-3">Pending Invitations</h4>
+
+      <% if @pending_invitations.any? %>
+        <div class="space-y-2">
+          <% @pending_invitations.each do |invitation| %>
+            <%= render(PendingInvitationComponent.new(invitation:)) %>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-fg-muted italic">No pending invitations.</p>
+      <% end %>
+    </div>
   </div>
-
-  <div>
-    <h4 class="text-md font-medium mb-3">Pending Invitations</h4>
-
-    <% if @pending_invitations.any? %>
-      <div class="space-y-2">
-        <% @pending_invitations.each do |invitation| %>
-          <%= render(PendingInvitationComponent.new(invitation:)) %>
-        <% end %>
-      </div>
-    <% else %>
-      <p class="text-fg-muted italic">No pending invitations.</p>
-    <% end %>
-  </div>
-</div>
+<% end %>

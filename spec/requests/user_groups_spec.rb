@@ -2,16 +2,29 @@ require "rails_helper"
 
 RSpec.describe UserGroupsController do
   describe "index" do
-    it "shows user groups for the current user" do
+    it "lists groups the user owns or belongs to, once each" do
       me = create(:user)
-      my_group = create(:user_group, owner: me)
-      not_my_group = create(:user_group)
+      owned = create(:user_group, owner: me)
+      joined = create(:user_group, name: "Joined Group")
+      create(:user_group_membership, user: me, user_group: joined)
+      stranger_group = create(:user_group, name: "Stranger Group")
       login_as(me)
 
       get(user_groups_path)
 
-      expect(page).to have_user_group(my_group)
-      expect(page).not_to have_user_group(not_my_group)
+      expect(page).to have_css("[data-role=user_group]", count: 2)
+      expect(page).to have_user_group(owned)
+      expect(page).to have_user_group(joined)
+      expect(page).not_to have_user_group(stranger_group)
+    end
+
+    it "shows the empty state for a user with no groups" do
+      login_as(create(:user))
+
+      get(user_groups_path)
+
+      expect(page).to have_text("No user groups yet")
+      expect(page).not_to have_css("[data-role=user_group]")
     end
 
     it "requires authentication" do
@@ -103,6 +116,48 @@ RSpec.describe UserGroupsController do
       expect(emails).to eq([newer.email, older.email])
     end
 
+    it "shows a member the group without the owner's controls" do
+      member = create(:user)
+      user_group = create(:user_group, members: [member], name: "Shared Group")
+      create(
+        :user_group_invitation,
+        user_group:,
+        email: "pending@example.com"
+      )
+      login_as(member)
+
+      get(user_group_path(user_group))
+
+      expect(response).to have_http_status(:ok)
+      expect(page).to have_text("Shared Group")
+      expect(page).to have_text("2 members")
+      expect(page).to have_text(user_group.owner.email)
+      expect(page).not_to have_link("Edit")
+      expect(page).not_to have_button("Delete")
+      expect(page).not_to have_text("Manage Invitations")
+      expect(page).not_to have_css("[data-role=invitation-form]")
+      expect(page).not_to have_text("pending@example.com")
+    end
+
+    it "shows the owner every control" do
+      user_group = create(:user_group)
+      create(
+        :user_group_invitation,
+        user_group:,
+        email: "pending@example.com"
+      )
+      login_as(user_group.owner)
+
+      get(user_group_path(user_group))
+
+      expect(response).to have_http_status(:ok)
+      expect(page).to have_link("Edit", href: edit_user_group_path(user_group))
+      expect(page).to have_button("Delete")
+      expect(page).to have_text("Manage Invitations")
+      expect(page).to have_css("[data-role=invitation-form]")
+      expect(page).to have_text("pending@example.com")
+    end
+
     it "returns 404 for groups not owned by current user" do
       user_group = create(:user_group)
       other_user = create(:user)
@@ -148,6 +203,19 @@ RSpec.describe UserGroupsController do
 
       expect(page).to have_link("User Groups", href: user_groups_path)
       expect(page).to have_link(user_group.name, href: user_group_path(user_group))
+    end
+
+    it "refuses a member with an alert" do
+      member = create(:user)
+      user_group = create(:user_group, members: [member])
+      login_as(member)
+
+      get(edit_user_group_path(user_group))
+
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq(
+        "You are not authorized to perform this action."
+      )
     end
 
     it "returns 404 when editing group not owned by current user" do
@@ -200,6 +268,23 @@ RSpec.describe UserGroupsController do
       expect(page).to have_text("can't be blank")
     end
 
+    it "refuses a member and keeps the name" do
+      member = create(:user)
+      user_group = create(:user_group, members: [member], name: "Original")
+      other_group = create(:user_group, name: "Bystander")
+      login_as(member)
+      params = {user_group: {name: "Hijacked"}}
+
+      put(user_group_path(user_group), params:)
+
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq(
+        "You are not authorized to perform this action."
+      )
+      expect(user_group.reload.name).to eq("Original")
+      expect(other_group.reload.name).to eq("Bystander")
+    end
+
     it "returns 404 when updating group not owned by current user" do
       user_group = create(:user_group)
       other_user = create(:user)
@@ -231,6 +316,20 @@ RSpec.describe UserGroupsController do
 
       expect(response).to redirect_to(user_groups_path)
       expect(UserGroup.exists?(user_group.id)).to eq(false)
+    end
+
+    it "refuses a member and keeps the group" do
+      member = create(:user)
+      user_group = create(:user_group, members: [member])
+      login_as(member)
+
+      delete(user_group_path(user_group))
+
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq(
+        "You are not authorized to perform this action."
+      )
+      expect(UserGroup.exists?(user_group.id)).to eq(true)
     end
 
     it "returns 404 when destroying group not owned by current user" do

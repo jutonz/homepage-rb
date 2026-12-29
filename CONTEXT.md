@@ -65,6 +65,14 @@ rather than a scope of any kind. See
 names, and the only person who can accept it. The app compares the
 signed-in user's email with the invitation's email, ignoring letter case.
 
+**User group** — a set of users that share access to one record. It has
+one **owner** and any number of **members**. The owner is the one user
+who created the group. Only the owner may change or delete the group, or
+manage its invitations. A **member** is any user in the group, the owner
+included. A member may view the group.
+
+*Avoid*: "admin" for the owner, and "participant" for a member.
+
 **Model** — the ActiveRecord class a policy governs, available as
 `Policy.model`. Inferred from the policy's own name, so a policy whose
 name does not name its model overrides it.

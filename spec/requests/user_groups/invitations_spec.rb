@@ -52,6 +52,24 @@ RSpec.describe UserGroups::InvitationsController, type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    it "refuses a member without sending an invitation" do
+      member = create(:user)
+      user_group = create(:user_group, members: [member])
+      login_as(member)
+
+      expect {
+        post user_group_invitations_path(user_group), params: {
+          user_group_invitation: {email: "test@example.com"}
+        }
+      }.not_to have_enqueued_mail(UserGroupInvitationMailer, :invitation)
+
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq(
+        "You are not authorized to perform this action."
+      )
+      expect(UserGroupInvitation.count).to eq(0)
+    end
+
     it "handles validation errors gracefully" do
       owner = create(:user)
       user_group = create(:user_group, owner:)
@@ -144,6 +162,21 @@ RSpec.describe UserGroups::InvitationsController, type: :request do
 
       expect(response).to have_http_status(:not_found)
       expect(UserGroupInvitation.exists?(invitation.id)).to be_truthy
+    end
+
+    it "refuses a member and keeps the invitation" do
+      member = create(:user)
+      user_group = create(:user_group, members: [member])
+      invitation = create(:user_group_invitation, user_group:)
+      login_as(member)
+
+      delete user_group_invitation_path(user_group, invitation)
+
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq(
+        "You are not authorized to perform this action."
+      )
+      expect(UserGroupInvitation.exists?(invitation.id)).to eq(true)
     end
 
     it "requires authentication" do

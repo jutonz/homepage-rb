@@ -23,8 +23,11 @@ FactoryBot.define do
     sequence(:name) { "Group #{it}" }
     owner(factory: :user)
 
+    transient { members { [] } }
+
     after(:build) do |user_group, evaluator|
       user_group.users << evaluator.owner
+      user_group.users.concat(evaluator.members)
     end
   end
 end
