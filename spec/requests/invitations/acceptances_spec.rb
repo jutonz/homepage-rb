@@ -43,8 +43,9 @@ RSpec.describe Invitations::AcceptancesController, type: :request do
       expect(flash[:notice]).to include("already a member")
     end
 
-    it "handles non-matching user email" do
+    it "refuses a user whose email does not match" do
       invitation = create(:user_group_invitation)
+      invitee = create(:user, email: invitation.email)
       different_user = create(:user, email: "different@example.com")
       login_as(different_user)
 
@@ -52,7 +53,42 @@ RSpec.describe Invitations::AcceptancesController, type: :request do
 
       expect(response).to redirect_to(invitation_path(invitation.token))
       expect(invitation.reload.accepted_at).to be_nil
-      expect(flash[:alert]).to include("Unable to accept invitation")
+      expect(flash[:alert]).to include("different email address")
+      expect(flash[:alert]).not_to include(invitation.email)
+      expect(invitee.user_group_memberships).to be_empty
+      expect(different_user.user_group_memberships).to be_empty
+    end
+
+    it "refuses a mismatched user for an expired invitation" do
+      invitation = create(:user_group_invitation, :expired)
+      login_as(create(:user))
+
+      post(invitation_acceptance_path(invitation.token))
+
+      expect(flash[:alert]).to include("different email address")
+    end
+
+    it "refuses a mismatched user for an accepted invitation" do
+      invitation = create(:user_group_invitation, :accepted)
+      user = create(:user)
+      login_as(user)
+
+      post(invitation_acceptance_path(invitation.token))
+
+      expect(flash[:alert]).to include("different email address")
+      expect(flash[:notice]).to be_nil
+      expect(user.user_group_memberships).to be_empty
+    end
+
+    it "accepts when the user email differs only in letter case" do
+      invitation = create(:user_group_invitation)
+      user = create(:user, email: invitation.email.upcase)
+      login_as(user)
+
+      post(invitation_acceptance_path(invitation.token))
+
+      expect(invitation.reload.accepted_at).to be_present
+      expect(user.user_group_memberships.count).to eq(1)
     end
 
     it "requires authentication" do

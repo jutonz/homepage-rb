@@ -139,19 +139,11 @@ RSpec.describe UserGroupInvitation, type: :model do
   end
 
   describe "#accept!" do
-    it "is false when user does not exist" do
-      invitation = create(:user_group_invitation)
-
-      result = invitation.accept!
-
-      expect(result).to be false
-      expect(invitation.reload.accepted_at).to be_nil
-    end
-
     it "is false when invitation is expired" do
       invitation = create(:user_group_invitation, expires_at: 1.day.ago)
+      user = create(:user, email: invitation.email)
 
-      result = invitation.accept!
+      result = invitation.accept!(user)
 
       expect(result).to be false
       expect(invitation.reload.accepted_at).to be_nil
@@ -159,18 +151,18 @@ RSpec.describe UserGroupInvitation, type: :model do
 
     it "is false when invitation is already accepted" do
       invitation = create(:user_group_invitation, :accepted)
-      create(:user, email: invitation.email)
+      user = create(:user, email: invitation.email)
 
-      result = invitation.accept!
+      result = invitation.accept!(user)
 
       expect(result).to be false
     end
 
-    it "accepts invitation when user exists" do
+    it "adds the given user as a member" do
       invitation = create(:user_group_invitation)
-      user = create(:user, email: invitation.email)
+      user = create(:user)
 
-      result = invitation.accept!
+      result = invitation.accept!(user)
 
       expect(result).to be_truthy
       expect(invitation.reload.accepted_at).to be_present
