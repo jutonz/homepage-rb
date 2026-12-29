@@ -99,9 +99,14 @@ module Issues
 
     private
 
+    sig { returns(Issues::PathLookup) }
+    def path_lookup
+      Issues::PathLookup.new(request:, user: current_user)
+    end
+
     sig { returns(Issues::Project) }
     def find_project
-      Issues::ProjectPolicy.scope_for(current_user).find(params[:id])
+      path_lookup.project(:id)
     end
 
     sig { params(project: Issues::Project).returns(String) }

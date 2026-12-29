@@ -280,6 +280,19 @@ RSpec.describe Issue do
     end
   end
 
+  describe "#to_param" do
+    it "gives the identifier of a saved issue" do
+      project = create(:issues_project, key: "In-fra x")
+      issue = create(:issue, user: project.user, project:)
+
+      expect(issue.to_param).to eq("In-fra x-#{issue.number}")
+    end
+
+    it "gives nil for a new issue" do
+      expect(build(:issue).to_param).to be_nil
+    end
+  end
+
   describe "#branch_name" do
     it "keeps case and inner characters of the key" do
       project = build_stubbed(:issues_project, key: "In-fra x")

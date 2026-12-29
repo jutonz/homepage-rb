@@ -815,7 +815,7 @@ RSpec.describe IssuesController do
         build(:issues_link, source_issue: issue, target_issue: other)
       )
       create(:issues_comment, issue:, api_token_name: token.name)
-      project.update!(key: "NEW")
+      project.update!(key: "FRESH")
       token.update!(name: "After")
       login_as(user)
 
@@ -824,8 +824,8 @@ RSpec.describe IssuesController do
       text = page.find("#issue_timeline").text.squish
       expect(text).to include("Added a Blocks link to OLD-2")
       expect(text).to include("via Before")
-      expect(text).not_to include("NEW-2")
-      expect(page).to have_link("OLD-2", href: issue_path(other))
+      expect(text).not_to include("FRESH-2")
+      expect(page).to have_link("OLD-2", href: issue_path(other.id))
     end
 
     it "keeps the token name after the token is deleted" do
@@ -859,15 +859,17 @@ RSpec.describe IssuesController do
       )
     end
 
-    it "ignores an identifier in the path" do
+    it "shows the Issue at an identifier in the path" do
       user = create(:user)
       project = create(:issues_project, user:, key: "INFRA")
-      create(:issue, user:, project:)
+      create(:issue, user:, project:, title: "Fix the login bug")
       login_as(user)
 
       get("/issues/INFRA-1")
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:ok)
+      expect(page.find("h1").text.squish)
+        .to start_with("INFRA-1 Fix the login bug")
     end
 
     it "shows the properties in a panel before the main column" do

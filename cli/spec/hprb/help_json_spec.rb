@@ -75,6 +75,27 @@ RSpec.describe "Hprb::Help JSON samples" do
     end
   end
 
+  it "ends the url of each sample Issue in its own identifier" do
+    walk = lambda do |value|
+      case value
+      when Hash
+        own = []
+        own << value if value.key?("url") && value.key?("identifier")
+        own + value.values.flat_map { walk.call(it) }
+      when Array then value.flat_map { walk.call(it) }
+      else []
+      end
+    end
+
+    issues = Hprb::Help::COMMANDS.flat_map do |command|
+      command.json ? walk.call(JSON.parse(command.json)) : []
+    end
+
+    expect(issues.size).to be > 0
+    expect(issues.map { it["url"].end_with?("/#{it["identifier"]}") })
+      .to all(be(true))
+  end
+
   it "gives each list sample two entries" do
     lists = {
       "gallery list" => "galleries", "gallery upload" => "images",

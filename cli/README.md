@@ -245,7 +245,7 @@ issue from the web UI does. A script can capture the identifier with
 ```sh
 $ hprb issue create --project infra --title "Rotate the backup keys"
 INFRA-13
-URL: https://app.jutonz.com/issues/13
+URL: https://app.jutonz.com/issues/INFRA-13
 ```
 
 | Flag | What it does |
@@ -284,7 +284,7 @@ With `--json`, it prints one line with the new issue, in the same shape
 as `issue view --json`, without `sub_issues` and `links`:
 
 ```json
-{"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":"","parent":null,"labels":[],"url":"https://app.jutonz.com/issues/13"}}
+{"issue":{"identifier":"INFRA-13","title":"Rotate the backup keys","status":"backlog","project_key":"INFRA","pr_url":null,"description":"","parent":null,"labels":[],"url":"https://app.jutonz.com/issues/INFRA-13"}}
 ```
 
 When the server refuses the issue, the command prints each message on
@@ -378,7 +378,7 @@ same fields for each issue as `issue view --json`, except `parent`,
 address of the issue, after `description`:
 
 ```json
-{"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","url":"https://app.jutonz.com/issues/12"}]}
+{"issues":[{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","url":"https://app.jutonz.com/issues/INFRA-12"}]}
 ```
 
 ### Issue update
@@ -391,7 +391,7 @@ fields that you give a flag for. It cannot move the issue to another project.
 $ hprb issue update infra-12 --status in_review \
     --pr-url https://github.com/jutonz/homepage-rb/pull/2
 INFRA-12
-URL: https://app.jutonz.com/issues/12
+URL: https://app.jutonz.com/issues/INFRA-12
 ```
 
 | Flag | What it does |
@@ -450,7 +450,7 @@ the issue links, and then the description as Markdown.
 ```sh
 $ hprb issue view infra-12
 INFRA-12  Rotate the backup keys
-URL: https://app.jutonz.com/issues/12
+URL: https://app.jutonz.com/issues/INFRA-12
 Status: in_progress
 PR: https://github.com/jutonz/homepage-rb/pull/1
 Parent: INFRA-9
@@ -506,7 +506,7 @@ is an array in the order that the server sends. Each entry has the link
 `type` and the identifier, title and status of the other issue:
 
 ```json
-{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","parent":"INFRA-9","labels":["Backup","Security"],"url":"https://app.jutonz.com/issues/12","sub_issues":[{"identifier":"INFRA-15","title":"Rotate the staging keys","status":"done"},{"identifier":"INFRA-16","title":"Rotate the vault keys","status":"in_progress"}],"links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
+{"issue":{"identifier":"INFRA-12","title":"Rotate the backup keys","status":"in_progress","project_key":"INFRA","pr_url":null,"description":"Rotate the keys.","parent":"INFRA-9","labels":["Backup","Security"],"url":"https://app.jutonz.com/issues/INFRA-12","sub_issues":[{"identifier":"INFRA-15","title":"Rotate the staging keys","status":"done"},{"identifier":"INFRA-16","title":"Rotate the vault keys","status":"in_progress"}],"links":[{"type":"blocks","issue":{"identifier":"INFRA-14","title":"Restart the backup job","status":"backlog"}}]}}
 ```
 
 ### Label list

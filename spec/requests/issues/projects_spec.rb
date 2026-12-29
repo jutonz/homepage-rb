@@ -839,7 +839,7 @@ RSpec.describe Issues::ProjectsController do
       user = create(:user)
       project = create(:issues_project, user:, name: "Before", key: "B")
       login_as(user)
-      params = {project: {name: "", key: "NEW"}}
+      params = {project: {name: "", key: "FRESH"}}
 
       patch(project_path(project), params:)
 
@@ -847,7 +847,7 @@ RSpec.describe Issues::ProjectsController do
       expect(page).to have_content("can't be blank")
       expect(page).to have_css("h1", text: "Edit Project")
       expect(page).to have_link("Before", href: project_path(project))
-      expect(page).to have_field("Key", with: "NEW")
+      expect(page).to have_field("Key", with: "FRESH")
       expect(project.reload.name).to eq("Before")
       expect(project.key).to eq("B")
     end
@@ -1061,54 +1061,54 @@ RSpec.describe Issues::ProjectsController do
 
     it "shows the new key on the Board after a key change" do
       project = create(:issues_project, key: "OLD")
-      project.update!(key: "NEW")
+      project.update!(key: "FRESH")
       login_as(project.user)
 
       get(project_path(project))
 
-      expect(page.title).to eq("NEW")
+      expect(page.title).to eq("FRESH")
     end
 
     it "shows the new key on Edit Project after a key change" do
       project = create(:issues_project, key: "OLD")
-      project.update!(key: "NEW")
+      project.update!(key: "FRESH")
       login_as(project.user)
 
       get(edit_project_path(project))
 
-      expect(page.title).to eq("Edit NEW")
+      expect(page.title).to eq("Edit FRESH")
     end
 
     it "shows the new key on New Issue after a key change" do
       project = create(:issues_project, key: "OLD")
-      project.update!(key: "NEW")
+      project.update!(key: "FRESH")
       login_as(project.user)
 
       get(new_project_issue_path(project))
 
-      expect(page.title).to eq("New NEW Issue")
+      expect(page.title).to eq("New FRESH Issue")
     end
 
     it "shows the new key on the Issue page after a key change" do
       project = create(:issues_project, key: "OLD")
       issue = create(:issue, user: project.user, project:)
-      project.update!(key: "NEW")
+      project.update!(key: "FRESH")
       login_as(project.user)
 
       get(issue_path(issue))
 
-      expect(page.title).to eq("NEW-#{issue.number} #{issue.title}")
+      expect(page.title).to eq("FRESH-#{issue.number} #{issue.title}")
     end
 
     it "shows the new key on Edit Issue after a key change" do
       project = create(:issues_project, key: "OLD")
       issue = create(:issue, user: project.user, project:)
-      project.update!(key: "NEW")
+      project.update!(key: "FRESH")
       login_as(project.user)
 
       get(edit_issue_path(issue))
 
-      expect(page.title).to eq("Edit NEW-#{issue.number} #{issue.title}")
+      expect(page.title).to eq("Edit FRESH-#{issue.number} #{issue.title}")
     end
 
     it "leaves the Board heading as Name (KEY)" do

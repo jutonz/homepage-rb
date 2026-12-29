@@ -134,7 +134,7 @@ RSpec.describe Issues::ActivityEntryComponent, type: :component do
     expect(sentence).to start_with("Added a Blocks link to OLD-3")
     link = page.find("li a")
     expect(link.text).to eq("OLD-3")
-    expect(link[:href]).to eq(issue_path(other))
+    expect(link[:href]).to eq(issue_path(other.id))
     expect(link[:class].split).to include(
       "text-blue-600",
       "dark:text-blue-400",

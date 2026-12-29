@@ -110,6 +110,11 @@ class Issue < ApplicationRecord
     "#{T.must(project).key}-#{number}"
   end
 
+  sig { returns(T.nilable(String)) }
+  def to_param
+    identifier unless new_record?
+  end
+
   sig { returns(T::Boolean) }
   def closed?
     CLOSED_STATUSES.include?(status)

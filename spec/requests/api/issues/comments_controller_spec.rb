@@ -731,7 +731,7 @@ RSpec.describe Api::Issues::CommentsController do
       get("/api/issues/#{issue.identifier}/comments", headers:)
       listed = json_response["comments"].map { it["id"] }
       login_as(user)
-      get("/issues/#{issue.id}")
+      get(issue_path(issue))
 
       expect(listed).to eq([first.id, last.id])
       expect(response).to have_http_status(:ok)

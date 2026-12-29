@@ -81,6 +81,42 @@ RSpec.describe Issues::Project do
       .with_options(null: false, default: 0)
   end
 
+  it { is_expected.not_to allow_value("new").for(:key) }
+  it { is_expected.not_to allow_value("NEW").for(:key) }
+  it { is_expected.not_to allow_value("New").for(:key) }
+  it { is_expected.not_to allow_value(" new ").for(:key) }
+  it { is_expected.to allow_value("news").for(:key) }
+  it { is_expected.to allow_value("new-1").for(:key) }
+  it { is_expected.to allow_value("renew").for(:key) }
+
+  it "rejects a rename of a saved project to NEW" do
+    project = create(:issues_project, key: "MINE")
+
+    project.key = "NEW"
+
+    expect(project).not_to be_valid
+  end
+
+  describe "#to_param" do
+    it "gives the stored key of a saved project" do
+      project = create(:issues_project, key: "In-fra x")
+
+      expect(project.to_param).to eq("In-fra x")
+    end
+
+    it "keeps the stored key while a rename is pending" do
+      project = create(:issues_project, key: "MINE")
+
+      project.key = "TAKEN"
+
+      expect(project.to_param).to eq("MINE")
+    end
+
+    it "gives nil for a new project" do
+      expect(build(:issues_project).to_param).to be_nil
+    end
+  end
+
   describe "#take_next_issue_number" do
     it "continues from the stored counter on a stale object" do
       project = create(:issues_project)

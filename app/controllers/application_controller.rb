@@ -13,6 +13,11 @@ class ApplicationController < ActionController::Base
     redirect_to new_session_path
   end
 
+  rescue_from(Issues::PathLookup::NonCanonicalPath) do |error|
+    T.bind(self, ApplicationController)
+    redirect_to(error.message, status: :found)
+  end
+
   rescue_from Pundit::NotAuthorizedError do
     T.bind(self, ApplicationController)
     flash[:alert] = "You are not authorized to perform this action."

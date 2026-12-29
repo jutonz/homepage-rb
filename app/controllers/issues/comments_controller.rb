@@ -122,15 +122,20 @@ module Issues
       end
     end
 
+    sig { returns(Issues::PathLookup) }
+    def path_lookup
+      Issues::PathLookup.new(request:, user: current_user)
+    end
+
     sig { returns(Issue) }
     def find_issue
-      IssuePolicy.scope_for(current_user).find(params[:issue_id])
+      path_lookup.issue
     end
 
     sig { returns(Issues::Comment) }
     def find_comment
       Issues::CommentPolicy.scope_for(current_user)
-        .where(issue_id: params[:issue_id])
+        .where(issue: path_lookup.issue)
         .find(params[:id])
     end
 

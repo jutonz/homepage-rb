@@ -9,7 +9,7 @@ RSpec.describe Issues::LabelMenuFormComponent, type: :component do
     render_inline(described_class.new(issue:, attached: []))
 
     expect(form[:id]).to eq(described_class.form_id(issue))
-    expect(form[:action]).to eq("/issues/#{issue.id}/label_set")
+    expect(form[:action]).to eq("/issues/#{issue.identifier}/label_set")
     expect(form["data-label-menu-target"]).to eq("form")
   end
 

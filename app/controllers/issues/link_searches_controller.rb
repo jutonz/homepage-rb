@@ -7,10 +7,7 @@ module Issues
 
     sig { void }
     def show
-      issue = authorize(
-        IssuePolicy.scope_for(current_user).find(params[:issue_id]),
-        :show?
-      )
+      issue = authorize(path_lookup.issue, :show?)
       query = params[:query].to_s
       type = params[:type].to_s
       search = Issues::PaletteSearch.new(
@@ -27,6 +24,13 @@ module Issues
         ),
         layout: false
       )
+    end
+
+    private
+
+    sig { returns(Issues::PathLookup) }
+    def path_lookup
+      Issues::PathLookup.new(request:, user: current_user)
     end
   end
 end

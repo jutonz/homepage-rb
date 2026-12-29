@@ -36,6 +36,12 @@ module Issues
       uniqueness: {scope: :user_id, case_sensitive: false}
     )
     validates(:name, length: {maximum: 255})
+    validates(:key, format: {without: /\Anew\z/i})
+
+    sig { returns(T.nilable(String)) }
+    def to_param
+      key_in_database
+    end
 
     sig { returns(Integer) }
     def top_issue_position

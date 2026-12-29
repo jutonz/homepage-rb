@@ -418,8 +418,9 @@ order.
 "dependency".
 
 **Issue URL** — the absolute address of an Issue's web page, such as
-`https://app.jutonz.com/issues/42`. The server that answers names the
-host, so each environment gives its own address.
+`https://app.jutonz.com/issues/INFRA-3`. The path carries the Issue
+identifier, so the URL changes when the Project key changes. The server
+that answers names the host, so each environment gives its own address.
 
 *Avoid*: "Issue link", which connects two Issues; "PR URL", which
 addresses a pull request; "issue path".
@@ -475,7 +476,8 @@ cannot delete a Project that holds Issues.
 
 **Project key** — the short label a user gives a Project, such as
 "INFRA". The app keeps it as the user typed it. It starts each Issue
-identifier in that Project.
+identifier in that Project. The address of the Project's page carries
+the key, such as `https://app.jutonz.com/projects/INFRA`.
 
 *Avoid*: "prefix", "code".
 
