@@ -23,6 +23,11 @@
 FactoryBot.define do
   factory :galleries_auto_add_tag, class: "Galleries::AutoAddTag" do
     association :tag, factory: :galleries_tag
-    association :auto_add_tag, factory: :galleries_tag
+    auto_add_tag do
+      association(
+        :galleries_tag,
+        **{gallery: tag&.gallery, user: tag&.user}.compact
+      )
+    end
   end
 end

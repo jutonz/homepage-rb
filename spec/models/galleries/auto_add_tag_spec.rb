@@ -57,4 +57,13 @@ RSpec.describe Galleries::AutoAddTag do
       expect(circular.errors[:auto_add_tag]).to include("would create a circular reference")
     end
   end
+
+  describe "factory" do
+    it "builds both tags in one gallery with one user" do
+      rule = build(:galleries_auto_add_tag)
+
+      expect(rule.auto_add_tag.gallery).to eql(rule.tag.gallery)
+      expect(rule.auto_add_tag.user).to eql(rule.tag.user)
+    end
+  end
 end

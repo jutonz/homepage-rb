@@ -77,6 +77,64 @@ RSpec.describe Galleries::AutoAddTagsController, type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    it "returns 404 for another user's tag and creates no rule" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:)
+      foreign_tag = create(:galleries_tag)
+      login_as(user)
+      params = {auto_add_tag: {auto_add_tag_id: foreign_tag.id}}
+
+      expect(Galleries::BackfillAutoTagsJob).not_to receive(:perform_later)
+
+      expect {
+        post(gallery_tag_auto_add_tags_path(gallery, tag), params:)
+      }.not_to change(Galleries::AutoAddTag, :count)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns 404 for the user's tag in another gallery" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      other_gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:)
+      other_tag = create(:galleries_tag, gallery: other_gallery, user:)
+      login_as(user)
+      params = {auto_add_tag: {auto_add_tag_id: other_tag.id}}
+
+      expect(Galleries::BackfillAutoTagsJob).not_to receive(:perform_later)
+
+      expect {
+        post(gallery_tag_auto_add_tags_path(gallery, tag), params:)
+      }.not_to change(Galleries::AutoAddTag, :count)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns 404 for a tag id that does not exist" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:)
+      login_as(user)
+      params = {auto_add_tag: {auto_add_tag_id: 0}}
+
+      post(gallery_tag_auto_add_tags_path(gallery, tag), params:)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns 400 without the auto_add_tag param" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      tag = create(:galleries_tag, gallery:)
+      login_as(user)
+
+      post(gallery_tag_auto_add_tags_path(gallery, tag))
+
+      expect(response).to have_http_status(:bad_request)
+    end
+
     it "returns the picker with the reason for a circular rule" do
       user = create(:user)
       gallery = create(:gallery, user:)

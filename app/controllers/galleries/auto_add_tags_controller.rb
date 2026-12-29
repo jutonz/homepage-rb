@@ -25,7 +25,10 @@ module Galleries
     def create
       @gallery = find_gallery
       @tag = find_tag(@gallery)
-      @auto_add_tag = authorize(@tag.auto_add_tag_associations.build(auto_add_tag_params))
+      target = find_target_tag(@gallery)
+      @auto_add_tag = authorize(
+        @tag.auto_add_tag_associations.build(auto_add_tag: target)
+      )
 
       if @auto_add_tag.save
         BackfillAutoTagsJob.perform_later(@auto_add_tag)
@@ -68,6 +71,13 @@ module Galleries
       Galleries::TagPolicy.scope_for(current_user)
         .where(gallery:)
         .find(params[:tag_id])
+    end
+
+    sig { params(gallery: Gallery).returns(Galleries::Tag) }
+    def find_target_tag(gallery)
+      Galleries::TagPolicy.scope_for(current_user)
+        .where(gallery:)
+        .find(auto_add_tag_params[:auto_add_tag_id])
     end
 
     sig { params(tag: Galleries::Tag).returns(Galleries::AutoAddTag) }

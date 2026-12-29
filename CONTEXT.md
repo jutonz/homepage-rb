@@ -210,7 +210,8 @@ image also adds the auto-add tag.
 HPRB-65 renames it.
 
 **Auto-add rule** — the pairing of one auto-add source with one auto-add
-tag. `Galleries::AutoAddTag` is the rule.
+tag. `Galleries::AutoAddTag` is the rule. The auto-add source and the
+auto-add tag belong to one gallery.
 
 *Avoid*: "auto-add tag" for the rule. The class and the `auto_add_tag`
 association it holds share one word, and that is what causes the

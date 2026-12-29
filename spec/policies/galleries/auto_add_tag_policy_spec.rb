@@ -40,6 +40,70 @@ RSpec.describe Galleries::AutoAddTagPolicy do
     end
   end
 
+  permissions :create? do
+    it "denies access when another user owns the auto add tag" do
+      user = build(:user)
+      gallery = build(:gallery, user:)
+      tag = build(:galleries_tag, user:, gallery:)
+      foreign_tag = build(:galleries_tag, gallery:, user: build(:user))
+      rule = build(
+        :galleries_auto_add_tag,
+        tag:,
+        auto_add_tag: foreign_tag
+      )
+
+      expect(described_class).not_to permit(user, rule)
+    end
+
+    it "denies access when only the auto add tag is owned" do
+      user = build(:user)
+      gallery = build(:gallery)
+      tag = build(:galleries_tag, gallery:, user: build(:user))
+      owned_tag = build(:galleries_tag, gallery:, user:)
+      rule = build(
+        :galleries_auto_add_tag,
+        tag:,
+        auto_add_tag: owned_tag
+      )
+
+      expect(described_class).not_to permit(user, rule)
+    end
+
+    it "denies access without an auto add tag" do
+      user = build(:user)
+      tag = build(:galleries_tag, user:)
+      rule = build(:galleries_auto_add_tag, tag:, auto_add_tag: nil)
+
+      expect(described_class).not_to permit(user, rule)
+    end
+  end
+
+  permissions :new? do
+    it "grants access without an auto add tag" do
+      user = build(:user)
+      tag = build(:galleries_tag, user:)
+      rule = build(:galleries_auto_add_tag, tag:, auto_add_tag: nil)
+
+      expect(described_class).to permit(user, rule)
+    end
+  end
+
+  permissions :destroy? do
+    it "grants access when another user owns the auto add tag" do
+      user = build(:user)
+      gallery = build(:gallery, user:)
+      tag = build(:galleries_tag, user:, gallery:)
+      foreign_tag = build(:galleries_tag, gallery:, user: build(:user))
+      rule = build(
+        :galleries_auto_add_tag,
+        tag:,
+        auto_add_tag: foreign_tag
+      )
+
+      expect(described_class).to permit(user, rule)
+    end
+  end
+
   describe ".scope_for" do
     it "returns only auto add tags from tags belonging to the user" do
       user, other_user = create_pair(:user)

@@ -20,7 +20,7 @@ module Galleries
 
     sig { returns(T.nilable(T::Boolean)) }
     def create?
-      user_owns_tag?
+      user_owns_tag? && user_owns_auto_add_tag?
     end
 
     sig { returns(T.nilable(T::Boolean)) }
@@ -33,6 +33,11 @@ module Galleries
     sig { returns(T.nilable(T::Boolean)) }
     def user_owns_tag?
       user && record.tag&.user == user
+    end
+
+    sig { returns(T::Boolean) }
+    def user_owns_auto_add_tag?
+      record.auto_add_tag&.user == user
     end
   end
 end
