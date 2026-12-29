@@ -34,7 +34,8 @@ Spinel release then, `2026.10.25`, lacked what the CLI needed:
   together.
 
 On 2026-12-08, the pin moved to the Spinel release `2026.11.29`, which
-includes both fixes. A return to a master pin needs a new ADR.
+includes both fixes. On 2026-12-28, the pin moved to the Spinel release
+`2026.12.22.1`. A return to a master pin needs a new ADR.
 
 ## Upgrade Spinel
 
@@ -251,8 +252,9 @@ These limits apply by design:
 
 These limits apply to `net/http`:
 
-- No proxy support. A proxy argument raises `NotImplementedError`, and
-  `net/http` ignores `HTTPS_PROXY`.
+- `hprb` connects directly. It passes `nil` as the proxy, so it ignores
+  `HTTPS_PROXY`. With no proxy argument, `net/http` reads `http_proxy`
+  from the environment, and never `https_proxy`.
 - No redirects, no cookie jar, and no HTTP/2.
 - No multipart helper. Build the multipart body yourself.
 - `Timeout.timeout` does not work on the main thread. Use
@@ -260,12 +262,10 @@ These limits apply to `net/http`:
 
 ## Traps
 
-**A missing method compiles.** The docs say that Spinel refuses an
-unknown call at compile time. The spike found the opposite: calls to
-`body_stream=` and `content_length=` compiled, and then failed at run
-time. Specs under CRuby cannot catch this. Run every command of the
-native binary against stub servers in CI, and compare the output with
-CRuby.
+**A missing method compiles.** In the spike, calls to `body_stream=`
+and `content_length=` compiled, and then failed at run time. Specs
+under CRuby cannot catch this. Run every command of the native binary
+against stub servers in CI, and compare the output with CRuby.
 
 **An "uninitialized constant" warning is an error.** A warning such as
 "uninitialized constant ... defined nowhere in the program" can become a

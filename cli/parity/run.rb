@@ -616,7 +616,8 @@ def cases(urls)
     {name: "issue view sub-issues no links",
      args: ["issue", "view", "INFRA-5"],
      config: saved.call(h, "good-token"), status: 0,
-     stdout: "INFRA-5  Bare\n#{BARE_URL_LINE}Status: backlog\n\n" \
+     stdout: "INFRA-5  Bare\nURL: http://localhost:3000/issues/INFRA-5\n" \
+             "Status: backlog\n\n" \
              "Sub-issues (1 of 1 closed):\n" \
              "  INFRA-14  done  Say \"hi\" \\ now\nthen go\n"},
     {name: "issue view sub-issues no links json",
