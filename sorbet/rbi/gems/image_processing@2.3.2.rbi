@@ -169,64 +169,64 @@ ImageProcessing::MiniMagick::INHERIT_FDS_MINIMUM_VERSION = T.let(T.unsafe(nil), 
 class ImageProcessing::MiniMagick::Processor < ::ImageProcessing::Processor
   # Appends a raw ImageMagick command-line argument to the command.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:185
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:187
   def append(*args); end
 
   # Overlays the specified image over the current one. Supports specifying
   # an additional mask, composite mode, direction or offset of the overlay
   # image.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:150
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:152
   def composite(overlay = T.unsafe(nil), mask: T.unsafe(nil), mode: T.unsafe(nil), gravity: T.unsafe(nil), offset: T.unsafe(nil), args: T.unsafe(nil), &block); end
 
   # Crops the image with the specified crop points.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:131
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:133
   def crop(*args); end
 
   # Defines settings from the provided hash.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:173
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:175
   def define(options); end
 
   # Specifies resource limits from the provided hash.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:179
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:181
   def limits(options); end
 
   # Resizes the image to fit within the specified dimensions and fills
   # the remaining area with the specified background color.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:117
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:119
   def resize_and_pad(width, height, background: T.unsafe(nil), gravity: T.unsafe(nil), **); end
 
   # Resizes the image to cover the specified dimensions, without
   # cropping the excess.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:126
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:128
   def resize_to_cover(width, height, **); end
 
   # Resizes the image to fill the specified dimensions, applying any
   # necessary cropping.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:108
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:110
   def resize_to_fill(width, height, gravity: T.unsafe(nil), **); end
 
   # Resizes the image to fit within the specified dimensions.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:102
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:104
   def resize_to_fit(width, height, **); end
 
   # Resizes the image to not be larger than the specified dimensions.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:97
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:99
   def resize_to_limit(width, height, **); end
 
   # Rotates the image by an arbitrary angle. For angles that are not
   # multiple of 90 degrees an optional background color can be specified to
   # fill in the gaps.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:142
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:144
   def rotate(degrees, background: T.unsafe(nil)); end
 
   protected
@@ -240,18 +240,18 @@ class ImageProcessing::MiniMagick::Processor < ::ImageProcessing::Processor
   # This supports specifying RGB(A) values with arrays, which mainly exists
   # for compatibility with the libvips implementation.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:198
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:200
   def color(value); end
 
   # Converts the image on disk in various forms into a path.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:221
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:223
   def convert_to_path(file, name); end
 
   # Resizes the image using the specified geometry, and sharpens the
   # resulting thumbnail.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:209
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:211
   def thumbnail(geometry, sharpen: T.unsafe(nil)); end
 
   class << self
@@ -284,44 +284,60 @@ ImageProcessing::MiniMagick::Processor::ACCUMULATOR_CLASS = MiniMagick::Tool
 # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:44
 ImageProcessing::MiniMagick::Processor::SHARPEN_PARAMETERS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/image_processing#lib/image_processing/mini_magick.rb:233
+# pkg:gem/image_processing#lib/image_processing/mini_magick.rb:235
 module ImageProcessing::MiniMagick::Processor::Utils
   private
 
   # Applies settings from the provided (nested) hash.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:270
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:282
   def apply_define(magick, options); end
 
   # Applies options from the provided hash.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:249
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:261
   def apply_options(magick, define: T.unsafe(nil), **options); end
 
   # When a multi-layer format is being converted into a single-layer
   # format, ImageMagick will create multiple images, one for each layer.
   # We want to warn the user that this is probably not what they wanted.
+  # Files that were already there and didn't change aren't layers of this
+  # image, so they're left alone.
   #
-  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:239
-  def disallow_split_layers!(destination_path); end
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:243
+  def disallow_split_layers!(destination_path, existing_layers = T.unsafe(nil)); end
+
+  # Returns the files named like layers ImageMagick splits the destination
+  # into ("image-0.jpg", "image-1.jpg", ...), with their modification times.
+  #
+  # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:254
+  def split_layers(destination_path); end
 
   class << self
     # Applies settings from the provided (nested) hash.
     #
-    # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:270
+    # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:282
     def apply_define(magick, options); end
 
     # Applies options from the provided hash.
     #
-    # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:249
+    # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:261
     def apply_options(magick, define: T.unsafe(nil), **options); end
 
     # When a multi-layer format is being converted into a single-layer
     # format, ImageMagick will create multiple images, one for each layer.
     # We want to warn the user that this is probably not what they wanted.
+    # Files that were already there and didn't change aren't layers of this
+    # image, so they're left alone.
     #
-    # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:239
-    def disallow_split_layers!(destination_path); end
+    # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:243
+    def disallow_split_layers!(destination_path, existing_layers = T.unsafe(nil)); end
+
+    # Returns the files named like layers ImageMagick splits the destination
+    # into ("image-0.jpg", "image-1.jpg", ...), with their modification times.
+    #
+    # pkg:gem/image_processing#lib/image_processing/mini_magick.rb:254
+    def split_layers(destination_path); end
   end
 end
 
