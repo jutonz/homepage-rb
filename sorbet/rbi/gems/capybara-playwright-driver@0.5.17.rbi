@@ -575,7 +575,7 @@ class Capybara::Playwright::Node < ::Capybara::Driver::Node
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:179
   def initialize(driver, internal_logger, page, element); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1272
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1286
   def ==(other); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:271
@@ -584,67 +584,67 @@ class Capybara::Playwright::Node < ::Capybara::Driver::Node
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:239
   def all_text; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1166
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1178
   def checked?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:631
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:635
   def click(keys = T.unsafe(nil), **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1178
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1190
   def disabled?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:647
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:651
   def double_click(keys = T.unsafe(nil), **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:885
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:889
   def drag_to(target, **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1030
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1034
   def drop(*args); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1288
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1302
   def find_css(query, **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1280
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1294
   def find_xpath(query, **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:879
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:883
   def hover; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1268
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1282
   def inspect; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1198
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1210
   def multiple?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1160
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1172
   def obscured?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1216
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1228
   def path; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1192
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1204
   def readonly?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1204
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1216
   def rect; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:638
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:642
   def right_click(keys = T.unsafe(nil), **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1041
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1047
   def scroll_by(x, y); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1056
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1064
   def scroll_to(element, location, position = T.unsafe(nil)); end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:604
   def select_option; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1172
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1184
   def selected?; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:733
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:737
   def send_keys(*args); end
 
   # @param value [String, Array] Array is only allowed if node has 'multiple' attribute
@@ -653,25 +653,25 @@ class Capybara::Playwright::Node < ::Capybara::Driver::Node
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:308
   def set(value, **options); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1257
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1271
   def shadow_root; end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:300
   def style(styles); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1120
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1132
   def tag_name; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1253
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1265
   def trigger(event); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:617
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:619
   def unselect_option; end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:286
   def value; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1126
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1138
   def visible?; end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:250
@@ -693,23 +693,23 @@ class Capybara::Playwright::Node < ::Capybara::Driver::Node
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:216
   def capybara_default_wait_time; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:627
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:631
   def parent_select_element; end
 
   # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:277
   def property(name); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1069
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1081
   def scroll_element_to_location(element, location); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1105
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1117
   def scroll_to_coords(x, y); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1091
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1103
   def scroll_to_location(location); end
 end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:998
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1002
 Capybara::Playwright::Node::ATTACH_FILE = T.let(T.unsafe(nil), String)
 
 # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:363
@@ -718,36 +718,36 @@ class Capybara::Playwright::Node::Checkbox < ::Capybara::Playwright::Node::Setta
   def set(value, **options); end
 end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:654
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:658
 class Capybara::Playwright::Node::ClickOptions
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:655
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:659
   def initialize(element, keys, options, default_timeout); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:672
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:676
   def as_params; end
 
   private
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:693
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:697
   def delay_ms; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:711
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:715
   def modifiers; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:719
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:723
   def position; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:681
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:685
   def timeout; end
 end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:701
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:705
 Capybara::Playwright::Node::ClickOptions::MODIFIERS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1009
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1013
 Capybara::Playwright::Node::DROP_FILE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1020
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1024
 Capybara::Playwright::Node::DROP_STRING = T.let(T.unsafe(nil), String)
 
 # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:560
@@ -769,48 +769,48 @@ end
 # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:224
 class Capybara::Playwright::Node::DragInterruptedError < ::StandardError; end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:893
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:897
 class Capybara::Playwright::Node::DragTo
   # @param page [Playwright::Page]
   # @param source [Playwright::ElementHandle]
   # @param target [Playwright::ElementHandle]
   #
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:907
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:911
   def initialize(page, source, target, options, timeout); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:915
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:919
   def execute; end
 
   private
 
   # @param element [Playwright::ElementHandle]
   #
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:965
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:969
   def center_of(element); end
 
   # @returns Array<String>
   #
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:983
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:987
   def drop_modifiers; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:991
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:995
   def sleep_delay; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:960
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:964
   def wait_for_target_layout; end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:971
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:975
   def with_key_pressing(keys); end
 end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:894
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:898
 Capybara::Playwright::Node::DragTo::MODIFIERS = T.let(T.unsafe(nil), Hash)
 
 # Playwright's 'visible' state requires a non-empty bounding box, which an
 # empty drop zone never has. Selenium drags onto such an element, so only
 # wait for the target to be rendered.
 #
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:951
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:955
 Capybara::Playwright::Node::DragTo::TARGET_HAS_LAYOUT = T.let(T.unsafe(nil), String)
 
 # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:226
@@ -888,47 +888,47 @@ class Capybara::Playwright::Node::RadioButton < ::Capybara::Playwright::Node::Se
   def set(_, **options); end
 end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1085
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:1097
 Capybara::Playwright::Node::SCROLL_POSITIONS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:739
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:743
 class Capybara::Playwright::Node::SendKeys
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:808
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:812
   def initialize(keyboard, keys); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:852
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:856
   def execute; end
 
   private
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:848
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:852
   def add_key(key, modifiers); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:814
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:818
   def add_keys(keys, modifiers = T.unsafe(nil)); end
 end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:750
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:754
 Capybara::Playwright::Node::SendKeys::KEYS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:740
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:744
 Capybara::Playwright::Node::SendKeys::MODIFIERS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:856
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:860
 class Capybara::Playwright::Node::SendKeys::PressKey
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:857
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:861
   def initialize(key:, modifiers:); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:863
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:867
   def execute_for(keyboard); end
 end
 
-# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:868
+# pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:872
 class Capybara::Playwright::Node::SendKeys::TypeText
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:869
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:873
   def initialize(text); end
 
-  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:873
+  # pkg:gem/capybara-playwright-driver#lib/capybara/playwright/node.rb:877
   def execute_for(keyboard); end
 end
 
