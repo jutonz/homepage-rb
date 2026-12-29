@@ -226,17 +226,25 @@ RSpec.describe "Plants::Plants", type: :request do
       expect(response.body).not_to include("Died at:")
     end
 
-    it "redirects when viewing another user's plant" do
+    it "returns 404 when viewing another user's plant" do
       user = create(:user)
       other_plant = create(:plant)
       login_as(user, scope: :user)
 
       get(plant_path(other_plant))
 
-      expect(response).to redirect_to(root_path)
-      expect(flash[:alert]).to eq(
-        "You are not authorized to perform this action."
-      )
+      expect(response).to have_http_status(:not_found)
+      expect(flash[:alert]).to be_nil
+    end
+
+    it "returns 404 when the plant does not exist" do
+      user = create(:user)
+      login_as(user, scope: :user)
+
+      get(plant_path(0))
+
+      expect(response).to have_http_status(:not_found)
+      expect(flash[:alert]).to be_nil
     end
   end
 
@@ -262,17 +270,18 @@ RSpec.describe "Plants::Plants", type: :request do
       expect(flash[:notice]).to eq("Plant was deleted.")
     end
 
-    it "redirects when deleting another user's plant" do
+    it "returns 404 when deleting another user's plant" do
       user = create(:user)
       other_plant = create(:plant)
       login_as(user, scope: :user)
 
-      delete(plant_path(other_plant))
+      expect do
+        delete(plant_path(other_plant))
+      end.not_to(change { Plants::Plant.count })
 
-      expect(response).to redirect_to(root_path)
-      expect(flash[:alert]).to eq(
-        "You are not authorized to perform this action."
-      )
+      expect(response).to have_http_status(:not_found)
+      expect(flash[:alert]).to be_nil
+      expect(Plants::Plant.exists?(other_plant.id)).to be(true)
     end
   end
 
@@ -295,17 +304,15 @@ RSpec.describe "Plants::Plants", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it "redirects when editing another user's plant" do
+    it "returns 404 when editing another user's plant" do
       user = create(:user)
       other_plant = create(:plant)
       login_as(user, scope: :user)
 
       get(edit_plant_path(other_plant))
 
-      expect(response).to redirect_to(root_path)
-      expect(flash[:alert]).to eq(
-        "You are not authorized to perform this action."
-      )
+      expect(response).to have_http_status(:not_found)
+      expect(flash[:alert]).to be_nil
     end
   end
 
@@ -347,18 +354,29 @@ RSpec.describe "Plants::Plants", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
-    it "redirects when updating another user's plant" do
+    it "returns 404 when updating another user's plant" do
       user = create(:user)
-      other_plant = create(:plant)
+      other_plant = create(:plant, name: "Fern")
       login_as(user, scope: :user)
       params = {plants_plant: {name: "Hacked Name"}}
 
       patch(plant_path(other_plant), params:)
 
-      expect(response).to redirect_to(root_path)
-      expect(flash[:alert]).to eq(
-        "You are not authorized to perform this action."
-      )
+      expect(response).to have_http_status(:not_found)
+      expect(flash[:alert]).to be_nil
+      expect(other_plant.reload.name).to eq("Fern")
+    end
+
+    it "returns 404 when another user's plant gets invalid params" do
+      user = create(:user)
+      other_plant = create(:plant, name: "Fern")
+      login_as(user, scope: :user)
+      params = {plants_plant: {name: ""}}
+
+      patch(plant_path(other_plant), params:)
+
+      expect(response).to have_http_status(:not_found)
+      expect(other_plant.reload.name).to eq("Fern")
     end
   end
 end

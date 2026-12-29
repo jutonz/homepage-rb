@@ -39,7 +39,7 @@ module Plants
 
     sig { void }
     def show
-      @plant = authorize(Plants::Plant.find(params[:id]))
+      @plant = authorize(find_plant)
       @plant_images = T.let(
         @plant
           .plant_images
@@ -53,12 +53,12 @@ module Plants
 
     sig { void }
     def edit
-      @plant = authorize(Plants::Plant.find(params[:id]))
+      @plant = authorize(find_plant)
     end
 
     sig { void }
     def update
-      @plant = authorize(Plants::Plant.find(params[:id]))
+      @plant = authorize(find_plant)
 
       if @plant.update(plant_params)
         redirect_to(plant_path(@plant), notice: "Plant was updated.")
@@ -69,12 +69,17 @@ module Plants
 
     sig { void }
     def destroy
-      @plant = authorize(Plants::Plant.find(params[:id]))
+      @plant = authorize(find_plant)
       @plant.destroy!
       redirect_to(plants_path, notice: "Plant was deleted.")
     end
 
     private
+
+    sig { returns(Plants::Plant) }
+    def find_plant
+      Plants::PlantPolicy.scope_for(current_user).find(params[:id])
+    end
 
     sig { returns(ActionController::Parameters) }
     def plant_params
