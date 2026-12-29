@@ -22,7 +22,7 @@ module Playwright
   #
   # @experimental
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright.rb:197
+  # pkg:gem/playwright-ruby-client#lib/playwright.rb:206
   def connect_to_android_server(ws_endpoint, &block); end
 
   # Connects to Playwright server, launched by `playwright-core launch-server --browser chromium` or `playwright-core run-server`
@@ -32,14 +32,15 @@ module Playwright
   #   ...
   # end
   #
+  # @param handshake_timeout [Numeric] WebSocket handshake timeout in milliseconds. Pass 0 to disable.
   # @experimental
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright.rb:149
-  def connect_to_browser_server(ws_endpoint, browser_type: T.unsafe(nil), &block); end
+  # pkg:gem/playwright-ruby-client#lib/playwright.rb:154
+  def connect_to_browser_server(ws_endpoint, browser_type: T.unsafe(nil), handshake_timeout: T.unsafe(nil), &block); end
 
   # @Deprecated. Playwright >= 1.54 does not support this method.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright.rb:109
+  # pkg:gem/playwright-ruby-client#lib/playwright.rb:113
   def connect_to_playwright_server(ws_endpoint, &block); end
 
   # Recommended to call this method with block.
@@ -53,8 +54,12 @@ module Playwright
   # and we *must* call execution.stop on the end.
   # The instance of playwright is available by calling execution.playwright
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright.rb:83
-  def create(playwright_cli_executable_path:, &block); end
+  # env: trusted environment variables to add to or override in the driver's environment,
+  # e.g. { 'NODE_EXTRA_CA_CERTS' => '/path/to/ca.pem' }. Child processes started by the
+  # driver, including browsers, may inherit these variables.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright.rb:87
+  def create(playwright_cli_executable_path:, env: T.unsafe(nil), &block); end
 
   class << self
     # Connects to Playwright server, launched by `playwright-core launch-server --browser _android` or `playwright._android.launchServer()`
@@ -66,7 +71,7 @@ module Playwright
     #
     # @experimental
     #
-    # pkg:gem/playwright-ruby-client#lib/playwright.rb:197
+    # pkg:gem/playwright-ruby-client#lib/playwright.rb:206
     def connect_to_android_server(ws_endpoint, &block); end
 
     # Connects to Playwright server, launched by `playwright-core launch-server --browser chromium` or `playwright-core run-server`
@@ -76,14 +81,15 @@ module Playwright
     #   ...
     # end
     #
+    # @param handshake_timeout [Numeric] WebSocket handshake timeout in milliseconds. Pass 0 to disable.
     # @experimental
     #
-    # pkg:gem/playwright-ruby-client#lib/playwright.rb:149
-    def connect_to_browser_server(ws_endpoint, browser_type: T.unsafe(nil), &block); end
+    # pkg:gem/playwright-ruby-client#lib/playwright.rb:154
+    def connect_to_browser_server(ws_endpoint, browser_type: T.unsafe(nil), handshake_timeout: T.unsafe(nil), &block); end
 
     # @Deprecated. Playwright >= 1.54 does not support this method.
     #
-    # pkg:gem/playwright-ruby-client#lib/playwright.rb:109
+    # pkg:gem/playwright-ruby-client#lib/playwright.rb:113
     def connect_to_playwright_server(ws_endpoint, &block); end
 
     # Recommended to call this method with block.
@@ -97,13 +103,17 @@ module Playwright
     # and we *must* call execution.stop on the end.
     # The instance of playwright is available by calling execution.playwright
     #
-    # pkg:gem/playwright-ruby-client#lib/playwright.rb:83
-    def create(playwright_cli_executable_path:, &block); end
+    # env: trusted environment variables to add to or override in the driver's environment,
+    # e.g. { 'NODE_EXTRA_CA_CERTS' => '/path/to/ca.pem' }. Child processes started by the
+    # driver, including browsers, may inherit these variables.
+    #
+    # pkg:gem/playwright-ruby-client#lib/playwright.rb:87
+    def create(playwright_cli_executable_path:, env: T.unsafe(nil), &block); end
 
     # pkg:gem/playwright-ruby-client#lib/playwright/api_implementation.rb:6
     def define_api_implementation(class_name, &block); end
 
-    # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:149
+    # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:150
     def define_channel_owner(class_name, &block); end
   end
 end
@@ -184,7 +194,7 @@ end
 #         },
 #     )
 #     assert response.ok
-#     assert await response.body() == '{"status": "ok"}'
+#     assert response.text() == '{"status": "ok"}'
 # ```
 #
 # pkg:gem/playwright-ruby-client#lib/playwright_api/api_request_context.rb:68
@@ -636,7 +646,7 @@ class Playwright::AssertionError < ::StandardError; end
 class Playwright::Browser < ::Playwright::PlaywrightApi
   # Binds the browser to a named pipe or web socket, making it available for other clients to connect to.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:179
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:181
   def bind(title, host: T.unsafe(nil), port: T.unsafe(nil), workspaceDir: T.unsafe(nil)); end
 
   # Get the browser type (chromium, firefox or webkit) that the browser belongs to.
@@ -704,7 +714,7 @@ class Playwright::Browser < ::Playwright::PlaywrightApi
   # ```
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:89
-  def new_context(acceptDownloads: T.unsafe(nil), baseURL: T.unsafe(nil), bypassCSP: T.unsafe(nil), clientCertificates: T.unsafe(nil), colorScheme: T.unsafe(nil), contrast: T.unsafe(nil), deviceScaleFactor: T.unsafe(nil), extraHTTPHeaders: T.unsafe(nil), forcedColors: T.unsafe(nil), geolocation: T.unsafe(nil), hasTouch: T.unsafe(nil), httpCredentials: T.unsafe(nil), ignoreHTTPSErrors: T.unsafe(nil), isMobile: T.unsafe(nil), javaScriptEnabled: T.unsafe(nil), locale: T.unsafe(nil), noViewport: T.unsafe(nil), offline: T.unsafe(nil), permissions: T.unsafe(nil), proxy: T.unsafe(nil), record_har_content: T.unsafe(nil), record_har_mode: T.unsafe(nil), record_har_omit_content: T.unsafe(nil), record_har_path: T.unsafe(nil), record_har_url_filter: T.unsafe(nil), record_video_dir: T.unsafe(nil), record_video_fps: T.unsafe(nil), record_video_size: T.unsafe(nil), reducedMotion: T.unsafe(nil), screen: T.unsafe(nil), serviceWorkers: T.unsafe(nil), storageState: T.unsafe(nil), strictSelectors: T.unsafe(nil), timezoneId: T.unsafe(nil), userAgent: T.unsafe(nil), viewport: T.unsafe(nil), &block); end
+  def new_context(acceptDownloads: T.unsafe(nil), baseURL: T.unsafe(nil), bypassCSP: T.unsafe(nil), clientCertificates: T.unsafe(nil), colorScheme: T.unsafe(nil), contrast: T.unsafe(nil), deviceScaleFactor: T.unsafe(nil), extraHTTPHeaders: T.unsafe(nil), forcedColors: T.unsafe(nil), geolocation: T.unsafe(nil), hasTouch: T.unsafe(nil), httpCredentials: T.unsafe(nil), ignoreHTTPSErrors: T.unsafe(nil), isMobile: T.unsafe(nil), javaScriptEnabled: T.unsafe(nil), locale: T.unsafe(nil), locateOnlyVisible: T.unsafe(nil), noViewport: T.unsafe(nil), offline: T.unsafe(nil), permissions: T.unsafe(nil), proxy: T.unsafe(nil), record_har_content: T.unsafe(nil), record_har_mode: T.unsafe(nil), record_har_omit_content: T.unsafe(nil), record_har_path: T.unsafe(nil), record_har_url_filter: T.unsafe(nil), record_video_dir: T.unsafe(nil), record_video_fps: T.unsafe(nil), record_video_size: T.unsafe(nil), reducedMotion: T.unsafe(nil), screen: T.unsafe(nil), serviceWorkers: T.unsafe(nil), storageState: T.unsafe(nil), strictSelectors: T.unsafe(nil), timezoneId: T.unsafe(nil), userAgent: T.unsafe(nil), viewport: T.unsafe(nil), &block); end
 
   # Creates a new page in a new browser context. Closing this page will close the context as well.
   #
@@ -712,25 +722,25 @@ class Playwright::Browser < ::Playwright::PlaywrightApi
   # testing frameworks should explicitly create [`method: Browser.newContext`] followed by the
   # [`method: BrowserContext.newPage`] to control their exact life times.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:136
-  def new_page(acceptDownloads: T.unsafe(nil), baseURL: T.unsafe(nil), bypassCSP: T.unsafe(nil), clientCertificates: T.unsafe(nil), colorScheme: T.unsafe(nil), contrast: T.unsafe(nil), deviceScaleFactor: T.unsafe(nil), extraHTTPHeaders: T.unsafe(nil), forcedColors: T.unsafe(nil), geolocation: T.unsafe(nil), hasTouch: T.unsafe(nil), httpCredentials: T.unsafe(nil), ignoreHTTPSErrors: T.unsafe(nil), isMobile: T.unsafe(nil), javaScriptEnabled: T.unsafe(nil), locale: T.unsafe(nil), noViewport: T.unsafe(nil), offline: T.unsafe(nil), permissions: T.unsafe(nil), proxy: T.unsafe(nil), record_har_content: T.unsafe(nil), record_har_mode: T.unsafe(nil), record_har_omit_content: T.unsafe(nil), record_har_path: T.unsafe(nil), record_har_url_filter: T.unsafe(nil), record_video_dir: T.unsafe(nil), record_video_fps: T.unsafe(nil), record_video_size: T.unsafe(nil), reducedMotion: T.unsafe(nil), screen: T.unsafe(nil), serviceWorkers: T.unsafe(nil), storageState: T.unsafe(nil), strictSelectors: T.unsafe(nil), timezoneId: T.unsafe(nil), userAgent: T.unsafe(nil), viewport: T.unsafe(nil), &block); end
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:137
+  def new_page(acceptDownloads: T.unsafe(nil), baseURL: T.unsafe(nil), bypassCSP: T.unsafe(nil), clientCertificates: T.unsafe(nil), colorScheme: T.unsafe(nil), contrast: T.unsafe(nil), deviceScaleFactor: T.unsafe(nil), extraHTTPHeaders: T.unsafe(nil), forcedColors: T.unsafe(nil), geolocation: T.unsafe(nil), hasTouch: T.unsafe(nil), httpCredentials: T.unsafe(nil), ignoreHTTPSErrors: T.unsafe(nil), isMobile: T.unsafe(nil), javaScriptEnabled: T.unsafe(nil), locale: T.unsafe(nil), locateOnlyVisible: T.unsafe(nil), noViewport: T.unsafe(nil), offline: T.unsafe(nil), permissions: T.unsafe(nil), proxy: T.unsafe(nil), record_har_content: T.unsafe(nil), record_har_mode: T.unsafe(nil), record_har_omit_content: T.unsafe(nil), record_har_path: T.unsafe(nil), record_har_url_filter: T.unsafe(nil), record_video_dir: T.unsafe(nil), record_video_fps: T.unsafe(nil), record_video_size: T.unsafe(nil), reducedMotion: T.unsafe(nil), screen: T.unsafe(nil), serviceWorkers: T.unsafe(nil), storageState: T.unsafe(nil), strictSelectors: T.unsafe(nil), timezoneId: T.unsafe(nil), userAgent: T.unsafe(nil), viewport: T.unsafe(nil), &block); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:222
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:224
   def off(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:234
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:236
   def on(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:228
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:230
   def once(event, callback); end
 
   # **NOTE**: This API controls [Chromium Tracing](https://www.chromium.org/developers/how-tos/trace-event-profiling-tool) which is a low-level chromium-specific debugging tool. API to control [Playwright Tracing](../trace-viewer) could be found [here](./class-tracing).
@@ -746,29 +756,29 @@ class Playwright::Browser < ::Playwright::PlaywrightApi
   # browser.stop_tracing()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:196
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:198
   def start_tracing(categories: T.unsafe(nil), page: T.unsafe(nil), path: T.unsafe(nil), screenshots: T.unsafe(nil)); end
 
   # **NOTE**: This API controls [Chromium Tracing](https://www.chromium.org/developers/how-tos/trace-event-profiling-tool) which is a low-level chromium-specific debugging tool. API to control [Playwright Tracing](../trace-viewer) could be found [here](./class-tracing).
   #
   # Returns the buffer with trace data.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:204
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:206
   def stop_tracing; end
 
   # Unbinds the browser server previously bound with [`method: Browser.bind`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:210
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:212
   def unbind; end
 
   # Returns the browser version.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:216
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:218
   def version; end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:238
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser.rb:240
   def event_emitter_proxy; end
 end
 
@@ -840,7 +850,7 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:502
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:524
   def browser=(req); end
 
   # Removes cookies from context. Accepts optional filter.
@@ -906,22 +916,22 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:37
   def debugger; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:381
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:379
   def default_navigation_timeout=(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:391
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:389
   def default_timeout=(timeout); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:507
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:529
   def enable_debug_console!; end
 
   # Performs action and waits for a `ConsoleMessage` to be logged by in the pages in the context. If predicate is provided, it passes
   # `ConsoleMessage` value into the `predicate` function and waits for `predicate(message)` to return a truthy value.
   # Will throw an error if the page is closed before the [`event: BrowserContext.console`] event is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:464
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:471
   def expect_console_message(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Waits for event to fire and passes its value into the predicate function. Returns when the predicate returns truthy
@@ -935,14 +945,14 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # page = event_info.value
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:479
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:486
   def expect_event(event, predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Performs action and waits for a new `Page` to be created in the context. If predicate is provided, it passes
   # `Page` value into the `predicate` function and waits for `predicate(event)` to return a truthy value.
   # Will throw an error if the context closes before new `Page` is created.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:487
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:494
   def expect_page(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # The method adds a function called `name` on the `window` object of every frame in every page in the context.
@@ -1031,10 +1041,10 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:231
   def expose_function(name, callback); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:402
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:400
   def extra_http_headers=(headers); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:418
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:416
   def geolocation=(geolocation); end
 
   # Grants specified permissions to the browser context. Only grants corresponding permissions to the given origin if
@@ -1042,6 +1052,14 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:238
   def grant_permissions(permissions, origin: T.unsafe(nil)); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:425
+  def http_credentials=(httpCredentials); end
+
+  # @nodoc
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:514
+  def locate_only_visible?; end
 
   # **NOTE**: CDP sessions are only supported on Chromium-based browsers.
   #
@@ -1053,37 +1071,37 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # Creates a new page in the browser context.
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:258
-  def new_page(&block); end
-
-  # -- inherited from EventEmitter --
-  # @nodoc
-  #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:528
-  def off(event, callback); end
-
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:423
-  def offline=(offline); end
+  def new_page(background: T.unsafe(nil), &block); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:540
+  def off(event, callback); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:430
+  def offline=(offline); end
+
+  # -- inherited from EventEmitter --
+  # @nodoc
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:552
   def on(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:534
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:546
   def once(event, callback); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:517
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:509
   def options=(req); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:522
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:519
   def owner_page=(req); end
 
   # Returns all open pages in the context.
@@ -1093,7 +1111,7 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:512
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:534
   def pause; end
 
   # API testing helper associated with this context. Requests made with this API will use context cookies.
@@ -1124,8 +1142,6 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # context = browser.new_context()
   # page = context.new_page()
   # context.route(re.compile(r"(\.png$)|(\.jpg$)"), lambda route: route.abort())
-  # page = await context.new_page()
-  # page = context.new_page()
   # page.goto("https://example.com")
   # browser.close()
   # ```
@@ -1148,14 +1164,14 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   #
   # **NOTE**: Enabling routing disables http cache.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:315
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:313
   def route(url, handler, times: T.unsafe(nil)); end
 
   # If specified the network requests that are made in the context will be served from the HAR file. Read more about [Replaying from HAR](../mock.md#replaying-from-har).
   #
   # Playwright will not serve requests intercepted by Service Worker from the HAR file. See [this](https://github.com/microsoft/playwright/issues/1090) issue. We recommend disabling Service Workers when using request interception by setting `serviceWorkers` to `'block'`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:323
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:321
   def route_from_har(har, notFound: T.unsafe(nil), update: T.unsafe(nil), updateContent: T.unsafe(nil), updateMode: T.unsafe(nil), url: T.unsafe(nil)); end
 
   # This method allows to modify websocket connections that are made by any page in the browser context.
@@ -1180,14 +1196,14 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # context.route_web_socket("/ws", handler)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:355
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:353
   def route_web_socket(url, handler); end
 
   # **NOTE**: Service workers are only supported on Chromium-based browsers.
   #
   # All existing service workers in the context.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:363
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:361
   def service_workers; end
 
   # This setting will change the default maximum navigation time for the following methods and related shortcuts:
@@ -1201,7 +1217,7 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # **NOTE**: [`method: Page.setDefaultNavigationTimeout`] and [`method: Page.setDefaultTimeout`] take priority over
   # [`method: BrowserContext.setDefaultNavigationTimeout`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:378
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:376
   def set_default_navigation_timeout(timeout); end
 
   # This setting will change the default maximum time for all the methods accepting `timeout` option.
@@ -1209,7 +1225,7 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # **NOTE**: [`method: Page.setDefaultNavigationTimeout`], [`method: Page.setDefaultTimeout`] and
   # [`method: BrowserContext.setDefaultNavigationTimeout`] take priority over [`method: BrowserContext.setDefaultTimeout`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:388
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:386
   def set_default_timeout(timeout); end
 
   # The extra HTTP headers will be sent with every request initiated by any page in the context. These headers are merged
@@ -1218,7 +1234,7 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   #
   # **NOTE**: [`method: BrowserContext.setExtraHTTPHeaders`] does not guarantee the order of headers in the outgoing requests.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:399
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:397
   def set_extra_http_headers(headers); end
 
   # Sets the context's geolocation. Passing `null` or `undefined` emulates position unavailable.
@@ -1232,10 +1248,17 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # **NOTE**: Consider using [`method: BrowserContext.grantPermissions`] to grant permissions for the browser context pages to read
   # its geolocation.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:415
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:413
   def set_geolocation(geolocation); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:420
+  # Sets the credentials for HTTP authentication for this browser context.
+  #
+  # **NOTE**: Browsers may cache credentials per origin after a successful authentication, so changing credentials for an origin that has already been authenticated may have no effect.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:422
+  def set_http_credentials(httpCredentials); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:427
   def set_offline(offline); end
 
   # Clears the existing cookies, local storage, IndexedDB entries, origin private file system entries and virtual WebAuthn credentials, and sets the new storage
@@ -1249,15 +1272,15 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # context.set_storage_state("state.json")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:442
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:449
   def set_storage_state(storageState); end
 
   # Returns storage state for this browser context, contains current cookies, local storage snapshot, IndexedDB snapshot, origin private file system snapshot and virtual WebAuthn credentials.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:427
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:434
   def storage_state(credentials: T.unsafe(nil), indexedDB: T.unsafe(nil), opfs: T.unsafe(nil), path: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:445
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:452
   def storage_state=(storageState); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:47
@@ -1266,12 +1289,12 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # Removes a route created with [`method: BrowserContext.route`]. When `handler` is not specified, removes all
   # routes for the `url`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:456
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:463
   def unroute(url, handler: T.unsafe(nil)); end
 
   # Removes all routes created with [`method: BrowserContext.route`] and [`method: BrowserContext.routeFromHAR`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:449
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:456
   def unroute_all(behavior: T.unsafe(nil)); end
 
   # **NOTE**: In most cases, you should use [`method: BrowserContext.waitForEvent`].
@@ -1280,12 +1303,12 @@ class Playwright::BrowserContext < ::Playwright::PlaywrightApi
   # event's value into the `predicate` function and waits for `predicate(event)` to return a truthy value.
   # Will throw an error if the browser context is closed before the `event` is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:497
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:504
   def wait_for_event(event, predicate: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:544
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_context.rb:556
   def event_emitter_proxy; end
 end
 
@@ -1314,7 +1337,7 @@ class Playwright::BrowserType < ::Playwright::PlaywrightApi
   # **NOTE**: The major and minor version of the Playwright instance that connects needs to match the version of Playwright that launches the browser (1.2.3 → is compatible with 1.2.x).
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:26
-  def connect(endpoint, exposeNetwork: T.unsafe(nil), headers: T.unsafe(nil), slowMo: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
+  def connect(endpoint, exposeNetwork: T.unsafe(nil), headers: T.unsafe(nil), launchOptions: T.unsafe(nil), slowMo: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # This method attaches Playwright to an existing browser instance using the Chrome DevTools Protocol.
   #
@@ -1334,12 +1357,12 @@ class Playwright::BrowserType < ::Playwright::PlaywrightApi
   # page = default_context.pages[0]
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:54
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:55
   def connect_over_cdp(endpointURL, artifactsDir: T.unsafe(nil), headers: T.unsafe(nil), isLocal: T.unsafe(nil), noDefaults: T.unsafe(nil), slowMo: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # A path where Playwright expects to find a bundled browser executable.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:68
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:69
   def executable_path; end
 
   # Returns the browser instance.
@@ -1370,7 +1393,7 @@ class Playwright::BrowserType < ::Playwright::PlaywrightApi
   # [This article](https://chromium.googlesource.com/chromium/src/+/lkgr/docs/chromium_browser_vs_google_chrome.md)
   # describes some differences for Linux users.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:100
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:101
   def launch(args: T.unsafe(nil), artifactsDir: T.unsafe(nil), channel: T.unsafe(nil), chromiumSandbox: T.unsafe(nil), downloadsPath: T.unsafe(nil), env: T.unsafe(nil), executablePath: T.unsafe(nil), firefoxUserPrefs: T.unsafe(nil), handleSIGHUP: T.unsafe(nil), handleSIGINT: T.unsafe(nil), handleSIGTERM: T.unsafe(nil), headless: T.unsafe(nil), ignoreDefaultArgs: T.unsafe(nil), proxy: T.unsafe(nil), slowMo: T.unsafe(nil), timeout: T.unsafe(nil), tracesDir: T.unsafe(nil), &block); end
 
   # Returns the persistent browser context instance.
@@ -1378,35 +1401,35 @@ class Playwright::BrowserType < ::Playwright::PlaywrightApi
   # Launches browser that uses persistent storage located at `userDataDir` and returns the only context. Closing
   # this context will automatically close the browser.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:127
-  def launch_persistent_context(userDataDir, acceptDownloads: T.unsafe(nil), args: T.unsafe(nil), artifactsDir: T.unsafe(nil), baseURL: T.unsafe(nil), bypassCSP: T.unsafe(nil), channel: T.unsafe(nil), chromiumSandbox: T.unsafe(nil), clientCertificates: T.unsafe(nil), colorScheme: T.unsafe(nil), contrast: T.unsafe(nil), deviceScaleFactor: T.unsafe(nil), downloadsPath: T.unsafe(nil), env: T.unsafe(nil), executablePath: T.unsafe(nil), extraHTTPHeaders: T.unsafe(nil), firefoxUserPrefs: T.unsafe(nil), forcedColors: T.unsafe(nil), geolocation: T.unsafe(nil), handleSIGHUP: T.unsafe(nil), handleSIGINT: T.unsafe(nil), handleSIGTERM: T.unsafe(nil), hasTouch: T.unsafe(nil), headless: T.unsafe(nil), httpCredentials: T.unsafe(nil), ignoreDefaultArgs: T.unsafe(nil), ignoreHTTPSErrors: T.unsafe(nil), isMobile: T.unsafe(nil), javaScriptEnabled: T.unsafe(nil), locale: T.unsafe(nil), noViewport: T.unsafe(nil), offline: T.unsafe(nil), permissions: T.unsafe(nil), proxy: T.unsafe(nil), record_har_content: T.unsafe(nil), record_har_mode: T.unsafe(nil), record_har_omit_content: T.unsafe(nil), record_har_path: T.unsafe(nil), record_har_url_filter: T.unsafe(nil), record_video_dir: T.unsafe(nil), record_video_fps: T.unsafe(nil), record_video_size: T.unsafe(nil), reducedMotion: T.unsafe(nil), screen: T.unsafe(nil), serviceWorkers: T.unsafe(nil), slowMo: T.unsafe(nil), strictSelectors: T.unsafe(nil), timeout: T.unsafe(nil), timezoneId: T.unsafe(nil), tracesDir: T.unsafe(nil), userAgent: T.unsafe(nil), viewport: T.unsafe(nil), &block); end
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:128
+  def launch_persistent_context(userDataDir, acceptDownloads: T.unsafe(nil), args: T.unsafe(nil), artifactsDir: T.unsafe(nil), baseURL: T.unsafe(nil), bypassCSP: T.unsafe(nil), channel: T.unsafe(nil), chromiumSandbox: T.unsafe(nil), clientCertificates: T.unsafe(nil), colorScheme: T.unsafe(nil), contrast: T.unsafe(nil), deviceScaleFactor: T.unsafe(nil), downloadsPath: T.unsafe(nil), env: T.unsafe(nil), executablePath: T.unsafe(nil), extraHTTPHeaders: T.unsafe(nil), firefoxUserPrefs: T.unsafe(nil), forcedColors: T.unsafe(nil), geolocation: T.unsafe(nil), handleSIGHUP: T.unsafe(nil), handleSIGINT: T.unsafe(nil), handleSIGTERM: T.unsafe(nil), hasTouch: T.unsafe(nil), headless: T.unsafe(nil), httpCredentials: T.unsafe(nil), ignoreDefaultArgs: T.unsafe(nil), ignoreHTTPSErrors: T.unsafe(nil), isMobile: T.unsafe(nil), javaScriptEnabled: T.unsafe(nil), locale: T.unsafe(nil), locateOnlyVisible: T.unsafe(nil), noViewport: T.unsafe(nil), offline: T.unsafe(nil), permissions: T.unsafe(nil), proxy: T.unsafe(nil), record_har_content: T.unsafe(nil), record_har_mode: T.unsafe(nil), record_har_omit_content: T.unsafe(nil), record_har_path: T.unsafe(nil), record_har_url_filter: T.unsafe(nil), record_video_dir: T.unsafe(nil), record_video_fps: T.unsafe(nil), record_video_size: T.unsafe(nil), reducedMotion: T.unsafe(nil), screen: T.unsafe(nil), serviceWorkers: T.unsafe(nil), slowMo: T.unsafe(nil), strictSelectors: T.unsafe(nil), timeout: T.unsafe(nil), timezoneId: T.unsafe(nil), tracesDir: T.unsafe(nil), userAgent: T.unsafe(nil), viewport: T.unsafe(nil), &block); end
 
   # Returns browser name. For example: `'chromium'`, `'webkit'` or `'firefox'`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:186
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:188
   def name; end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:192
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:194
   def off(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:204
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:206
   def on(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:198
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:200
   def once(event, callback); end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:208
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/browser_type.rb:210
   def event_emitter_proxy; end
 end
 
@@ -1482,7 +1505,7 @@ class Playwright::Channel
   # @param params [Hash]
   # @returns [Concurrent::Promises::Future]
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:42
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:49
   def async_send_message_to_server(method, params = T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:14
@@ -1491,29 +1514,34 @@ class Playwright::Channel
   # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:14
   def object; end
 
+  # Internal protocol calls must not create a second action in the trace.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:17
+  def send_internal_message(method, params = T.unsafe(nil)); end
+
   # @param method [String]
   # @param params [Hash]
   # @return [Playwright::ChannelOwner|nil]
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:19
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:26
   def send_message_to_server(method, params = T.unsafe(nil)); end
 
   # @param method [String]
   # @param params [Hash]
   # @return [Hash]
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:32
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:39
   def send_message_to_server_result(title = T.unsafe(nil), method, params); end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:73
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:80
   def build_metadata_payload_from(api_name, stacks); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:84
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:91
   def check_not_collected; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:49
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel.rb:56
   def with_logging(title = T.unsafe(nil), &block); end
 end
 
@@ -1544,25 +1572,25 @@ class Playwright::ChannelOwner
 
   # Suppress long long inspect log and avoid RSpec from hanging up...
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:109
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:110
   def inspect; end
 
   # @override
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:100
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:101
   def off(event, callback); end
 
   # @override
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:84
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:85
   def on(event, callback); end
 
   # @override
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:92
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:93
   def once(event, callback); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:113
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:114
   def to_s; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:53
@@ -1573,10 +1601,10 @@ class Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:46
   def adopt!(child); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:117
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:118
   def after_initialize; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:130
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:131
   def delete_object_from_child(guid); end
 
   # used only from Connection. Not intended for public use. So keep private.
@@ -1584,19 +1612,19 @@ class Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:58
   def dispose!(reason: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:134
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:135
   def same_connection?(other); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:68
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:69
   def set_event_to_subscription_mapping(event_to_subscription_mapping); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:126
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:127
   def update_object_from_child(guid, child); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:120
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:121
   def update_parent(new_parent); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:72
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:73
   def update_subscription(event, enabled); end
 
   class << self
@@ -1610,7 +1638,7 @@ end
 
 # namespace declaration
 #
-# pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:147
+# pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:148
 module Playwright::ChannelOwners; end
 
 # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/api_request_context.rb:5
@@ -1886,13 +1914,13 @@ class Playwright::ChannelOwners::BrowserContext < ::Playwright::ChannelOwner
   include ::Playwright::Utils::PrepareHttpCredentials
   include ::Playwright::Utils::PrepareBrowserContextOptions
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:274
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:308
   def add_cookies(cookies); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:307
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:341
   def add_init_script(path: T.unsafe(nil), script: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:222
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:245
   def background_pages; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:8
@@ -1901,53 +1929,56 @@ class Playwright::ChannelOwners::BrowserContext < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:8
   def browser=(_arg0); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:278
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:312
   def clear_cookies(domain: T.unsafe(nil), name: T.unsafe(nil), path: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:290
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:324
   def clear_permissions; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:10
   def clock; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:406
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:448
   def close(reason: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:515
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:549
   def closed?; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:262
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:296
   def cookies(urls: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:10
   def credentials; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:424
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:466
   def enable_debug_console!; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:471
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:513
   def expect_console_message(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:381
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:423
   def expect_event(event, predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:479
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:517
   def expect_page(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:321
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:355
   def expose_binding(name, callback); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:333
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:367
   def expose_function(name, callback); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:282
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:316
   def grant_permissions(permissions, origin: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:231
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:268
+  def locate_only_visible?; end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:254
   def new_cdp_session(page); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:249
-  def new_page(&block); end
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:277
+  def new_page(background: T.unsafe(nil), &block); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:9
   def options=(_arg0); end
@@ -1955,153 +1986,159 @@ class Playwright::ChannelOwners::BrowserContext < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:9
   def owner_page=(_arg0); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:244
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:272
   def pages; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:445
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:487
   def pause; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:10
   def request; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:337
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:371
   def route(url, handler, times: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:356
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:397
   def route_from_har(har, notFound: T.unsafe(nil), update: T.unsafe(nil), updateContent: T.unsafe(nil), updateMode: T.unsafe(nil), url: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:227
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:250
   def service_workers; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:236
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:260
   def set_default_navigation_timeout(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:240
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:264
   def set_default_timeout(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:298
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:332
   def set_extra_http_headers(headers); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:294
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:328
   def set_geolocation(geolocation); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:303
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:290
+  def set_http_credentials(httpCredentials); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:337
   def set_offline(offline); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:501
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:535
   def set_storage_state(storageState); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:452
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:494
   def storage_state(path: T.unsafe(nil), indexedDB: T.unsafe(nil), opfs: T.unsafe(nil), credentials: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:10
   def tracing; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:349
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:388
   def unroute(url, handler: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:344
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:378
   def unroute_all(behavior: T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:497
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:531
   def _timeout_settings; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:12
   def after_initialize; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:371
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:412
   def async_update_interception_patterns; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:523
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:557
   def base_url; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:562
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:596
   def clock_fast_forward(ticks_params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:566
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:600
   def clock_install(time_params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:570
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:604
   def clock_pause_at(time_params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:574
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:608
   def clock_resume; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:578
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:612
   def clock_run_for(ticks_params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:582
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:616
   def clock_set_fixed_time(time_params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:586
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:620
   def clock_set_system_time(time_params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:530
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:564
   def create_temp_files(local_directory, files); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:467
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:509
   def effective_close_reason; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:519
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:553
   def has_record_video_option?; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:89
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:90
   def initialize_har_from_options(record_har_path:, record_har_content:, record_har_omit_content:, record_har_url_filter:, record_har_mode:); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:149
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:160
   def on_binding(binding_call); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:395
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:437
   def on_close; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:174
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:185
   def on_console_message(message); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:184
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:207
   def on_dialog(dialog); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:107
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:108
   def on_page(page); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:199
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:222
   def on_page_error(error, page, location); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:206
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:229
   def on_request(request, page); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:156
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:167
   def on_request_failed(request, response_end_timing, failure_text, page); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:163
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:174
   def on_request_finished(params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:211
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:234
   def on_response(response, page); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:113
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:114
   def on_route(route); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:216
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:239
   def on_service_worker(worker); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:590
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:624
   def register_selector_engine(selector_engine); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:488
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:522
   def remove_page(page); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:492
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:526
   def remove_service_worker(worker); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:594
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:201
+  def service_worker_scope(worker); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:628
   def set_test_id_attribute_name(test_id_attribute_name); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:376
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:417
   def update_interception_patterns; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:101
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:102
   def update_options(context_options:, browser_options:); end
 end
 
@@ -2110,10 +2147,10 @@ class Playwright::ChannelOwners::BrowserType < ::Playwright::ChannelOwner
   include ::Playwright::Utils::PrepareHttpCredentials
   include ::Playwright::Utils::PrepareBrowserContextOptions
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:64
-  def connect(endpoint, exposeNetwork: T.unsafe(nil), headers: T.unsafe(nil), slowMo: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:66
+  def connect(endpoint, exposeNetwork: T.unsafe(nil), headers: T.unsafe(nil), launchOptions: T.unsafe(nil), slowMo: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:95
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:108
   def connect_over_cdp(endpointURL, artifactsDir: T.unsafe(nil), headers: T.unsafe(nil), isLocal: T.unsafe(nil), noDefaults: T.unsafe(nil), slowMo: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:17
@@ -2122,7 +2159,7 @@ class Playwright::ChannelOwners::BrowserType < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:21
   def launch(options, &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:36
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:37
   def launch_persistent_context(userDataDir, **options, &block); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:13
@@ -2133,16 +2170,16 @@ class Playwright::ChannelOwners::BrowserType < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:5
   def after_initialize; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:127
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:141
   def did_create_context(context, context_options = T.unsafe(nil), browser_options = T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:140
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:154
   def playwright_selectors_browser_contexts; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:9
   def update_playwright(playwright); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:131
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_type.rb:145
   def update_with_playwright_selectors_options(options); end
 end
 
@@ -2204,10 +2241,10 @@ class Playwright::ChannelOwners::ElementHandle < ::Playwright::ChannelOwners::JS
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:12
   def as_element; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:311
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:312
   def bounding_box; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:275
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:276
   def check(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:42
@@ -2234,16 +2271,16 @@ class Playwright::ChannelOwners::ElementHandle < ::Playwright::ChannelOwners::JS
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:54
   def enabled?; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:365
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:366
   def eval_on_selector(selector, pageFunction, arg: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:369
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:370
   def eval_on_selector_all(selector, pageFunction, arg: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:208
   def fill(value, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:245
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:246
   def focus; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:26
@@ -2267,16 +2304,16 @@ class Playwright::ChannelOwners::ElementHandle < ::Playwright::ChannelOwners::JS
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:16
   def owner_frame; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:263
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:264
   def press(key, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:354
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:355
   def query_selector(selector); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:359
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:360
   def query_selector_all(selector); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:315
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:316
   def screenshot(animations: T.unsafe(nil), caret: T.unsafe(nil), mask: T.unsafe(nil), maskColor: T.unsafe(nil), omitBackground: T.unsafe(nil), path: T.unsafe(nil), quality: T.unsafe(nil), scale: T.unsafe(nil), style: T.unsafe(nil), timeout: T.unsafe(nil), type: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:76
@@ -2288,7 +2325,7 @@ class Playwright::ChannelOwners::ElementHandle < ::Playwright::ChannelOwners::JS
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:220
   def select_text(force: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:303
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:304
   def set_checked(checked, **options); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:232
@@ -2300,19 +2337,19 @@ class Playwright::ChannelOwners::ElementHandle < ::Playwright::ChannelOwners::JS
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:30
   def text_content; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:251
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:252
   def type(text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:289
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:290
   def uncheck(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:62
   def visible?; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:373
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:374
   def wait_for_element_state(state, timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:380
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/element_handle.rb:381
   def wait_for_selector(selector, state: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   private
@@ -2627,405 +2664,411 @@ class Playwright::ChannelOwners::Page < ::Playwright::ChannelOwner
   include ::Playwright::Utils::Errors::TargetClosedErrorMethods
   include ::Playwright::LocatorUtils
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:989
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1015
   def _assertions(timeout, is_not, message); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:422
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:432
   def add_init_script(path: T.unsafe(nil), script: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:312
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:322
   def add_script_tag(content: T.unsafe(nil), path: T.unsafe(nil), type: T.unsafe(nil), url: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:316
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:326
   def add_style_tag(content: T.unsafe(nil), path: T.unsafe(nil), url: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:711
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:729
   def aria_snapshot(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:417
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:733
+  def aria_snapshot_json(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:427
   def bring_to_front; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:703
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:721
   def cancel_pick_locator; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:852
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:878
   def check(selector, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:268
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:278
   def checked?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:695
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:713
   def clear_console_messages; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:699
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:717
   def clear_page_errors; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:549
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:567
   def click(selector, button: T.unsafe(nil), clickCount: T.unsafe(nil), delay: T.unsafe(nil), force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil), steps: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:215
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:225
   def clock; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:527
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:545
   def close(runBeforeUnload: T.unsafe(nil), reason: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:545
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:563
   def closed?; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:677
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:695
   def console_messages(filter: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:341
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:351
   def content(includeShadow: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:211
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:221
   def context; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:609
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:627
   def dblclick(selector, button: T.unsafe(nil), delay: T.unsafe(nil), force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil), steps: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:272
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:282
   def disabled?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:292
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:302
   def dispatch_event(selector, type, eventInit: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:581
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:599
   def drag_and_drop(source, target, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), scroll: T.unsafe(nil), sourcePosition: T.unsafe(nil), strict: T.unsafe(nil), targetPosition: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil), steps: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:276
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:286
   def editable?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:390
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:400
   def emulate_media(colorScheme: T.unsafe(nil), contrast: T.unsafe(nil), forcedColors: T.unsafe(nil), media: T.unsafe(nil), reducedMotion: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:280
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:290
   def enabled?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:304
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:314
   def eval_on_selector(selector, pageFunction, arg: T.unsafe(nil), strict: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:308
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:318
   def eval_on_selector_all(selector, pageFunction, arg: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:296
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:306
   def evaluate(pageFunction, arg: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:300
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:310
   def evaluate_handle(pageFunction, arg: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1054
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1080
   def expect_console_message(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1058
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1084
   def expect_download(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1035
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1061
   def expect_event(event, predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1062
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1088
   def expect_file_chooser(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1066
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1092
   def expect_navigation(timeout: T.unsafe(nil), url: T.unsafe(nil), waitUntil: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1074
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1100
   def expect_popup(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1078
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1104
   def expect_request(urlOrPredicate, timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1093
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1119
   def expect_request_finished(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1097
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1123
   def expect_response(urlOrPredicate, timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1112
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1138
   def expect_websocket(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1116
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1142
   def expect_worker(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:326
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:336
   def expose_binding(name, callback); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:320
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:330
   def expose_function(name, callback); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:661
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:679
   def fill(selector, value, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:739
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:765
   def focus(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:233
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:243
   def frame(name: T.unsafe(nil), url: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:735
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:761
   def frame_locator(selector = T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:244
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:254
   def frames; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:755
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:781
   def get_attribute(selector, name, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:349
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:359
   def get_by_ref(ref); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:378
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:388
   def go_back(timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:384
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:394
   def go_forward(timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:357
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:367
   def goto(url, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil), referer: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1142
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1168
   def guid; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:284
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:294
   def hidden?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:707
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:725
   def hide_highlight; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:759
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:785
   def hover(selector, force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:751
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:777
   def inner_html(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:747
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:773
   def inner_text(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:805
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:831
   def input_value(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:84
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:85
   def keyboard; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:91
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:92
   def local_storage; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:721
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:747
   def locator(selector, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:84
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:85
   def main_frame; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:84
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:85
   def mouse; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:219
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:229
   def opener; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:10
   def owned_context=(_arg0); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:686
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:704
   def page_errors(filter: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:924
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:950
   def pause; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:928
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:954
   def pdf(displayHeaderFooter: T.unsafe(nil), footerTemplate: T.unsafe(nil), format: T.unsafe(nil), headerTemplate: T.unsafe(nil), height: T.unsafe(nil), landscape: T.unsafe(nil), margin: T.unsafe(nil), pageRanges: T.unsafe(nil), path: T.unsafe(nil), preferCSSPageSize: T.unsafe(nil), printBackground: T.unsafe(nil), scale: T.unsafe(nil), width: T.unsafe(nil), tagged: T.unsafe(nil), outline: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:980
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1006
   def pick_locator; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:835
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:861
   def press(selector, key, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:256
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:266
   def query_selector(selector, strict: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:260
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:270
   def query_selector_all(selector); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:361
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:371
   def reload(timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:920
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:946
   def request; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:914
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:940
   def requests; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:436
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:446
   def route(url, handler, times: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:455
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:472
   def route_from_har(har, notFound: T.unsafe(nil), update: T.unsafe(nil), url: T.unsafe(nil), updateContent: T.unsafe(nil), updateMode: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:971
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:997
   def screencast; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:480
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:498
   def screenshot(animations: T.unsafe(nil), caret: T.unsafe(nil), clip: T.unsafe(nil), fullPage: T.unsafe(nil), mask: T.unsafe(nil), maskColor: T.unsafe(nil), omitBackground: T.unsafe(nil), path: T.unsafe(nil), quality: T.unsafe(nil), scale: T.unsafe(nil), style: T.unsafe(nil), timeout: T.unsafe(nil), type: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:782
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:808
   def select_option(selector, element: T.unsafe(nil), index: T.unsafe(nil), value: T.unsafe(nil), label: T.unsafe(nil), force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:95
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:96
   def session_storage; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:894
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:920
   def set_checked(selector, checked, **options); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:353
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:363
   def set_content(html, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:248
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:258
   def set_default_navigation_timeout(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:252
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:262
   def set_default_timeout(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:332
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:342
   def set_extra_http_headers(headers); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:809
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:835
   def set_input_files(selector, files, noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:411
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:421
   def set_viewport_size(viewportSize); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:985
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1011
   def snapshot_for_ai(timeout: T.unsafe(nil), depth: T.unsafe(nil), boxes: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1006
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1032
   def start_css_coverage(resetOnNavigation: T.unsafe(nil), reportAnonymousScripts: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:993
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1019
   def start_js_coverage(resetOnNavigation: T.unsafe(nil), reportAnonymousScripts: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1014
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1040
   def stop_css_coverage; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1002
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1028
   def stop_js_coverage; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:638
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:656
   def tap_point(selector, force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:743
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:769
   def text_content(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:523
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:541
   def title; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:84
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:85
   def touchscreen; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:818
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:844
   def type(selector, text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:873
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:899
   def uncheck(selector, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:448
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:463
   def unroute(url, handler: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:443
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:453
   def unroute_all(behavior: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:337
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:347
   def url; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:975
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1001
   def video; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:84
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:85
   def viewport_size; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:288
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:298
   def visible?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:906
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:932
   def wait_for_function(pageFunction, arg: T.unsafe(nil), polling: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:370
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:380
   def wait_for_load_state(state: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:264
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:274
   def wait_for_selector(selector, state: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:902
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:928
   def wait_for_timeout(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:374
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:384
   def wait_for_url(url, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:345
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:355
   def webmcp; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:910
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:936
   def workers; end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1121
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1147
   def _timeout_settings; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:12
   def after_initialize; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:470
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:487
   def async_update_interception_patterns; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1030
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:737
+  def capture_aria_snapshot(method, boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1056
   def close_error_with_reason; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:227
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:237
   def emit_popup_event_from_browser_context; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1126
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1152
   def has_bindings?(name); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:403
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:413
   def no_override_if_null(target); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:147
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:157
   def on_binding(binding_call); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:161
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:171
   def on_close; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:171
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:181
   def on_crash; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:178
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:188
   def on_download(params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:99
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:100
   def on_frame_attached(frame); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:106
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:107
   def on_frame_detached(frame); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:113
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:114
   def on_route(route); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:190
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:200
   def on_viewport_size_changed(params); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:155
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:165
   def on_worker(worker); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:198
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:208
   def perform_event_emitter_callback(event, callback, args); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1136
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1162
   def remote_connection?; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1131
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:1157
   def remove_worker(worker); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:475
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/page.rb:492
   def update_interception_patterns; end
 end
 
@@ -3245,44 +3288,44 @@ class Playwright::ChannelOwners::Response < ::Playwright::ChannelOwner
   def sizes; end
 end
 
-# pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:4
+# pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:7
 class Playwright::ChannelOwners::Route < ::Playwright::ChannelOwner
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:21
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:24
   def abort(errorCode: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:126
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:132
   def continue(headers: T.unsafe(nil), method: T.unsafe(nil), postData: T.unsafe(nil), url: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:99
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:105
   def fallback(headers: T.unsafe(nil), method: T.unsafe(nil), postData: T.unsafe(nil), url: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:112
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:118
   def fetch(headers: T.unsafe(nil), method: T.unsafe(nil), postData: T.unsafe(nil), url: T.unsafe(nil), maxRedirects: T.unsafe(nil), maxRetries: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:29
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:32
   def fulfill(body: T.unsafe(nil), contentType: T.unsafe(nil), headers: T.unsafe(nil), json: T.unsafe(nil), path: T.unsafe(nil), status: T.unsafe(nil), response: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:164
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:170
   def redirect_navigation_request(url); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:17
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:20
   def request; end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:140
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:146
   def async_continue_route(internal: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:9
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:12
   def handling_with_result(done, &block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:171
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:177
   def mime_type_for(filepath); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:5
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:8
   def set_handling_future(future); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:177
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:183
   def update_context(context); end
 end
 
@@ -3302,10 +3345,10 @@ end
 
 # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:2
 class Playwright::ChannelOwners::Tracing < ::Playwright::ChannelOwner
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:239
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:242
   def group(name, location: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:247
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:250
   def group_end; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:8
@@ -3314,7 +3357,7 @@ class Playwright::ChannelOwners::Tracing < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:24
   def start_chunk(title: T.unsafe(nil), name: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:136
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:137
   def start_har(path, content: T.unsafe(nil), mode: T.unsafe(nil), urlFilter: T.unsafe(nil), resourcesDir: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:43
@@ -3323,7 +3366,7 @@ class Playwright::ChannelOwners::Tracing < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:39
   def stop_chunk(path: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:152
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:153
   def stop_har; end
 
   private
@@ -3334,16 +3377,16 @@ class Playwright::ChannelOwners::Tracing < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:54
   def do_stop_chunk(file_path:); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:224
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:227
   def export_all_hars; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:186
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:189
   def export_har(har_id); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:161
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:162
   def record_into_har(har, page, url:, update_content:, update_mode:, resources_dir: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:228
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:231
   def reset_stack_counter; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:73
@@ -3352,7 +3395,7 @@ class Playwright::ChannelOwners::Tracing < ::Playwright::ChannelOwner
   # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:30
   def start_collecting_stacks(trace_name); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:235
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/tracing.rb:238
   def update_traces_dir(traces_dir); end
 end
 
@@ -3880,9 +3923,9 @@ class Playwright::CredentialsImpl
   def install; end
 end
 
-# pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:439
+# pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:481
 class Playwright::DebugConsoleNotEnabledError < ::StandardError
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:440
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/browser_context.rb:482
   def initialize; end
 end
 
@@ -3973,9 +4016,9 @@ class Playwright::Dialog < ::Playwright::PlaywrightApi
   def event_emitter_proxy; end
 end
 
-# pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:64
+# pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:65
 class Playwright::DifferentFrameError < ::StandardError
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:65
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:66
   def initialize(method_name); end
 end
 
@@ -5133,7 +5176,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
 
   # Returns whether the element is checked. Throws if the element is not a checkbox or radio input.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:645
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:647
   def checked?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:80
@@ -5157,7 +5200,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:112
   def content(includeShadow: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:836
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:838
   def content=(html, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # This method double clicks an element matching `selector` by performing the following steps:
@@ -5176,17 +5219,17 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1080
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1092
   def detached=(req); end
 
   # Returns `true` if the frame has been detached, or `false` otherwise.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:651
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:653
   def detached?; end
 
   # Returns whether the element is disabled, the opposite of [enabled](../actionability.md#enabled).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:657
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:659
   def disabled?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # The snippet below dispatches the `click` event on the element. Regardless of the visibility state of the element, `click`
@@ -5232,17 +5275,17 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1070
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1072
   def drop(selector, payload, position: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns whether the element is [editable](../actionability.md#editable).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:663
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:665
   def editable?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns whether the element is [enabled](../actionability.md#enabled).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:669
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:671
   def enabled?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns the return value of `expression`.
@@ -5352,7 +5395,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1090
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1082
   def expect(selector, expression, options, title); end
 
   # Waits for the frame navigation and returns the main resource response. In case of multiple redirects, the navigation
@@ -5375,7 +5418,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # @deprecated This method is inherently racy, please use [`method: Frame.waitForURL`] instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1007
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1009
   def expect_navigation(timeout: T.unsafe(nil), url: T.unsafe(nil), waitUntil: T.unsafe(nil), &block); end
 
   # This method waits for an element matching `selector`, waits for [actionability](../actionability.md) checks, focuses the element, fills it and triggers an `input` event after filling. Note that you can pass an empty string to clear the input field.
@@ -5461,6 +5504,8 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
 
   # Allows locating input elements by the text of the associated `<label>` or `aria-labelledby` element, or by the `aria-label` attribute.
   #
+  # Associated `<label>` elements are also supported for form-associated custom elements.
+  #
   # **Usage**
   #
   # For example, this method will find inputs by label "Username" and "Password" in the following DOM:
@@ -5476,7 +5521,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # page.get_by_label("Password").fill("secret")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:420
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:422
   def get_by_label(text, exact: T.unsafe(nil)); end
 
   # Allows locating input elements by the placeholder text.
@@ -5495,7 +5540,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # page.get_by_placeholder("name@example.com").fill("playwright@microsoft.com")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:440
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:442
   def get_by_placeholder(text, exact: T.unsafe(nil)); end
 
   # Allows locating elements by their [ARIA role](https://www.w3.org/TR/wai-aria-1.2/#roles), [ARIA attributes](https://www.w3.org/TR/wai-aria-1.2/#aria-attributes) and [accessible name](https://w3c.github.io/accname/#dfn-accessible-name).
@@ -5529,7 +5574,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # Many html elements have an implicitly [defined role](https://w3c.github.io/html-aam/#html-element-role-mappings) that is recognized by the role selector. You can find all the [supported roles here](https://www.w3.org/TR/wai-aria-1.2/#role_definitions). ARIA guidelines **do not recommend** duplicating implicit roles and attributes by setting `role` and/or `aria-*` attributes to default values.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:475
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:477
   def get_by_role(role, checked: T.unsafe(nil), description: T.unsafe(nil), disabled: T.unsafe(nil), exact: T.unsafe(nil), expanded: T.unsafe(nil), includeHidden: T.unsafe(nil), level: T.unsafe(nil), name: T.unsafe(nil), pressed: T.unsafe(nil), selected: T.unsafe(nil)); end
 
   # Locate element by the test id.
@@ -5552,10 +5597,10 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # By default, the `data-testid` attribute is used as a test id. Use [`method: Selectors.setTestIdAttribute`] to configure a different test id attribute if necessary.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:510
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:512
   def get_by_test_id(testId); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:513
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:515
   def get_by_testid(testId); end
 
   # Allows locating elements that contain given text.
@@ -5596,7 +5641,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # Input elements of the type `button` and `submit` are matched by their `value` instead of the text content. For example, locating by text `"Log in"` matches `<input type=button value="Log in">`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:553
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:555
   def get_by_text(text, exact: T.unsafe(nil)); end
 
   # Allows locating elements by their title attribute.
@@ -5615,7 +5660,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # expect(page.get_by_title("Issues count")).to_have_text("25 issues")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:573
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:575
   def get_by_title(text, exact: T.unsafe(nil)); end
 
   # Returns the main resource response. In case of multiple redirects, the navigation will resolve with the response of the
@@ -5638,22 +5683,22 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # **NOTE**: Headless mode doesn't support navigation to a PDF document. See the
   # [upstream issue](https://bugs.chromium.org/p/chromium/issues/detail?id=761295).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:597
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:599
   def goto(url, referer: T.unsafe(nil), timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Returns whether the element is hidden, the opposite of [visible](../actionability.md#visible).  `selector` that does not match any elements is considered hidden.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:675
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:677
   def hidden?(selector, strict: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1075
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1077
   def hide_highlight(selector); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1085
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1087
   def highlight(selector, style: T.unsafe(nil)); end
 
   # This method hovers over an element matching `selector` by performing the following steps:
@@ -5665,24 +5710,24 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:610
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:612
   def hover(selector, force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns `element.innerHTML`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:625
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:627
   def inner_html(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns `element.innerText`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:631
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:633
   def inner_text(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns `input.value` for the selected `<input>` or `<textarea>` or `<select>` element.
   #
   # Throws for non-input elements. However, if the element is inside the `<label>` element that has an associated [control](https://developer.mozilla.org/en-US/docs/Web/API/HTMLLabelElement/control), returns the value of the control.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:639
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:641
   def input_value(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # The method returns an element locator that can be used to perform actions on this page / frame.
@@ -5692,7 +5737,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # [Learn more about locators](../locators.md).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:692
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:694
   def locator(selector, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil)); end
 
   # Returns frame's name attribute as specified in the tag.
@@ -5701,35 +5746,35 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # **NOTE**: This value is calculated once when the frame is created, and will not update if the attribute is changed later.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:707
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:709
   def name; end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1096
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1098
   def off(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1108
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1110
   def on(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1102
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1104
   def once(event, callback); end
 
   # Returns the page containing this frame.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:713
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:715
   def page; end
 
   # Parent frame, if any. Detached frames and main frames return `null`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:719
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:721
   def parent_frame; end
 
   # `key` can specify the intended
@@ -5751,7 +5796,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # Shortcuts such as `key: "Control+o"`, `key: "Control++` or `key: "Control+Shift+T"` are supported as well. When specified with the
   # modifier, modifier is pressed and being held while the subsequent key is being pressed.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:742
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:744
   def press(selector, key, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns the ElementHandle pointing to the frame element.
@@ -5761,7 +5806,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # The method finds an element matching the specified selector within the frame. If no elements match the selector,
   # returns `null`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:759
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:761
   def query_selector(selector, strict: T.unsafe(nil)); end
 
   # Returns the ElementHandles pointing to the frame elements.
@@ -5771,7 +5816,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # The method finds all elements matching the specified selector within the frame. If no elements match the selector,
   # returns empty array.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:770
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:772
   def query_selector_all(selector); end
 
   # This method waits for an element matching `selector`, waits for [actionability](../actionability.md) checks, waits until all specified options are present in the `<select>` element and selects these options.
@@ -5793,7 +5838,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # frame.select_option("select#colors", value=["red", "green", "blue"])
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:793
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:795
   def select_option(selector, value: T.unsafe(nil), element: T.unsafe(nil), force: T.unsafe(nil), index: T.unsafe(nil), label: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # This method checks or unchecks an element matching `selector` by performing the following steps:
@@ -5808,12 +5853,12 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:818
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:820
   def set_checked(selector, checked, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # This method internally calls [document.write()](https://developer.mozilla.org/en-US/docs/Web/API/Document/write), inheriting all its specific characteristics and behaviors.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:833
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:835
   def set_content(html, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Sets the value of the file input to these file paths or files. If some of the `filePaths` are relative paths, then they
@@ -5822,7 +5867,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # This method expects `selector` to point to an
   # [input element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input). However, if the element is inside the `<label>` element that has an associated [control](https://developer.mozilla.org/en-US/docs/Web/API/HTMLLabelElement/control), targets the control instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:844
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:846
   def set_input_files(selector, files, noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # This method taps an element matching `selector` by performing the following steps:
@@ -5836,17 +5881,17 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # **NOTE**: `frame.tap()` requires that the `hasTouch` option of the browser context be set to true.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:864
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:866
   def tap_point(selector, force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns `element.textContent`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:879
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:881
   def text_content(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns the page title.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:885
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:887
   def title; end
 
   # Sends a `keydown`, `keypress`/`input`, and `keyup` event for each character in the text. `frame.type` can be used to
@@ -5858,7 +5903,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #
   # @deprecated In most cases, you should use [`method: Locator.fill`] instead. You only need to press keys one by one if there is special keyboard handling on the page - in this case use [`method: Locator.pressSequentially`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:898
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:900
   def type(selector, text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # This method checks an element matching `selector` by performing the following steps:
@@ -5872,17 +5917,17 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:919
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:921
   def uncheck(selector, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns frame's url.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:933
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:935
   def url; end
 
   # Returns whether the element is [visible](../actionability.md#visible). `selector` that does not match any elements is considered not visible.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:681
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:683
   def visible?(selector, strict: T.unsafe(nil)); end
 
   # Returns when the `expression` returns a truthy value, returns that value.
@@ -5913,7 +5958,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # frame.wait_for_function("selector => !!document.querySelector(selector)", selector)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:965
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:967
   def wait_for_function(expression, arg: T.unsafe(nil), polling: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Waits for the required load state to be reached.
@@ -5930,7 +5975,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # frame.wait_for_load_state() # the promise resolves after "load" event.
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:983
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:985
   def wait_for_load_state(state: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns when element specified by selector satisfies `state` option. Returns `null` if waiting for `hidden` or
@@ -5965,7 +6010,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   #     run(playwright)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1043
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1045
   def wait_for_selector(selector, state: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Waits for the given `timeout` in milliseconds.
@@ -5973,7 +6018,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # Note that `frame.waitForTimeout()` should only be used for debugging. Tests using the timer in production are going to
   # be flaky. Use signals such as network events, selectors becoming visible and others instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1052
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1054
   def wait_for_timeout(timeout); end
 
   # Waits for the frame to navigate to the given URL.
@@ -5985,7 +6030,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
   # frame.wait_for_url("**/target.html")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1065
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1067
   def wait_for_url(url, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Tools that the frame registers through the experimental `WebMCP` browser API. See `WebMCP` for details.
@@ -5995,7 +6040,7 @@ class Playwright::Frame < ::Playwright::PlaywrightApi
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1112
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame.rb:1114
   def event_emitter_proxy; end
 end
 
@@ -6086,6 +6131,8 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
 
   # Allows locating input elements by the text of the associated `<label>` or `aria-labelledby` element, or by the `aria-label` attribute.
   #
+  # Associated `<label>` elements are also supported for form-associated custom elements.
+  #
   # **Usage**
   #
   # For example, this method will find inputs by label "Username" and "Password" in the following DOM:
@@ -6101,7 +6148,7 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
   # page.get_by_label("Password").fill("secret")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:101
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:103
   def get_by_label(text, exact: T.unsafe(nil)); end
 
   # Allows locating input elements by the placeholder text.
@@ -6120,7 +6167,7 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
   # page.get_by_placeholder("name@example.com").fill("playwright@microsoft.com")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:121
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:123
   def get_by_placeholder(text, exact: T.unsafe(nil)); end
 
   # Allows locating elements by their [ARIA role](https://www.w3.org/TR/wai-aria-1.2/#roles), [ARIA attributes](https://www.w3.org/TR/wai-aria-1.2/#aria-attributes) and [accessible name](https://w3c.github.io/accname/#dfn-accessible-name).
@@ -6154,7 +6201,7 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
   #
   # Many html elements have an implicitly [defined role](https://w3c.github.io/html-aam/#html-element-role-mappings) that is recognized by the role selector. You can find all the [supported roles here](https://www.w3.org/TR/wai-aria-1.2/#role_definitions). ARIA guidelines **do not recommend** duplicating implicit roles and attributes by setting `role` and/or `aria-*` attributes to default values.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:156
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:158
   def get_by_role(role, checked: T.unsafe(nil), description: T.unsafe(nil), disabled: T.unsafe(nil), exact: T.unsafe(nil), expanded: T.unsafe(nil), includeHidden: T.unsafe(nil), level: T.unsafe(nil), name: T.unsafe(nil), pressed: T.unsafe(nil), selected: T.unsafe(nil)); end
 
   # Locate element by the test id.
@@ -6177,10 +6224,10 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
   #
   # By default, the `data-testid` attribute is used as a test id. Use [`method: Selectors.setTestIdAttribute`] to configure a different test id attribute if necessary.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:191
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:193
   def get_by_test_id(testId); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:194
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:196
   def get_by_testid(testId); end
 
   # Allows locating elements that contain given text.
@@ -6221,7 +6268,7 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
   #
   # Input elements of the type `button` and `submit` are matched by their `value` instead of the text content. For example, locating by text `"Log in"` matches `<input type=button value="Log in">`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:234
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:236
   def get_by_text(text, exact: T.unsafe(nil)); end
 
   # Allows locating elements by their title attribute.
@@ -6240,28 +6287,28 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
   # expect(page.get_by_title("Issues count")).to_have_text("25 issues")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:254
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:256
   def get_by_title(text, exact: T.unsafe(nil)); end
 
   # Returns locator to the last matching frame.
   #
   # @deprecated Use [`method: Locator.last`] followed by [`method: Locator.contentFrame`] instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:262
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:264
   def last; end
 
   # The method finds an element matching the specified selector in the locator's subtree. It also accepts filter options, similar to [`method: Locator.filter`] method.
   #
   # [Learn more about locators](../locators.md).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:270
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:272
   def locator(selectorOrLocator, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil)); end
 
   # Returns locator to the n-th matching frame. It's zero based, `nth(0)` selects the first frame.
   #
   # @deprecated Use [`method: Locator.nth`] followed by [`method: Locator.contentFrame`] instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:283
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:285
   def nth(index); end
 
   # Returns a `Locator` object pointing to the same `iframe` as this frame locator.
@@ -6279,7 +6326,7 @@ class Playwright::FrameLocator < ::Playwright::PlaywrightApi
   # expect(locator).to_be_visible()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:302
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/frame_locator.rb:304
   def owner; end
 end
 
@@ -6291,22 +6338,22 @@ class Playwright::FrameLocatorImpl
   # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:7
   def initialize(frame:, frame_selector:); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:60
+  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:65
   def first; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:53
+  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:58
   def frame_locator(selector); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:67
+  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:72
   def last; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:31
   def locator(selector, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:74
+  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:79
   def nth(index); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:46
+  # pkg:gem/playwright-ruby-client#lib/playwright/frame_locator_impl.rb:51
   def owner; end
 
   private
@@ -6658,6 +6705,10 @@ end
 # For finer control, you can use [`method: Keyboard.down`], [`method: Keyboard.up`], and [`method: Keyboard.insertText`]
 # to manually fire events as if they were generated from a real keyboard.
 #
+# **NOTE**: Caps Lock state emulation is not supported. Pressing `CapsLock` dispatches keyboard events, but does not make subsequent
+# lowercase input uppercase. To type uppercase text, pass uppercase characters to [`method: Locator.pressSequentially`] or
+# [`method: Keyboard.type`].
+#
 # An example of holding down `Shift` in order to select and delete some text:
 #
 # ```python sync
@@ -6685,7 +6736,7 @@ end
 # page.keyboard.press("ControlOrMeta+A")
 # ```
 #
-# pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:35
+# pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:39
 class Playwright::Keyboard < ::Playwright::PlaywrightApi
   # Dispatches a `keydown` event.
   #
@@ -6714,7 +6765,7 @@ class Playwright::Keyboard < ::Playwright::PlaywrightApi
   #
   # **NOTE**: Modifier keys DO influence `keyboard.down`. Holding down `Shift` will type the text in upper case.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:64
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:68
   def down(key); end
 
   # Dispatches only `input` event, does not emit the `keydown`, `keyup` or `keypress` events.
@@ -6727,7 +6778,7 @@ class Playwright::Keyboard < ::Playwright::PlaywrightApi
   #
   # **NOTE**: Modifier keys DO NOT effect `keyboard.insertText`. Holding down `Shift` will not type the text in upper case.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:78
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:82
   def insert_text(text); end
 
   # **NOTE**: In most cases, you should use [`method: Locator.press`] instead.
@@ -6767,7 +6818,7 @@ class Playwright::Keyboard < ::Playwright::PlaywrightApi
   #
   # Shortcut for [`method: Keyboard.down`] and [`method: Keyboard.up`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:119
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:123
   def press(key, delay: T.unsafe(nil)); end
 
   # **NOTE**: In most cases, you should use [`method: Locator.fill`] instead. You only need to press keys one by one if there is special keyboard handling on the page - in this case use [`method: Locator.pressSequentially`].
@@ -6787,12 +6838,12 @@ class Playwright::Keyboard < ::Playwright::PlaywrightApi
   #
   # **NOTE**: For characters that are not on a US keyboard, only an `input` event will be sent.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:140
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:144
   def type(text, delay: T.unsafe(nil)); end
 
   # Dispatches a `keyup` event.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:146
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/keyboard.rb:150
   def up(key); end
 end
 
@@ -6826,12 +6877,12 @@ end
 #
 # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:7
 class Playwright::Locator < ::Playwright::PlaywrightApi
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:583
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:610
   def [](name, timeout: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1415
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1454
   def _assertions(timeout, is_not, message); end
 
   # When the locator points to a list of elements, this returns an array of locators, pointing to their respective elements.
@@ -6928,14 +6979,40 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # ```
   #
   # An AI-optimized snapshot, controlled by `mode`, is different from a default snapshot:
-  # 1. Includes element references `[ref=e2]`. 2. Does not wait for an element matching the locator, and throws when no elements match. 3. Includes snapshots of `<iframe>`s inside the target. 4. Can omit names that repeat printed descendants, such as a heading containing a link. Names that identify dialogs, landmarks, groups, tables and table headers are retained.
+  # 1. Includes element references `[ref=e2]`. 2. Does not wait for an element matching the locator, and throws when no elements match. 3. Includes snapshots of `<iframe>`s inside the target. 4. Can omit names that repeat printed descendants, such as a heading containing a link. Names that identify dialogs, landmarks, groups, tables and table headers are retained. 5. Shortens link URLs relative to `document.baseURI` when possible, otherwise uses a path starting with `/` for links on the same origin, or a full URL. Query strings and fragments are preserved, so resolving the printed URL against `document.baseURI` gives the original target. 6. Includes `/baseURI` on iframe nodes for resolving links inside each iframe. For the top-level document, the base URI is normally the page URL.
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:109
   def aria_snapshot(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
+  # Captures the aria snapshot of the given element as a free form JSON object.
+  #
+  # **Usage**
+  #
+  # ```python sync
+  # page.get_by_role("list").aria_snapshot_json()
+  # ```
+  #
+  # **Details**
+  #
+  # This method returns the same tree as [`method: Locator.ariaSnapshot`], serialized as a JSON value instead of YAML markup.
+  # The result is a list of nodes, each node being an object with the following properties:
+  # - `role` Aria role of the element, or `"text"` for a static text fragment.
+  # - `name` Accessible name of the element, if any.
+  # - `text` Text content of the element when it is the only child, or the content of a static text fragment.
+  # - `children` Child nodes and text fragments.
+  # - Boolean and value properties for element state flags: `checked`, `disabled`, `expanded`, `active`, `invalid`, `level`, `pressed`, `required` and `selected`.
+  # - Additional element properties, for example `url` for links and `placeholder` for text boxes.
+  # - `baseURI` Base URI of an iframe document in AI-optimized snapshots, used to resolve links in its children.
+  # - `ref` Element reference for AI-optimized snapshots.
+  # - `cursor` Set to `"pointer"` for clickable elements in AI-optimized snapshots.
+  # - `box` Bounding box of the element when `boxes` is set.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:136
+  def aria_snapshot_json(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
+
   # Calls [blur](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/blur) on the element.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:115
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:142
   def blur(timeout: T.unsafe(nil)); end
 
   # This method returns the bounding box of the element matching the locator, or `null` if the element is not visible. The bounding box is
@@ -6960,7 +7037,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:141
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:168
   def bounding_box(timeout: T.unsafe(nil)); end
 
   # Ensure that checkbox or radio element is checked.
@@ -6985,10 +7062,10 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # page.get_by_role("checkbox").check()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:167
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:194
   def check(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1220
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1249
   def checked=(checked, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns whether the element is checked. Throws if the element is not a checkbox or radio input.
@@ -7001,7 +7078,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # checked = page.get_by_role("checkbox").is_checked()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:862
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:891
   def checked?(timeout: T.unsafe(nil)); end
 
   # Clear the input field.
@@ -7018,7 +7095,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # page.get_by_role("textbox").clear()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:191
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:218
   def clear(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Click an element.
@@ -7052,7 +7129,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # )
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:226
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:253
   def click(button: T.unsafe(nil), clickCount: T.unsafe(nil), delay: T.unsafe(nil), force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), steps: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns a `FrameLocator` object pointing to the same `iframe` as this locator.
@@ -7070,7 +7147,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # frame_locator.get_by_role("button").click()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:442
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:469
   def content_frame; end
 
   # Returns the number of elements matching the locator.
@@ -7083,7 +7160,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # count = page.get_by_role("listitem").count()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:251
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:278
   def count; end
 
   # Double-click an element.
@@ -7102,7 +7179,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # **NOTE**: `element.dblclick()` dispatches two `click` events and a single `dblclick` event.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:271
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:298
   def dblclick(button: T.unsafe(nil), delay: T.unsafe(nil), force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), steps: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Describes the locator, description is used in the trace viewer and reports.
@@ -7115,7 +7192,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # button.click()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:295
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:322
   def describe(description); end
 
   # Returns locator description previously set with [`method: Locator.describe`]. Returns `null` if no custom description has been set.
@@ -7130,7 +7207,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # print(input.description())  # None
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:311
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:338
   def description; end
 
   # Returns whether the element is disabled, the opposite of [enabled](../actionability.md#enabled).
@@ -7143,7 +7220,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # disabled = page.get_by_role("button").is_disabled()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:876
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:905
   def disabled?(timeout: T.unsafe(nil)); end
 
   # Programmatically dispatch an event on the matching element.
@@ -7184,7 +7261,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # locator.dispatch_event("#source", "dragstart", {"dataTransfer": data_transfer})
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:353
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:380
   def dispatch_event(type, eventInit: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Drag the source element towards the target element and drop it.
@@ -7210,7 +7287,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # )
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:380
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:407
   def drag_to(target, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), scroll: T.unsafe(nil), sourcePosition: T.unsafe(nil), steps: T.unsafe(nil), targetPosition: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Simulate an external drag-and-drop of files or clipboard-like data onto this locator.
@@ -7231,7 +7308,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # Drop plain text and a URL together:
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:411
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:438
   def drop(payload, position: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns whether the element is [editable](../actionability.md#editable). If the target element is not an `<input>`, `<textarea>`, `<select>`, `[contenteditable]` and does not have a role allowing `[aria-readonly]`, this method throws an error.
@@ -7244,17 +7321,17 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # editable = page.get_by_role("textbox").is_editable()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:890
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:919
   def editable?(timeout: T.unsafe(nil)); end
 
   # Resolves given locator to the first matching DOM element. If there are no matching elements, waits for one. If multiple elements match the locator, throws.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:417
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:444
   def element_handle(timeout: T.unsafe(nil)); end
 
   # Resolves given locator to all matching DOM elements. If there are no matching elements, returns an empty list.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:423
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:450
   def element_handles; end
 
   # Returns whether the element is [enabled](../actionability.md#enabled).
@@ -7267,7 +7344,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # enabled = page.get_by_role("button").is_enabled()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:904
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:933
   def enabled?(timeout: T.unsafe(nil)); end
 
   # Execute JavaScript code in the page, taking the matching element as an argument.
@@ -7285,11 +7362,11 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # Passing argument to `expression`:
   #
   # ```python sync
-  # result = page.get_by_testid("myId").evaluate("(element, [x, y]) => element.textContent + ' ' + x * y", [7, 8])
+  # result = page.get_by_test_id("myId").evaluate("(element, [x, y]) => element.textContent + ' ' + x * y", [7, 8])
   # print(result) # prints "myId text 56"
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:465
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:492
   def evaluate(expression, arg: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Execute JavaScript code in the page, taking all matching elements as an argument.
@@ -7309,7 +7386,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # more_than_ten = locator.evaluate_all("(divs, min) => divs.length > min", 10)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:486
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:513
   def evaluate_all(expression, arg: T.unsafe(nil)); end
 
   # Execute JavaScript code in the page, taking the matching element as an argument, and return a `JSHandle` with the result.
@@ -7326,12 +7403,12 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # See [`method: Page.evaluateHandle`] for more details.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:504
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:531
   def evaluate_handle(expression, arg: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1420
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1449
   def expect(expression, options, title); end
 
   # Set a value to the input field.
@@ -7350,7 +7427,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # To send fine-grained keyboard events, use [`method: Locator.pressSequentially`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:524
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:551
   def fill(value, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # This method narrows existing locator according to the options, for example filters by text.
@@ -7366,17 +7443,17 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # ).screenshot()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:541
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:568
   def filter(has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil), visible: T.unsafe(nil)); end
 
   # Returns locator to the first matching element.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:552
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:579
   def first; end
 
   # Calls [focus](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/focus) on the matching element.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:558
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:585
   def focus(timeout: T.unsafe(nil)); end
 
   # When working with iframes, you can create a frame locator that will enter the iframe and allow locating elements
@@ -7389,14 +7466,14 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # locator.click()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:572
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:599
   def frame_locator(selector); end
 
   # Returns the matching element's attribute value.
   #
   # **NOTE**: If you need to assert an element's attribute, prefer [`method: LocatorAssertions.toHaveAttribute`] to avoid flakiness. See [assertions guide](../test-assertions.md) for more details.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:580
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:607
   def get_attribute(name, timeout: T.unsafe(nil)); end
 
   # Allows locating elements by their alt text.
@@ -7413,10 +7490,12 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # page.get_by_alt_text("Playwright logo").click()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:599
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:626
   def get_by_alt_text(text, exact: T.unsafe(nil)); end
 
   # Allows locating input elements by the text of the associated `<label>` or `aria-labelledby` element, or by the `aria-label` attribute.
+  #
+  # Associated `<label>` elements are also supported for form-associated custom elements.
   #
   # **Usage**
   #
@@ -7433,7 +7512,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # page.get_by_label("Password").fill("secret")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:620
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:649
   def get_by_label(text, exact: T.unsafe(nil)); end
 
   # Allows locating input elements by the placeholder text.
@@ -7452,7 +7531,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # page.get_by_placeholder("name@example.com").fill("playwright@microsoft.com")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:640
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:669
   def get_by_placeholder(text, exact: T.unsafe(nil)); end
 
   # Allows locating elements by their [ARIA role](https://www.w3.org/TR/wai-aria-1.2/#roles), [ARIA attributes](https://www.w3.org/TR/wai-aria-1.2/#aria-attributes) and [accessible name](https://w3c.github.io/accname/#dfn-accessible-name).
@@ -7486,7 +7565,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # Many html elements have an implicitly [defined role](https://w3c.github.io/html-aam/#html-element-role-mappings) that is recognized by the role selector. You can find all the [supported roles here](https://www.w3.org/TR/wai-aria-1.2/#role_definitions). ARIA guidelines **do not recommend** duplicating implicit roles and attributes by setting `role` and/or `aria-*` attributes to default values.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:675
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:704
   def get_by_role(role, checked: T.unsafe(nil), description: T.unsafe(nil), disabled: T.unsafe(nil), exact: T.unsafe(nil), expanded: T.unsafe(nil), includeHidden: T.unsafe(nil), level: T.unsafe(nil), name: T.unsafe(nil), pressed: T.unsafe(nil), selected: T.unsafe(nil)); end
 
   # Locate element by the test id.
@@ -7509,10 +7588,10 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # By default, the `data-testid` attribute is used as a test id. Use [`method: Selectors.setTestIdAttribute`] to configure a different test id attribute if necessary.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:710
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:739
   def get_by_test_id(testId); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:713
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:742
   def get_by_testid(testId); end
 
   # Allows locating elements that contain given text.
@@ -7553,7 +7632,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # Input elements of the type `button` and `submit` are matched by their `value` instead of the text content. For example, locating by text `"Log in"` matches `<input type=button value="Log in">`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:753
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:782
   def get_by_text(text, exact: T.unsafe(nil)); end
 
   # Allows locating elements by their title attribute.
@@ -7572,7 +7651,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # expect(page.get_by_title("Issues count")).to_have_text("25 issues")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:773
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:802
   def get_by_title(text, exact: T.unsafe(nil)); end
 
   # Returns whether the element is hidden, the opposite of [visible](../actionability.md#visible).
@@ -7585,17 +7664,17 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # hidden = page.get_by_role("button").is_hidden()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:918
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:947
   def hidden?(timeout: T.unsafe(nil)); end
 
   # Hides the element highlight previously added by [`method: Locator.highlight`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:779
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:808
   def hide_highlight; end
 
   # Highlight the corresponding element(s) on the screen. Useful for debugging, don't commit the code that uses [`method: Locator.highlight`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:785
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:814
   def highlight(style: T.unsafe(nil)); end
 
   # Hover over the matching element.
@@ -7618,22 +7697,22 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:809
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:838
   def hover(force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns the [`element.innerHTML`](https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:822
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:851
   def inner_html(timeout: T.unsafe(nil)); end
 
   # Returns the [`element.innerText`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/innerText).
   #
   # **NOTE**: If you need to assert text on the page, prefer [`method: LocatorAssertions.toHaveText`] with `useInnerText` option to avoid flakiness. See [assertions guide](../test-assertions.md) for more details.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:830
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:859
   def inner_text(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1259
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1288
   def input_files=(files, noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns the value for the matching `<input>` or `<textarea>` or `<select>` element.
@@ -7650,7 +7729,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # Throws elements that are not an input, textarea or a select. However, if the element is inside the `<label>` element that has an associated [control](https://developer.mozilla.org/en-US/docs/Web/API/HTMLLabelElement/control), returns the value of the control.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:848
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:877
   def input_value(timeout: T.unsafe(nil)); end
 
   # Returns locator to the last matching element.
@@ -7661,14 +7740,14 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # banana = page.get_by_role("listitem").last
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:944
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:973
   def last; end
 
   # The method finds an element matching the specified selector in the locator's subtree. It also accepts filter options, similar to [`method: Locator.filter`] method.
   #
   # [Learn more about locators](../locators.md).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:952
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:981
   def locator(selectorOrLocator, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil)); end
 
   # Returns a new locator that uses best practices for referencing the matched element, prioritizing test ids,
@@ -7694,7 +7773,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # # get_by_role("button", name="Submit")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:984
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1013
   def normalize; end
 
   # Returns locator to the n-th matching element. It's zero based, `nth(0)` selects the first element.
@@ -7705,7 +7784,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # banana = page.get_by_role("listitem").nth(2)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:996
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1025
   def nth(index); end
 
   # Creates a locator matching all elements that match one or both of the two locators.
@@ -7728,12 +7807,12 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # new_email.click()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1020
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1049
   def or(locator); end
 
   # A page this locator belongs to.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1026
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1055
   def page; end
 
   # Focuses the matching element and presses a combination of the keys.
@@ -7767,7 +7846,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # Shortcuts such as `key: "Control+o"`, `key: "Control++` or `key: "Control+Shift+T"` are supported as well. When specified with the
   # modifier, modifier is pressed and being held while the subsequent key is being pressed.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1061
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1090
   def press(key, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # **NOTE**: In most cases, you should use [`method: Locator.fill`] instead. You only need to press keys one by one if there is special keyboard handling on the page.
@@ -7791,12 +7870,12 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # locator.press("Enter")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1086
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1115
   def press_sequentially(text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1425
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1444
   def resolve_selector; end
 
   # Take a screenshot of the element matching the locator.
@@ -7822,7 +7901,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # Returns the buffer with the captured screenshot.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1113
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1142
   def screenshot(animations: T.unsafe(nil), caret: T.unsafe(nil), mask: T.unsafe(nil), maskColor: T.unsafe(nil), omitBackground: T.unsafe(nil), path: T.unsafe(nil), quality: T.unsafe(nil), scale: T.unsafe(nil), style: T.unsafe(nil), timeout: T.unsafe(nil), type: T.unsafe(nil)); end
 
   # This method waits for [actionability](../actionability.md) checks, then tries to scroll element into view, unless it is
@@ -7831,7 +7910,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # See [scrolling](../input.md#scrolling) for alternative ways to scroll.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1134
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1163
   def scroll_into_view_if_needed(timeout: T.unsafe(nil)); end
 
   # Selects option or options in `<select>`.
@@ -7865,7 +7944,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # element.select_option(value=["red", "green", "blue"])
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1169
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1198
   def select_option(value: T.unsafe(nil), element: T.unsafe(nil), force: T.unsafe(nil), index: T.unsafe(nil), label: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # This method waits for [actionability](../actionability.md) checks, then focuses the element and selects all its text
@@ -7873,7 +7952,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # If the element is inside the `<label>` element that has an associated [control](https://developer.mozilla.org/en-US/docs/Web/API/HTMLLabelElement/control), focuses and selects text in the control instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1185
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1214
   def select_text(force: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Set the state of a checkbox or a radio element.
@@ -7897,7 +7976,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1210
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1239
   def set_checked(checked, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Upload file or multiple files into `<input type=file>`.
@@ -7934,7 +8013,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # This method expects `Locator` to point to an
   # [input element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input). However, if the element is inside the `<label>` element that has an associated [control](https://developer.mozilla.org/en-US/docs/Web/API/HTMLLabelElement/control), targets the control instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1256
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1285
   def set_input_files(files, noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Perform a tap gesture on the element matching the locator. For examples of emulating other gestures by manually dispatching touch events, see the [emulating legacy touch events](../touch-events.md) page.
@@ -7953,19 +8032,19 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # **NOTE**: `element.tap()` requires that the `hasTouch` option of the browser context be set to true.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1277
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1306
   def tap_point(force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns the [`node.textContent`](https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent).
   #
   # **NOTE**: If you need to assert text on the page, prefer [`method: LocatorAssertions.toHaveText`] to avoid flakiness. See [assertions guide](../test-assertions.md) for more details.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1292
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1321
   def text_content(timeout: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1430
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1459
   def to_s; end
 
   # Focuses the element, and then sends a `keydown`, `keypress`/`input`, and `keyup` event for each character in the text.
@@ -7976,7 +8055,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # @deprecated In most cases, you should use [`method: Locator.fill`] instead. You only need to press keys one by one if there is special keyboard handling on the page - in this case use [`method: Locator.pressSequentially`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1304
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1333
   def type(text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Ensure that checkbox or radio element is unchecked.
@@ -8001,7 +8080,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1330
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1359
   def uncheck(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns a locator that matches only [visible](../actionability.md#visible) elements, ignoring the invisible ones. This is the recommended way to distinguish elements by visibility, as opposed to the `:visible` CSS pseudo-class.
@@ -8025,7 +8104,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # To match invisible elements instead, use [`method: Locator.filter`] with the `visible` option set to `false`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1361
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1390
   def visible; end
 
   # Returns whether the element is [visible](../actionability.md#visible).
@@ -8038,7 +8117,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # visible = page.get_by_role("button").is_visible()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:932
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:961
   def visible?(timeout: T.unsafe(nil)); end
 
   # Returns when element specified by locator satisfies the `state` option.
@@ -8053,7 +8132,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # order_sent.wait_for()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1377
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1406
   def wait_for(state: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns when `expression` returns a truthy value, called with the matching element as a first argument, and `arg` as a second argument.
@@ -8070,7 +8149,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   #
   # Passing argument to `expression`:
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1395
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1424
   def wait_for_function(expression, arg: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns a locator that matches this locator's elements inside each element matched by `locator`.
@@ -8084,7 +8163,7 @@ class Playwright::Locator < ::Playwright::PlaywrightApi
   # expect(third_column).to_have_text(["Apple", "Banana", "Cherry"])
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1410
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/locator.rb:1439
   def within(locator); end
 end
 
@@ -8418,7 +8497,7 @@ class Playwright::LocatorAssertions < ::Playwright::PlaywrightApi
   # from playwright.sync_api import expect
   #
   # locator = page.locator(".list > .component")
-  # await expect(locator).to_contain_class(["inactive", "active", "inactive"])
+  # expect(locator).to_contain_class(["inactive", "active", "inactive"])
   # ```
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/locator_assertions.rb:371
@@ -8930,230 +9009,239 @@ class Playwright::LocatorAssertionsImpl
   end
 end
 
-# pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:5
+# pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:6
 class Playwright::LocatorImpl
   include ::Playwright::ApiImplementation
   include ::Playwright::LocatorUtils
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:8
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:9
   def initialize(frame:, selector:, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil), visible: T.unsafe(nil), locator_code: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:611
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:626
   def _assertions(timeout, is_not, message); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:370
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:377
   def all; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:594
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:609
   def all_inner_texts; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:598
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:613
   def all_text_contents; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:337
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:344
   def and(locator); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:456
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:463
   def aria_snapshot(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:361
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:467
+  def aria_snapshot_json(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:368
   def blur(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:106
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:113
   def bounding_box(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:112
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:119
   def check(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:418
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:425
   def checked?(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:233
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:240
   def clear(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:130
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:137
   def click(button: T.unsafe(nil), clickCount: T.unsafe(nil), delay: T.unsafe(nil), force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil), steps: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:272
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:279
   def content_frame; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:374
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:381
   def count; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:158
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:165
   def dblclick(button: T.unsafe(nil), delay: T.unsafe(nil), force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil), steps: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:279
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:286
   def describe(description); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:286
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:293
   def description; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:418
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:425
   def disabled?(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:184
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:191
   def dispatch_event(type, eventInit: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:188
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:195
   def drag_to(target, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), scroll: T.unsafe(nil), sourcePosition: T.unsafe(nil), targetPosition: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil), steps: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:513
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:528
   def drop(payload, position: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:418
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:425
   def editable?(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:264
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:271
   def element_handle(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:268
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:275
   def element_handles; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:418
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:425
   def enabled?(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:213
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:220
   def evaluate(expression, arg: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:219
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:226
   def evaluate_all(expression, arg: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:223
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:230
   def evaluate_handle(expression, arg: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:615
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:630
   def expect(expression, options, title); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:229
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:236
   def fill(value, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:300
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:307
   def filter(has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil), visible: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:316
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:323
   def first; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:357
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:364
   def focus(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:257
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:264
   def frame_locator(selector); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:378
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:385
   def get_attribute(name, timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:418
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:425
   def hidden?(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:607
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:622
   def hide_highlight; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:602
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:617
   def highlight(style: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:386
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:393
   def hover(force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:405
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:412
   def inner_html(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:409
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:416
   def inner_text(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:413
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:420
   def input_value(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:323
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:330
   def last; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:237
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:244
   def locator(selector, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:468
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:483
   def normalize; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:330
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:337
   def nth(index); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:347
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:354
   def or(locator); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:102
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:109
   def page; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:423
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:430
   def press(key, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:548
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:563
   def press_sequentially(text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:382
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:389
   def resolve_selector; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:427
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:434
   def screenshot(animations: T.unsafe(nil), caret: T.unsafe(nil), mask: T.unsafe(nil), maskColor: T.unsafe(nil), omitBackground: T.unsafe(nil), path: T.unsafe(nil), quality: T.unsafe(nil), scale: T.unsafe(nil), style: T.unsafe(nil), timeout: T.unsafe(nil), type: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:477
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:492
   def scroll_into_view_if_needed(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:483
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:498
   def select_option(element: T.unsafe(nil), index: T.unsafe(nil), value: T.unsafe(nil), label: T.unsafe(nil), force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:503
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:518
   def select_text(force: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:586
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:601
   def set_checked(checked, **options); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:509
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:524
   def set_input_files(files, noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:521
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:536
   def tap_point(force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:540
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:555
   def text_content(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:42
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:43
   def to_s; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:544
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:559
   def type(text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:552
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:567
   def uncheck(force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:312
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:319
   def visible; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:418
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:425
   def visible?(timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:582
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:597
   def wait_for(state: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:569
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:584
   def wait_for_function(expression, arg: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:53
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:54
   def within(locator); end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:78
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:85
   def _timeout(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:70
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:471
+  def capture_aria_snapshot(method, boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:71
   def same_frame?(other); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:74
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:75
+  def selector_for_query; end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:81
   def selector_json; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:57
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:58
   def to_protocol; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:82
+  # pkg:gem/playwright-ruby-client#lib/playwright/locator_impl.rb:89
   def with_element(timeout: T.unsafe(nil), &block); end
 end
 
@@ -9310,6 +9398,11 @@ class Playwright::MouseImpl
   def wheel(deltaX, deltaY); end
 end
 
+# Explicit nil is a JSON null response, distinct from omitting the keyword.
+#
+# pkg:gem/playwright-ruby-client#lib/playwright/channel_owners/route.rb:5
+Playwright::OMITTED_JSON = T.let(T.unsafe(nil), Object)
+
 # Page provides methods to interact with a single tab in a `Browser`, or an
 # [extension background page](https://developer.chrome.com/extensions/background_pages) in Chromium. One `Browser`
 # instance might have multiple `Page` instances.
@@ -9356,7 +9449,7 @@ end
 class Playwright::Page < ::Playwright::PlaywrightApi
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1943
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1958
   def _assertions(timeout, is_not, message); end
 
   # Adds a script which would be evaluated in one of the following scenarios:
@@ -9447,7 +9540,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.add_locator_handler(page.get_by_label("Close"), handler, times=1)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1284
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1286
   def add_locator_handler(locator, handler, noWaitAfter: T.unsafe(nil), times: T.unsafe(nil)); end
 
   # Adds a `<script>` tag into the page with the desired url or content. Returns the added tag when the script's onload
@@ -9464,8 +9557,15 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # Captures the aria snapshot of the page. Read more about [aria snapshots](../aria-snapshots.md).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1548
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1550
   def aria_snapshot(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
+
+  # Captures the aria snapshot of the page as a free form JSON object.
+  # Returns the same tree as [`method: Page.ariaSnapshot`], serialized as a JSON value instead of YAML markup.
+  # See [`method: Locator.ariaSnapshotJSON`] for the details of the format.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1558
+  def aria_snapshot_json(boxes: T.unsafe(nil), depth: T.unsafe(nil), mode: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Brings page to front (activates tab).
   #
@@ -9494,17 +9594,17 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # Returns whether the element is checked. Throws if the element is not a checkbox or radio input.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:967
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:969
   def checked?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Clears all stored console messages from this page. Subsequent calls to [`method: Page.consoleMessages`] will only return messages logged after the clear.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1009
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1011
   def clear_console_messages; end
 
   # Clears all stored page errors from this page. Subsequent calls to [`method: Page.pageErrors`] will only return errors thrown after the clear.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1015
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1017
   def clear_page_errors; end
 
   # This method clicks an element matching `selector` by performing the following steps:
@@ -9538,12 +9638,12 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # Indicates that the page has been closed.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:973
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:975
   def closed?; end
 
   # Returns up to (currently) 200 last console messages from this page. See [`event: Page.console`] for more details.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1021
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1023
   def console_messages(filter: T.unsafe(nil)); end
 
   # Gets the full HTML contents of the page, including the doctype.
@@ -9551,7 +9651,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:212
   def content(includeShadow: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1474
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1476
   def content=(html, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Get the browser context that the page belongs to.
@@ -9573,15 +9673,15 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:233
   def dblclick(selector, button: T.unsafe(nil), delay: T.unsafe(nil), force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1491
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1493
   def default_navigation_timeout=(timeout); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1500
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1502
   def default_timeout=(timeout); end
 
   # Returns whether the element is disabled, the opposite of [enabled](../actionability.md#enabled).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:979
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:981
   def disabled?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # The snippet below dispatches the `click` event on the element. Regardless of the visibility state of the element, `click`
@@ -9644,7 +9744,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # Returns whether the element is [editable](../actionability.md#editable).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:985
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:987
   def editable?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # This method changes the `CSS media type` through the `media` argument, and/or the `'prefers-colors-scheme'` media feature, using the `colorScheme` argument.
@@ -9683,7 +9783,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # Returns whether the element is [enabled](../actionability.md#enabled).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:991
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:993
   def enabled?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # The method finds an element matching the specified selector within the page and passes it as a first argument to
@@ -9792,14 +9892,14 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # `ConsoleMessage` value into the `predicate` function and waits for `predicate(message)` to return a truthy value.
   # Will throw an error if the page is closed before the [`event: Page.console`] event is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1661
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1671
   def expect_console_message(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Performs action and waits for a new `Download`. If predicate is provided, it passes
   # `Download` value into the `predicate` function and waits for `predicate(download)` to return a truthy value.
   # Will throw an error if the page is closed before the download event is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1669
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1679
   def expect_download(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Waits for event to fire and passes its value into the predicate function. Returns when the predicate returns truthy
@@ -9809,18 +9909,18 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # ```python sync
   # with page.expect_event("framenavigated") as event_info:
-  #     page.get_by_role("button")
+  #     page.get_by_role("button").click()
   # frame = event_info.value
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1684
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1694
   def expect_event(event, predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Performs action and waits for a new `FileChooser` to be created. If predicate is provided, it passes
   # `FileChooser` value into the `predicate` function and waits for `predicate(fileChooser)` to return a truthy value.
   # Will throw an error if the page is closed before the file chooser is opened.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1692
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1702
   def expect_file_chooser(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Waits for the main frame navigation and returns the main resource response. In case of multiple redirects, the navigation
@@ -9845,14 +9945,14 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # @deprecated This method is inherently racy, please use [`method: Page.waitForURL`] instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1777
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1787
   def expect_navigation(timeout: T.unsafe(nil), url: T.unsafe(nil), waitUntil: T.unsafe(nil), &block); end
 
   # Performs action and waits for a popup `Page`. If predicate is provided, it passes
   # [Popup] value into the `predicate` function and waits for `predicate(page)` to return a truthy value.
   # Will throw an error if the page is closed before the popup event is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1785
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1795
   def expect_popup(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Waits for the matching request and returns it. See [waiting for event](../events.md#waiting-for-event) for more details about events.
@@ -9870,14 +9970,14 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # second_request = second.value
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1804
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1814
   def expect_request(urlOrPredicate, timeout: T.unsafe(nil), &block); end
 
   # Performs action and waits for a `Request` to finish loading. If predicate is provided, it passes
   # `Request` value into the `predicate` function and waits for `predicate(request)` to return a truthy value.
   # Will throw an error if the page is closed before the [`event: Page.requestFinished`] event is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1812
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1822
   def expect_request_finished(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Returns the matched response. See [waiting for event](../events.md#waiting-for-event) for more details about events.
@@ -9897,21 +9997,21 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # return response.ok
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1833
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1843
   def expect_response(urlOrPredicate, timeout: T.unsafe(nil), &block); end
 
   # Performs action and waits for a new `WebSocket`. If predicate is provided, it passes
   # `WebSocket` value into the `predicate` function and waits for `predicate(webSocket)` to return a truthy value.
   # Will throw an error if the page is closed before the WebSocket event is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1906
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1916
   def expect_websocket(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # Performs action and waits for a new `Worker`. If predicate is provided, it passes
   # `Worker` value into the `predicate` function and waits for `predicate(worker)` to return a truthy value.
   # Will throw an error if the page is closed before the worker event is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1914
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1924
   def expect_worker(predicate: T.unsafe(nil), timeout: T.unsafe(nil), &block); end
 
   # The method adds a function called `name` on the `window` object of every frame in this page. When called, the
@@ -10002,7 +10102,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:556
   def expose_function(name, callback); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1509
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1511
   def extra_http_headers=(headers); end
 
   # This method waits for an element matching `selector`, waits for [actionability](../actionability.md) checks, focuses the element, fills it and triggers an `input` event after filling. Note that you can pass an empty string to clear the input field.
@@ -10091,6 +10191,8 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # Allows locating input elements by the text of the associated `<label>` or `aria-labelledby` element, or by the `aria-label` attribute.
   #
+  # Associated `<label>` elements are also supported for form-associated custom elements.
+  #
   # **Usage**
   #
   # For example, this method will find inputs by label "Username" and "Password" in the following DOM:
@@ -10106,7 +10208,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.get_by_label("Password").fill("secret")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:674
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:676
   def get_by_label(text, exact: T.unsafe(nil)); end
 
   # Allows locating input elements by the placeholder text.
@@ -10125,7 +10227,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.get_by_placeholder("name@example.com").fill("playwright@microsoft.com")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:694
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:696
   def get_by_placeholder(text, exact: T.unsafe(nil)); end
 
   # Locate element by its aria ref. Refs like `[ref=e2]` are reported by [`method: Page.ariaSnapshot`] when called with
@@ -10145,7 +10247,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.get_by_ref("e2").click()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:715
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:717
   def get_by_ref(ref); end
 
   # Allows locating elements by their [ARIA role](https://www.w3.org/TR/wai-aria-1.2/#roles), [ARIA attributes](https://www.w3.org/TR/wai-aria-1.2/#aria-attributes) and [accessible name](https://w3c.github.io/accname/#dfn-accessible-name).
@@ -10179,7 +10281,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # Many html elements have an implicitly [defined role](https://w3c.github.io/html-aam/#html-element-role-mappings) that is recognized by the role selector. You can find all the [supported roles here](https://www.w3.org/TR/wai-aria-1.2/#role_definitions). ARIA guidelines **do not recommend** duplicating implicit roles and attributes by setting `role` and/or `aria-*` attributes to default values.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:750
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:752
   def get_by_role(role, checked: T.unsafe(nil), description: T.unsafe(nil), disabled: T.unsafe(nil), exact: T.unsafe(nil), expanded: T.unsafe(nil), includeHidden: T.unsafe(nil), level: T.unsafe(nil), name: T.unsafe(nil), pressed: T.unsafe(nil), selected: T.unsafe(nil)); end
 
   # Locate element by the test id.
@@ -10202,10 +10304,10 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # By default, the `data-testid` attribute is used as a test id. Use [`method: Selectors.setTestIdAttribute`] to configure a different test id attribute if necessary.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:785
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:787
   def get_by_test_id(testId); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:788
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:790
   def get_by_testid(testId); end
 
   # Allows locating elements that contain given text.
@@ -10246,7 +10348,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # Input elements of the type `button` and `submit` are matched by their `value` instead of the text content. For example, locating by text `"Log in"` matches `<input type=button value="Log in">`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:828
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:830
   def get_by_text(text, exact: T.unsafe(nil)); end
 
   # Allows locating elements by their title attribute.
@@ -10265,7 +10367,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # expect(page.get_by_title("Issues count")).to_have_text("25 issues")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:848
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:850
   def get_by_title(text, exact: T.unsafe(nil)); end
 
   # Returns the main resource response. In case of multiple redirects, the navigation will resolve with the response of the
@@ -10276,7 +10378,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # **NOTE**: **Testing Back/Forward Cache (BFCache) is not supported.**
   # By default, Playwright disables the Back/Forward Cache across all browsers. Even if explicitly enabled, Playwright's internal state relies on network-level navigation events. Because BFCache restores unfreeze the DOM without firing these events, using `page.goBack()` or `page.goForward()` to trigger a BFCache restore will result in timeouts and a desynchronized `Page` state.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:860
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:862
   def go_back(timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Returns the main resource response. In case of multiple redirects, the navigation will resolve with the response of the
@@ -10287,7 +10389,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # **NOTE**: **Testing Back/Forward Cache (BFCache) is not supported.**
   # By default, Playwright disables the Back/Forward Cache across all browsers. Even if explicitly enabled, Playwright's internal state relies on network-level navigation events. Because BFCache restores unfreeze the DOM without firing these events, using `page.goBack()` or `page.goForward()` to trigger a BFCache restore will result in timeouts and a desynchronized `Page` state.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:872
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:874
   def go_forward(timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Returns the main resource response. In case of multiple redirects, the navigation will resolve with the first
@@ -10310,22 +10412,22 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # **NOTE**: Headless mode doesn't support navigation to a PDF document. See the
   # [upstream issue](https://bugs.chromium.org/p/chromium/issues/detail?id=761295).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:913
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:915
   def goto(url, referer: T.unsafe(nil), timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1968
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1983
   def guid; end
 
   # Returns whether the element is hidden, the opposite of [visible](../actionability.md#visible).  `selector` that does not match any elements is considered hidden.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:997
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:999
   def hidden?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Hide all locator highlight overlays previously added by [`method: Locator.highlight`] on this page.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:919
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:921
   def hide_highlight; end
 
   # This method hovers over an element matching `selector` by performing the following steps:
@@ -10337,24 +10439,24 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:932
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:934
   def hover(selector, force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns `element.innerHTML`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:947
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:949
   def inner_html(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns `element.innerText`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:953
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:955
   def inner_text(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns `input.value` for the selected `<input>` or `<textarea>` or `<select>` element.
   #
   # Throws for non-input elements. However, if the element is inside the `<label>` element that has an associated [control](https://developer.mozilla.org/en-US/docs/Web/API/HTMLLabelElement/control), returns the value of the control.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:961
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:963
   def input_value(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:52
@@ -10370,12 +10472,12 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # [Learn more about locators](../locators.md).
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1036
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1038
   def locator(selector, has: T.unsafe(nil), hasNot: T.unsafe(nil), hasNotText: T.unsafe(nil), hasText: T.unsafe(nil)); end
 
   # The page's main frame. Page is guaranteed to have a main frame which persists during navigations.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1047
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1049
   def main_frame; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:68
@@ -10384,34 +10486,34 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1979
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1989
   def off(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1991
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:2001
   def on(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1985
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1995
   def once(event, callback); end
 
   # Returns the opener for popup pages and `null` for others. If the opener has been closed already the returns `null`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1053
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1055
   def opener; end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1973
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1948
   def owned_context=(req); end
 
   # Returns up to (currently) 200 last page errors from this page. See [`event: Page.pageError`] for more details.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1027
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1029
   def page_errors(filter: T.unsafe(nil)); end
 
   # Pauses script execution. Playwright will stop executing the script and wait for the user to either press the 'Resume'
@@ -10422,7 +10524,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # **NOTE**: This method requires Playwright to be started in a headed mode, with a falsy `headless` option.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1065
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1067
   def pause; end
 
   # Returns the PDF buffer.
@@ -10472,7 +10574,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # **NOTE**: `headerTemplate` and `footerTemplate` markup have the following limitations: > 1. Script tags inside
   # templates are not evaluated. > 2. Page styles are not visible inside templates.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1116
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1118
   def pdf(displayHeaderFooter: T.unsafe(nil), footerTemplate: T.unsafe(nil), format: T.unsafe(nil), headerTemplate: T.unsafe(nil), height: T.unsafe(nil), landscape: T.unsafe(nil), margin: T.unsafe(nil), outline: T.unsafe(nil), pageRanges: T.unsafe(nil), path: T.unsafe(nil), preferCSSPageSize: T.unsafe(nil), printBackground: T.unsafe(nil), scale: T.unsafe(nil), tagged: T.unsafe(nil), width: T.unsafe(nil)); end
 
   # Enters pick locator mode where hovering over page elements highlights them and shows the corresponding locator.
@@ -10485,7 +10587,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # print(locator)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1145
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1147
   def pick_locator; end
 
   # Focuses the element, and then uses [`method: Keyboard.down`] and [`method: Keyboard.up`].
@@ -10523,31 +10625,31 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # browser.close()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1184
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1186
   def press(selector, key, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # The method finds an element matching the specified selector within the page. If no elements match the selector, the
   # return value resolves to `null`. To wait for an element on the page, use [`method: Locator.waitFor`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1197
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1199
   def query_selector(selector, strict: T.unsafe(nil)); end
 
   # The method finds all elements matching the specified selector within the page. If no elements match the selector, the
   # return value resolves to `[]`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1204
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1206
   def query_selector_all(selector); end
 
   # This method reloads the current page, in the same way as if the user had triggered a browser refresh.
   # Returns the main resource response. In case of multiple redirects, the navigation will resolve with the response of the
   # last redirect.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1298
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1300
   def reload(timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Removes all locator handlers added by [`method: Page.addLocatorHandler`] for a specific locator.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1290
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1292
   def remove_locator_handler(locator); end
 
   # API testing helper associated with this page. This method returns the same instance as
@@ -10569,7 +10671,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # assert page.evaluate("!globalThis.suspectWeakRef.deref()")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:889
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:891
   def request_gc; end
 
   # Returns up to (currently) 100 last network request from this page. See [`event: Page.request`] for more details.
@@ -10578,7 +10680,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # Note that requests reported through the [`event: Page.request`] request are not collected, so there is a trade off between efficient memory usage with [`method: Page.requests`] and the amount of available information reported through [`event: Page.request`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1214
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1216
   def requests; end
 
   # Routing provides the capability to modify network requests that are made by a page.
@@ -10631,14 +10733,14 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # **NOTE**: Enabling routing disables http cache.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1352
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1354
   def route(url, handler, times: T.unsafe(nil)); end
 
   # If specified the network requests that are made in the page will be served from the HAR file. Read more about [Replaying from HAR](../mock.md#replaying-from-har).
   #
   # Playwright will not serve requests intercepted by Service Worker from the HAR file. See [this](https://github.com/microsoft/playwright/issues/1090) issue. We recommend disabling Service Workers when using request interception by setting `serviceWorkers` to `'block'`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1360
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1362
   def route_from_har(har, notFound: T.unsafe(nil), update: T.unsafe(nil), updateContent: T.unsafe(nil), updateMode: T.unsafe(nil), url: T.unsafe(nil)); end
 
   # This method allows to modify websocket connections that are made by the page.
@@ -10660,7 +10762,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.route_web_socket("/ws", handler)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1389
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1391
   def route_web_socket(url, handler); end
 
   # `Screencast` object associated with this page.
@@ -10672,7 +10774,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # Returns the buffer with the captured screenshot.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1395
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1397
   def screenshot(animations: T.unsafe(nil), caret: T.unsafe(nil), clip: T.unsafe(nil), fullPage: T.unsafe(nil), mask: T.unsafe(nil), maskColor: T.unsafe(nil), omitBackground: T.unsafe(nil), path: T.unsafe(nil), quality: T.unsafe(nil), scale: T.unsafe(nil), style: T.unsafe(nil), timeout: T.unsafe(nil), type: T.unsafe(nil)); end
 
   # This method waits for an element matching `selector`, waits for [actionability](../actionability.md) checks, waits until all specified options are present in the `<select>` element and selects these options.
@@ -10694,7 +10796,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.select_option("select#colors", value=["red", "green", "blue"])
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1431
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1433
   def select_option(selector, value: T.unsafe(nil), element: T.unsafe(nil), force: T.unsafe(nil), index: T.unsafe(nil), label: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Provides access to the page's `sessionStorage` for the current origin. See `WebStorage`.
@@ -10714,12 +10816,12 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1456
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1458
   def set_checked(selector, checked, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # This method internally calls [document.write()](https://developer.mozilla.org/en-US/docs/Web/API/Document/write), inheriting all its specific characteristics and behaviors.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1471
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1473
   def set_content(html, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # This setting will change the default maximum navigation time for the following methods and related shortcuts:
@@ -10734,21 +10836,21 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # **NOTE**: [`method: Page.setDefaultNavigationTimeout`] takes priority over [`method: Page.setDefaultTimeout`],
   # [`method: BrowserContext.setDefaultTimeout`] and [`method: BrowserContext.setDefaultNavigationTimeout`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1488
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1490
   def set_default_navigation_timeout(timeout); end
 
   # This setting will change the default maximum time for all the methods accepting `timeout` option.
   #
   # **NOTE**: [`method: Page.setDefaultNavigationTimeout`] takes priority over [`method: Page.setDefaultTimeout`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1497
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1499
   def set_default_timeout(timeout); end
 
   # The extra HTTP headers will be sent with every request the page initiates.
   #
   # **NOTE**: [`method: Page.setExtraHTTPHeaders`] does not guarantee the order of headers in the outgoing requests.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1506
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1508
   def set_extra_http_headers(headers); end
 
   # Sets the value of the file input to these file paths or files. If some of the `filePaths` are relative paths, then they
@@ -10758,7 +10860,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # This method expects `selector` to point to an
   # [input element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input). However, if the element is inside the `<label>` element that has an associated [control](https://developer.mozilla.org/en-US/docs/Web/API/HTMLLabelElement/control), targets the control instead.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1518
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1520
   def set_input_files(selector, files, noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # In the case of multiple pages in a single browser, each page can have its own viewport size. However,
@@ -10775,22 +10877,22 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.goto("https://example.com")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1541
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1543
   def set_viewport_size(viewportSize); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1938
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1953
   def snapshot_for_ai(timeout: T.unsafe(nil), depth: T.unsafe(nil), boxes: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1953
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1973
   def start_css_coverage(resetOnNavigation: T.unsafe(nil), reportAnonymousScripts: T.unsafe(nil)); end
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1958
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1978
   def start_js_coverage(resetOnNavigation: T.unsafe(nil), reportAnonymousScripts: T.unsafe(nil)); end
 
   # @nodoc
@@ -10800,7 +10902,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1948
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1968
   def stop_js_coverage; end
 
   # This method taps an element matching `selector` by performing the following steps:
@@ -10814,17 +10916,17 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # **NOTE**: [`method: Page.tap`] will throw if the `hasTouch` option of the browser context is false.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1563
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1573
   def tap_point(selector, force: T.unsafe(nil), modifiers: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Returns `element.textContent`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1578
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1588
   def text_content(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns the page's title.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1584
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1594
   def title; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:87
@@ -10839,7 +10941,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # @deprecated In most cases, you should use [`method: Locator.fill`] instead. You only need to press keys one by one if there is special keyboard handling on the page - in this case use [`method: Locator.pressSequentially`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1597
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1607
   def type(selector, text, delay: T.unsafe(nil), noWaitAfter: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # This method unchecks an element matching `selector` by performing the following steps:
@@ -10853,37 +10955,37 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # When all steps combined have not finished during the specified `timeout`, this method throws a
   # `TimeoutError`. Passing zero timeout disables this.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1618
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1628
   def uncheck(selector, force: T.unsafe(nil), noWaitAfter: T.unsafe(nil), position: T.unsafe(nil), scroll: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil), trial: T.unsafe(nil)); end
 
   # Removes a route created with [`method: Page.route`]. When `handler` is not specified, removes all routes for
   # the `url`.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1639
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1649
   def unroute(url, handler: T.unsafe(nil)); end
 
   # Removes all routes created with [`method: Page.route`] and [`method: Page.routeFromHAR`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1632
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1642
   def unroute_all(behavior: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1643
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1653
   def url; end
 
   # Video object associated with this page. Can be used to access the video file when using the `recordVideo` context option.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1649
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1659
   def video; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1653
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1663
   def viewport_size; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1544
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1546
   def viewport_size=(viewportSize); end
 
   # Returns whether the element is [visible](../actionability.md#visible). `selector` that does not match any elements is considered not visible.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1003
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1005
   def visible?(selector, strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # **NOTE**: In most cases, you should use [`method: Page.waitForEvent`].
@@ -10892,7 +10994,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # event's value into the `predicate` function and waits for `predicate(event)` to return a truthy value.
   # Will throw an error if the page is closed before the `event` is fired.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1933
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1943
   def wait_for_event(event, predicate: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns when the `expression` returns a truthy value. It resolves to a JSHandle of the truthy value.
@@ -10923,7 +11025,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.wait_for_function("selector => !!document.querySelector(selector)", selector)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1724
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1734
   def wait_for_function(expression, arg: T.unsafe(nil), polling: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns when the required load state has been reached.
@@ -10949,7 +11051,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # print(popup.title()) # popup is ready to use.
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1751
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1761
   def wait_for_load_state(state: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Returns when element specified by selector satisfies `state` option. Returns `null` if waiting for `hidden` or
@@ -10984,7 +11086,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #     run(playwright)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1869
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1879
   def wait_for_selector(selector, state: T.unsafe(nil), strict: T.unsafe(nil), timeout: T.unsafe(nil)); end
 
   # Waits for the given `timeout` in milliseconds.
@@ -10999,7 +11101,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.wait_for_timeout(1000)
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1885
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1895
   def wait_for_timeout(timeout); end
 
   # Waits for the main frame to navigate to the given URL.
@@ -11011,7 +11113,7 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   # page.wait_for_url("**/target.html")
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1898
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1908
   def wait_for_url(url, timeout: T.unsafe(nil), waitUntil: T.unsafe(nil)); end
 
   # Tools that the main frame registers through the experimental `WebMCP` browser API. Shortcut for [`property: Frame.webmcp`] of [`method: Page.mainFrame`], see `WebMCP` for details.
@@ -11026,12 +11128,12 @@ class Playwright::Page < ::Playwright::PlaywrightApi
   #
   # **NOTE**: This does not contain ServiceWorkers
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1923
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1933
   def workers; end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:1995
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/page.rb:2005
   def event_emitter_proxy; end
 end
 
@@ -11183,7 +11285,7 @@ end
 class Playwright::Playwright < ::Playwright::PlaywrightApi
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/playwright.rb:97
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/playwright.rb:102
   def android; end
 
   # This object can be used to launch or connect to Chromium, returning instances of `Browser`.
@@ -11215,7 +11317,7 @@ class Playwright::Playwright < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/playwright.rb:102
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/playwright.rb:97
   def electron; end
 
   # This object can be used to launch or connect to Firefox, returning instances of `Browser`.
@@ -11758,11 +11860,11 @@ class Playwright::Response < ::Playwright::PlaywrightApi
   def event_emitter_proxy; end
 end
 
-# pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:139
+# pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:140
 class Playwright::RootChannelOwner < ::Playwright::ChannelOwner
   # @param connection [Playwright::Connection]
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:141
+  # pkg:gem/playwright-ruby-client#lib/playwright/channel_owner.rb:142
   def initialize(connection); end
 end
 
@@ -11955,49 +12057,33 @@ class Playwright::RouteHandler
   # @param handler [Proc]
   # @param times [Integer|nil]
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:34
+  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:7
   def initialize(url, base_url, handler, times); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:46
+  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:18
   def as_pattern; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:54
-  def async_handle(route); end
+  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:37
+  def handle(route, handled); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:62
-  def expired?; end
-
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:50
+  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:22
   def match?(url); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:66
+  # Reserve an invocation while the owner still holds the route list lock.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:27
+  def reserve_invocation; end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:64
   def same_value?(url:, handler: T.unsafe(nil)); end
 
+  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:57
+  def stop(behavior); end
+
   class << self
-    # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:74
+    # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:72
     def prepare_interception_patterns(handlers); end
   end
-end
-
-# pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:3
-class Playwright::RouteHandler::CountDown
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:4
-  def initialize(count); end
-
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:15
-  def expired?; end
-
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:8
-  def increment; end
-end
-
-# pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:20
-class Playwright::RouteHandler::StubCounter
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:25
-  def expired?; end
-
-  # pkg:gem/playwright-ruby-client#lib/playwright/route_handler.rb:21
-  def increment; end
 end
 
 # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:4
@@ -12005,33 +12091,33 @@ class Playwright::Screencast
   # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:5
   def initialize(page); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:78
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:85
   def hide_actions; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:86
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:93
   def hide_overlays; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:67
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:74
   def show_actions(duration: T.unsafe(nil), fontSize: T.unsafe(nil), position: T.unsafe(nil), cursor: T.unsafe(nil), style: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:60
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:67
   def show_chapter(title, description: T.unsafe(nil), duration: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:50
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:57
   def show_overlay(html, duration: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:82
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:89
   def show_overlays; end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:14
   def start(path: T.unsafe(nil), size: T.unsafe(nil), quality: T.unsafe(nil), fps: T.unsafe(nil), &on_frame); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:36
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:43
   def stop; end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:90
+  # pkg:gem/playwright-ruby-client#lib/playwright/screencast.rb:97
   def handle_screencast_frame(event); end
 end
 
@@ -12257,30 +12343,30 @@ class Playwright::Tracing < ::Playwright::PlaywrightApi
   # page.context.tracing.group_end()
   # ```
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:104
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:109
   def group(name, location: T.unsafe(nil)); end
 
   # Closes the last group created by [`method: Tracing.group`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:110
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:115
   def group_end; end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:134
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:139
   def off(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:146
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:151
   def on(event, callback); end
 
   # -- inherited from EventEmitter --
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:140
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:145
   def once(event, callback); end
 
   # Start tracing. Disposing the returned `Disposable` stops tracing without saving the trace, similarly to calling [`method: Tracing.stop`] without a path.
@@ -12338,26 +12424,26 @@ class Playwright::Tracing < ::Playwright::PlaywrightApi
   # ```
   #
   # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:85
-  def start_har(path, content: T.unsafe(nil), mode: T.unsafe(nil), urlFilter: T.unsafe(nil)); end
+  def start_har(path, content: T.unsafe(nil), mode: T.unsafe(nil), resourcesDir: T.unsafe(nil), urlFilter: T.unsafe(nil)); end
 
   # Stop tracing.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:116
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:121
   def stop(path: T.unsafe(nil)); end
 
   # Stop the trace chunk. See [`method: Tracing.startChunk`] for more details about multiple trace chunks.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:122
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:127
   def stop_chunk(path: T.unsafe(nil)); end
 
   # Stop HAR recording and save the HAR file to the path given to [`method: Tracing.startHar`].
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:128
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:133
   def stop_har; end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:150
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/tracing.rb:155
   def event_emitter_proxy; end
 end
 
@@ -12366,58 +12452,59 @@ end
 # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:9
 class Playwright::Transport
   # @param playwright_cli_executable_path [String] path to playwright-cli.
+  # @param env [Hash{String => String, nil}] additional environment variables for the driver process.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:11
-  def initialize(playwright_cli_executable_path:); end
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:12
+  def initialize(playwright_cli_executable_path:, env: T.unsafe(nil)); end
 
   # Start `playwright-cli run-driver`
   #
   # @note This method blocks until playwright-cli exited. Consider using Thread or Future.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:57
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:60
   def async_run; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:21
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:23
   def on_driver_closed(&block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:25
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:27
   def on_driver_crashed(&block); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:17
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:19
   def on_message_received(&block); end
 
   # @param message [Hash]
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:32
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:34
   def send_message(message); end
 
   # Terminate playwright-cli driver.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:49
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:52
   def stop; end
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:139
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:142
   def debug_recv_message(message); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:133
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:136
   def debug_send_message(message); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:102
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:105
   def handle_stderr; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:79
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:82
   def handle_stdout(packet_size: T.unsafe(nil)); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:67
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:70
   def run_driver_with_open3; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:143
+  # pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:146
   def shorten_double_quoted_string(message, maxlen: T.unsafe(nil)); end
 end
 
-# pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:29
+# pkg:gem/playwright-ruby-client#lib/playwright/transport.rb:31
 class Playwright::Transport::AlreadyDisconnectedError < ::StandardError; end
 
 # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:2
@@ -12436,28 +12523,31 @@ class Playwright::UrlMatcher
 
   private
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:147
+  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:152
   def adapt_punycode_bias(delta, points, first_time); end
+
+  # Playwright globs treat ? and [] literally. A single star cannot
+  # cross path separators, while a double star can match entire segments.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:165
+  def compile_glob(glob); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:34
   def joined_url; end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:43
+  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:47
   def normalize_literal_url(url); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:82
+  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:87
   def percent_encode_literal_characters(value); end
 
-  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:143
+  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:148
   def punycode_digit(value); end
 
   # RFC 3492 Punycode encoder for the non-ASCII URL host labels normalized by WHATWG URL.
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:95
+  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:100
   def punycode_label(label); end
-
-  # pkg:gem/playwright-ruby-client#lib/playwright/url_matcher.rb:158
-  def validate_glob_pattern; end
 end
 
 # pkg:gem/playwright-ruby-client#lib/playwright/utils.rb:20
@@ -12533,6 +12623,38 @@ class Playwright::Video
 
   # pkg:gem/playwright-ruby-client#lib/playwright/video.rb:47
   def wait_for_artifact_and(&block); end
+end
+
+# Apply the context default only at query boundaries. Intermediate nodes
+# (including display:contents parents) need not themselves be visible.
+#
+# pkg:gem/playwright-ruby-client#lib/playwright/visible_selector.rb:4
+module Playwright::VisibleSelector
+  private
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/visible_selector.rb:33
+  def nested(body); end
+
+  # Like parseSelectorString, ignore escaped and quoted >> separators.
+  #
+  # pkg:gem/playwright-ruby-client#lib/playwright/visible_selector.rb:46
+  def parts(selector); end
+
+  # pkg:gem/playwright-ruby-client#lib/playwright/visible_selector.rb:7
+  def restrict(selector, restrict_result: T.unsafe(nil)); end
+
+  class << self
+    # pkg:gem/playwright-ruby-client#lib/playwright/visible_selector.rb:33
+    def nested(body); end
+
+    # Like parseSelectorString, ignore escaped and quoted >> separators.
+    #
+    # pkg:gem/playwright-ruby-client#lib/playwright/visible_selector.rb:46
+    def parts(selector); end
+
+    # pkg:gem/playwright-ruby-client#lib/playwright/visible_selector.rb:7
+    def restrict(selector, restrict_result: T.unsafe(nil)); end
+  end
 end
 
 # ref: https://github.com/microsoft/playwright-python/blob/v1.40.0/playwright/_impl/_waiter.py
@@ -12782,7 +12904,7 @@ end
 class Playwright::Worker < ::Playwright::PlaywrightApi
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/worker.rb:67
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/worker.rb:72
   def context=(req); end
 
   # Returns the return value of `expression`.
@@ -12844,7 +12966,7 @@ class Playwright::Worker < ::Playwright::PlaywrightApi
 
   # @nodoc
   #
-  # pkg:gem/playwright-ruby-client#lib/playwright_api/worker.rb:72
+  # pkg:gem/playwright-ruby-client#lib/playwright_api/worker.rb:67
   def page=(req); end
 
   # pkg:gem/playwright-ruby-client#lib/playwright_api/worker.rb:45
