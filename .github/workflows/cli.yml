@@ -47,7 +47,7 @@ jobs:
       !cancelled() && (needs.changes.result != 'success'
       || needs.changes.outputs.cli == 'true')
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       due: ${{ steps.due.outputs.due }}
       tag: ${{ steps.due.outputs.tag }}
