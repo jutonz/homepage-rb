@@ -46,6 +46,10 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y curl libvips postgresql-client imagemagick ffmpeg && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
+# ImageMagick 7 on Debian 13 reads only this path. It ignores a file in
+# another path without an error. bin/imagemagick-policy-check catches that.
+COPY config/imagemagick/policy.xml /etc/ImageMagick-7/policy.xml
+
 # Copy built artifacts: gems, application
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /rails /rails

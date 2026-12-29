@@ -82,6 +82,7 @@ RSpec.describe GalleriesController do
       gallery = create(:gallery)
       create(
         :galleries_image,
+        :legacy,
         gallery:,
         file: Rack::Test::UploadedFile.new(
           fixture_file_upload("testing.pdf")

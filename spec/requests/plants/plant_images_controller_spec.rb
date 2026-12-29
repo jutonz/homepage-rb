@@ -20,6 +20,14 @@ RSpec.describe "Plants::PlantImages", type: :request do
       get(new_plant_plant_image_path(plant))
 
       expect(response).to(have_http_status(:ok))
+      input = page.find("input[type=file]", visible: :all)
+      expect(input[:accept]).to(eq(
+        %w[
+          image/jpeg image/png image/gif image/webp image/heic image/heif
+          image/avif
+        ].join(",")
+      ))
+      expect(input[:multiple]).to(eq("multiple"))
     end
 
     it "errors when accessing another user's plant" do
@@ -86,6 +94,30 @@ RSpec.describe "Plants::PlantImages", type: :request do
 
       expect(response).to(redirect_to(plant_path(plant)))
       expect(flash[:notice]).to(eq("Images were added."))
+    end
+
+    it "renders the error and saves nothing for a refused file" do
+      user = create(:user)
+      plant = create(:plant, user:)
+      login_as(user, scope: :user)
+      params = {
+        plants_plant_image: {
+          file: [
+            fixture_file_upload("audiosurf.jpg", "image/jpeg"),
+            uploaded_file("video/mp4", filename: "x.mp4")
+          ],
+          taken_at: "2024-01-02"
+        }
+      }
+
+      expect do
+        post(plant_plant_images_path(plant), params: params)
+      end.not_to(change { Plants::PlantImage.count })
+
+      expect(response).to(have_http_status(:unprocessable_content))
+      expect(flash[:alert]).to(
+        include("File has a type that is not allowed (video/mp4)")
+      )
     end
 
     it "renders errors when file is missing" do

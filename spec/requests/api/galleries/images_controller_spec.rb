@@ -70,6 +70,42 @@ RSpec.describe Api::Galleries::ImagesController do
       })
     end
 
+    it "returns a bad request for a refused type" do
+      gallery = create(:gallery)
+      login_as(gallery.user)
+      params = {file: uploaded_file("image/svg+xml", filename: "x.svg")}
+
+      expect do
+        post(api_gallery_images_path(gallery), params:)
+      end.not_to(change { Galleries::Image.count })
+
+      expect(response).to have_http_status(:bad_request)
+      expect(json_response).to eql({
+        "errors" => ["File has a type that is not allowed (image/svg+xml)"]
+      })
+    end
+
+    it "returns a bad request for a file that is too large" do
+      gallery = create(:gallery)
+      login_as(gallery.user)
+      params = {
+        file: uploaded_file(
+          "image/png",
+          filename: "big.png",
+          bytes: "0" * 52_428_801
+        )
+      }
+
+      expect do
+        post(api_gallery_images_path(gallery), params:)
+      end.not_to(change { Galleries::Image.count })
+
+      expect(response).to have_http_status(:bad_request)
+      expect(json_response).to eql({
+        "errors" => ["File is larger than 50 MB"]
+      })
+    end
+
     it "enqueues ImageProcessingJob" do
       gallery = create(:gallery)
       login_as(gallery.user)

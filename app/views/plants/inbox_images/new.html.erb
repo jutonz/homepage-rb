@@ -8,7 +8,10 @@
   <%= form.input(
     :file,
     as: :file,
-    input_html: {multiple: true}
+    input_html: {
+      multiple: true,
+      accept: AllowedFileTypes::IMAGE_MAX_SIZES.keys.join(",")
+    }
   ) %>
 
   <%= form.input(:taken_at, as: :date, html5: true) %>
