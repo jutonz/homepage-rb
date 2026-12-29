@@ -40,6 +40,35 @@ RSpec.describe UserGroupInvitationPolicy, type: :policy do
     end
   end
 
+  permissions :accept? do
+    it "allows the invitee" do
+      invitation = build(:user_group_invitation)
+      invitee = build(:user, email: invitation.email)
+
+      expect(described_class).to permit(invitee, invitation)
+    end
+
+    it "ignores letter case in the user email" do
+      invitation = build(:user_group_invitation)
+      invitee = build(:user, email: invitation.email.upcase)
+
+      expect(described_class).to permit(invitee, invitation)
+    end
+
+    it "denies a user with a different email" do
+      invitation = build(:user_group_invitation)
+      other = build(:user)
+
+      expect(described_class).not_to permit(other, invitation)
+    end
+
+    it "denies anonymous users" do
+      invitation = build(:user_group_invitation)
+
+      expect(described_class).not_to permit(nil, invitation)
+    end
+  end
+
   describe ".scope_for" do
     it "returns invitations for groups owned by user" do
       owner, other_user = create_pair(:user)

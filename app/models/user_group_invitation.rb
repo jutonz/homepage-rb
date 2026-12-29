@@ -79,12 +79,9 @@ class UserGroupInvitation < ActiveRecord::Base
     accepted_at.nil?
   end
 
-  sig { returns(T.any(UserGroupMembership, FalseClass)) }
-  def accept!
+  sig { params(user: User).returns(T.any(UserGroupMembership, FalseClass)) }
+  def accept!(user)
     return false if expired? || accepted?
-
-    user = User.find_by(email: email.downcase)
-    return false unless user
 
     transaction do
       update!(accepted_at: Time.current)

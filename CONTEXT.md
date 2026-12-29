@@ -61,6 +61,10 @@ deleted it, and its `scope` attribute confusingly held a model class
 rather than a scope of any kind. See
 [ADR 0001](docs/adr/0001-typed-policy-scopes.md).
 
+**Invitee** — the person whose email address a `UserGroupInvitation`
+names, and the only person who can accept it. The app compares the
+signed-in user's email with the invitation's email, ignoring letter case.
+
 **Model** — the ActiveRecord class a policy governs, available as
 `Policy.model`. Inferred from the policy's own name, so a policy whose
 name does not name its model overrides it.

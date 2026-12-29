@@ -24,4 +24,12 @@ class UserGroupInvitationPolicy < ApplicationPolicy
     # Anyone can view an invitation (public link with token)
     true
   end
+
+  sig { returns(T::Boolean) }
+  def accept?
+    accepting_user = user
+    return false if accepting_user.nil?
+
+    accepting_user.email.downcase == record.email
+  end
 end
