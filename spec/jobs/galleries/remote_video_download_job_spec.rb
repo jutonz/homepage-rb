@@ -148,6 +148,30 @@ RSpec.describe Galleries::RemoteVideoDownloadJob, "#perform" do
       .to include("tagging needed", "Video")
   end
 
+  it "fails the download when the file has a type that is not allowed" do
+    metube = stub_metube
+    rvd = create(:galleries_remote_video_download, status: "downloading")
+    entry = {
+      "custom_name_prefix" => "rvd-#{rvd.id}",
+      "status" => "finished",
+      "filename" => "clip.mp4"
+    }
+    allow(metube).to receive(:history)
+      .and_return("done" => [entry], "queue" => [], "pending" => [])
+    allow(metube).to receive(:fetch_file)
+      .and_return("<html><body>nope</body></html>")
+
+    expect do
+      described_class.new.perform(rvd)
+    end.not_to(change { Galleries::Image.count })
+
+    rvd.reload
+    expect(rvd).to be_status_failed
+    expect(rvd.error_message).to eq(
+      "Validation failed: File has a type that is not allowed (text/html)"
+    )
+  end
+
   it "sets the download url as the image source url" do
     metube = stub_metube
     rvd = create(

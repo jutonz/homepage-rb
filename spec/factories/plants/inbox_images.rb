@@ -22,6 +22,10 @@ FactoryBot.define do
     user
     taken_at { Time.current }
 
+    trait :legacy do
+      to_create { |record| record.save!(validate: false) }
+    end
+
     after(:build) do |inbox_image|
       next if inbox_image.file.attached?
 

@@ -22,6 +22,10 @@ FactoryBot.define do
     plant
     taken_at { Time.current }
 
+    trait :legacy do
+      to_create { |record| record.save!(validate: false) }
+    end
+
     after(:build) do |plant_image|
       next if plant_image.file.attached?
 

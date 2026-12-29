@@ -8,6 +8,12 @@
       }
     }
   ) do |form| %>
+    <% if form.object.errors.any? %>
+      <%= form.error_notification(
+        message: form.object.errors.full_messages.to_sentence
+      ) %>
+    <% end %>
+
     <div class="flex justify-between items-center mt-2 mb-3">
       <h3 class="text-lg">Tags to apply</h3>
 
@@ -55,6 +61,7 @@
       input_html: {
         direct_upload: true,
         multiple: true,
+        accept: Galleries::Image::FILE_MAX_SIZES.keys.join(","),
         class: "hidden",
         data: {
           dropzone_target: "fileInput",

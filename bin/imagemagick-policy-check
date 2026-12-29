@@ -1,0 +1,57 @@
+#!/usr/bin/env ruby
+require "open3"
+require "tmpdir"
+
+POLICY_REFUSAL = /not allowed by the security policy|not authorized/
+PNG = (
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAMAAAAoyzS7AAAAA1BMVEX/AAAZ4gk3AAAACklE" \
+  "QVQI12NgAAAAAgAB4iG8MwAAAABJRU5ErkJggg=="
+).unpack1("m")
+RGB_BYTES = 192
+
+def magick(*args) = Open3.capture3("magick", *args)
+
+Dir.mktmpdir do |dir|
+  png = File.join(dir, "ok.png")
+  jpg = File.join(dir, "hash.jpg")
+  File.binwrite(png, PNG)
+  File.write(
+    File.join(dir, "x.mvg"),
+    "viewbox 0 0 1 1\nfill red\nrectangle 0 0 1 1\n"
+  )
+  File.write(
+    File.join(dir, "x.msl"),
+    %(<?xml version="1.0"?><image><read filename="#{png}"/>) +
+      %(<write filename="#{dir}/msl-out.png"/></image>)
+  )
+  File.write(File.join(dir, "x.txt"), "hello\n")
+  inputs = {
+    "MVG" => "MVG:#{dir}/x.mvg",
+    "MSL" => "MSL:#{dir}/x.msl",
+    "TEXT" => "TEXT:#{dir}/x.txt",
+    "URL" => "https://127.0.0.1:1/x.png"
+  }
+
+  failures = inputs.filter_map do |coder, input|
+    _out, err, status = magick(input, File.join(dir, "out-#{coder}.png"))
+    refused = !status.success? && err.match?(POLICY_REFUSAL)
+    puts("#{coder}: #{refused ? "refused" : "NOT refused"}")
+    "#{coder} was not refused by the policy" unless refused
+  end
+
+  _out, err, status =
+    magick(png, "-resize", "8x8!", "-colorspace", "Gray", jpg)
+  failures << "PNG to JPEG failed: #{err}" unless status.success?
+
+  out, err, status = magick(jpg, "-depth", "8", "RGB:-")
+  unless status.success? && out.bytesize == RGB_BYTES
+    failures << "JPEG to RGB failed: #{err}"
+  end
+
+  if failures.empty?
+    puts("ok")
+  else
+    warn(failures)
+    exit(1)
+  end
+end

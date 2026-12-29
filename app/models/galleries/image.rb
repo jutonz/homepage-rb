@@ -27,6 +27,12 @@ module Galleries
 
     THUMB_SIZE = [200, 200].freeze
     VIDEO_CONTENT_TYPE_PREFIX = "video/"
+    FILE_MAX_SIZES = T.let(
+      AllowedFileTypes::IMAGE_MAX_SIZES
+        .merge(AllowedFileTypes::VIDEO_MAX_SIZES)
+        .freeze,
+      T::Hash[String, Integer]
+    )
 
     has_one_attached :file do |file|
       file.variant(:thumb, resize_to_limit: THUMB_SIZE)
@@ -45,6 +51,7 @@ module Galleries
       class_name: "Galleries::Book"
 
     validates :file, presence: true
+    validates(:file, attachment: {max_sizes: FILE_MAX_SIZES})
     validates(:source_url, http_url: true)
 
     normalizes :source_url, with: -> { it.strip.presence }
@@ -178,7 +185,7 @@ module Galleries
 
     sig { returns(T.nilable(T::Boolean)) }
     def calculate_perceptual_hash!
-      return if video?
+      return unless file.variable?
 
       file.open do |file|
         ImageHash

@@ -31,6 +31,10 @@ module Plants
     belongs_to(:plant)
 
     validates(:file, presence: true)
+    validates(
+      :file,
+      attachment: {max_sizes: AllowedFileTypes::IMAGE_MAX_SIZES}
+    )
     validates(:taken_at, presence: true)
   end
 end

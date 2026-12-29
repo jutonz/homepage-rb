@@ -54,9 +54,18 @@ module Galleries
       process_images(images)
 
       true
+    rescue ActiveRecord::RecordInvalid => e
+      errors.add(:base, refusal_message(e.record))
+      false
     end
 
     private
+
+    sig { params(image: ActiveRecord::Base).returns(String) }
+    def refusal_message(image)
+      filename = T.unsafe(image).file.filename
+      "#{filename}: #{image.errors.full_messages.to_sentence}"
+    end
 
     sig { params(gallery: Gallery).returns(T::Array[Galleries::Tag]) }
     def selected_tags(gallery)

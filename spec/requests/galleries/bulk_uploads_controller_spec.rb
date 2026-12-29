@@ -31,9 +31,49 @@ RSpec.describe Galleries::BulkUploadsController do
       expect(response.body).to include(gallery.name)
       expect(response.body).to include("Tags to apply")
     end
+
+    it "limits the file picker to the allowed types" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+
+      get(new_gallery_bulk_upload_path(gallery))
+
+      input = page.find("input[type=file]", visible: :all)
+      expect(input[:accept]).to eq(
+        %w[
+          image/jpeg image/png image/gif image/webp image/heic image/heif
+          image/avif video/mp4 video/webm video/quicktime
+        ].join(",")
+      )
+      expect(input[:multiple]).to(eq("multiple"))
+    end
   end
 
   describe "create" do
+    it "shows the refused file and saves nothing" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+      params = {
+        bulk_upload: {
+          files: [
+            fixture_file_upload("audiosurf.jpg", "image/jpeg"),
+            uploaded_file("image/svg+xml", filename: "party.svg")
+          ]
+        }
+      }
+
+      post(gallery_bulk_upload_path(gallery), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page).to have_text(
+        "party.svg: File has a type that is not allowed (image/svg+xml)"
+      )
+      expect(gallery.images.count).to eql(0)
+      expect(Galleries::ImageProcessingJob).not_to have_been_enqueued
+    end
+
     it "uploads many images in bulk" do
       user = create(:user)
       gallery = create(:gallery, user:)

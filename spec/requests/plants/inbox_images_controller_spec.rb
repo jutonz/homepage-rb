@@ -43,6 +43,14 @@ RSpec.describe "Plants::InboxImages", type: :request do
       get(new_inbox_image_path)
 
       expect(response).to(have_http_status(:ok))
+      input = page.find("input[type=file]", visible: :all)
+      expect(input[:accept]).to(eq(
+        %w[
+          image/jpeg image/png image/gif image/webp image/heic image/heif
+          image/avif
+        ].join(",")
+      ))
+      expect(input[:multiple]).to(eq("multiple"))
     end
   end
 
@@ -78,6 +86,29 @@ RSpec.describe "Plants::InboxImages", type: :request do
 
       expect(response).to(redirect_to(inbox_images_path))
       expect(flash[:notice]).to(eq("Images were added."))
+    end
+
+    it "renders the error and saves nothing for a refused file" do
+      user = create(:user)
+      login_as(user, scope: :user)
+      params = {
+        plants_inbox_image: {
+          file: [
+            fixture_file_upload("audiosurf.jpg", "image/jpeg"),
+            uploaded_file("image/svg+xml", filename: "x.svg")
+          ],
+          taken_at: "2024-01-02"
+        }
+      }
+
+      expect do
+        post(inbox_images_path, params: params)
+      end.not_to(change { Plants::InboxImage.count })
+
+      expect(response).to(have_http_status(:unprocessable_content))
+      expect(flash[:alert]).to(
+        include("File has a type that is not allowed (image/svg+xml)")
+      )
     end
 
     it "renders errors when file is missing" do
@@ -207,6 +238,31 @@ RSpec.describe "Plants::InboxImages", type: :request do
       expect(response).to(redirect_to(plant_path(plant)))
       expect(flash[:notice]).to(eq("Image was assigned."))
       expect(Plants::InboxImage.where(id: inbox_image.id)).to be_empty
+    end
+
+    it "refuses a stored file of a type that is not allowed" do
+      user = create(:user)
+      plant = create(:plant, user:)
+      inbox_image = create(
+        :plants_inbox_image,
+        :legacy,
+        user:,
+        file: attachable("image/tiff", bytes: UploadHelpers::TIFF_BYTES)
+      )
+      login_as(user, scope: :user)
+
+      expect do
+        post(
+          inbox_image_assignments_path(inbox_image),
+          params: {plant_id: plant.id}
+        )
+      end.not_to(change { Plants::PlantImage.count })
+
+      expect(response).to(have_http_status(:unprocessable_content))
+      expect(flash[:alert]).to(
+        include("File has a type that is not allowed (image/tiff)")
+      )
+      expect(Plants::InboxImage.where(id: inbox_image.id)).to(exist)
     end
 
     it "errors when assigning to another user's plant" do

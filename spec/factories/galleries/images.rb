@@ -34,6 +34,21 @@ FactoryBot.define do
       end
     end
 
+    trait :legacy do
+      to_create { |record| record.save!(validate: false) }
+    end
+
+    trait :legacy_pdf do
+      legacy
+      file do
+        {
+          io: StringIO.new(UploadHelpers::PDF_BYTES),
+          filename: "upload",
+          content_type: "application/pdf"
+        }
+      end
+    end
+
     trait :processed do
       processed_at { Time.current }
     end

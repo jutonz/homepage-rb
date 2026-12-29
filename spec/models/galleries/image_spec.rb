@@ -59,6 +59,160 @@ RSpec.describe Galleries::Image do
     expect(create(:galleries_image)).to be_valid
   end
 
+  describe "file type" do
+    %w[
+      image/jpeg image/png image/gif image/webp image/heic image/heif
+      image/avif video/mp4 video/webm video/quicktime
+    ].each do |type|
+      it "accepts #{type}" do
+        image = build(:galleries_image, file: attachable(type))
+
+        expect(image).to be_valid
+      end
+    end
+
+    {
+      "image/svg+xml" => ["image/svg+xml", "party.svg", "<svg/>"],
+      "application/xml" => [
+        "image/png",
+        "x.msl",
+        "<?xml version=\"1.0\"?><image/>"
+      ],
+      "text/plain" => ["text/plain", "x.txt", "hello"],
+      "image/tiff" =>
+        ["image/tiff", "x.tif", UploadHelpers::TIFF_BYTES],
+      "application/pdf" =>
+        ["application/pdf", "x.pdf", UploadHelpers::PDF_BYTES],
+      "video/x-matroska" => ["video/x-matroska", "x.mkv", "fake"],
+      "application/octet-stream" => [
+        "application/octet-stream",
+        "x.mvg",
+        "viewbox 0 0 1 1\n"
+      ]
+    }.each do |detected, (declared, filename, bytes)|
+      it "refuses a file detected as #{detected}" do
+        image = build(
+          :galleries_image,
+          file: attachable(declared, filename:, bytes:)
+        )
+
+        expect(image).not_to be_valid
+        expect(image.errors[:file]).to eq(
+          ["has a type that is not allowed (#{detected})"]
+        )
+      end
+    end
+
+    it "refuses SVG bytes named .png and declared image/png" do
+      image = build(
+        :galleries_image,
+        file: attachable(
+          "image/png",
+          filename: "x.png",
+          bytes: UploadHelpers::SVG_BYTES
+        )
+      )
+
+      expect(image).not_to be_valid
+      expect(image.errors[:file])
+        .to eq(["has a type that is not allowed (image/svg+xml)"])
+    end
+
+    it "refuses SVG bytes in a direct upload declared image/png" do
+      signed_id = direct_upload_signed_id(
+        "image/png",
+        filename: "x.png",
+        bytes: UploadHelpers::SVG_BYTES
+      )
+
+      image = build(:galleries_image, file: signed_id)
+
+      expect(image).not_to be_valid
+      expect(image.errors[:file])
+        .to eq(["has a type that is not allowed (image/svg+xml)"])
+    end
+  end
+
+  describe "file size" do
+    it "accepts an image of exactly 50 MB" do
+      image = build(:galleries_image, file: attachable("image/png"))
+      image.file.blob.byte_size = 52_428_800
+
+      expect(image).to be_valid
+    end
+
+    it "refuses an image of 50 MB plus one byte" do
+      image = build(:galleries_image, file: attachable("image/png"))
+      image.file.blob.byte_size = 52_428_801
+
+      expect(image).not_to be_valid
+      expect(image.errors[:file]).to eq(["is larger than 50 MB"])
+    end
+
+    it "refuses an image of 50 GB, since the video limit is for videos" do
+      image = build(:galleries_image, file: attachable("image/png"))
+      image.file.blob.byte_size = 53_687_091_200
+
+      expect(image).not_to be_valid
+      expect(image.errors[:file]).to eq(["is larger than 50 MB"])
+    end
+
+    it "accepts a video of exactly 50 GB" do
+      image = build(:galleries_image, file: attachable("video/mp4"))
+      image.file.blob.byte_size = 53_687_091_200
+
+      expect(image).to be_valid
+    end
+
+    it "refuses a video of 50 GB plus one byte" do
+      image = build(:galleries_image, file: attachable("video/mp4"))
+      image.file.blob.byte_size = 53_687_091_201
+
+      expect(image).not_to be_valid
+      expect(image.errors[:file]).to eq(["is larger than 50 GB"])
+    end
+  end
+
+  describe "an image whose stored file has a type that is not allowed" do
+    it "still saves when a tag is added" do
+      image = create(:galleries_image, :legacy_pdf)
+      tag = create(:galleries_tag, gallery: image.gallery)
+
+      image.add_tag(tag)
+
+      expect(image.reload.tag_ids).to eq([tag.id])
+    end
+
+    it "still saves when a tag is removed" do
+      image = create(:galleries_image, :legacy_pdf)
+      tag = create(:galleries_tag, gallery: image.gallery)
+      image.add_tag(tag)
+
+      image.remove_tag(tag)
+
+      expect(image.reload.tag_ids).to be_empty
+    end
+
+    it "still saves when only the source url changes" do
+      image = create(:galleries_image, :legacy_pdf)
+
+      result = image.update(source_url: "https://example.com/p")
+
+      expect(result).to be(true)
+      expect(image.reload.source_url).to eq("https://example.com/p")
+    end
+
+    it "refuses a new file of a type that is not allowed" do
+      image = create(:galleries_image, :legacy_pdf)
+
+      image.file = attachable("image/svg+xml", filename: "x.svg")
+
+      expect(image).not_to be_valid
+      expect(image.errors[:file])
+        .to eq(["has a type that is not allowed (image/svg+xml)"])
+    end
+  end
+
   describe ".unprocessed" do
     it "returns images without a processed_at" do
       gallery = create(:gallery)
@@ -346,6 +500,18 @@ RSpec.describe Galleries::Image do
 
     it "does nothing if the image is a video" do
       image = create(:galleries_image, :webm, perceptual_hash: nil)
+
+      image.calculate_perceptual_hash!
+
+      expect(image.perceptual_hash).to be_blank
+    end
+
+    it "does nothing if Active Storage cannot transform the file" do
+      image = create(
+        :galleries_image,
+        :legacy_pdf,
+        perceptual_hash: nil
+      )
 
       image.calculate_perceptual_hash!
 
