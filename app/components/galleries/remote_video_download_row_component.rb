@@ -26,14 +26,20 @@ module Galleries
         </div>
 
         <div class="flex flex-col items-start gap-1 min-w-0">
-          <%= link_to(
-            @remote_video_download.url,
-            @remote_video_download.url,
-            target: "_blank",
-            rel: "noopener",
-            class: "break-all text-blue-600 dark:text-blue-400 " \
-              "hover:text-blue-800 dark:hover:text-blue-300"
-          ) %>
+          <% if @remote_video_download.linkable_url? %>
+            <%= link_to(
+              @remote_video_download.url,
+              @remote_video_download.url,
+              target: "_blank",
+              rel: "noopener",
+              class: "break-all text-blue-600 dark:text-blue-400 " \
+                "hover:text-blue-800 dark:hover:text-blue-300"
+            ) %>
+          <% else %>
+            <span class="break-all" data-role="plain-url">
+              <%= @remote_video_download.url %>
+            </span>
+          <% end %>
           <p class="text-fg-muted text-sm" data-role="created-at">
             <%= l(@remote_video_download.created_at, format: :long) %>
           </p>

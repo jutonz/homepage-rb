@@ -174,6 +174,10 @@ exactly one Gallery.
 
 *Avoid*: "photo", "picture", "media" for the record.
 
+**Remote video download** — a user's request to fetch a video from an
+http(s) URL into a gallery as an Image. The request records that URL as the
+Image's source URL.
+
 **Tag filter** — the tag set that narrows which of a gallery's images
 are shown. The sidebar on a gallery page edits it. Filtering changes
 what the viewer sees; it never changes what an image is tagged with.

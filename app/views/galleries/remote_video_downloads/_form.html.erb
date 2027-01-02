@@ -1,5 +1,5 @@
 <%= simple_form_for([@gallery, @remote_video_download]) do |form| %>
-  <%= form.input(:url, label: "Video URL") %>
+  <%= form.input(:url, as: :url, label: "Video URL") %>
 
   <%= form.button(
     :submit,

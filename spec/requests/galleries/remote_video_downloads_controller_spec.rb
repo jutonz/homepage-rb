@@ -32,6 +32,18 @@ RSpec.describe Galleries::RemoteVideoDownloadsController do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("remote_video_download[url]")
     end
+
+    it "renders the url field as a url input" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+
+      get(new_gallery_remote_video_download_path(gallery))
+
+      expect(response.body).to match(
+        /<input[^>]*type="url"[^>]*remote_video_download\[url\]/
+      )
+    end
   end
 
   describe "edit" do
@@ -137,6 +149,26 @@ RSpec.describe Galleries::RemoteVideoDownloadsController do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("remote_video_download[url]")
+      expect(download.reload.url).to eql("https://example.com/old.mp4")
+    end
+
+    it "rerenders the edit form for a non-http url" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      download = create(
+        :galleries_remote_video_download,
+        gallery:,
+        url: "https://example.com/old.mp4"
+      )
+      login_as(user)
+      params = {remote_video_download: {url: "javascript:alert(1)"}}
+
+      patch(
+        gallery_remote_video_download_path(gallery, download),
+        params:
+      )
+
+      expect(response).to have_http_status(:unprocessable_content)
       expect(download.reload.url).to eql("https://example.com/old.mp4")
     end
 
@@ -529,6 +561,31 @@ RSpec.describe Galleries::RemoteVideoDownloadsController do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("remote_video_download[url]")
+      expect(gallery.remote_video_downloads.count).to eql(0)
+    end
+
+    it "rerenders the form for a javascript url" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+      params = {remote_video_download: {url: "javascript:alert(1)"}}
+
+      post(gallery_remote_video_downloads_path(gallery), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("is not a valid http(s) URL")
+      expect(gallery.remote_video_downloads.count).to eql(0)
+    end
+
+    it "rerenders the form for a file url" do
+      user = create(:user)
+      gallery = create(:gallery, user:)
+      login_as(user)
+      params = {remote_video_download: {url: "file:///etc/passwd"}}
+
+      post(gallery_remote_video_downloads_path(gallery), params:)
+
+      expect(response).to have_http_status(:unprocessable_content)
       expect(gallery.remote_video_downloads.count).to eql(0)
     end
 

@@ -41,6 +41,33 @@ RSpec.describe Api::Galleries::RemoteVideoDownloadsController do
       })
     end
 
+    it "refuses a javascript url" do
+      gallery = create(:gallery)
+      login_as(gallery.user)
+      path = api_gallery_remote_video_downloads_path(gallery)
+      params = {remote_video_download: {url: "javascript:alert(1)"}}
+
+      post(path, params:)
+
+      expect(response).to have_http_status(:bad_request)
+      expect(json_response).to eql({
+        "errors" => ["Url is not a valid http(s) URL"]
+      })
+      expect(gallery.remote_video_downloads.count).to eql(0)
+    end
+
+    it "refuses a file url" do
+      gallery = create(:gallery)
+      login_as(gallery.user)
+      path = api_gallery_remote_video_downloads_path(gallery)
+      params = {remote_video_download: {url: "file:///etc/passwd"}}
+
+      post(path, params:)
+
+      expect(response).to have_http_status(:bad_request)
+      expect(gallery.remote_video_downloads.count).to eql(0)
+    end
+
     it "returns 404 for a gallery not owned by the current user" do
       gallery = create(:gallery)
       login_as(create(:user))

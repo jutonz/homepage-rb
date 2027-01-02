@@ -43,12 +43,18 @@ module Galleries
       validate: true,
       prefix: true
 
+    normalizes :url, with: -> { it.strip.presence }
+
     validates :url,
       presence: true,
       uniqueness: {scope: :gallery_id}
+    validates(:url, http_url: true)
 
     sig { returns(String) }
     def metube_prefix = "rvd-#{id}"
+
+    sig { returns(T::Boolean) }
+    def linkable_url? = HttpUrlValidator.http_url?(url)
 
     sig { void }
     def broadcast_row

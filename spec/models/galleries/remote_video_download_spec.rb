@@ -35,6 +35,20 @@ RSpec.describe Galleries::RemoteVideoDownload do
   it { is_expected.to validate_presence_of(:url) }
   it { is_expected.to validate_uniqueness_of(:url).scoped_to(:gallery_id) }
 
+  it { is_expected.to allow_value("https://example.com/v.mp4").for(:url) }
+  it { is_expected.to allow_value("HTTP://example.com/v.mp4").for(:url) }
+  it { is_expected.not_to allow_value("javascript:alert(1)").for(:url) }
+  it { is_expected.not_to allow_value("file:///etc/passwd").for(:url) }
+  it { is_expected.not_to allow_value("http://").for(:url) }
+
+  it do
+    is_expected.to normalize(:url)
+      .from(" https://example.com/v.mp4 ")
+      .to("https://example.com/v.mp4")
+  end
+
+  it { is_expected.to normalize(:url).from("   ").to(nil) }
+
   it {
     is_expected.to define_enum_for(:status)
       .with_values(
@@ -49,6 +63,21 @@ RSpec.describe Galleries::RemoteVideoDownload do
 
   it "has a valid factory" do
     expect(build(:galleries_remote_video_download)).to be_valid
+  end
+
+  it "links an http url" do
+    rvd = build_stubbed(:galleries_remote_video_download)
+
+    expect(rvd).to be_linkable_url
+  end
+
+  it "does not link a javascript url" do
+    rvd = build_stubbed(
+      :galleries_remote_video_download,
+      url: "javascript:alert(1)"
+    )
+
+    expect(rvd).not_to be_linkable_url
   end
 
   it "broadcasts a replace of its row to the gallery stream" do
