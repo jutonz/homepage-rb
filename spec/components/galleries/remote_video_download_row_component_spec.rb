@@ -17,6 +17,32 @@ RSpec.describe Galleries::RemoteVideoDownloadRowComponent,
     )
   end
 
+  it "opens the link in a new tab without an opener" do
+    download = build_stubbed(
+      :galleries_remote_video_download,
+      url: "https://example.com/clip.mp4"
+    )
+
+    render_inline(described_class.new(remote_video_download: download))
+
+    expect(page).to have_css("a[rel='noopener'][target='_blank']")
+  end
+
+  it "renders a non-http url as plain text" do
+    download = build_stubbed(
+      :galleries_remote_video_download,
+      url: "javascript:alert(1)"
+    )
+
+    render_inline(described_class.new(remote_video_download: download))
+
+    expect(page).to have_css(
+      "[data-role=plain-url]",
+      text: "javascript:alert(1)"
+    )
+    expect(page).to have_no_css("a[href^='javascript']")
+  end
+
   it "renders the created at timestamp" do
     download = build_stubbed(
       :galleries_remote_video_download,
