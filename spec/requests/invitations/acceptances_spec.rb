@@ -16,6 +16,12 @@ RSpec.describe Invitations::AcceptancesController, type: :request do
       expect(flash[:notice]).to include("Welcome to #{invitation.user_group.name}")
       membership = invitation.user_group.user_group_memberships.last
       expect(membership.user).to eq(user)
+
+      follow_redirect!
+
+      expect(response).to have_http_status(:ok)
+      expect(page).to have_text(invitation.user_group.name)
+      expect(page).to have_text("Welcome to #{invitation.user_group.name}!")
     end
 
     it "handles expired invitations" do
@@ -33,6 +39,11 @@ RSpec.describe Invitations::AcceptancesController, type: :request do
     it "handles already accepted invitations" do
       invitation = create(:user_group_invitation, :accepted)
       user = create(:user, email: invitation.email)
+      create(
+        :user_group_membership,
+        user:,
+        user_group: invitation.user_group
+      )
       login_as(user)
 
       post(invitation_acceptance_path(invitation.token))
@@ -41,6 +52,11 @@ RSpec.describe Invitations::AcceptancesController, type: :request do
         user_group_path(invitation.user_group)
       )
       expect(flash[:notice]).to include("already a member")
+
+      follow_redirect!
+
+      expect(response).to have_http_status(:ok)
+      expect(page).to have_text("You're already a member of this group.")
     end
 
     it "refuses a user whose email does not match" do
