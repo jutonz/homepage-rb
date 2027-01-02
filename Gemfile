@@ -15,9 +15,13 @@ gem "jwt"
 gem "kaminari"
 gem "money-rails", "~> 3.1"
 gem "neighbor"
-gem "opentelemetry-exporter-otlp"
-gem "opentelemetry-instrumentation-all"
-gem "opentelemetry-sdk"
+gem "opentelemetry-exporter-otlp", require: false
+gem "opentelemetry-instrumentation-aws_sdk", require: false
+gem "opentelemetry-instrumentation-faraday", require: false
+gem "opentelemetry-instrumentation-net_http", require: false
+gem "opentelemetry-instrumentation-pg", require: false
+gem "opentelemetry-instrumentation-rails", require: false
+gem "opentelemetry-sdk", require: false
 gem "pg", "~> 1.7"
 gem "prometheus_exporter", require: false
 gem "puma", ">= 5.0"
